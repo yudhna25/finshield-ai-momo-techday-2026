@@ -1,0 +1,172 @@
+import { z } from 'zod';
+import { MAX_BASE64_CHARS, MAX_BATCH_CSV_ROWS } from './constants';
+
+const RiskLevelEnum = z.enum(['SAFE', 'CAUTION', 'HIGH', 'CRITICAL']);
+const ScamTypologyEnum = z.enum([
+  'AUTHORITY_IMPERSONATION',
+  'INVESTMENT_TASK_SCAM',
+  'FAKE_RECEIPT',
+  'PHISHING_QR_URL',
+  'URGENCY_IMPERSONATION',
+  'MONEY_MULE_RING',
+  'LEGITIMATE',
+]);
+const ScanChannelEnum = z.enum([
+  'UNIVERSAL',
+  'TRANSFER',
+  'QR_SCAN',
+  'CHAT_CHECK',
+  'RECEIPT_CHECK',
+]);
+const PolicyEffectEnum = z.enum(['WARN', 'COOLING_OFF', 'REQUIRE_GUARDIAN', 'BLOCK']);
+const PolicyStatusEnum = z.enum(['DRAFT_BY_AI', 'ACTIVE', 'REVOKED', 'EXPIRED']);
+
+const UNSAFE_REGEX_CHARS = /[()[\]{}+^$\\]/;
+
+const SafePatternString = z
+  .string()
+  .trim()
+  .min(1)
+  .max(160)
+  .refine((val) => !UNSAFE_REGEX_CHARS.test(val), {
+    message: 'Pattern must use plain substring or * glob only (no regex metacharacters).',
+  });
+
+const ImageDataUriSchema = z
+  .string()
+  .max(MAX_BASE64_CHARS, `imageBase64 exceeds max ${MAX_BASE64_CHARS} characters`)
+  .refine(
+    (val) => /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(val),
+    { message: 'imageBase64 must be a valid jpeg/png/webp base64 data URI' },
+  );
+
+export const ClientImageMetaSchema = z.object({
+  originalBytes: z.number().int().nonnegative(),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+  mimeType: z.string().min(1).max(64),
+  softwareTag: z.string().max(160).optional(),
+  wasReencoded: z.boolean(),
+  imageSha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
+});
+
+export const AnalyzeRequestSchema = z
+  .object({
+    channel: ScanChannelEnum.default('UNIVERSAL'),
+    text: z.string().max(8000).optional(),
+    url: z.string().max(2048).optional(),
+    qrPayload: z.string().max(2048).optional(),
+    amountVnd: z.number().nonnegative().max(100_000_000_000).optional(),
+    recipientName: z.string().max(160).optional(),
+    recipientAccount: z.string().max(64).optional(),
+    bankCode: z.string().max(32).optional(),
+    isOnSuspiciousCall: z.boolean().optional(),
+    clientSessionId: z.string().max(128).optional(),
+    imageBase64: ImageDataUriSchema.optional(),
+    clientImageMeta: ClientImageMetaSchema.optional(),
+    presetId: z.string().max(64).optional(),
+  })
+  .refine(
+    (req) =>
+      Boolean(
+        req.text?.trim() ||
+          req.url?.trim() ||
+          req.qrPayload?.trim() ||
+          req.imageBase64 ||
+          req.recipientAccount?.trim(),
+      ),
+    { message: 'At least one of text, url, qrPayload, recipientAccount, or imageBase64 is required.' },
+  );
+
+export const PolicyRuleConditionsSchema = z
+  .object({
+    typologies: z.array(ScamTypologyEnum).min(1).optional(),
+    minAmountVnd: z.number().nonnegative().optional(),
+    domainPatterns: z.array(SafePatternString).min(1).optional(),
+    accountHashes: z.array(z.string().regex(/^[a-f0-9]{64}$/i)).min(1).optional(),
+    bankSuffixPatterns: z.array(SafePatternString).min(1).optional(),
+    keywords: z.array(SafePatternString).min(1).optional(),
+    imageHashes: z.array(z.string().regex(/^[a-f0-9]{64}$/i)).min(1).optional(),
+    requireOnCall: z.boolean().optional(),
+  })
+  .refine(
+    (c) =>
+      Boolean(
+        c.typologies?.length ||
+          c.domainPatterns?.length ||
+          c.accountHashes?.length ||
+          c.bankSuffixPatterns?.length ||
+          c.keywords?.length ||
+          c.imageHashes?.length,
+      ),
+    {
+      message:
+        'Policy conditions must include at least one identifying matcher (typologies, domainPatterns, accountHashes, bankSuffixPatterns, keywords, or imageHashes).',
+    },
+  );
+
+export const PolicyRuleASTSchema = z.object({
+  id: z.string().min(1).max(128),
+  code: z.string().min(2).max(64),
+  name: z.string().min(2).max(160),
+  description: z.string().min(2).max(500),
+  effect: PolicyEffectEnum,
+  conditions: PolicyRuleConditionsSchema,
+  status: PolicyStatusEnum,
+  isProtected: z.boolean().optional(),
+  expiresAt: z.string().datetime().nullable().optional(),
+  createdByAgent: z.boolean(),
+  approvedByHuman: z.string().max(120).optional(),
+  estimatedImpact: z
+    .object({
+      caughtScams: z.number().int().nonnegative(),
+      falsePositives: z.number().int().nonnegative(),
+    })
+    .optional(),
+  createdAt: z.string().datetime(),
+});
+
+export const GuardianCreateSchema = z.object({
+  alertId: z.string().min(1).max(128),
+  senderAlias: z.string().trim().min(1).max(80),
+  guardianName: z.string().trim().min(1).max(80),
+  amountVnd: z.number().nonnegative().max(100_000_000_000),
+  riskSummary: z.string().trim().min(3).max(500),
+});
+
+export const GuardianRespondSchema = z.object({
+  decision: z.enum(['APPROVED', 'REJECTED_STOP_TRANSFER']),
+});
+
+export const ReportEscalateSchema = z.object({
+  verdictId: z.string().trim().min(1).max(128),
+});
+
+export const BatchAlertRowSchema = z.object({
+  text: z.string().max(4000).optional(),
+  url: z.string().max(2048).optional(),
+  amountVnd: z.number().nonnegative().optional(),
+  recipientAccount: z.string().max(64).optional(),
+  bankCode: z.string().max(32).optional(),
+  deviceId: z.string().max(128).optional(),
+  accountAgeDays: z.number().int().nonnegative().optional(),
+  isOnSuspiciousCall: z.boolean().optional(),
+});
+
+export const BatchAlertsSchema = z.object({
+  rows: z.array(BatchAlertRowSchema).min(1).max(MAX_BATCH_CSV_ROWS),
+});
+
+export const OpsInvestigateSchema = z.object({
+  alertId: z.string().trim().min(1).max(128),
+});
+
+export const PolicyDecisionSchema = z.object({
+  policyId: z.string().trim().min(1).max(128),
+  action: z.enum(['APPROVE', 'REVOKE']),
+  analystName: z.string().trim().min(1).max(80),
+  overrideEffect: PolicyEffectEnum.optional(),
+  overrideMinAmountVnd: z.number().nonnegative().optional(),
+});
+
+export { RiskLevelEnum, ScamTypologyEnum, ScanChannelEnum, PolicyEffectEnum, PolicyStatusEnum };
