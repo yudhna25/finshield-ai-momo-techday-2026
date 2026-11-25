@@ -1,26 +1,34 @@
 # Project Live State — MoMo Tech Contest 2026
 
-> **Cập nhật lần cuối:** `2026-11-25 21:00 +07:00` bởi `Antigravity (Gemini 4 Neon) — Acting Orchestrator`
+> **Cập nhật lần cuối:** `2026-11-25 21:45 +07:00` bởi `Antigravity (Gemini 4 Neon) — Acting Orchestrator`
 
 ---
 
 ## 1. Current Phase & Sprint Status
 
-- **Current Phase:** `Phase 0: Workspace Bootstrap & Deep Topic Analysis` -> **COMPLETED**
-- **Next Phase:** `Phase 1: Deep Research & Solution Direction Selection (ADR-001)`
-- **Handoff mới nhất:** [.ai/handoffs/001_bootstrap_workspace_and_topic_analysis.md](./handoffs/001_bootstrap_workspace_and_topic_analysis.md)
-- **Report mới nhất:** [.ai/reports/001_bootstrap_report.md](./reports/001_bootstrap_report.md)
+- **Current Phase:** `Phase 1: Deep Research, Architecture Spec & Swimlane Kickoff` -> **IN PROGRESS**
+- **Locked Direction (`ADR-001`):** **Hybrid A + B (*FinShield AI*)** — Vòng lặp khép kín *Consumer Pre-Transfer Shield ↔ Agentic Fintech Fraud & SecOps Investigation Workspace*.
+- **Handoff mới nhất:** [.ai/handoffs/20261125-2145_orchestrator_adr001-team-workflow-and-phase1-research.md](./handoffs/20261125-2145_orchestrator_adr001-team-workflow-and-phase1-research.md)
+- **Report mới nhất:** [.ai/reports/20261125-2145_orchestrator_phase1-kickoff-report.md](./reports/20261125-2145_orchestrator_phase1-kickoff-report.md)
 
 ---
 
-## 2. Active Agent Roles
+## 2. Active Agent Roles & 3-Human Swimlanes
 
+### AI Agents
 | Vai trò | Agent đang giữ | Trạng thái | Ghi chú |
 | :--- | :--- | :--- | :--- |
 | **Orchestrator** | **Antigravity** (`Gemini 4 Neon`, `xhigh`) — *Acting* | **ACTIVE** | Tạm thay thế **Claude (Opus 5.5)** đang hết usage |
-| **Lead Engineer** | **Codex** (`GPT Sol 6.2`, `xhigh`) | STANDBY | Sẵn sàng nhận Phase 1 technical feasibility & architecture |
-| **Lead Developer** | **Antigravity** (`Gemini 4 Neon`, `xhigh`) | **ACTIVE** | Đang kiêm nhiệm cùng Acting Orchestrator |
-| **Code Worker & Researcher** | **Gemini 4 Hydrogen** (`xhigh`) | STANDBY | Sẵn sàng nhận task nghiên cứu Phase 1 (`T-003`, `T-004`) |
+| **Lead Engineer** | **Codex** (`GPT Sol 6.2`, `xhigh`) | STANDBY | Sẵn sàng nhận Lane 1 (`Shared Contracts` + `AI Core`) |
+| **Lead Developer** | **Antigravity** (`Gemini 4 Neon`, `xhigh`) | **ACTIVE** | Đang dẫn dắt Phase 1 + chuẩn bị Lane 2/3 scaffold |
+| **Code Worker & Researcher** | **Gemini 4 Hydrogen** (`xhigh`) | STANDBY | Sẵn sàng sinh synthetic data (`T-008`) & evals (`T-015`) |
+
+### 3-Human Swimlane Trackers (Zero-Collision)
+| Swimlane | Human Owner | Phạm vi chính | Board riêng |
+| :--- | :--- | :--- | :--- |
+| **Lane 1: AI & Security Core** | `[Chờ gán M1]` | Detectors, Policy AST, Graph, Gemini 2.5 AI, Evals | [.ai/lanes/lane-1-core.md](./lanes/lane-1-core.md) |
+| **Lane 2: Consumer Shield (Hướng A)** | `[Chờ gán M2]` | Pre-Transfer UI, Cooling-Off, Guardian Co-Sign, Guide PDF | [.ai/lanes/lane-2-consumer.md](./lanes/lane-2-consumer.md) |
+| **Lane 3: Ops Workspace & Infra (Hướng B)** | `[Chờ gán M3]` | SecOps Workspace, Simulator, Vercel/Supabase, Slide & Video | [.ai/lanes/lane-3-workspace.md](./lanes/lane-3-workspace.md) |
 
 ---
 
@@ -28,39 +36,32 @@
 
 | Mốc sự kiện | Thời hạn | Trạng thái | Ghi chú |
 | :--- | :--- | :--- | :--- |
-| Đăng ký đội thi (nếu chưa xong) | `27/11/2026 23:59:59` | **PENDING CONFIRMATION** | Cần xác nhận từ Human Team (còn ~2 ngày) |
-| Gửi email làm rõ đề thi (`techday@mservice.com.vn`) | `27/11/2026 23:59:59` | OPEN | Gửi ngay nếu có điểm mơ hồ sau khi chốt hướng |
-| Chốt hướng giải pháp (`ADR-001`) & Tech Stack (`ADR-002`) | `26/11/2026 22:00` | NEXT UP | Mục tiêu khóa trong 24h tới |
-| Đóng băng tính năng cốt lõi (Feature Freeze) | `01/12/2026 23:59` | UPCOMING | Dành 02/12 cho eval, video, slide, guide |
-| **Mục tiêu hoàn thành & nộp thử nội bộ** | **`03/12/2026 18:00`** | TARGET | Dự phòng 6 tiếng trước hard deadline |
-| **Hạn chót nộp bài chính thức (Hard Freeze)** | **`03/12/2026 23:59:59`** | HARD DEADLINE | Tuyệt đối không sửa code/slide/live link sau giờ này |
-| Công bố Top 5 Chung kết | `08/12/2026` | UPCOMING | — |
-| Chung kết trực tiếp & hết hạn giữ uptime demo | `11/12/2026` | UPCOMING | The Adora Premium, Q.7, TP.HCM |
+| **Kiểm tra email xác nhận đăng ký từ BTC** | **`26/11/2026 (24h sau ĐK)`** | **URGENT WATCH** | Đã ĐK `25/11`, chưa nhận mail -> check Spam; quá 24h phải mail `techday@mservice.com.vn` trước `27/11`! |
+| Đóng đăng ký & Hạn gửi câu hỏi làm rõ đề | `27/11/2026 23:59:59` | OPEN | Không có AWS/Kiro -> không ảnh hưởng điểm chấm |
+| Chốt Tech Stack (`ADR-002`) & Shared Contracts (`src/shared/`) | `26/11/2026 22:00` | NEXT UP | Ngay sau khi Human Team xác nhận phân công M1/M2/M3 |
+| Đóng băng tính năng cốt lõi (Feature Freeze) | `01/12/2026 23:59` | UPCOMING | — |
+| **Mục tiêu hoàn thành & nộp thử nội bộ** | **`03/12/2026 18:00`** | TARGET | — |
+| **Hạn chót nộp bài chính thức (Hard Freeze)** | **`03/12/2026 23:59:59`** | HARD DEADLINE | Slide PDF không được sửa cho Chung kết; uptime tới `11/12` |
 
 ---
 
 ## 4. Active Task Locks
 
-*Hiện không có task nào đang khóa (workspace sạch, sẵn sàng phân công Phase 1).*
-
-| Task ID | Agent | Đường dẫn đang khóa | Bắt đầu | Ghi chú |
-| :--- | :--- | :--- | :--- | :--- |
-| *(None)* | — | — | — | — |
+*Hiện không có khóa file code nào trên `src/` (đang ở cuối Phase 1 chuẩn bị tách nhánh theo 3 lane).*
 
 ---
 
-## 5. Pending Inputs from Human Team (Cần người dùng xác nhận để mở khóa Phase 1)
+## 5. Pending Inputs from Human Team (Để khóa ADR-002 & mở Phase 2)
 
-1. **Đăng ký & Tài nguyên:** Đội đã hoàn tất đăng ký & nhận email xác nhận mã đội chưa? Có nằm trong **Top 200 đội được cấp tài khoản AWS + Kiro** không?
-2. **Định hướng đề tài:** Trong 5 hướng ứng viên (`A`, `B`, `C`, `D`, `E` tại `docs/contest/TOPIC_DEEP_ANALYSIS.md`) hoặc ý tưởng riêng của đội, bạn muốn ưu tiên 1–2 hướng nào để đội ngũ AI nghiên cứu sâu và dựng prototype?
-3. **Hạ tầng & API Keys hiện có:** Đội đang có sẵn tài nguyên nào để vận hành ổn định liên tục đến hết `11/12/2026` (AWS credits, Gemini API, OpenAI/Anthropic API, Vercel/Render/Railway/Fly.io/Supabase...)?
-4. **Bảo mật Repo:** Nếu đồng bộ lên GitHub, xác nhận repo đã đặt **Private** (bắt buộc theo Điều 28.6 & Điều 31.3).
+1. **Phân công 3 thành viên (M1 / M2 / M3):** Bạn và 2 bạn còn lại muốn nhận **Lane 1 (AI & Core)**, **Lane 2 (Consumer Shield)**, **Lane 3 (Ops Workspace & Infra/Deliverables)** như thế nào?
+2. **Xác nhận `ADR-002`:** Đồng ý stack **Next.js (TypeScript) + Tailwind + Vercel Hobby + Supabase Free + Google Gemini API (`2.5-flash` / `2.5-flash-lite`)** (dự kiến `$2–$5` trong quỹ `$20`)?
+3. **Tên sản phẩm chính thức:** Dùng **FinShield AI** (hoặc tên khác như **Khiên Số / MoShield / AegisPay**)?
+4. **Hạ tầng chung:** Khi tạo xong **Private GitHub Repo**, hãy bảo đảm cả 3 thành viên đã có quyền push nhánh riêng và chưa ai commit `.env`.
 
 ---
 
 ## 6. Immediate Next Actions
 
-1. Nhận phản hồi của Human Team cho 4 câu hỏi trên.
-2. Phân công **Gemini 4 Hydrogen** chạy các nghiên cứu Phase 1 (`docs/research/`) cho top 1–2 hướng được chọn (bài toán thực tế tại Việt Nam, đối thủ/khoảng trống, dữ liệu mô phỏng hợp pháp, chi phí API/latency).
-3. Phân công **Codex (Lead Engineer)** phản biện kỹ thuật, đề xuất kiến trúc + AI eval benchmark cho top hướng.
-4. **Antigravity (Acting Orchestrator)** tổng hợp quyết định, chốt `ADR-001` & `ADR-002`, chính thức mở Phase 2 (Architecture & Prototype).
+1. Chốt 3 câu hỏi trên từ Human Team -> cập nhật `ADR-002` thành `ACCEPTED` và điền tên M1/M2/M3 vào `.ai/lanes/`.
+2. Scaffold Next.js + `src/shared/types.ts` + `src/shared/mocks.ts` + `supabase/migrations/001_init.sql` lên `main` trước khi cả 3 lane tách nhánh `feat/core-*`, `feat/consumer-*`, `feat/workspace-*`.
+3. Nhắc Trưởng nhóm kiểm tra email `techday@mservice.com.vn` trong ngày `26/11` để chắc chắn đội hợp lệ trước hạn `27/11`.

@@ -16,16 +16,15 @@ Mỗi lần một agent bắt đầu phiên làm việc mới:
 
 ---
 
-## 2. File Ownership, Task Locks & Parallelism
+## 2. File Ownership, 3-Human Swimlanes & Task Locks
 
-Để tránh xung đột file khi nhiều agent làm việc nối tiếp hoặc song song:
-- **Lock trước khi sửa:** Trước khi sửa `src/`, `docs/architecture/`, hoặc `deliverables/`, ghi rõ lock vào mục `Active Task Locks` trong `.ai/STATE.md` (`Task ID | Agent | Thư mục/File đang khóa | Bắt đầu`).
-- **Mở lock khi xong:** Xóa lock khi đã commit và viết handoff.
-- **Phân tách thư mục nghiên cứu:**
-  - `docs/contest/` -> Chỉ `Orchestrator` cập nhật.
-  - `docs/research/` -> Chủ yếu `Gemini 4 Hydrogen` (hoặc `Lead Engineer`) tạo file mới theo chủ đề (`R01_*.md`, `R02_*.md`), không ghi đè file của nhau.
-  - `docs/architecture/` -> `Lead Engineer` làm chủ, `Lead Developer` phối hợp.
-  - `src/`, `data/`, `tests/` -> Chia theo ticket trong `.ai/BACKLOG.md` để mỗi agent phụ trách module riêng biệt.
+Để **3 thành viên (M1, M2, M3)** và **4 AI Agents** làm việc song song mà không đè file (xem chi tiết tại `docs/architecture/TEAM_WORKFLOW.md`):
+- **Khóa phạm vi theo 3 Swimlanes:**
+  - `Lane 1 (M1 — Core AI & Security)`: `src/lib/{ai,detectors,policy,graph}/`, `data/`, `tests/evals/`. Track tiến độ tại `.ai/lanes/lane-1-core.md`.
+  - `Lane 2 (M2 — Consumer Shield)`: `src/app/(consumer)/`, `src/components/{consumer,shield}/`, `src/app/api/shield/`, `deliverables/product-guide/`. Track tiến độ tại `.ai/lanes/lane-2-consumer.md`.
+  - `Lane 3 (M3 — Ops Workspace & Infra)`: `src/app/(workspace)/`, `src/components/{workspace,simulator}/`, `src/app/api/workspace/`, `src/lib/db/`, `deliverables/{pitch-deck,demo-video}/`. Track tiến độ tại `.ai/lanes/lane-3-workspace.md`.
+- **Không sửa chéo vào `.ai/STATE.md` khi đang chạy song song:** Mỗi lane chỉ cập nhật file `.ai/lanes/lane-<X>-*.md` của mình; `Orchestrator` tổng hợp lại vào `.ai/STATE.md`.
+- **Phân tách thư mục nghiên cứu:** `docs/contest/` do `Orchestrator` quản lý; `docs/research/` tạo file riêng theo chủ đề (`R01*`, `R02*`, `R03*`); `docs/architecture/` do `Lead Engineer` chủ trì.
 
 ---
 
@@ -33,12 +32,12 @@ Mỗi lần một agent bắt đầu phiên làm việc mới:
 
 > **BẮT BUỘC:** Sau **mỗi task lớn hoàn thành** HOẶC **trước khi kết thúc mỗi phiên** (đặc biệt khi sắp hết usage), agent PHẢI tạo đủ **cả 2 tài liệu**:
 
-1. **Handoff** (`.ai/handoffs/NNN_<slug>.md` dùng mẫu `.ai/templates/HANDOFF_TEMPLATE.md`):
-   - Tập trung cho **agent kế tiếp**: trạng thái hiện tại, file vừa sửa, việc làm dở, bước tiếp theo cụ thể tới từng đường dẫn file, cảnh báo/blocker, và danh sách file cần đọc đầu tiên.
-2. **Report** (`.ai/reports/NNN_<slug>.md` dùng mẫu `.ai/templates/REPORT_TEMPLATE.md`):
+1. **Handoff** (`.ai/handoffs/YYYYMMDD-HHMM_<lane>_<slug>.md` dùng mẫu `.ai/templates/HANDOFF_TEMPLATE.md`):
+   - Tập trung cho **agent/thành viên kế tiếp**: trạng thái hiện tại, file vừa sửa, việc làm dở, bước tiếp theo cụ thể tới từng đường dẫn file, cảnh báo/blocker, và danh sách file cần đọc đầu tiên.
+2. **Report** (`.ai/reports/YYYYMMDD-HHMM_<lane>_<slug>.md` dùng mẫu `.ai/templates/REPORT_TEMPLATE.md`):
    - Tập trung cho **Human Team & Orchestrator**: tóm tắt kết quả, danh sách file/deliverables, bằng chứng kiểm thử thực tế (lệnh đã chạy, output, pass/fail), quyết định/đánh đổi kỹ thuật, kiểm tra tuân thủ thể lệ MoMo, và burn-down backlog.
 
-Quy ước đánh số `NNN`: tăng dần `001`, `002`, `003`... dựa trên số lớn nhất hiện có trong `.ai/handoffs/` và `.ai/reports/`.
+Quy ước đặt tên mới (từ phiên sau `001`): dùng timestamp chống trùng **`YYYYMMDD-HHMM_<lane>_<slug>.md`** (trong đó `<lane>` là `orchestrator`, `core`, `consumer`, hoặc `workspace`), và ghi rõ cả `Human Owner + AI Agent` ở mục `From:`.
 
 ---
 

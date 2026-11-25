@@ -1,39 +1,49 @@
-# MoMo Tech Contest 2026 — Project Workspace
+# FinShield AI — Lá chắn Giao dịch & Workspace Điều tra Gian lận Agentic (MoMo Tech Contest 2026)
 
 > **Chủ đề:** *Imagine The Future Workspace (Human Centered. AI Powered)*  
-> **Trạng thái hiện tại:** Phase 0 hoàn tất (Khởi tạo workspace đa-agent & phân tích đề thi) -> Chuẩn bị bước vào Phase 1 (Nghiên cứu sâu & chọn hướng giải pháp).
+> **Chủ đề dự thi (`ADR-001`):** **Chống lừa đảo** × **Trợ lý AI (Thanh toán & Tài chính)** × **An ninh mạng**  
+> **Trạng thái hiện tại:** Phase 1 (Đã chốt hướng Hybrid A+B, hoàn tất nghiên cứu bối cảnh & đặc tả hợp đồng; chuẩn bị khóa tech stack `ADR-002` và dựng khung code).
 
 ---
 
 ## 1. Tổng quan sản phẩm & Link dùng thử trực tuyến
 
-- **Tên sản phẩm:** `[CHƯA CHỐT — sẽ cập nhật sau ADR-001]`
-- **Chủ đề dự thi:** `[Trợ lý AI / An ninh mạng / Chống lừa đảo — cập nhật sau ADR-001]`
-- **Đối tượng người dùng mục tiêu:** `[Cập nhật sau ADR-001]`
-- **Link sản phẩm trực tuyến (Live URL):** `[Sẽ deploy và kiểm thử trước 02/12/2026]`
-- **Tài khoản dùng thử (nếu có):** `[Ưu tiên chế độ 1-click Demo Sandbox cho BGK]`
+- **Tên sản phẩm:** **FinShield AI** *(tên dự kiến — chờ chốt cuối cùng)*
+- **Ý tưởng cốt lõi (Closed-Loop 2 chiều):**
+  1. **Consumer Pre-Transfer Shield (Hướng A):** Bảo vệ người dùng ngay *trước thời điểm chuyển tiền* bằng phân tích đa phương thức (ảnh chụp đoạn chat/cuộc gọi thao túng tâm lý, bill chuyển khoản giả, mã VietQR/link phishing), kích hoạt **Cognitive Cooling-Off 15s** và **1-Tap Family Guardian Co-Sign** (đồng kiểm duyệt từ người thân tin cậy).
+  2. **Agentic Fintech Fraud & SecOps Investigation Workspace (Hướng B):** Nhận tín hiệu cảnh báo ẩn danh theo thời gian thực; đội ngũ **3 AI Agents** tự động truy vết đồ thị tài khoản mule (Entity Graph) và đề xuất chính sách phòng vệ; **Chuyên viên Fintech duyệt 1-click (Human-in-the-Loop)** để đẩy luật bảo vệ mới trực tiếp ngược về Consumer Shield qua Realtime channel.
+- **Đối tượng người dùng mục tiêu:** Người dùng ví điện tử / thanh toán số tại Việt Nam (đặc biệt nhóm dễ tổn thương) **và** Đội ngũ Vận hành An ninh mạng / Chống gian lận (Fraud & SecOps) tại các tổ chức fintech.
+- **Link sản phẩm trực tuyến (Live URL):** `[Sẽ deploy lên Vercel HTTPS trước 02/12/2026]`
+- **Chế độ dùng thử cho BGK:** Hỗ trợ **1-Click Demo Sandbox** (không cần đăng ký tài khoản phức tạp) + cho phép nhập/tải lên dữ liệu thực tế bất kỳ.
 
 ---
 
-## 2. Kiến trúc & Công nghệ sử dụng
+## 2. Kiến trúc & Công nghệ sử dụng (Đề xuất `ADR-002`)
 
-- **Trạng thái:** Đang ở giai đoạn phân tích đề bài và lựa chọn hướng giải pháp (Phase 1).
-- Tài liệu điều phối đa-agent xem tại [AGENTS.md](./AGENTS.md) và [.ai/STATE.md](./.ai/STATE.md).
-- Phân tích đề thi chi tiết xem tại [docs/contest/TOPIC_DEEP_ANALYSIS.md](./docs/contest/TOPIC_DEEP_ANALYSIS.md).
+- **Kiến trúc AI 5 tầng (không phải GPT Wrapper):**
+  1. *Deterministic Fast-Filter & Forensics (`< 200ms`):* VietQR EMVCo parser, URL homograph/typosquatting analyzer, Image metadata/ELA check, Vietnamese psychological cue scorer, PII masker.
+  2. *Hybrid Threat Memory RAG:* `pgvector` trên Supabase truy hồi mẫu chiến dịch lừa đảo tương đồng.
+  3. *Multi-Agent Streaming Orchestrator:* `Gemini 2.5 Flash-Lite` (fast triage) + `Gemini 2.5 Flash` (multimodal forensics & 3-agent ops pipeline) với OpenAI failover.
+  4. *Deterministic Policy AST Engine & Human-in-the-Loop Gatekeeper:* Kiểm soát chặt chẽ, AI không tự khóa tài khoản hay phát hành rule khi chưa có con người phê duyệt.
+  5. *Closed-Loop Realtime Propagation:* Supabase Realtime phát luật mới về Consumer Shield tức thì.
+- **Hạ tầng dự kiến:** Next.js (App Router, TypeScript, Tailwind CSS) trên **Vercel Hobby** + **Supabase Free** (Postgres + `pgvector` + Realtime + Daily Cron keep-alive).
+- **Tài liệu phối hợp & nghiên cứu:**
+  - [TEAM_WORKFLOW.md](./docs/architecture/TEAM_WORKFLOW.md) — Chia việc 3 thành viên × 4 AI Agents không đè file
+  - [R01_domain_vietnam_scam_and_ops.md](./docs/research/R01_domain_vietnam_scam_and_ops.md) — Nghiên cứu bối cảnh lừa đảo tại Việt Nam
+  - [R02_tech_stack_cost_and_architecture_spike.md](./docs/research/R02_tech_stack_cost_and_architecture_spike.md) — Kiến trúc AI 5 tầng & dự toán `$20`
+  - [SHARED_CONTRACTS_DRAFT.md](./docs/architecture/SHARED_CONTRACTS_DRAFT.md) — Bản nháp hợp đồng API & DB schema
 
 ---
 
 ## 3. Hướng dẫn cài đặt & chạy cục bộ (How to Run)
 
 ```bash
-# Sẽ được hoàn thiện ngay sau khi chốt tech stack (ADR-002) và scaffold src/
+# Sẽ cập nhật lệnh npm install / dev / eval ngay sau khi scaffold khung Next.js ở đầu Phase 2
 ```
 
 ---
 
 ## 4. Khai báo Tài sản có sẵn (Pre-existing Assets — Điều 12.5, 28.1 & 31.7 Thể lệ)
-
-> **Lưu ý tuân thủ:** Mọi tài sản có sẵn (mã nguồn nền, bộ dữ liệu công khai, template UI, icon pack...) dùng để xây dựng sản phẩm PHẢI được liệt kê trung thực tại đây. Phần không liệt kê được suy đoán là tạo ra trong thời gian cuộc thi.
 
 | Tên tài sản | Nguồn / Tác giả | Giấy phép | Phạm vi sử dụng trong dự án |
 | :--- | :--- | :--- | :--- |
@@ -45,7 +55,7 @@
 
 | Thư viện / Framework | Phiên bản | Giấy phép | Mục đích sử dụng |
 | :--- | :--- | :--- | :--- |
-| *(Sẽ cập nhật liên tục ngay khi cài đặt package trong Phase 2–3)* | — | — | — |
+| *(Sẽ cập nhật chính xác từng package & version ngay khi `npm install` trong Phase 2)* | — | — | — |
 
 ---
 
@@ -54,22 +64,20 @@
 ### 6.1. Công cụ AI hỗ trợ phát triển (Development AI Agents)
 | Công cụ / Mô hình AI | Vai trò trong quy trình phát triển | Ghi chú |
 | :--- | :--- | :--- |
-| Claude (`Opus 5.5`, `medium–xhigh`) | Orchestrator (hỗ trợ lập kế hoạch, điều phối) | Đang tạm nghỉ do hết usage từ 25/11 |
-| Codex (`GPT Sol 6.2`, `xhigh`) | Lead Engineer (kiến trúc, AI pipeline, evals, review) | — |
-| Antigravity (`Gemini 4 Neon`, `xhigh`) | Lead Developer & Acting Orchestrator | Khởi tạo workspace & phân tích đề 25/11 |
-| Gemini 4 Hydrogen (`xhigh`) | Code Worker & Researcher | Nghiên cứu & viết code theo spec |
+| Claude (`Opus 5.5`, `medium–xhigh`) | Orchestrator | Tạm nghỉ do hết usage từ `25/11/2026` |
+| Codex (`GPT Sol 6.2`, `xhigh`) | Lead Engineer | Thiết kế kiến trúc, AI core, security, evals |
+| Antigravity (`Gemini 4 Neon`, `xhigh`) | Lead Developer & Acting Orchestrator | Điều phối tạm thời, nghiên cứu, UI/UX & full-stack |
+| Gemini 4 Hydrogen (`xhigh`) | Code Worker & Researcher | Nghiên cứu dữ liệu, sinh synthetic test cases & viết module |
 
 ### 6.2. Mô hình / Dịch vụ AI lõi trong sản phẩm (Runtime Product AI)
 | Mô hình / Dịch vụ AI | Nhà cung cấp | Vai trò trong sản phẩm | Ghi chú tuân thủ |
 | :--- | :--- | :--- | :--- |
-| *(Cập nhật sau khi chốt ADR-002 & ADR-003)* | — | — | — |
+| Google Gemini (`gemini-2.5-flash`, `gemini-2.5-flash-lite`) *(Dự kiến)* | Google | Phân tích đa phương thức & 3-Agent Ops | Chốt chính thức trong `ADR-002` |
 
 ---
 
 ## 7. Nguồn dữ liệu, Phạm vi sử dụng & Căn cứ pháp lý (Điều 12.4 Thể lệ & FAQ)
 
-> **Lưu ý tuân thủ:** BTC không cung cấp API/SDK/Sandbox của MoMo. Mọi dữ liệu mô phỏng hoặc dữ liệu công khai phải ghi rõ nguồn, phạm vi sử dụng và căn cứ được phép sử dụng.
-
 | Tên bộ dữ liệu | Nguồn gốc | Phạm vi sử dụng | Căn cứ được phép sử dụng |
 | :--- | :--- | :--- | :--- |
-| *(Cập nhật ngay khi tạo synthetic dataset hoặc dùng dataset công khai trong Phase 2–3)* | — | — | — |
+| Dữ liệu tổng hợp kịch bản lừa đảo & giao dịch tài chính (`data/`, `src/shared/mocks.ts` — *sẽ tạo ở Phase 2*) | Đội thi tự tổng hợp dựa trên các hình thái lừa đảo do Bộ Công an (A05) & Hiệp hội An ninh mạng Quốc gia (NCA) công bố | Mô phỏng giao dịch, ảnh bill giả, QR/URL phishing & đánh giá benchmark trong cuộc thi | 100% dữ liệu hư cấu tự sinh, không chứa thông tin cá nhân (PII) hay dữ liệu giao dịch thật |

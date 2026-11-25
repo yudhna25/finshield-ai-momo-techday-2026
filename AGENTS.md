@@ -56,9 +56,9 @@ Vì các agent xoay vòng liên tục khi hết usage, **KHÔNG ĐƯỢC kết t
 1. **Cập nhật `.ai/STATE.md`:** Cập nhật phase, tiến độ, lock đã mở, link tới handoff & report mới nhất, và việc cần làm tiếp theo.
 2. **Cập nhật `.ai/BACKLOG.md`:** Đánh dấu trạng thái task (`DONE`, `IN_PROGRESS`, `BLOCKED`).
 3. **Cập nhật `README.md`:** Ghi bổ sung ngay nếu có thêm thư viện mã nguồn mở, tài sản có sẵn, bộ dữ liệu mới hoặc công cụ/mô hình AI mới.
-4. **Tạo Handoff mới** theo `.ai/templates/HANDOFF_TEMPLATE.md` tại `.ai/handoffs/NNN_<mo_ta_ngan>.md`.
-5. **Tạo Report mới** theo `.ai/templates/REPORT_TEMPLATE.md` tại `.ai/reports/NNN_<mo_ta_ngan>.md`.
-6. **Commit sạch sẽ** theo format: `[<agent>/<active-role>] <type>: <summary>`.
+4. **Tạo Handoff mới** theo `.ai/templates/HANDOFF_TEMPLATE.md` tại `.ai/handoffs/YYYYMMDD-HHMM_<lane>_<slug>.md` (cập nhật kèm `.ai/lanes/lane-*.md` nếu thuộc lane riêng).
+5. **Tạo Report mới** theo `.ai/templates/REPORT_TEMPLATE.md` tại `.ai/reports/YYYYMMDD-HHMM_<lane>_<slug>.md`.
+6. **Commit sạch sẽ** trên nhánh của lane mình (tránh push đè lên `main` khi 3 thành viên đang code song song — xem `docs/architecture/TEAM_WORKFLOW.md`) theo format: `[<agent>/<active-role>] <type>: <summary>`.
 
 ---
 
