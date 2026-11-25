@@ -21,7 +21,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | `T-003` | P0 | `Shared` | Theo dõi email xác nhận đăng ký từ `techday@mservice.com.vn` (quá 24h từ `25/11` phải chủ động email hỏi trước `27/11 23:59:59`) | Human *(Team Leader)* | `IN_PROGRESS` |
 | `T-004` | P0 | `L1-Core` | Nghiên cứu bối cảnh lừa đảo VN (`R01`): số liệu A05/NCA 2024–2026, 6 kịch bản scam, khoảng trống giải pháp, quy chuẩn synthetic data | Antigravity + M1/Hydrogen | **DONE** *(Baseline)* |
 | `T-005` | P0 | `L1-Core` | Đánh giá hạ tầng Vercel/Supabase Free + thiết kế AI Core 5 tầng + ngân sách Gemini 2.5 Flash/Flash-Lite (`R02`) | Antigravity + Codex/M1 | **DONE** *(Proposal)* |
-| `T-006` | P0 | `Shared` | Thiết lập quy trình 3 thành viên × 4 AI không đè file (`TEAM_WORKFLOW.md`), khóa **`ADR-001` (Hybrid A+B)** & chuẩn bị khóa `ADR-002` | Antigravity + Human Team | `IN_PROGRESS` *(ADR-001 DONE; chờ confirm ADR-002 & gán M1/M2/M3)* |
+| `T-006` | P0 | `Shared` | Thiết lập quy trình 3 thành viên × 4 AI không đè file (`TEAM_WORKFLOW.md`), khóa **`ADR-001`..`ADR-005`**, viết 4 Specs & 4 Implementation Plans | Antigravity + Human Team | **DONE** |
 
 ---
 
@@ -29,8 +29,8 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
-| `T-007` | P0 | `Shared` | Chốt & code `src/shared/types.ts`, `src/shared/schemas.ts`, `src/shared/mocks.ts` + scaffold Next.js + `vercel.json` Cron `/api/health` | M1 + M2 + M3 *(Codex/Antigravity)* | `TODO` |
-| `T-007C` | P0 | `L3-Workspace` | Tạo Private GitHub Repo, Supabase Project (7 bảng + Realtime + `pgvector`) & nối Vercel | M3 + Antigravity | `TODO` |
+| `T-007` | P0 | `Shared` | **Plan 0:** Chốt & code `src/shared/{types,constants,schemas,db-interfaces,in-memory-repos,mocks}.ts`, `supabase/migrations/001_init.sql`, Dual-Surface Shell (`Navbar`, `layout.tsx`), scaffold Next.js 15 + `vercel.json` Cron `/api/health` | Antigravity *(Acting Orch)* | **DONE** *(Branch `feat/shared-foundation @ 3ae78ea`, 26/26 tests PASS — chờ merge vào `main`)* |
+| `T-007C` | P0 | `L3-Workspace` | Tạo Private GitHub Repo (**DONE**), lập Supabase Project (chạy `001_init.sql` 8 bảng + Realtime + `pg_trgm`) & nối Vercel Hobby | M3 + Antigravity | `IN_PROGRESS` *(Private Repo DONE; còn Supabase & Vercel)* |
 | `T-008` | P0 | `L1-Core` | Sinh `60–100` test cases tổng hợp (`data/eval_cases.json`) + 4 kịch bản demo chuẩn (100% synthetic, không PII thật) | M1 + Hydrogen | `TODO` |
 | `T-009` | P0 | `L2-Consumer` | Dựng khung UI Consumer Shield (`/`) + nén ảnh client `< 1.5 MB` + nối mock contract chạy Vertical Slice | M2 + Antigravity | `TODO` |
 
