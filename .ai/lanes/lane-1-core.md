@@ -1,6 +1,8 @@
 # LANE 1 BOARD — AI & Security Core
 
 - **Human Owner:** `Khanh (M1)`
+- **Spec:** [`docs/superpowers/specs/2026-11-25-lane-1-khanh-ai-core-spec.md`](../../docs/superpowers/specs/2026-11-25-lane-1-khanh-ai-core-spec.md)
+- **Implementation Plan:** [`docs/superpowers/plans/2026-11-25-plan-1-lane-1-khanh-ai-core.md`](../../docs/superpowers/plans/2026-11-25-plan-1-lane-1-khanh-ai-core.md)
 - **AI Pair:** `Codex (GPT Sol 6.2 — Lead Engineer)` + `Gemini 4 Hydrogen (Worker/Researcher)`
 - **Exclusive Write Scope:** `src/lib/ai/`, `src/lib/detectors/`, `src/lib/policy/`, `src/lib/graph/`, `data/`, `tests/evals/`, `docs/research/R01*`, `docs/research/R02*`
 - **Active Branch:** `main` *(chuẩn bị tách `feat/core-*` khi bắt đầu code)*

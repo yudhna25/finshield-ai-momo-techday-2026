@@ -1,6 +1,8 @@
 # LANE 2 BOARD — Consumer Shield (Hướng A)
 
 - **Human Owner:** `Dương (M2)`
+- **Spec:** [`docs/superpowers/specs/2026-11-25-lane-2-duong-consumer-shield-spec.md`](../../docs/superpowers/specs/2026-11-25-lane-2-duong-consumer-shield-spec.md)
+- **Implementation Plan:** [`docs/superpowers/plans/2026-11-25-plan-2-lane-2-duong-consumer-shield.md`](../../docs/superpowers/plans/2026-11-25-plan-2-lane-2-duong-consumer-shield.md)
 - **AI Pair:** `Antigravity (Gemini 4 Neon — Lead Developer)` + `Gemini 4 Hydrogen (Worker)`
 - **Exclusive Write Scope:** `src/app/(consumer)/`, `src/components/consumer/`, `src/components/shield/`, `src/app/api/shield/`, `deliverables/product-guide/`
 - **Active Branch:** `main` *(chuẩn bị tách `feat/consumer-*` khi bắt đầu code)*
