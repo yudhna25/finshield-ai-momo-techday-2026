@@ -29,7 +29,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
-| `T-007` | P0 | `Shared` | **Plan 0:** Chốt & code `src/shared/{types,constants,schemas,db-interfaces,in-memory-repos,mocks}.ts`, `supabase/migrations/001_init.sql`, Dual-Surface Shell (`Navbar`, `layout.tsx`), scaffold Next.js 15 + `vercel.json` Cron `/api/health` | Antigravity *(Acting Orch)* | **DONE** *(Branch `feat/shared-foundation @ 3ae78ea`, 26/26 tests PASS — chờ merge vào `main`)* |
+| `T-007` | P0 | `Shared` | **Plan 0:** Chốt & code `src/shared/{types,constants,schemas,db-interfaces,in-memory-repos,mocks}.ts`, `supabase/migrations/001_init.sql`, Dual-Surface Shell (`Navbar`, `layout.tsx`), scaffold Next.js 15 + `vercel.json` Cron `/api/health` | Antigravity *(Acting Orch)* | **DONE** *(Merged & pushed to `origin/main`, 26/26 tests PASS)* |
 | `T-007C` | P0 | `L3-Workspace` | Tạo Private GitHub Repo (**DONE**), lập Supabase Project (chạy `001_init.sql` 8 bảng + Realtime + `pg_trgm`) & nối Vercel Hobby | M3 + Antigravity | `IN_PROGRESS` *(Private Repo DONE; còn Supabase & Vercel)* |
 | `T-008` | P0 | `L1-Core` | Sinh `60–100` test cases tổng hợp (`data/eval_cases.json`) + 4 kịch bản demo chuẩn (100% synthetic, không PII thật) | M1 + Hydrogen | `TODO` |
 | `T-009` | P0 | `L2-Consumer` | Dựng khung UI Consumer Shield (`/`) + nén ảnh client `< 1.5 MB` + nối mock contract chạy Vertical Slice | M2 + Antigravity | `TODO` |
