@@ -1,0 +1,831 @@
+﻿{
+  "site": {
+    "name": "TechDay",
+    "title": "MoMo TechDay 2026 | Imagine The Future Workspace",
+    "description": "MoMo TechDay 2026 for students: teams of 2–3 build AI products that actually work. Final on 11.12.2026 at THE ADORA PREMIUM, Ho Chi Minh City. Human Centered. AI Powered.",
+    "registerLabel": "Register",
+    "loginLabel": "Sign in",
+    "soonLabel": "Registration opens soon",
+    "organizer": "MoMo",
+    "registrationOpens": "",
+    "homeLabel": "Home",
+    "sponsors": [
+      {
+        "id": "aws",
+        "name": "Amazon Web Services",
+        "logo": "assets/partners/aws-ink.webp",
+        "logoDark": "assets/partners/aws-white.webp"
+      },
+      {
+        "id": "g-asiapac",
+        "name": "G-Asia Pacific",
+        "logo": "assets/partners/g-asiapac-ink.webp",
+        "logoDark": "assets/partners/g-asiapac.webp"
+      }
+    ]
+  },
+  "hero": {
+    "enabled": true,
+    "navLabel": "",
+    "headline": "Imagine\nThe Future\nWorkspace",
+    "description": "",
+    "ctaLabel": "",
+    "secondaryLabel": "",
+    "image": "",
+    "imageAlt": "MoMo TechDay 2026 logo",
+    "countdown": {
+      "label": "Registration closes in",
+      "to": "",
+      "openingLabel": "Registration opens in"
+    },
+    "facts": [],
+    "registrationNote": "",
+    "accent": [
+      "Imagine",
+      "Future",
+      "Workspace"
+    ],
+    "background": "assets/key-visual/kv3-bg-landscape.jpg",
+    "backgroundPortrait": "assets/key-visual/kv3-bg-portrait.jpg",
+    "tagline": "MoMo's annual tech event series for young talent: MoMo Tech Contest, MoMo TechDay and MoMo Talent.",
+    "hashtags": "",
+    "object": "assets/key-visual/kv2-keycaps.webp",
+    "objectAlt": "Two pink keyboard keys forming a smiley :)",
+    "event": {
+      "date": "11.12.2026",
+      "venue": [
+        "The Adora Premium,",
+        "Tan My, Ho Chi Minh City"
+      ]
+    },
+    "slogan": "Human centered ✦ AI powered"
+  },
+  "challenge": {
+    "enabled": true,
+    "navLabel": "About",
+    "title": "About **TechDay 2026**",
+    "intro": "MoMo has been combining technology (AI) with understanding (people) to build tech products that serve millions of users. AI is powerful, but without human understanding and empathy to guide it, it cannot become a real-world solution. The art lies in bringing the two together.",
+    "cta": {
+      "label": "",
+      "url": ""
+    },
+    "image": "assets/key-visual/kv2-keycaps.webp",
+    "eyebrow": "MoMo Tech Series 2026 · Imagine The Future Workspace",
+    "series": {
+      "title": "MoMo Tech Series, MoMo's annual technology series, brings together 3 major events: the MoMo Tech Contest, the MoMo TechDay 2026 tech festival, and the MoMo Talent 2027 recruitment program.",
+      "items": [
+        {
+          "tag": "Nov 13 – Dec 11, 2026",
+          "name": "MoMo Tech Contest",
+          "current": true,
+          "text": "Student teams of 2–3 build human-centered AI solutions. Total prize pool of VND 100 million.",
+          "cta": {
+            "label": "Register now",
+            "action": "register"
+          },
+          "link": {
+            "label": "See the brief",
+            "url": "topic.html"
+          }
+        },
+        {
+          "tag": "Dec 11, 2026",
+          "name": "MoMo TechDay",
+          "text": "A day inside MoMo's AI technology and the live Tech Contest finals.",
+          "cta": {
+            "label": "See the event",
+            "url": "#event"
+          }
+        },
+        {
+          "tag": "Feb – Aug 2027",
+          "name": "MoMo Talent 2027",
+          "text": "Career launchpad for tech & AI talents. Top 3 advance directly to Leadership Interview.",
+          "cta": {
+            "label": "Apply on MoMo Career",
+            "url": "https://momo.careers/momo-talent"
+          }
+        }
+      ]
+    }
+  },
+  "rules": {
+    "enabled": true,
+    "navLabel": "Tech Contest",
+    "title": "MoMo **Tech Contest**",
+    "intro": "An AI contest for Vietnamese students: teams of 2–3 build human-centered AI solutions to real problems of MoMo users.",
+    "steps": [
+      {
+        "title": "Registration",
+        "subtitle": "Nov 13 – Nov 27",
+        "description": "",
+        "cta": {
+          "label": "Register now",
+          "url": "https://docs.google.com/forms/d/e/1FAIpQLSeIvi48GBTcTRe8_gsFQ6y7eprhihDwzpR2L_od9PzryTDZww/viewform"
+        },
+        "link": {
+          "label": "Detailed rules",
+          "url": "assets/docs/the-le-cuoc-thi.pdf"
+        },
+        "extra": {
+          "label": "MoMo Talent 2027",
+          "url": "https://momo.careers/momo-talent",
+          "studentOnly": true
+        },
+        "start": "2026-11-13",
+        "end": "2026-11-27"
+      },
+      {
+        "title": "Qualifying round",
+        "subtitle": "Nov 20 – Dec 3",
+        "description": "Receive the full challenge and compete with everyone.",
+        "start": "2026-11-20",
+        "end": "2026-12-03"
+      },
+      {
+        "title": "Final round",
+        "subtitle": "Dec 11",
+        "description": "Final round will be held at MoMo TechDay 2026 .",
+        "icon": "assets/path/final.webp",
+        "start": "2026-12-11"
+      },
+      {
+        "title": "Leadership Interview",
+        "tag": "MoMo Talent 2027",
+        "subtitle": "Jan 4 – Jan 24, 2027",
+        "description": "The top 3 teams go straight to the interview with MoMo’s tech leaders.",
+        "studentOnly": true,
+        "ext": true,
+        "icon": "assets/path/rocket.webp",
+        "start": "2027-01-04",
+        "end": "2027-01-24"
+      }
+    ],
+    "requirementsTitle": "Eligibility",
+    "requirements": [
+      "Teams of 2 or 3 members.",
+      "Currently enrolled at a university or college in Vietnam.",
+      "Vietnamese citizen aged between 18 and 23."
+    ],
+    "links": [],
+    "navUrl": "",
+    "eyebrow": "01 · MoMo Tech Series"
+  },
+  "topicPage": {
+    "enabled": true,
+    "navLabel": "Challenge brief",
+    "navUrl": "topic.html",
+    "pageTitle": "Exam",
+    "title": "Exam",
+    "countdown": {
+      "to": "2026-11-20T10:00:00+07:00",
+      "label": "The Challenge Brief will be announced in",
+      "date": "10:00, Nov 20, 2026 (GMT+7)"
+    },
+    "blocks": [],
+    "actionBottom": true,
+    "action": {
+      "label": "Submit",
+      "url": "",
+      "pending": "The submission portal will open here. Need help? Email techday@mservice.com.vn."
+    },
+    "waiting": {
+      "label": "It's time!",
+      "message": "The organizers are deploying the challenge brief, hang tight!"
+    },
+    "overview": "rules"
+  },
+  "event": {
+    "enabled": true,
+    "navLabel": "TechDay",
+    "title": "MoMo TechDay 2026",
+    "intro": "",
+    "date": "11.12.2026",
+    "venue": [
+      "The Adora Premium,",
+      "Tan My, Ho Chi Minh City"
+    ],
+    "items": [
+      {
+        "title": "Final round",
+        "description": "Shortlisted teams will advance to the final round to pitch and showcase their solutions to the judges in person."
+      },
+      {
+        "title": "About the event",
+        "description": "TechDay 2026 is the gathering point of the entire MoMo Tech Series. Join us to witness the live MoMo Tech Contest finals on stage, explore real-world AI showcases, and connect directly with the MoMo Talent 2027 career advisory team."
+      }
+    ],
+    "cta": {
+      "label": "Register to attend",
+      "url": "",
+      "pending": "Registration opens soon"
+    },
+    "eyebrow": "02 · MoMo Tech Series"
+  },
+  "talent": {
+    "enabled": true,
+    "navLabel": "MoMo Talent",
+    "eyebrow": "03 · MoMo Tech Series",
+    "title": "MoMo **Talent** 2027",
+    "intro": "MoMo’s recruitment program for young tech & AI talents, open to final-year students and recent graduates.",
+    "fastTrack": {
+      "tag": "For the top 3 MoMo Tech Contest teams",
+      "title": "Straight to the Leadership Interview",
+      "date": "Jan 4 – Jan 24, 2027",
+      "text": "Skip the Application & CV Screen, Cognitive Test and Technical Assessment rounds."
+    },
+    "perks": [
+      {
+        "title": "Structured training",
+        "text": "A launchpad with structured training as you start your career."
+      },
+      {
+        "title": "Coached by experts",
+        "text": "Work with and be coached by industry experts."
+      },
+      {
+        "title": "Career fast track",
+        "text": "Accelerate your tech & AI career at MoMo."
+      }
+    ],
+    "cta": {
+      "label": "Apply on MoMo Career",
+      "url": "https://momo.careers/momo-talent"
+    },
+    "image": "assets/talent/momo-talent-team.webp",
+    "imageAlt": "Young MoMo Talent members in MoMo uniforms"
+  },
+  "paths": {
+    "hero": {
+      "contest": "Register for the contest",
+      "day": "Attend the event",
+      "soon": "Soon",
+      "talentUrl": "https://momo.careers/momo-talent",
+      "seriesLabel": "MoMo Tech Series 2026",
+      "contestName": "Tech Contest",
+      "contestMeta": "Register by Nov 27",
+      "dayName": "TechDay",
+      "dayMeta": "Dec 11 · Opening soon",
+      "talentName": "MoMo Talent 2027",
+      "talentMeta": "Fast track for top 3",
+      "deadline": "2026-11-27T23:59:59+07:00",
+      "deadlineLabel": "{n} days left · registration closes Nov 27",
+      "deadlineLast": "Last day to register",
+      "contestLogo": "assets/logo-techcontest-text.svg",
+      "dayLogo": "assets/logo-techday-text.svg",
+      "talentLogo": "assets/talent/momo-talent-2027-logo-white.svg"
+    },
+    "contest": {
+      "name": "MoMo Tech Contest",
+      "text": "An AI contest for Vietnamese students.",
+      "stepsTitle": "Contest timeline",
+      "topicLabel": "See the challenge brief",
+      "topicUrl": "topic.html",
+      "statLabel": "Total prize pool",
+      "statValue": "VND 100 million",
+      "statNote": "1st 50 · 2nd 30 · 3rd 20 million VND",
+      "calendar": {
+        "months": [
+          "Jan",
+          "Feb",
+          "Mar",
+          "Apr",
+          "May",
+          "Jun",
+          "Jul",
+          "Aug",
+          "Sep",
+          "Oct",
+          "November",
+          "December"
+        ],
+        "today": "Today",
+        "now": "Happening now",
+        "past": "Done",
+        "title": "Contest calendar",
+        "variant": "key"
+      }
+    },
+    "day": {
+      "name": "MoMo TechDay 2026 Event",
+      "text": "The gathering point of MoMo Tech Series: explore AI technology behind MoMo, cheer on the live Tech Contest finals on stage, and get career advice from MoMo Talent 2027.",
+      "activities": [
+        {
+          "title": "Connect & network",
+          "description": "Kick off with MoMo’s tech leaders and partners."
+        },
+        {
+          "title": "Tech talks & expo",
+          "description": "AI experience zones and tech games."
+        },
+        {
+          "title": "MoMo Tech Contest final",
+          "description": "Top 5 teams present on the main stage."
+        },
+        {
+          "title": "MoMo Talent 2027 advisory",
+          "description": "Ask the team directly about the program and career paths at MoMo.",
+          "studentOnly": true,
+          "link": {
+            "text": "MoMo Talent 2027",
+            "url": "https://momo.careers/momo-talent"
+          }
+        }
+      ]
+    },
+    "merge": {
+      "title": "TechDay 2026"
+    }
+  },
+  "benefits": {
+    "enabled": true,
+    "navLabel": "",
+    "title": "Prizes",
+    "intro": "Total prize pool VND 100,000,000",
+    "prizesTitle": "",
+    "prizes": [
+      {
+        "name": "First prize",
+        "value": "50.000.000 VND",
+        "note": ""
+      },
+      {
+        "name": "Second prize",
+        "value": "30.000.000 VND",
+        "note": ""
+      },
+      {
+        "name": "Third prize",
+        "value": "20.000.000 VND",
+        "note": ""
+      }
+    ],
+    "perksTitle": "",
+    "items": [
+      {
+        "title": "Top 3 go straight to the Leadership Interview",
+        "description": "",
+        "link": {
+          "label": "Explore",
+          "url": "https://momo.careers/momo-talent"
+        },
+        "studentOnly": true,
+        "tag": "Head start · MoMo Talent 2027",
+        "icon": "assets/path/rocket.webp"
+      }
+    ]
+  },
+  "speakers": {
+    "enabled": true,
+    "navLabel": "",
+    "title": "Judging panel",
+    "intro": "",
+    "items": [
+      {
+        "name": "Mr. Thai Tri Hung",
+        "role": "Chief Technology Officer, MoMo",
+        "photo": "assets/speakers/cto-momo.jpg",
+        "cutout": "assets/speakers/cto-momo-cutout.webp"
+      },
+      {
+        "name": "Mr. Hong Trung Dung",
+        "role": "Head of AI & Data, MoMo",
+        "photo": "assets/speakers/hong-trung-dung.jpg",
+        "cutout": "assets/speakers/hong-trung-dung-cutout.webp"
+      },
+      {
+        "name": "Mr. Nguyen Tien Huy",
+        "role": "Manager - Research Scientist, MoMo",
+        "photo": "assets/speakers/huy-nguyen.jpg",
+        "cutout": "assets/speakers/huy-nguyen-cutout.webp"
+      },
+      {
+        "name": "Mr. Nguyen Dang Phuoc",
+        "role": "Sr. Manager - Software Engineering, MoMo",
+        "photo": "assets/speakers/phuoc-nguyen.jpg",
+        "cutout": "assets/speakers/phuoc-nguyen-cutout.webp"
+      },
+      {
+        "name": "Mr. Le Ngoc Thach",
+        "role": "Sr. Lead - AI Engineering, MoMo",
+        "photo": "assets/speakers/thach-le.jpg",
+        "cutout": "assets/speakers/thach-le-cutout.webp"
+      },
+      {
+        "name": "Mr. Nguyen Tien Dat",
+        "role": "Head of ITC Hanoi, MoMo",
+        "photo": "assets/speakers/tien-dat-nguyen.jpg",
+        "cutout": "assets/speakers/tien-dat-nguyen-cutout.webp"
+      },
+      {
+        "name": "Mr. Pham Thanh Tri",
+        "role": "Manager - AI Engineering, MoMo",
+        "photo": "assets/speakers/tri-pham.jpg",
+        "cutout": "assets/speakers/tri-pham-cutout.webp"
+      }
+    ]
+  },
+  "gallery": {
+    "enabled": false,
+    "navLabel": "Gallery",
+    "title": "TechDay moments",
+    "intro": "",
+    "images": [
+      {
+        "src": "",
+        "alt": "[CẦN NHẬP] Mô tả ảnh"
+      },
+      {
+        "src": "",
+        "alt": "[CẦN NHẬP] Mô tả ảnh"
+      },
+      {
+        "src": "",
+        "alt": "[CẦN NHẬP] Mô tả ảnh"
+      }
+    ]
+  },
+  "testimonials": {
+    "enabled": true,
+    "navLabel": "",
+    "title": "Voices on the contest & **AI**",
+    "intro": "",
+    "items": [
+      {
+        "quote": "Understand people to frame the right problem: understanding users deeply to identify the right problem to solve.",
+        "name": "Mr. Nguyen Manh Tuong",
+        "role": "CEO, MoMo",
+        "photo": "assets/voices/manh-tuong.jpg"
+      },
+      {
+        "quote": "Lead AI, don’t be led by it, to shape the next wave.",
+        "name": "Mr. Thai Tri Hung",
+        "role": "Chief Technology Officer, MoMo",
+        "photo": "assets/voices/hung-thai.jpg"
+      },
+      {
+        "quote": "Curiosity fuels growth. Action drives results. Ownership builds great products. AI and Data set us apart in the new era.",
+        "name": "Ms. Tang Thi Ha Yen",
+        "role": "Head of AI & Data, MoMo",
+        "photo": "assets/voices/yen-tang.jpg"
+      },
+      {
+        "quote": "When everyone has AI, the tool is no longer the edge. The edge belongs to those fast enough to lead and clear-headed enough not to get lost.",
+        "name": "Mr. Tran Nhon Nghia",
+        "role": "Senior Manager - Data, MoMo",
+        "photo": "assets/voices/tran-nhon-nghia.jpg"
+      },
+      {
+        "quote": "Big changes can start with a small idea. Join us at MoMo Tech Contest to see what yours can become with AI—and build a little of the future together. It will be a journey worth remembering.",
+        "name": "Ms. Vu Thi Thu Huong",
+        "role": "Senior Manager - Data, MoMo",
+        "photo": "assets/voices/vu-thu-huong.jpg"
+      },
+      {
+        "quote": "Come imagine the future with AI alongside us. MoMo Tech Contest 2026 is your chance to turn bold ideas into real products, sharpen your skills with MoMo’s tech team, and take the first step toward your future career. Bring your team and let’s build that future together.",
+        "name": "Mr. Le Ngoc Thach",
+        "role": "Senior Lead - AI Engineering, MoMo",
+        "photo": "assets/voices/thach-le.jpg"
+      },
+      {
+        "quote": "Don’t trust AI. Trust yourself.",
+        "name": "Mr. Tien Uy Doan",
+        "role": "Lead - Data, MoMo",
+        "photo": "assets/voices/tien-uy-doan.jpg"
+      }
+    ]
+  },
+  "faq": {
+    "enabled": true,
+    "navLabel": "FAQ",
+    "title": "Frequently asked questions (for MoMo Tech Contest)",
+    "intro": "",
+    "items": [
+      {
+        "question": "What does MoMo Tech Series 2026 include?",
+        "answer": "MoMo Tech Series 2026 is a cohesive tech series featuring three connected activities: MoMo Tech Contest where student teams build real-world AI solutions; MoMo TechDay (11/12/2026), the festival hosting the live contest finals and tech showcases; and MoMo Talent 2027, a premier recruitment program offering fast-track interview opportunities for top contest teams. Students compete in the Contest, join the celebration at TechDay, and advance their careers through MoMo Talent.",
+        "open": true,
+        "topic": "overview"
+      },
+      {
+        "question": "Who can take part?",
+        "answer": "Students currently enrolled at a university or college in Vietnam, of Vietnamese nationality, aged 18 to 23 as of the registration date, are eligible. Anyone working for MoMo or its member companies under any arrangement, including internships, freelance, or service contracts, is not eligible. This condition applies until the end of TechDay (11/12/2026)",
+        "topic": "overview"
+      },
+      {
+        "question": "How many members per team? Can I compete individually?",
+        "answer": "Each team must have 2 to 3 members, so individual participation is not allowed. Each participant may join only one team. If someone registers with multiple teams, only the first valid registration confirmed by the Organizing Committee counts.",
+        "topic": "register"
+      },
+      {
+        "question": "When and where do we register?",
+        "answer": "The Team Leader registers at techday.momo.vn from 10:00 on 13/11/2026 to 23:59:59 on 27/11/2026. The Organizing Committee replies within 24 hours from techday@mservice.com.vn. If nothing arrives within 24 hours (check your spam folder too), the Team Leader should email the Organizing Committee.",
+        "topic": "register"
+      },
+      {
+        "question": "Can we change or add team members after registering?",
+        "answer": "No. The Team Leader may request edits to registration details by email before 27/11/2026, but member identities cannot be changed.",
+        "topic": "register"
+      },
+      {
+        "question": "Can we submit multiple times?",
+        "answer": "Yes, but only the latest submission before the deadline will be judged. After the deadline, no changes are allowed to the source code, slides, or the live product at the submitted link.",
+        "topic": "product"
+      },
+      {
+        "question": "How long must our demo stay online?",
+        "answer": "Until the end of TechDay (11/12/2026). The Organizing Committee must be able to access, test, and use the product throughout this period.",
+        "topic": "product"
+      },
+      {
+        "question": "How does the Final Round work?",
+        "answer": "Five teams advance to the final, announced on 08/12/2026. The final takes place in person in Ho Chi Minh City on 11/12/2026, and teams must confirm attendance and have all members present. Travel and accommodation costs are covered by participants. If a finalist withdraws, the next highest-scoring team may replace it.",
+        "topic": "final"
+      },
+      {
+        "question": "What do the top 3 teams get from MoMo Talent 2027?",
+        "answer": "MoMo Talent is MoMo’s recruitment program for final-year students and recent graduates. Members of the top 3 teams skip the Application & CV Screen, Cognitive Test and Technical Assessment, and go straight to the Leadership Interview (expected 04/01 – 24/01/2027, schedule subject to change). The final hiring decision is made in that round.",
+        "studentOnly": true,
+        "topic": "final"
+      },
+      {
+        "question": "Can I join MoMo Talent 2027 if I’m not in the top 3?",
+        "answer": "MoMo Talent is open to final-year students and graduates with under 2 years of experience who can work full-time from February 2027. You can apply on the MoMo Talent portal by 6:00 PM on 06/12/2026 (momo.careers/momo-talent). TechDay will also have an advisory corner where you can ask more about the program.",
+        "studentOnly": true,
+        "topic": "final"
+      },
+      {
+        "question": "Can I register before receiving my diploma?",
+        "answer": "Yes. Under Article 4 of the Rules, eligible participants are students currently enrolled at a university or college in Vietnam, of Vietnamese nationality, aged 18 to 23 on the registration date. If you have not received your graduation certificate at the time of registration and meet the other conditions, you are eligible. Under Article 8, when asked you must provide a valid student card or a certificate of enrollment issued by your school.",
+        "studentOnly": true,
+        "topic": "register"
+      },
+      {
+        "question": "What if a member is under 18 on the registration date?",
+        "answer": "Under Articles 4 and 5 of the Rules, participants must be at least 18 on the registration date, counted by exact date of birth, not by year of birth. A member who is under 18 throughout the registration period is not eligible, but the team can still register with its remaining members as long as it has at least 2 (Article 6).",
+        "studentOnly": true,
+        "topic": "overview"
+      },
+      {
+        "question": "Can MoMo Student Pass ambassadors register?",
+        "answer": "Yes. The MoMo Student Pass ambassador program creates no contract between the ambassador and MoMo, so it is not a restricted case under Article 5 of the Rules. Note that if, between registration and the end of TechDay (11/12/2026), you sign an employment, probation, internship, collaborator, service or piecework contract with MoMo or a MoMo member company, you will no longer be eligible.",
+        "studentOnly": true,
+        "topic": "overview"
+      },
+      {
+        "question": "What if someone registers more than once?",
+        "answer": "Under Article 6 of the Rules, each participant may join only 1 team. If someone registers several times, the organizers only count the first valid registration they have confirmed by email. To correct information, the team leader emails a change request to techday@mservice.com.vn before 23:59:59 on 27/11/2026 instead of registering again.",
+        "studentOnly": true,
+        "topic": "register"
+      },
+      {
+        "question": "What if our registration is flagged as a duplicate?",
+        "answer": "The organizers will email the team leader with the duplicated information. If it is a data-entry mistake, the leader replies to that email before 23:59:59 on 27/11/2026 with the correct information (the fix must not change who the member is); the organizers may ask for supporting documents under Article 8. If the member already belongs to another team, only the first valid registration is counted under Article 6. If no reply arrives in time, the registration will not be confirmed.",
+        "studentOnly": true,
+        "topic": "register"
+      },
+      {
+        "question": "How does a team withdraw from the contest?",
+        "answer": "The team leader emails a withdrawal request to techday@mservice.com.vn. Once the organizers confirm the cancellation, any resources already issued to the team, including AWS and Kiro accounts, are disabled from the cancellation date. Please back up your source code and data before then.",
+        "studentOnly": true,
+        "topic": "register"
+      },
+      {
+        "question": "Do the organizers provide MoMo APIs, SDKs or a sandbox?",
+        "answer": "No. The organizers do not provide APIs, SDKs or a sandbox for MoMo’s business operations. Teams build their own simulated data. Under Articles 11 and 12 of the Rules, for data and resources you prepare yourselves you must have lawful rights to use them, comply with personal-data and intellectual-property law, and declare the data source, scope of use and legal basis in your README. See the Product requirements in the challenge brief to choose your approach.",
+        "studentOnly": true,
+        "topic": "product"
+      },
+      {
+        "question": "Is technology or user count limited?",
+        "answer": "Neither is limited. Teams choose their technology and target users and state them in the product description. If your product collects or processes personal data, Articles 11 and 12 of the Rules require you to comply with personal-data protection law (with users’ clear consent), state the data source in your README, and take responsibility for the lawfulness of the data.",
+        "studentOnly": true,
+        "topic": "product"
+      },
+      {
+        "question": "Where is the Final Round held?",
+        "answer": "The Final Round (TechDay) takes place in person on 11/12/2026 at The Adora Premium, 803 Nguyen Van Linh, District 7, Ho Chi Minh City (Articles 14 and 15 of the Rules). All team members must attend in person; travel and accommodation costs are covered by participants.",
+        "studentOnly": true,
+        "topic": "final"
+      },
+      {
+        "question": "Which teams receive AWS and Kiro resources?",
+        "answer": "AWS and Kiro resources go to the first 200 teams with a valid registration. The organizers email instructions for receiving and using the resources to those teams and publish the list of teams on the website.",
+        "studentOnly": true,
+        "topic": "resources",
+        "links": [
+          {
+            "label": "View the team list",
+            "url": "assets/docs/danh-sach-doi-nhan-tai-nguyen.html"
+          }
+        ]
+      },
+      {
+        "question": "What if we received no email about resources?",
+        "answer": "It means the team is not among the first 200 valid registrations. The team still takes part with full rights and chooses its own technology and infrastructure. Using or not using the organizers’ resources does not affect scoring. If your team is on the list but you see no email, check your spam folder for mail from techday@mservice.com.vn.",
+        "studentOnly": true,
+        "topic": "resources"
+      },
+      {
+        "question": "Where are the AWS AgentCore docs and sample code?",
+        "answer": "The AWS Training session is for the 200 teams receiving resources; account, quota and session details are in the resource email. Teams can read the Amazon Bedrock AgentCore feature summary and two AWS sample-code repositories for reference.",
+        "studentOnly": true,
+        "topic": "resources",
+        "links": [
+          {
+            "label": "AgentCore summary (Vietnamese)",
+            "url": "assets/docs/aws-agentcore-tom-tat.html"
+          },
+          {
+            "label": "Sample code: agentcore-samples",
+            "url": "https://github.com/awslabs/agentcore-samples",
+            "text": true
+          },
+          {
+            "label": "Sample code: multi-agent chat",
+            "url": "https://github.com/aws-samples/sample-multi-agent-orchestration-chat-on-agentcore",
+            "text": true
+          }
+        ]
+      },
+      {
+        "question": "Where are the Kiro guide slides?",
+        "answer": "The Kiro session slides are for the teams receiving resources: Vibe and Spec-driven modes, Steering, MCP, Hooks, and how to get access and install Kiro.",
+        "studentOnly": true,
+        "topic": "resources",
+        "links": [
+          {
+            "label": "Open Kiro slides",
+            "url": "assets/docs/kiro-slide-training.pdf"
+          }
+        ]
+      }
+    ],
+    "topics": [
+      {
+        "id": "overview",
+        "title": "Overview and eligibility"
+      },
+      {
+        "id": "register",
+        "title": "Registration and teams"
+      },
+      {
+        "id": "product",
+        "title": "Product and submission"
+      },
+      {
+        "id": "final",
+        "title": "Final Round and MoMo Talent"
+      },
+      {
+        "id": "resources",
+        "title": "AWS and Kiro resources"
+      }
+    ]
+  },
+  "cta": {
+    "enabled": true,
+    "navLabel": "",
+    "title": "Ready to join MoMo Tech Series 2026?",
+    "description": "",
+    "deadline": "",
+    "ctaLabel": "Register now",
+    "background": "assets/key-visual/kv3-cta.webp",
+    "secondaryLabel": "Apply MoMo Talent 2027",
+    "secondaryUrl": "https://momo.careers/momo-talent",
+    "object": "assets/key-visual/kv2-keycaps.webp",
+    "titleAccent": "MoMo Tech Series 2026"
+  },
+  "partners": {
+    "enabled": true,
+    "navLabel": "",
+    "title": "**Thanks** to our sponsors",
+    "groups": [
+      {
+        "title": "",
+        "logos": [
+          {
+            "src": "assets/partners/aws.webp",
+            "alt": "Amazon Web Services",
+            "url": ""
+          },
+          {
+            "src": "assets/partners/g-asiapac-h.webp",
+            "alt": "G-Asia Pacific",
+            "url": ""
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "enabled": true,
+    "organizer": "TechDay is organized by MoMo.",
+    "company": [
+      "CÔNG TY CỔ PHẦN DỊCH VỤ DI ĐỘNG TRỰC TUYẾN (M_SERVICE)",
+      "Brand name: MoMo",
+      "Head office: 6th Floor, Phu My Hung Building, 8 Hoang Van Thai Street, Tan My Ward, Ho Chi Minh City"
+    ],
+    "columns": [
+      {
+        "title": "MoMo Tech Series",
+        "items": [
+          {
+            "label": "MoMo Tech Contest",
+            "url": "topic.html"
+          },
+          {
+            "label": "MoMo TechDay 2026",
+            "url": "index.html#event"
+          },
+          {
+            "label": "MoMo Talent 2027",
+            "url": "https://momo.careers/momo-talent"
+          }
+        ]
+      }
+    ],
+    "socials": [],
+    "apps": [],
+    "certification": {},
+    "legal": "",
+    "copyright": "©Copyright M_Service 2026"
+  },
+  "registerPage": {
+    "enabled": true,
+    "pageTitle": "Register",
+    "title": "Register for TechDay 2026",
+    "intro": "Each team registers once, through the team representative (team leader). Registration is open from Nov 13 to the end of Nov 27, 2026.",
+    "action": {
+      "label": "Open the registration form",
+      "url": "https://docs.google.com/forms/d/e/1FAIpQLSeIvi48GBTcTRe8_gsFQ6y7eprhihDwzpR2L_od9PzryTDZww/viewform",
+      "pending": "The registration form opens on Nov 13, 2026. Come back then, or email techday@mservice.com.vn if you need help."
+    },
+    "blocks": [
+      {
+        "title": "Before you register",
+        "items": [
+          "A team has 2 or 3 members, all undergraduate students who have not graduated as of the TechDay final date.",
+          "Each member belongs to one team only.",
+          "No team member currently works for MoMo or a member company.",
+          "Member details cannot be changed after registering, so check them carefully before submitting."
+        ]
+      },
+      {
+        "title": "Information you need to provide",
+        "paragraphs": [
+          "The form asks for the team name, the team leader's details, and the details of each other member. The form itself is in Vietnamese."
+        ],
+        "table": {
+          "head": [
+            "Item",
+            "Details"
+          ],
+          "rows": [
+            [
+              "Team name",
+              "Your team's name"
+            ],
+            [
+              "Team leader",
+              "Full name, phone number, university, major, year of study, student ID, email"
+            ],
+            [
+              "Other members",
+              "Full name, phone number, university, major, year of study, student ID, email"
+            ]
+          ]
+        }
+      },
+      {
+        "title": "After you register",
+        "paragraphs": [
+          "Each member receives a confirmation email from techday@mservice.com.vn with the team code.",
+          "The team code identifies the authors when you submit. Do not share it with anyone outside your team."
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "View the detailed rules",
+        "url": "assets/docs/the-le-cuoc-thi.pdf"
+      }
+    ]
+  },
+  "regulationPage": {
+    "enabled": true,
+    "pageTitle": "Official rules",
+    "title": "Official rules",
+    "intro": "The official rules are published as a PDF in Vietnamese.",
+    "action": {
+      "label": "Detailed rules",
+      "url": "assets/docs/the-le-cuoc-thi.pdf",
+      "pending": ""
+    },
+    "embed": {
+      "url": "assets/docs/the-le-cuoc-thi.pdf",
+      "title": "Official rules (Vietnamese)"
+    }
+  }
+}

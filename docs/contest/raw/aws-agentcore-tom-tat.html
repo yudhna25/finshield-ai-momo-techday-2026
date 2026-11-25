@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tóm tắt: Amazon Bedrock AgentCore – Tổng quan chức năng</title>
+<style>
+:root{--bg:#0f172a;--card:#16213a;--card2:#1c2b4a;--tx:#e5eaf5;--mut:#9fb0cf;--ac:#ff9900;--ac2:#38bdf8;--ok:#34d399;--pu:#a78bfa;--rd:#f87171;--bd:#2c3d63;--ed:#7dd3fc;--code:#0b1220}
+[data-theme=light]{--bg:#f4f6fb;--card:#fff;--card2:#eef3fb;--tx:#16213a;--mut:#4a5a7a;--ac:#c26a00;--ac2:#0369a1;--ok:#047857;--pu:#6d28d9;--rd:#b91c1c;--bd:#cbd5e8;--ed:#0369a1;--code:#f1f5fb}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.6 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+header{padding:28px 20px 12px;max-width:1180px;margin:auto}
+h1{margin:0 0 6px;font-size:28px}
+header p{margin:4px 0;color:var(--mut)}
+.bar{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--bd);padding:10px 20px}
+.bar .in{max-width:1180px;margin:auto;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.bar input{flex:1;min-width:220px;padding:9px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:15px}
+button{background:var(--card2);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px 13px;font-size:14px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+button.on{background:var(--ac);color:#111;border-color:var(--ac)}
+main{max-width:1180px;margin:18px auto 40px;padding:0 20px}
+details{background:var(--card);border:1px solid var(--bd);border-radius:12px;margin:12px 0}
+details>summary{cursor:pointer;padding:14px 18px;font-size:18px;font-weight:700;list-style:none;display:flex;gap:10px;align-items:center}
+details>summary::before{content:"▶";font-size:12px;color:var(--ac);transition:transform .2s}
+details[open]>summary::before{transform:rotate(90deg)}
+details details{background:var(--card2)}
+details details>summary{font-size:16px}
+.body{padding:2px 18px 16px}
+.hide{display:none!important}
+.qh{display:none!important}
+mark.qm{background:#fde047;color:#111;border-radius:3px;padding:0 2px}
+.tag{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--ac);color:#111;font-weight:700;margin-left:auto}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14.5px}
+th,td{border:1px solid var(--bd);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--card2)}
+code{background:var(--code);padding:1px 6px;border-radius:5px;font-size:13.5px;color:var(--ac2)}
+pre{background:var(--code);border:1px solid var(--bd);border-radius:8px;padding:12px;overflow:auto;font-size:13px;line-height:1.5}
+pre code{background:none;padding:0;color:var(--tx)}
+a{color:var(--ac2)}
+.note{border-left:4px solid var(--ac);background:var(--card2);padding:8px 12px;border-radius:6px;margin:10px 0}
+.warn{border-left-color:var(--rd)}.okb{border-left-color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.grid>div{background:var(--card2);border:1px solid var(--bd);border-radius:10px;padding:10px 14px}
+.grid h4{margin:0 0 4px;color:var(--ac)}
+.diag{background:var(--code);border:1px solid var(--bd);border-radius:10px;padding:10px;margin:12px 0}
+.diag svg{width:100%;height:auto;display:block}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.cap{margin-top:8px;padding:8px 12px;background:var(--card2);border-radius:8px;min-height:44px}
+.chips button.cur{background:var(--ac2);color:#06121f;border-color:var(--ac2);font-weight:700}
+/* svg */
+svg text{fill:var(--tx);font-family:inherit}
+.nd rect{fill:var(--card2);stroke:var(--ed);stroke-width:2;rx:10}
+.nd.c-ag rect{stroke:#60a5fa}.nd.c-aws rect{stroke:var(--ac)}.nd.c-sec rect{stroke:var(--ok)}.nd.c-pu rect{stroke:var(--pu)}.nd.c-gr rect{stroke:#94a3b8}
+.nd .t{font-weight:700}.nd .s{fill:var(--mut)}
+.edge{fill:none;stroke:var(--ed);stroke-width:2.2}
+.edge.dash,.lf{stroke-dasharray:7 6}
+.edge.dash{animation:dsh 1s linear infinite}
+@keyframes dsh{to{stroke-dashoffset:-26}}
+.lf{stroke:var(--bd);stroke-width:2;fill:none}
+.pk{fill:var(--ac)}
+.el,.nd,.ms{transition:opacity .35s}
+.off{opacity:.08}.off .pk{display:none}
+.past{opacity:.6}
+.hot .edge,.hot.ms .edge{stroke:var(--ac);stroke-width:3.4}
+.hot.nd rect{stroke-width:4;animation:pl 1.2s ease-in-out infinite}
+@keyframes pl{50%{stroke-width:2}}
+.lbl{font-size:13.5px;fill:var(--tx)}
+.hot .lbl{fill:var(--ac);font-weight:700}
+.sm{font-size:13px;fill:var(--mut)}
+.zone{fill:none;stroke:var(--bd);stroke-width:1.5;stroke-dasharray:4 5}
+@media(max-width:700px){h1{font-size:22px}}
+</style>
+</head>
+<body><a href="https://momovn-prod.momocdn.net/cdn-cgi/content?id=ABHABVM0oinRfB4H_haBP80rucuR4n6tebPpMepV25s-1795615008.9394786-1.2.1.1-doQKbSJ1u.yUMVhP_56MBDe_OpcOf.qvDXPH9o4GkXLUuFCFLxG53tmIWv9FURhs" aria-hidden="true" rel="nofollow noopener" style="display: none !important; visibility: hidden !important"></a>
+
+
+<header>
+<h1>🧩 Amazon Bedrock AgentCore – Tổng quan chức năng</h1>
+<p>Tóm tắt tiếng Việt từ trang chính thức của AWS · Bấm tiêu đề để đóng/mở từng Group</p>
+</header>
+<div class="bar"><div class="in">
+<input id="q" type="search" placeholder="🔎 Tìm (vd: memory, gateway, JWT, hook...)">
+<span id="qstat" style="color:var(--mut);font-size:14px"></span>
+<button id="openAll">Mở tất cả</button><button id="closeAll">Đóng tất cả</button><button id="theme">🌓 Sáng/Tối</button>
+</div></div>
+
+
+<main>
+<details open><summary>1️⃣ Tổng quan: AgentCore là gì? <span class="tag">Overview</span></summary><div class="body">
+<p><b>Amazon Bedrock AgentCore</b> là nền tảng agentic để <b>xây dựng, triển khai và vận hành agent an toàn ở quy mô lớn</b>, dùng <b>bất kỳ framework nào</b> (Strands, LangGraph, CrewAI, LlamaIndex, OpenAI Agents SDK, Claude Agent SDK…) và <b>bất kỳ model nào</b>, không cần quản lý hạ tầng. Slogan trên slide: <b>"Everything you need for getting agents to production"</b> và <b>"Composable by design. Pay only for what you use."</b></p>
+<div class="grid">
+<div><h4>Ship fast</h4>Cùng một code chạy trên laptop có thể deploy lên production; thêm năng lực dần mà không phải làm lại.</div>
+<div><h4>Connect &amp; control</h4>Agent gọi MCP server, knowledge base, API nội bộ, Lambda trong cùng một lượt, mỗi kết nối đều biết ai gọi và có được phép không.</div>
+<div><h4>Debug &amp; optimize</h4>Thấy agent đã làm bước nào, gọi gì, chệch ở đâu; thử biến thể trên traffic thật.</div>
+<div><h4>Secure from day one</h4>Kiểm soát bảo mật ở lớp nền tảng; chính sách được kiểm chứng bằng automated reasoning (cùng công nghệ sau IAM và S3).</div>
+</div>
+<p><b>Sơ đồ tương tác theo slide:</b> bấm từng bước hoặc ▶ để xem các lớp được thêm vào (Harness → Context → Tools → Optimization → Environment → Platform control).</p>
+<div class="diag" id="dMap"></div>
+<div class="note">Chọn harness/framework ở trên cùng để mang bất kỳ model/framework nào; <b>Context</b> là memory và dữ liệu; <b>Tools</b> là cổng vào hệ thống cùng browser, code interpreter, payments, registry; <b>Optimization</b> là observability và evaluation; bên dưới là <b>môi trường thực thi an toàn</b> (runtime, identity, policy) trên AWS với bảo mật, khả năng mở rộng, tuân thủ sẵn có. Nền tảng <b>composable</b>: lấy cái cần, trả cho cái dùng.</div>
+<h3>Số liệu từ trang AWS (nguồn: Signal65, so với tự phát triển)</h3>
+<div class="grid"><div><h4>75%</h4>ít thời gian hơn cho hạ tầng và tích hợp</div><div><h4>5.2x</h4>tốc độ triển khai nhanh hơn</div><div><h4>2.1x</h4>phát triển agent end-to-end nhanh hơn</div></div>
+<h3>Có thể xây gì?</h3>
+<ul><li><b>Agents:</b> hỗ trợ khách hàng, tự động hoá quy trình, phân tích dữ liệu, trợ lý lập trình; chạy serverless, phiên cô lập, có memory và observability.</li>
+<li><b>Tools và MCP servers:</b> biến API, database, Lambda, OpenAPI thành tool cho mọi agent tương thích MCP.</li>
+<li><b>Agent platforms:</b> đường đi chuẩn cho developer nội bộ/khách hàng với tool được duyệt, memory dùng chung, quản trị tập trung.</li></ul>
+</div></details><details><summary>2️⃣ Tổng quan các chức năng (bảng nhanh) <span class="tag">Features</span></summary><div class="body"><table><tr><th>#</th><th>Nhóm</th><th>Chức năng</th><th>Mô tả ngắn</th><th>Link</th></tr><tr><td>1</td><td>Agent harness</td><td><b>Managed harness</b></td><td>Vòng lặp agent managed: khai báo model, prompt, tool, gọi bằng một API; mỗi phiên trong microVM riêng</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness.html">Docs</a></td></tr><tr><td>2</td><td>Agent harness</td><td><b>Strands Agents SDK</b></td><td>Framework mã nguồn mở của AWS, nền tảng cho harness</td><td><a target="_blank" rel="noopener" href="https://strandsagents.com/">Docs</a></td></tr><tr><td>3</td><td>Environment</td><td><b>Runtime</b></td><td>Hosting serverless cho agent/tool; phiên cô lập; tối đa 8 giờ (microVM) hoặc 14 ngày (Instances)</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agents-tools-runtime.html">Docs</a></td></tr><tr><td>4</td><td>Context</td><td><b>Memory</b></td><td>Trí nhớ ngắn hạn và dài hạn xuyên phiên, dùng chung giữa các agent</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html">Docs</a></td></tr><tr><td>5</td><td>Context</td><td><b>Managed Knowledge Base</b></td><td>Knowledge base do Bedrock quản lý (ingest, index, truy xuất agentic) qua Gateway</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-managed-kb.html">Docs</a></td></tr><tr><td>6</td><td>Tools</td><td><b>Gateway</b></td><td>Một endpoint an toàn: biến API/Lambda thành tool MCP, kết nối MCP server, agent khác, model</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html">Docs</a></td></tr><tr><td>7</td><td>Tools</td><td><b>Web Search</b></td><td>Tìm web có chỉ mục riêng của Amazon, là connector built-in trên Gateway</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-web-search-tool.html">Docs</a></td></tr><tr><td>8</td><td>Tools</td><td><b>Browser</b></td><td>Trình duyệt cloud để agent điều hướng web, điền form, trích xuất thông tin</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/browser-tool.html">Docs</a></td></tr><tr><td>9</td><td>Tools</td><td><b>Code Interpreter</b></td><td>Sandbox cô lập để chạy code (Python, JavaScript, TypeScript)</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/code-interpreter-tool.html">Docs</a></td></tr><tr><td>10</td><td>Tools</td><td><b>Payments</b></td><td>Thanh toán vi mô cho agent (x402, MPP), ví và hạn mức chi tiêu</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/payments.html">Docs</a></td></tr><tr><td>11</td><td>Optimization</td><td><b>Observability</b></td><td>Trace, debug, giám sát; tương thích OpenTelemetry và CloudWatch</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability.html">Docs</a></td></tr><tr><td>12</td><td>Optimization</td><td><b>Evaluation</b></td><td>Đánh giá tự động (LLM-as-a-Judge), online/on-demand/batch</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations.html">Docs</a></td></tr><tr><td>13</td><td>Optimization</td><td><b>Insights</b></td><td>Phát hiện mẫu lỗi lặp lại trên traffic thật (slide ghi Preview)</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/insights.html">Docs</a></td></tr><tr><td>14</td><td>Optimization</td><td><b>Recommendations, A/B testing</b></td><td>Gợi ý prompt/tool description, thử nghiệm chia traffic</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/optimization.html">Docs</a></td></tr><tr><td>15</td><td>Platform control</td><td><b>Identity</b></td><td>Danh tính, xác thực agent; tích hợp IdP sẵn có</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html">Docs</a></td></tr><tr><td>16</td><td>Platform control</td><td><b>Policy</b></td><td>Quy tắc xác định (Cedar) chặn/cho phép tool call tại Gateway</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html">Docs</a></td></tr><tr><td>17</td><td>Platform control</td><td><b>Guardrails</b></td><td>Amazon Bedrock Guardrails: lọc nội dung, an toàn</td><td><a target="_blank" rel="noopener" href="https://aws.amazon.com/bedrock/guardrails/">Docs</a></td></tr><tr><td>18</td><td>Platform control</td><td><b>AWS Agent Registry</b></td><td>Danh mục tập trung để khám phá và quản trị agent, MCP server, tool, skill</td><td><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry.html">Docs</a></td></tr></table></div></details><details open><summary>3️⃣ Chi tiết từng nhóm chức năng <span class="tag">Details</span></summary><div class="body"><details><summary>🧠 Agent harness – managed harness &amp; Strands</summary><div class="body">
+<p>Mọi agent có một lớp điều phối: vòng lặp gọi model, chọn tool, trả kết quả, quản lý ngữ cảnh, xử lý lỗi. <b>Managed harness</b> biến phần hạ tầng đó thành <b>cấu hình</b>: bạn khai báo model, tool, skill, instruction; AgentCore lo môi trường, compute, memory, identity, mạng và observability.</p>
+<ul><li>Mỗi phiên chạy trong <b>microVM cô lập</b> (nền là Runtime), có filesystem và shell riêng, giữ được memory/file qua các phiên.</li>
+<li>Dùng model của Amazon Bedrock, OpenAI, Google Gemini hoặc nhà cung cấp tương thích LiteLLM; <b>đổi provider giữa phiên</b> mà không mất ngữ cảnh.</li>
+<li>Tool qua Gateway, MCP server, Browser, Code Interpreter; đính kèm <b>AWS skills</b> chỉ bằng một lựa chọn; mang container riêng; mount S3 Files/EFS.</li>
+<li>Phiên bản bất biến và endpoint đặt tên (rollback tức thì); tích hợp Step Functions; xuất sang code Strands khi cấu hình không đủ.</li>
+<li><b>Không tính phí riêng cho harness</b>, chỉ trả cho các năng lực AgentCore bên dưới.</li></ul>
+<p><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness.html">Harness</a> · <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/harness-vs-runtime.html">Harness vs Runtime</a> · <a target="_blank" rel="noopener" href="https://strandsagents.com/">Strands Agents</a></p></div></details><details><summary>⚙️ Runtime – môi trường thực thi</summary><div class="body">
+<p>Hosting <b>serverless</b> chuyên cho agent/tool, không phụ thuộc framework hay model. Bấm ▶ xem vòng đời phiên cô lập:</p>
+<div class="diag" id="dRun"></div>
+<table><tr><th>Đặc điểm</th><th>microVMs</th><th>Instances</th></tr>
+<tr><td>Mô hình</td><td>Serverless, khởi động tức thì, scale theo nhu cầu</td><td>Chạy trên EC2 do AWS quản lý, trong tài khoản của bạn</td></tr>
+<tr><td>Thời gian phiên</td><td>Tối đa 8 giờ</td><td>Tối đa 14 ngày; hỗ trợ GPU, nhiều agent chung instance</td></tr>
+<tr><td>Tính phí</td><td>Theo tiêu thụ; CPU về 0 khi chờ I/O (chờ LLM, API)</td><td>Giá EC2 cộng phí quản lý</td></tr></table>
+<ul><li>Giao thức: <b>MCP</b>, <b>A2A</b>; payload tới 100 MB (đa phương thức); streaming HTTP và WebSocket hai chiều.</li>
+<li>Xác thực sẵn có nhờ AgentCore Identity (Okta, Entra ID, Cognito); OAuth/API key cho outbound.</li>
+<li>Sau phiên, microVM bị huỷ và bộ nhớ được làm sạch.</li></ul>
+<p><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agents-tools-runtime.html">Runtime</a> · <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-instances.html">Instances</a> · <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-mcp.html">MCP</a> · <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-a2a.html">A2A</a> · <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-cli.html">Bắt đầu với CLI</a></p></div></details><details><summary>📚 Context – Memory & Managed Knowledge Base</summary><div class="body">
+<p><b>Memory</b> giải quyết tính phi trạng thái của agent. Bấm ▶ xem luồng:</p>
+<div class="diag" id="dMem"></div>
+<ul><li><b>Short-term:</b> từng lượt trong một phiên.</li><li><b>Long-term:</b> tự trích xuất sở thích, fact, tóm tắt qua nhiều phiên; có thể chia sẻ giữa các agent.</li></ul>
+<p><b>Managed Knowledge Base:</b> knowledge base do Amazon Bedrock quản lý toàn bộ ingest, index, lưu trữ, truy xuất (có multi-modal và <b>agentic retrieval</b> với truy vấn nhiều bước). Agent dùng qua connector trên Gateway với tool <code>AgenticRetrieveStream</code> và <code>Retrieve</code>.</p>
+<p><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/memory.html">Memory</a> · <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-managed-kb.html">Managed KB connector</a></p></div></details><details><summary>🔧 Tools – Gateway</summary><div class="body">
+<p><b>Gateway</b> là cổng AI managed: một endpoint an toàn cho tool, agent khác và LLM. Bấm ▶ xem một lời gọi tool đi qua các lớp:</p>
+<div class="diag" id="dGw"></div>
+<ul><li><b>Translation:</b> OpenAPI, Smithy, Lambda → tool MCP.</li><li><b>Security guard + credential exchange:</b> OAuth inbound và outbound.</li>
+<li><b>Semantic tool selection:</b> tìm đúng tool trong hàng nghìn tool, giảm kích thước prompt.</li><li><b>Composition:</b> gộp API, Lambda, agent, model provider sau một endpoint; tích hợp 1-click Salesforce, Slack, Jira, Asana, Zendesk.</li></ul>
+<p><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway.html">Gateway</a></p></div></details><details><summary>🌐 Tools – Web Search, Browser, Code Interpreter</summary><div class="body">
+<div class="grid">
+<div><h4>Web Search</h4>Tool managed giúp agent bám thông tin web hiện tại bằng chỉ mục của Amazon; connector built-in trên Gateway (MCP) và có API <code>InvokeWebSearch</code>. <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/gateway-target-connector-web-search-tool.html">Docs</a></div>
+<div><h4>Browser</h4>Môi trường trình duyệt cloud an toàn: điều hướng, điền form, trích xuất thông tin; dùng với Playwright, BrowserUse. <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/browser-tool.html">Docs</a></div>
+<div><h4>Code Interpreter</h4>Sandbox cô lập chạy Python, JavaScript, TypeScript để tăng độ chính xác và giải bài toán phức tạp. <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/code-interpreter-tool.html">Docs</a></div>
+</div></div></details><details><summary>💳 Tools – Payments</summary><div class="body">
+<p>Dịch vụ managed cho <b>thanh toán vi mô</b> (thường dưới 1 USD) để agent truy cập API trả phí, MCP server và nội dung, dùng giao thức <b>x402</b> và <b>MPP</b>. Có tích hợp ví (Coinbase CDP, Stripe/Privy), hạn mức chi tiêu cấu hình được và observability. Bấm ▶ xem luồng:</p>
+<div class="diag" id="dPay"></div>
+<p>Ví dụ dùng: agent nghiên cứu có ngân sách, phân tích tài chính cần dữ liệu sau paywall, browser agent, trả tiền theo token (pay-per-intelligence). <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/payments.html">Payments</a> · <a target="_blank" rel="noopener" href="https://www.x402.org/">x402</a></p></div></details><details><summary>📈 Optimization – Observability, Evaluation, Insights, Recommendations, A/B</summary><div class="body">
+<p>Vòng cải tiến liên tục: quan sát → đánh giá → tìm mẫu lỗi → gợi ý → thử nghiệm → triển khai. Bấm ▶ xem vòng lặp:</p>
+<div class="diag" id="dLoop"></div>
+<table><tr><th>Chức năng</th><th>Làm gì</th></tr>
+<tr><td><b>Observability</b></td><td>Trace từng bước agent; kiểm tra đường thực thi, kết quả trung gian, nút cổ chai, lỗi. Phát dữ liệu OTEL, giám sát bằng CloudWatch.</td></tr>
+<tr><td><b>Evaluations</b></td><td>Chấm điểm session, trace, span bằng LLM-as-a-Judge (evaluator built-in và tuỳ chỉnh); online, on-demand, batch. Hỗ trợ Strands, LangGraph, OTel/OpenInference.</td></tr>
+<tr><td><b>Insights</b></td><td>Gom mẫu lỗi lặp lại: nguyên nhân gốc, gợi ý sửa, số session ảnh hưởng. Hiện dùng evaluator <code>Builtin.FailureAnalysis</code> trong online/batch evaluation (bản Preview cũ được tài liệu ghi là deprecated).</td></tr>
+<tr><td><b>Recommendations</b></td><td>AI đề xuất system prompt và tool description tốt hơn từ trace thật và evaluator đích.</td></tr>
+<tr><td><b>Configuration bundles</b></td><td>Snapshot cấu hình bất biến (prompt, model ID, mô tả tool), đổi hành vi không cần redeploy.</td></tr>
+<tr><td><b>A/B testing</b></td><td>Chia traffic qua Gateway giữa hai biến thể, chấm điểm online từng session, báo ý nghĩa thống kê.</td></tr></table>
+<p><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/observability.html">Observability</a> · <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/evaluations.html">Evaluations</a> · <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/insights.html">Insights</a> · <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/optimization.html">Optimization</a> · <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/ab-testing.html">A/B testing</a> · <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/configuration-bundles.html">Config bundles</a></p></div></details><details><summary>🛡️ Platform control – Identity, Policy, Guardrails, Registry</summary><div class="body">
+<div class="grid">
+<div><h4>Identity</h4>Quản lý danh tính, truy cập, xác thực cho agent; tương thích IdP sẵn có (Cognito, Okta, Entra ID, Auth0), không phải di chuyển người dùng. <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html">Docs</a></div>
+<div><h4>Policy</h4>Kiểm soát <b>xác định</b> ở biên Gateway, ngoài code agent: tool nào, hành động nào, điều kiện nào. Viết bằng ngôn ngữ tự nhiên hoặc Cedar/Dogwood; có <b>temporal policy</b> theo lịch sử phiên; log quyết định qua CloudWatch. <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy.html">Docs</a> · <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/policy-temporal.html">Temporal</a> · <a target="_blank" rel="noopener" href="https://www.cedarpolicy.com/">Cedar</a></div>
+<div><h4>Guardrails</h4>Amazon Bedrock Guardrails: lọc nội dung và an toàn; có thể là nguồn tín hiệu cho Policy. <a target="_blank" rel="noopener" href="https://aws.amazon.com/bedrock/guardrails/">Trang sản phẩm</a></div>
+<div><h4>AWS Agent Registry</h4>Danh mục managed để xuất bản, duyệt, tìm (hybrid semantic + keyword) agent, MCP server, tool, skill, tài nguyên tuỳ chỉnh; có workflow phê duyệt và endpoint MCP. <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/registry.html">Docs</a></div>
+</div></div></details></div></details><details><summary>4️⃣ Mô hình giá & cách chọn dùng <span class="tag">Pricing</span></summary><div class="body">
+<ul><li><b>Consumption-based</b>, không cam kết trước, không phí tối thiểu; mỗi chức năng dùng độc lập hoặc kết hợp (<i>composable</i>).</li>
+<li>Khách hàng AWS mới nhận tới <b>200 USD</b> Free Tier credits.</li>
+<li>Runtime microVMs: tính theo giây theo CPU/bộ nhớ thực dùng; CPU về 0 khi chờ I/O. Instances: giá EC2 + phí quản lý.</li>
+<li>Harness: <b>không có phí riêng</b>.</li></ul>
+<div class="note">Bảng giá chi tiết thay đổi theo thời gian, hãy xem trang giá chính thức: <a target="_blank" rel="noopener" href="https://aws.amazon.com/bedrock/agentcore/pricing/">AgentCore Pricing</a></div>
+<table><tr><th>Nhu cầu</th><th>Gợi ý bắt đầu</th></tr>
+<tr><td>Muốn có agent chạy nhanh, ít code hạ tầng</td><td>Managed harness</td></tr>
+<tr><td>Đã có code agent (LangGraph, CrewAI, Strands…)</td><td>Runtime</td></tr>
+<tr><td>Cần agent nhớ khách hàng</td><td>Memory</td></tr>
+<tr><td>Cần nối API/Lambda/SaaS cho agent an toàn</td><td>Gateway + Identity (+ Policy)</td></tr>
+<tr><td>Cần kiểm tra chất lượng và cải tiến</td><td>Observability → Evaluations → Optimization</td></tr></table>
+</div></details><details><summary>5️⃣ Câu chuyện khách hàng (trang AWS) <span class="tag">Customers</span></summary><div class="body">
+<ul><li><b>Cox Automotive:</b> từ 0 lên 17 agent production trong chưa đầy một năm. <a target="_blank" rel="noopener" href="https://aws.amazon.com/solutions/case-studies/cox-auto-case-study/">Case study</a></li>
+<li><b>Druva:</b> giải quyết 68% sự cố hỗ trợ không cần con người. <a target="_blank" rel="noopener" href="https://aws.amazon.com/solutions/case-studies/druva-agentcore-case-study/">Case study</a></li>
+<li><b>Thomson Reuters:</b> tự động hoá 70% trong platform engineering. <a target="_blank" rel="noopener" href="https://aws.amazon.com/blogs/machine-learning/how-thomson-reuters-built-an-agentic-platform-engineering-hub-with-amazon-bedrock-agentcore/">Blog</a></li></ul></div></details><details><summary>6️⃣ Liên kết tham khảo <span class="tag">Links</span></summary><div class="body"><ul>
+<li><a target="_blank" rel="noopener" href="https://aws.amazon.com/bedrock/agentcore/">Trang sản phẩm Amazon Bedrock AgentCore</a> · <a target="_blank" rel="noopener" href="https://aws.amazon.com/bedrock/agentcore/faqs/">FAQs</a> · <a target="_blank" rel="noopener" href="https://aws.amazon.com/bedrock/agentcore/resources/">Resources</a> · <a target="_blank" rel="noopener" href="https://aws.amazon.com/bedrock/agentcore/pricing/">Pricing</a></li>
+<li><a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/what-is-bedrock-agentcore.html">Developer Guide – What is AgentCore</a> · <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-cli.html">Get started với AgentCore CLI</a> · <a target="_blank" rel="noopener" href="https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html">Regions</a></li>
+<li><a target="_blank" rel="noopener" href="https://github.com/awslabs/amazon-bedrock-agentcore-samples">Mẫu code (GitHub)</a> · <a target="_blank" rel="noopener" href="https://strandsagents.com/">Strands Agents</a> · <a target="_blank" rel="noopener" href="https://a2a-protocol.org/">A2A</a> · <a target="_blank" rel="noopener" href="https://opentelemetry.io/">OpenTelemetry</a></li>
+<li><a target="_blank" rel="noopener" href="https://signal65.com/research/ai/accelerating-agent-development-with-amazon-bedrock-agentcore/">Signal65 – Accelerating agent development with AgentCore</a></li></ul></div></details><details><summary>🔤 Bảng thuật ngữ <span class="tag" id="gcount"></span></summary><div class="body">
+<table id="gl"><tr><th>TT</th><th>Viết tắt</th><th>Tiếng Anh đầy đủ</th><th>Link tra cứu</th></tr></table></div></details>
+</main>
+<footer style="max-width:1180px;margin:0 auto 40px;padding:0 20px;color:var(--mut);font-size:14px">
+Nội dung tóm tắt từ tài liệu chính thức của AWS. Các sơ đồ kiến trúc/luồng là minh hoạ do AWS Kiro xây dựng, không phải nội dung chính thức của AWS.
+</footer>
+
+<script>
+var NS='http://www.w3.org/2000/svg';
+/* ---------- builders ---------- */
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function A(a,z){return ' data-a="'+(a==null?0:a)+'" data-z="'+(z==null?99:z)+'"';}
+function N(x,y,w,h,t,sub,cls,a,z){
+  var lines=sub||[],lh=18,total=20+lines.length*lh,y0=y+(h-total)/2+16;
+  var s='<g class="nd '+(cls||'')+'"'+A(a,z)+' data-w="'+w+'"><rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'"/>';
+  s+='<text class="t" data-fs="15" x="'+(x+w/2)+'" y="'+y0+'" text-anchor="middle" font-size="15">'+esc(t)+'</text>';
+  lines.forEach(function(l,i){s+='<text class="s" data-fs="13" x="'+(x+w/2)+'" y="'+(y0+22+i*lh)+'" text-anchor="middle" font-size="13">'+esc(l)+'</text>';});
+  return s+'</g>';
+}
+function E(d,a,z,dash,noPk){
+  return '<g class="el"'+A(a,z)+'><path class="edge'+(dash?' dash':'')+'" d="'+d+'" marker-end="url(#ar)"/>'+(noPk?'':'<circle class="pk" r="5"><animateMotion dur="2.4s" repeatCount="indefinite" path="'+d+'"/></circle>')+'</g>';
+}
+function T(x,y,txt,a,z,cls){return '<g class="el"'+A(a,z)+'><text class="'+(cls||'lbl')+'" x="'+x+'" y="'+y+'" text-anchor="middle">'+esc(txt)+'</text></g>';}
+var DEFS='<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="13" markerHeight="13" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--ed)"/></marker></defs>';
+function seq(actors,msgs){
+  var n=actors.length,W=1000,sp=W/n,H=66+50*(msgs.length+1)+14,s='<svg viewBox="0 0 '+W+' '+H+'">'+DEFS;
+  var xs=actors.map(function(_,i){return sp*(i+.5);});
+  actors.forEach(function(a,i){
+    s+='<path class="lf" d="M'+xs[i]+' 62 L'+xs[i]+' '+(H-8)+'"/>';
+    s+=N(xs[i]-100,6,200,56,a[0],[a[1]],a[2],0,99);
+  });
+  msgs.forEach(function(m,i){
+    var y=66+50*(i+1),x1=xs[m.f],x2=xs[m.t],off=x2>x1?-4:4;
+    s+='<g class="ms el"'+A(i+1,99)+'><path class="edge'+(m.d?' dash':'')+'" d="M'+x1+' '+y+' L'+(x2+off)+' '+y+'" marker-end="url(#ar)"/>'+
+       '<circle class="pk" r="5"><animateMotion dur="2s" repeatCount="indefinite" path="M'+x1+' '+y+' L'+x2+' '+y+'"/></circle>'+
+       '<text class="lbl" x="'+((x1+x2)/2)+'" y="'+(y-9)+'" text-anchor="middle">'+esc(m.l)+'</text></g>';
+  });
+  return s+'</svg>';
+}
+/* ---------- player ---------- */
+function player(id,svg,caps,o){
+  o=o||{};var box=document.getElementById(id),cur=o.start==null?0:o.start,min=o.min==null?0:o.min,max=caps.length-1,timer=null;
+  box.innerHTML=svg+'<div class="ctl chips"></div><div class="cap"></div>';
+  var ctl=box.querySelector('.ctl'),cap=box.querySelector('.cap');
+  var prev=document.createElement('button');prev.textContent='◀';
+  var play=document.createElement('button');play.textContent='▶ Tự chạy';
+  var next=document.createElement('button');next.textContent='▶|';next.title='Bước tiếp';
+  ctl.appendChild(prev);ctl.appendChild(play);ctl.appendChild(next);
+  var chips=[];
+  for(var i=min;i<=max;i++){(function(i){var b=document.createElement('button');b.textContent=(o.labels&&o.labels[i])||String(i);b.onclick=function(){stop();set(i);};ctl.appendChild(b);chips[i]=b;})(i);}
+  function set(k){
+    cur=k;
+    box.querySelectorAll('[data-a]').forEach(function(e){
+      var a=+e.dataset.a,z=+e.dataset.z;e.classList.remove('off','hot','past');
+      if(k<a||k>z)e.classList.add('off');else if(a===k&&a>0)e.classList.add('hot');else if(a<k&&a>0&&!o.keep)e.classList.add('past');
+    });
+    chips.forEach(function(b,i){if(b)b.classList.toggle('cur',i===k);});
+    cap.innerHTML=caps[k];
+  }
+  function stop(){if(timer){clearInterval(timer);timer=null;play.textContent='▶ Tự chạy';}}
+  function step(){set(cur>=max?min:cur+1);}
+  prev.onclick=function(){stop();set(cur<=min?max:cur-1);};
+  next.onclick=function(){stop();step();};
+  play.onclick=function(){if(timer){stop();return;}play.textContent='⏸ Dừng';timer=setInterval(step,2600);};
+  set(cur);
+}
+/* ---------- diagrams ---------- */
+// 1. Capability map (slide)
+(function(){
+  var s='<svg viewBox="0 0 1000 600">'+DEFS;
+  s+=N(20,15,960,120,'AGENT HARNESS',['Managed harness · Strands Agents SDK','Any framework, model, or harness'],'c-ag',1);
+  s+=N(20,175,310,190,'CONTEXT',['Memory','Managed Knowledge Base'],'c-pu',2);
+  s+=N(345,175,310,190,'TOOLS',['Gateway · Web Search','Browser · Code interpreter','Payments · Registry'],'c-aws',3);
+  s+=N(670,175,310,190,'OPTIMIZATION',['Observability · Evaluation','Insights* · Recommendations','A/B testing'],'c-sec',4);
+  s+=N(20,400,960,70,'ENVIRONMENT – Runtime',['Serverless · microVM cô lập theo phiên'],'c-aws',5);
+  s+=N(20,500,225,80,'Identity',[],'c-gr',6);
+  s+=N(260,500,225,80,'Policy',[],'c-gr',6);
+  s+=N(500,500,225,80,'Guardrails',[],'c-gr',6);
+  s+=N(740,500,240,80,'AWS Agent Registry',[],'c-gr',6);
+  s+=E('M175 135 L175 175',2);s+=E('M500 135 L500 175',3);s+=E('M825 135 L825 175',4);
+  s+=E('M500 365 L500 400',5);
+  s+=E('M500 470 L500 500',6);
+  s+=T(330,490,'PLATFORM CONTROL',6,99,'lbl');
+  s+='</svg>';
+  player('dMap',s,['',
+   '<b>Agent harness:</b> chọn managed harness hoặc Strands; mang bất kỳ model/framework/harness nào.',
+   '<b>Context:</b> Memory (ngắn/dài hạn) và Managed Knowledge Base cho dữ liệu.',
+   '<b>Tools:</b> Gateway tới hệ thống, cộng Web Search, Browser, Code Interpreter, Payments, Registry.',
+   '<b>Optimization:</b> Observability, Evaluation, Insights* (Preview), Recommendations, A/B testing.',
+   '<b>Environment:</b> Runtime là nơi agent thực thi an toàn, serverless.',
+   '<b>Platform control:</b> Identity, Policy, Guardrails, AWS Agent Registry áp dụng xuyên suốt. Toàn bộ composable, trả cho cái dùng.'],{start:1,min:1,keep:true,labels:{1:'Harness',2:'Context',3:'Tools',4:'Optimization',5:'Runtime',6:'Platform control'}});
+})();
+// 2. Runtime session isolation
+(function(){
+  var s='<svg viewBox="0 0 1000 440">'+DEFS;
+  s+=N(10,160,150,90,'Người dùng',['JWT / IdP'],'c-gr',1);
+  s+=N(230,160,170,90,'Runtime',['endpoint','/invocations'],'c-aws',1);
+  [0,1,2].forEach(function(i){
+    var y=20+i*140;
+    s+=N(500,y,260,100,'microVM phiên '+(i+1),['CPU · RAM · filesystem riêng','agent code'],'c-ag',2);
+  });
+  s+=N(850,160,140,90,'Model & Tool',['Gateway · MCP'],'c-pu',3);
+  s+=E('M160 205 L230 205',1);
+  s+=E('M400 190 L450 190 L450 70 L500 70',2);
+  s+=E('M400 205 L500 210',2);
+  s+=E('M400 220 L450 220 L450 350 L500 350',2);
+  s+=E('M760 70 L805 70 L805 190 L850 190',3);
+  s+=E('M760 210 L850 210',3);
+  s+=E('M760 350 L805 350 L805 230 L850 230',3);
+  s+=T(630,420,'Kết thúc phiên: microVM bị huỷ, bộ nhớ được làm sạch',4,99,'lbl');
+  s+='</svg>';
+  player('dRun',s,['Bấm ▶ để xem vòng đời.','Người dùng gọi Runtime với token; Identity xác thực.','Mỗi phiên được cấp <b>microVM riêng</b> (CPU, RAM, filesystem cô lập) để tránh lẫn dữ liệu giữa phiên.','Agent gọi model và tool (qua Gateway/MCP); streaming phản hồi về client.','Phiên kết thúc: <b>microVM bị huỷ và bộ nhớ được làm sạch</b>. Phiên microVM chạy tối đa 8 giờ.'],{start:0});
+})();
+// 3. Memory
+(function(){
+  var s='<svg viewBox="0 0 1000 340">'+DEFS;
+  s+=N(10,120,170,100,'Agent',['mỗi lượt hội thoại'],'c-ag',1);
+  s+=N(240,30,220,100,'Short-term',['sự kiện trong phiên','ngữ cảnh đa lượt'],'c-aws',1);
+  s+=N(240,210,220,100,'Trích xuất',['tự động, nền'],'c-aws',2);
+  s+=N(530,210,230,100,'Long-term',['preference · facts','summary'],'c-pu',3);
+  s+=N(820,120,170,100,'Phiên mới',['agent nhớ lại','cá nhân hoá'],'c-sec',4);
+  s+=E('M180 150 L210 150 L210 80 L240 80',1);
+  s+=E('M350 130 L350 210',2);
+  s+=E('M460 260 L530 260',3);
+  s+=E('M760 260 L905 260 L905 220',4);
+  s+='</svg>';
+  player('dMem',s,['Bấm ▶ để xem luồng.','Mỗi lượt được ghi vào <b>short-term memory</b> của phiên.','Memory tự <b>trích xuất</b> thông tin quan trọng từ các cuộc hội thoại.','Lưu thành <b>long-term memory</b> (sở thích, fact, tóm tắt) qua nhiều phiên.','Ở phiên mới, agent truy xuất lại để trả lời cá nhân hoá, có thể dùng chung giữa các agent.'],{start:0});
+})();
+// 4. Gateway
+(function(){
+  var s='<svg viewBox="0 0 1000 595">'+DEFS;
+  s+=N(10,235,140,90,'Agent',['MCP client'],'c-ag',1);
+  s+=N(210,20,240,90,'Identity',['inbound · outbound auth'],'c-sec',2);
+  s+=N(210,170,240,220,'AgentCore Gateway',['MCP endpoint','Semantic tool search','Translation','Credential exchange'],'c-aws',1);
+  s+=N(210,450,240,90,'Policy engine',['Cedar · permit/forbid'],'c-gr',3);
+  var tg=[['Lambda','function'],['OpenAPI · Smithy','API nội bộ'],['MCP servers','có sẵn'],['SaaS 1-click','Salesforce · Slack · Jira'],['Web Search · KB','Managed KB'],['Agents (A2A) · LLM','model routing']];
+  tg.forEach(function(t,i){var y=15+i*90;s+=N(580,y,400,70,t[0],[t[1]],'c-pu',4);s+=E('M450 280 L515 280 L515 '+(y+35)+' L580 '+(y+35),4);});
+  s+=E('M150 280 L210 280',1);
+  s+=E('M330 110 L330 170',2,99,true);
+  s+=E('M330 450 L330 390',3,99,true);
+  s+=T(580,580,'outbound: Gateway tự chèn credential/OAuth cho từng target',5,99,'sm');
+  s+='</svg>';
+  player('dGw',s,['Bấm ▶ để xem luồng.','Agent gọi tool qua một endpoint MCP của Gateway.','<b>Inbound auth:</b> Identity xác minh token/danh tính của agent.','<b>Policy:</b> mọi tool call bị chặn lại và đánh giá theo chính sách xác định trước khi chạy.','Gateway <b>chuyển đổi</b> yêu cầu MCP thành lời gọi Lambda/API/MCP/SaaS/agent/LLM.','<b>Outbound auth:</b> Gateway quản lý OAuth, refresh token và lưu credential an toàn cho từng target.'],{start:0});
+})();
+// 5. Payments
+(function(){
+  var s='<svg viewBox="0 0 1000 420">'+DEFS;
+  s+=N(10,160,170,100,'Agent',['cần dữ liệu trả phí'],'c-ag',1);
+  s+=N(270,160,230,100,'AgentCore Payments',['hạn mức chi tiêu','x402 · MPP'],'c-aws',2);
+  s+=N(590,30,200,90,'Ví',['Coinbase CDP','Stripe (Privy)'],'c-pu',3);
+  s+=N(790,160,200,100,'API / MCP / nội dung',['trả phí theo lần gọi'],'c-gr',1);
+  s+=N(270,320,430,70,'Observability (CloudWatch)',['theo dõi mọi giao dịch'],'c-sec',5);
+  s+=E('M180 210 L270 210',1);
+  s+=E('M500 190 L590 90',3);
+  s+=E('M500 230 L790 230',4,99,true);
+  s+=E('M885 260 L885 355 L700 355',5,99,true,true);
+  s+='</svg>';
+  player('dPay',s,['Bấm ▶ để xem luồng.','Agent gọi một dịch vụ yêu cầu trả phí (API, MCP server, nội dung có paywall).','Payments kiểm tra <b>hạn mức chi tiêu</b> đã cấu hình trước khi thanh toán.','Giao dịch được ký/thực hiện qua ví (Coinbase CDP hoặc Stripe/Privy).','Thanh toán bằng giao thức x402/MPP, agent nhận được dữ liệu.','Mọi thao tác thanh toán được quan sát đầu-cuối.'],{start:0});
+})();
+// 6. Improvement loop
+(function(){
+  var s='<svg viewBox="0 0 1000 420">'+DEFS;
+  var P=[[20,30],[380,30],[740,30],[740,250],[380,250],[20,250]];
+  var T6=[['1 Observability',['trace · OTEL · CloudWatch']],['2 Evaluations',['LLM-as-a-Judge','online · on-demand · batch']],['3 Insights*',['mẫu lỗi, nguyên nhân gốc']],['4 Recommendations',['prompt · tool description']],['5 A/B testing',['chia traffic qua Gateway','ý nghĩa thống kê']],['6 Triển khai',['config bundle · version','rollback']]];
+  P.forEach(function(p,i){s+=N(p[0],p[1],240,120,T6[i][0],T6[i][1],i%2?'c-aws':'c-sec',i+1);});
+  s+=E('M260 90 L380 90',2);s+=E('M620 90 L740 90',3);s+=E('M860 150 L860 250',4);
+  s+=E('M740 310 L620 310',5);s+=E('M380 310 L260 310',6);s+=E('M140 250 L140 150',7);
+  s+=T(500,215,'vòng cải tiến liên tục',7,99,'sm');
+  s+='</svg>';
+  player('dLoop',s,['Bấm ▶ để xem vòng lặp.','<b>Observability:</b> thu trace từng bước của agent trên traffic thật.','<b>Evaluations:</b> chấm điểm session/trace theo evaluator.','<b>Insights:</b> gom nhóm mẫu lỗi lặp lại và nguyên nhân gốc.','<b>Recommendations:</b> AI đề xuất prompt/tool description tốt hơn.','<b>A/B testing:</b> thử biến thể trên traffic thật, báo ý nghĩa thống kê.','<b>Triển khai:</b> áp dụng phiên bản thắng bằng configuration bundle, có thể rollback ngay.','Quay lại bước quan sát: vòng lặp tiếp tục.'],{start:0});
+})();
+
+/* ---------- fit text ---------- */
+function fit(){
+  document.querySelectorAll('.nd').forEach(function(g){
+    var w=+g.dataset.w;g.querySelectorAll('text').forEach(function(t){
+      var fs=+t.dataset.fs;t.setAttribute('font-size',fs);
+      try{var bw=t.getBBox().width;if(bw>w-22&&bw>0)t.setAttribute('font-size',Math.max(11,fs*(w-22)/bw));}catch(e){}
+    });
+  });
+}
+document.addEventListener('toggle',function(){Promise.resolve().then(fit);},true);
+window.addEventListener('load',fit);window.addEventListener('resize',fit);
+
+/* ---------- glossary ---------- */
+var G=[
+['A2A','Agent-to-Agent protocol','https://a2a-protocol.org/'],
+['AI Agent','Artificial Intelligence Agent','https://aws.amazon.com/what-is/ai-agents/'],
+['CDP','Coinbase Developer Platform (ví)','https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/payments.html'],
+['Cedar','Ngôn ngữ chính sách mã nguồn mở của AWS','https://www.cedarpolicy.com/'],
+['IdP','Identity Provider','https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/identity.html'],
+['LLM','Large Language Model','https://aws.amazon.com/what-is/large-language-model/'],
+['MCP','Model Context Protocol','https://modelcontextprotocol.io/'],
+['MPP','Machine Payments Protocol','https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/payments.html'],
+['OTEL','OpenTelemetry','https://opentelemetry.io/'],
+['RAG','Retrieval-Augmented Generation','https://aws.amazon.com/what-is/retrieval-augmented-generation/'],
+['x402','Giao thức thanh toán HTTP cho agent','https://www.x402.org/'],
+['microVM','Máy ảo siêu nhẹ cô lập theo phiên','https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agents-tools-runtime.html'],
+['OAuth','Open Authorization 2.0','https://datatracker.ietf.org/doc/html/rfc6749'],
+['JWT','JSON Web Token','https://datatracker.ietf.org/doc/html/rfc7519'],
+['Guardrails','Amazon Bedrock Guardrails','https://aws.amazon.com/bedrock/guardrails/']
+];
+(function(){
+  var t=document.getElementById('gl');
+  G.sort(function(a,b){return a[0].localeCompare(b[0]);}).forEach(function(r,i){
+    var tr=document.createElement('tr');
+    tr.innerHTML='<td>'+(i+1)+'</td><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td><a target="_blank" rel="noopener" href="'+r[2]+'">'+r[2].replace('https://','')+'</a></td>';
+    t.appendChild(tr);
+  });
+  document.getElementById('gcount').textContent=G.length+' mục';
+})();
+
+/* ---------- UI ---------- */
+document.getElementById('openAll').onclick=function(){document.querySelectorAll('details').forEach(function(d){d.open=true;});};
+document.getElementById('closeAll').onclick=function(){document.querySelectorAll('details').forEach(function(d){d.open=false;});};
+document.getElementById('theme').onclick=function(){var h=document.documentElement,n=h.dataset.theme==='dark'?'light':'dark';h.dataset.theme=n;try{localStorage.setItem('acs-theme',n);}catch(e){}};
+try{var st=localStorage.getItem('acs-theme');if(st)document.documentElement.dataset.theme=st;else if(window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches)document.documentElement.dataset.theme='light';}catch(e){}
+function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d');}
+var q=document.getElementById('q');
+  var norm=function(t){return (t||'').toLowerCase().replace(/đ/g,'d').normalize('NFD').replace(/[\u0300-\u036f]/g,'');};
+  var st=document.getElementById('qstat');
+  if(!st){st=document.createElement('span');st.id='qstat';st.style.cssText='font-size:13px;color:var(--mut)';q.insertAdjacentElement('afterend',st);}
+  var cs=function(c){return c.charAt(0).toLowerCase()==='đ'||c==='Đ'?'d':c.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');};
+  var has=function(n,v){return norm(n.textContent).indexOf(v)>=0;};
+  var clearMarks=function(){
+    document.querySelectorAll('mark.qm').forEach(function(m){var p=m.parentNode;p.replaceChild(document.createTextNode(m.textContent),m);p.normalize();});
+    document.querySelectorAll('.qh').forEach(function(e){e.classList.remove('qh');});
+  };
+  var atomicSel='input,select,textarea,svg,canvas,button';
+  var filt=function(el,v){
+    if(el.tagName==='DETAILS'||el.tagName==='SCRIPT'||el.tagName==='STYLE')return;
+    if(!has(el,v)){el.classList.add('qh');return;}
+    var t=el.tagName;
+    if(t==='UL'||t==='OL'){Array.prototype.forEach.call(el.children,function(li){if(!has(li,v))li.classList.add('qh');});}
+    else if(t==='TABLE'){Array.prototype.forEach.call(el.querySelectorAll('tr'),function(tr,i){if(tr.querySelector('td')&&!has(tr,v))tr.classList.add('qh');});}
+    else if(t==='DIV'&&!el.querySelector(atomicSel)&&(el.className===''||/\bgrid\b/.test(el.className))){Array.prototype.forEach.call(el.children,function(c){filt(c,v);});}
+  };
+  var mark=function(root,v){
+    var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),nodes=[],n;
+    while((n=w.nextNode())){
+      var p=n.parentElement;
+      if(!p||p.closest('script,style,svg,textarea,select,option,button,mark,.qh,.hide'))continue;
+      nodes.push(n);
+    }
+    nodes.forEach(function(tn){
+      var src=tn.nodeValue,m='',map=[];
+      for(var i=0;i<src.length;i++){var c=cs(src[i]);for(var k=0;k<c.length;k++){m+=c[k];map.push(i);}}
+      var pos=m.indexOf(v);if(pos<0)return;
+      var frag=document.createDocumentFragment(),last=0;
+      while(pos>=0){
+        var s0=map[pos],e0=map[pos+v.length-1]+1;
+        if(s0>last)frag.appendChild(document.createTextNode(src.slice(last,s0)));
+        var mk=document.createElement('mark');mk.className='qm';mk.textContent=src.slice(s0,e0);frag.appendChild(mk);
+        last=e0;pos=m.indexOf(v,pos+v.length);
+      }
+      if(last<src.length)frag.appendChild(document.createTextNode(src.slice(last)));
+      tn.parentNode.replaceChild(frag,tn);
+    });
+  };
+  var run=function(){
+    var v=norm(q.value.trim());
+    var ds=Array.prototype.slice.call(document.querySelectorAll('main details'));
+    clearMarks();
+    ds.forEach(function(d){d.classList.remove('hide');});
+    st.textContent='';
+    if(!v)return;
+    var leafHits=0,first=null;
+    ds.slice().reverse().forEach(function(d){
+      var kids=d.querySelectorAll('details'),sm=d.querySelector(':scope > summary');
+      var smHit=sm&&norm(sm.textContent).indexOf(v)>=0;
+      var body=d.querySelector(':scope > .body')||d;
+      var own=Array.prototype.filter.call(body.children,function(c){return c.tagName!=='DETAILS';});
+      var ownHit=false;
+      own.forEach(function(c){if(has(c,v)){ownHit=true;}});
+      /* khối nội dung riêng: ẩn khối không khớp (trừ khi tiêu đề khớp) */
+      if(ownHit&&!smHit)own.forEach(function(c){filt(c,v);});
+      var any=false;kids.forEach(function(k){if(!k.classList.contains('hide'))any=true;});
+      var hit=smHit||ownHit||any;
+      if(!kids.length&&hit)leafHits++;
+      if(!kids.length&&hit&&!first)first=d;
+      d.classList.toggle('hide',!hit);
+      if(hit)d.open=true;
+    });
+    mark(document.querySelector('main'),v);
+    st.textContent=leafHits?('Tìm thấy '+leafHits+' mục'):'Không có kết quả';
+  };
+  ['input','search','keyup','change'].forEach(function(ev){q.addEventListener(ev,run);});
+</script>
+</body>
+</html>

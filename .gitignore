@@ -1,0 +1,53 @@
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*credentials*.json
+*secret*
+
+# Node / JS / TS
+node_modules/
+.next/
+.nuxt/
+.svelte-kit/
+dist/
+build/
+out/
+.vercel/
+.turbo/
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+
+# Python
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# OS & Editors
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*.swo
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# Logs & Large Deliverables / Packaging Artifacts
+*.log
+logs/
+tmp/
+temp/
+deliverables/submission-zip/*.zip
+deliverables/demo-video/*.mp4
+deliverables/demo-video/*.mov

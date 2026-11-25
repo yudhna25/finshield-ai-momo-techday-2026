@@ -1,0 +1,817 @@
+﻿{
+  "site": {
+    "name": "TechDay",
+    "title": "MoMo TechDay 2026 | Imagine The Future Workspace",
+    "description": "MoMo TechDay 2026 dành cho sinh viên: đội 2–3 người xây sản phẩm AI dùng được thật. Chung kết 11.12.2026 tại THE ADORA PREMIUM, TP. Hồ Chí Minh. Human Centered. AI Powered.",
+    "registerLabel": "Đăng ký dự thi",
+    "loginLabel": "Đăng nhập",
+    "soonLabel": "Sắp mở đăng ký",
+    "organizer": "MoMo",
+    "registrationOpens": "",
+    "sponsors": [
+      {
+        "id": "aws",
+        "name": "Amazon Web Services",
+        "logo": "assets/partners/aws-ink.webp",
+        "logoDark": "assets/partners/aws-white.webp"
+      },
+      {
+        "id": "g-asiapac",
+        "name": "G-Asia Pacific",
+        "logo": "assets/partners/g-asiapac-ink.webp",
+        "logoDark": "assets/partners/g-asiapac.webp"
+      }
+    ]
+  },
+  "hero": {
+    "enabled": true,
+    "navLabel": "",
+    "headline": "Imagine\nThe Future\nWorkspace",
+    "description": "",
+    "ctaLabel": "",
+    "secondaryLabel": "",
+    "image": "",
+    "imageAlt": "Logo MoMo TechDay 2026",
+    "countdown": {
+      "label": "Đóng đăng ký sau",
+      "to": "",
+      "openingLabel": "Mở đăng ký sau"
+    },
+    "facts": [],
+    "registrationNote": "",
+    "accent": [
+      "Imagine",
+      "Future",
+      "Workspace"
+    ],
+    "background": "assets/key-visual/kv3-bg-landscape.jpg",
+    "backgroundPortrait": "assets/key-visual/kv3-bg-portrait.jpg",
+    "tagline": "Chuỗi sự kiện công nghệ hằng năm của MoMo dành cho bạn trẻ: cuộc thi MoMo Tech Contest, ngày hội MoMo TechDay và sự kiện tuyển dụng MoMo Talent.",
+    "hashtags": "",
+    "object": "assets/key-visual/kv2-keycaps.webp",
+    "objectAlt": "Hai phím bàn phím màu hồng ghép thành mặt cười :)",
+    "event": {
+      "date": "11.12.2026",
+      "venue": [
+        "The Adora Premium,",
+        "Tân Mỹ, TP. Hồ Chí Minh"
+      ]
+    },
+    "slogan": "Human centered ✦ AI powered"
+  },
+  "challenge": {
+    "enabled": true,
+    "navLabel": "Giới thiệu",
+    "title": "Về **TechDay 2026**",
+    "intro": "MoMo đã & đang kết hợp công nghệ (AI) và sự thấu hiểu (con người) để đưa ra các sản phẩm công nghệ phục vụ hàng triệu người dùng. AI powerful, nhưng thiếu sự thấu hiểu và đồng cảm của con người để định hướng thì cũng không thể làm thành giải pháp thực tế. Nghệ thuật là kết hợp được cả hai.",
+    "cta": {
+      "label": "",
+      "url": ""
+    },
+    "image": "assets/key-visual/kv2-keycaps.webp",
+    "eyebrow": "MoMo Tech Series 2026 · Imagine The Future Workspace",
+    "series": {
+      "title": "Chuỗi hoạt động công nghệ hằng năm MoMo Tech Series bao gồm 3 sự kiện lớn: cuộc thi MoMo Tech Contest, ngày hội công nghệ MoMo TechDay 2026, chương trình tuyển dụng MoMo Talent 2027.",
+      "items": [
+        {
+          "tag": "13/11 – 11/12/2026",
+          "name": "MoMo Tech Contest",
+          "current": true,
+          "text": "Đội 2–3 sinh viên xây giải pháp AI lấy con người làm trọng tâm. Tổng giải 100 triệu.",
+          "cta": {
+            "label": "Đăng ký dự thi",
+            "action": "register"
+          },
+          "link": {
+            "label": "Xem đề thi",
+            "url": "topic.html"
+          }
+        },
+        {
+          "tag": "11/12/2026",
+          "name": "MoMo TechDay",
+          "text": "Ngày hội công nghệ AI phía sau MoMo và chung kết Tech Contest.",
+          "cta": {
+            "label": "Xem ngày hội",
+            "url": "#event"
+          }
+        },
+        {
+          "tag": "02/2027 – 08/2027",
+          "name": "MoMo Talent 2027",
+          "text": "Bệ phóng sự nghiệp công nghệ & AI. Top 3 vào thẳng Leadership Interview.",
+          "cta": {
+            "label": "Ứng tuyển trên MoMo Career",
+            "url": "https://momo.careers/momo-talent"
+          }
+        }
+      ]
+    }
+  },
+  "rules": {
+    "enabled": true,
+    "navLabel": "Tech Contest",
+    "title": "MoMo **Tech Contest**",
+    "intro": "Cuộc thi AI cho sinh viên Việt Nam: đội 2–3 người xây giải pháp AI lấy con người làm trọng tâm, giải bài toán thật của người dùng MoMo.",
+    "steps": [
+      {
+        "title": "Đăng ký",
+        "subtitle": "13/11 – 27/11",
+        "description": "",
+        "cta": {
+          "label": "Đăng ký dự thi",
+          "url": "https://docs.google.com/forms/d/e/1FAIpQLSeIvi48GBTcTRe8_gsFQ6y7eprhihDwzpR2L_od9PzryTDZww/viewform"
+        },
+        "link": {
+          "label": "Thể lệ chi tiết",
+          "url": "assets/docs/the-le-cuoc-thi.pdf"
+        },
+        "extra": {
+          "label": "MoMo Talent 2027",
+          "url": "https://momo.careers/momo-talent",
+          "studentOnly": true
+        },
+        "start": "2026-11-13",
+        "end": "2026-11-27"
+      },
+      {
+        "title": "Vòng sơ loại",
+        "subtitle": "20/11 – 03/12",
+        "description": "Chính thức nhận đề thi chi tiết và tranh tài cùng mọi người",
+        "start": "2026-11-20",
+        "end": "2026-12-03"
+      },
+      {
+        "title": "Vòng chung kết",
+        "subtitle": "11/12",
+        "description": "Vòng chung kết được tổ chức tại MoMo TechDay 2026",
+        "icon": "assets/path/final.webp",
+        "start": "2026-12-11"
+      },
+      {
+        "title": "Leadership Interview",
+        "tag": "MoMo Talent 2027",
+        "subtitle": "04/01 – 24/01/2027",
+        "description": "Top 3 đội vào thẳng vòng phỏng vấn với lãnh đạo công nghệ MoMo.",
+        "studentOnly": true,
+        "ext": true,
+        "icon": "assets/path/rocket.webp",
+        "start": "2027-01-04",
+        "end": "2027-01-24"
+      }
+    ],
+    "requirementsTitle": "Điều kiện tham gia",
+    "requirements": [
+      "Đội gồm 2 hoặc 3 thành viên.",
+      "Sinh viên hiện đang theo học tại các trường đại học, cao đẳng trên toàn quốc Việt Nam.",
+      "Có độ tuổi từ 18 đến 23 và mang quốc tịch Việt Nam."
+    ],
+    "links": [],
+    "navUrl": "",
+    "eyebrow": "01 · MoMo Tech Series"
+  },
+  "topicPage": {
+    "enabled": true,
+    "navLabel": "Đề thi",
+    "navUrl": "topic.html",
+    "pageTitle": "Đề thi",
+    "title": "Đề thi",
+    "countdown": {
+      "to": "2026-11-20T10:00:00+07:00",
+      "label": "Đề thi được công bố sau",
+      "date": "10:00, 20/11/2026"
+    },
+    "blocks": [],
+    "actionBottom": true,
+    "action": {
+      "label": "Nộp bài",
+      "url": "",
+      "pending": "Cổng nộp bài sẽ mở tại đây. Cần hỗ trợ? Gửi email tới techday@mservice.com.vn."
+    },
+    "waiting": {
+      "label": "Đến giờ G rồi!",
+      "message": "BTC đang deploy đề lên, đợi tí nha!"
+    },
+    "overview": "rules"
+  },
+  "event": {
+    "enabled": true,
+    "navLabel": "TechDay",
+    "title": "MoMo TechDay 2026",
+    "intro": "",
+    "date": "11.12.2026",
+    "venue": [
+      "The Adora Premium,",
+      "Tân Mỹ, TP. Hồ Chí Minh"
+    ],
+    "items": [
+      {
+        "title": "Vòng chung kết",
+        "description": "Các đội vượt qua vòng sơ loại sẽ tham gia vòng chung kết, trực tiếp thuyết trình và giới thiệu sản phẩm trước Ban Giám khảo."
+      },
+      {
+        "title": "Về sự kiện",
+        "description": "TechDay 2026 là điểm hẹn của cả chuỗi MoMo Tech Series. Tại sự kiện, bạn sẽ theo dõi vòng chung kết MoMo Tech Contest trực tiếp trên sân khấu, trải nghiệm các sản phẩm AI thực tế và nhận tư vấn hướng nghiệp cùng MoMo Talent 2027."
+      }
+    ],
+    "cta": {
+      "label": "Đăng ký tham dự sự kiện",
+      "url": "",
+      "pending": "Sắp mở đăng ký"
+    },
+    "eyebrow": "02 · MoMo Tech Series"
+  },
+  "talent": {
+    "enabled": true,
+    "navLabel": "MoMo Talent",
+    "eyebrow": "03 · MoMo Tech Series",
+    "title": "MoMo **Talent** 2027",
+    "intro": "Chương trình tuyển dụng tài năng trẻ công nghệ & AI của MoMo, dành cho sinh viên năm cuối và bạn mới tốt nghiệp.",
+    "fastTrack": {
+      "tag": "Dành cho Top 3 MoMo Tech Contest",
+      "title": "Vào thẳng Leadership Interview",
+      "date": "04/01 – 24/01/2027",
+      "text": "Miễn các vòng Application & CV Screen, Cognitive Test và Technical Assessment."
+    },
+    "perks": [
+      {
+        "title": "Đào tạo bài bản",
+        "text": "Bệ phóng được đào tạo bài bản trong hành trình bắt đầu sự nghiệp."
+      },
+      {
+        "title": "Coach bởi chuyên gia",
+        "text": "Được làm việc và coach bởi những chuyên gia trong ngành."
+      },
+      {
+        "title": "Career fast track",
+        "text": "Tăng tốc lộ trình sự nghiệp công nghệ & AI tại MoMo."
+      }
+    ],
+    "cta": {
+      "label": "Ứng tuyển trên MoMo Career",
+      "url": "https://momo.careers/momo-talent"
+    },
+    "image": "assets/talent/momo-talent-team.webp",
+    "imageAlt": "Các bạn trẻ MoMo Talent trong đồng phục MoMo"
+  },
+  "paths": {
+    "hero": {
+      "contest": "Đăng ký dự thi",
+      "day": "Tham dự ngày hội",
+      "soon": "Sắp mở",
+      "talentUrl": "https://momo.careers/momo-talent",
+      "seriesLabel": "MoMo Tech Series 2026",
+      "contestName": "Tech Contest",
+      "contestMeta": "Đăng ký đến 27/11",
+      "dayName": "TechDay",
+      "dayMeta": "11.12 · Sắp mở đăng ký",
+      "talentName": "MoMo Talent 2027",
+      "talentMeta": "Top 3 vào thẳng phỏng vấn",
+      "deadline": "2026-11-27T23:59:59+07:00",
+      "deadlineLabel": "Còn {n} ngày · hạn đăng ký 27/11",
+      "deadlineLast": "Hôm nay là ngày cuối đăng ký",
+      "contestLogo": "assets/logo-techcontest-text.svg",
+      "dayLogo": "assets/logo-techday-text.svg",
+      "talentLogo": "assets/talent/momo-talent-2027-logo-white.svg"
+    },
+    "contest": {
+      "name": "MoMo Tech Contest",
+      "text": "Cuộc thi AI cho sinh viên Việt Nam.",
+      "stepsTitle": "Lộ trình cuộc thi",
+      "topicLabel": "Xem đề thi",
+      "topicUrl": "topic.html",
+      "statLabel": "Tổng giải thưởng",
+      "statValue": "100 triệu đồng",
+      "statNote": "Nhất 50 · Nhì 30 · Ba 20 triệu đồng",
+      "calendar": {
+        "month": "Tháng {m}",
+        "today": "Hôm nay",
+        "now": "Đang diễn ra",
+        "past": "Đã xong",
+        "title": "Lịch cuộc thi",
+        "variant": "key"
+      }
+    },
+    "day": {
+      "name": "Ngày hội MoMo TechDay 2026",
+      "text": "Điểm hẹn của cả chuỗi MoMo Tech Series: trải nghiệm công nghệ AI phía sau MoMo, theo dõi chung kết Tech Contest trên sân khấu và nhận tư vấn hướng nghiệp từ MoMo Talent 2027.",
+      "activities": [
+        {
+          "title": "Giao lưu & kết nối",
+          "description": "Mở đầu cùng lãnh đạo công nghệ MoMo và đối tác."
+        },
+        {
+          "title": "Tech talk & triển lãm",
+          "description": "Không gian trải nghiệm AI và trò chơi công nghệ."
+        },
+        {
+          "title": "Chung kết MoMo Tech Contest",
+          "description": "Top 5 đội xuất sắc trình bày trên sân khấu."
+        },
+        {
+          "title": "Tư vấn MoMo Talent 2027",
+          "description": "Hỏi đáp trực tiếp về chương trình và lộ trình nghề nghiệp tại MoMo.",
+          "studentOnly": true,
+          "link": {
+            "text": "MoMo Talent 2027",
+            "url": "https://momo.careers/momo-talent"
+          }
+        }
+      ]
+    },
+    "merge": {
+      "title": "TechDay 2026"
+    }
+  },
+  "benefits": {
+    "enabled": true,
+    "navLabel": "",
+    "title": "Giải thưởng",
+    "intro": "Tổng giải thưởng 100.000.000 VNĐ",
+    "prizesTitle": "",
+    "prizes": [
+      {
+        "name": "Giải Nhất",
+        "value": "50.000.000 VNĐ",
+        "note": ""
+      },
+      {
+        "name": "Giải Nhì",
+        "value": "30.000.000 VNĐ",
+        "note": ""
+      },
+      {
+        "name": "Giải Ba",
+        "value": "20.000.000 VNĐ",
+        "note": ""
+      }
+    ],
+    "perksTitle": "",
+    "items": [
+      {
+        "title": "Top 3 được vào thẳng vòng Leadership Interview",
+        "description": "",
+        "link": {
+          "label": "Khám phá",
+          "url": "https://momo.careers/momo-talent"
+        },
+        "studentOnly": true,
+        "tag": "Tấm vé · MoMo Talent 2027",
+        "icon": "assets/path/rocket.webp"
+      }
+    ]
+  },
+  "speakers": {
+    "enabled": true,
+    "navLabel": "",
+    "title": "Ban giám khảo",
+    "intro": "",
+    "items": [
+      {
+        "name": "Thái Trí Hùng",
+        "role": "Chief Technology Officer, MoMo",
+        "photo": "assets/speakers/cto-momo.jpg",
+        "cutout": "assets/speakers/cto-momo-cutout.webp"
+      },
+      {
+        "name": "Hồng Trung Dũng",
+        "role": "Head of AI & Data, MoMo",
+        "photo": "assets/speakers/hong-trung-dung.jpg",
+        "cutout": "assets/speakers/hong-trung-dung-cutout.webp"
+      },
+      {
+        "name": "Nguyễn Tiến Huy",
+        "role": "Manager - Research Scientist, MoMo",
+        "photo": "assets/speakers/huy-nguyen.jpg",
+        "cutout": "assets/speakers/huy-nguyen-cutout.webp"
+      },
+      {
+        "name": "Nguyễn Đăng Phước",
+        "role": "Sr. Manager - Software Engineering, MoMo",
+        "photo": "assets/speakers/phuoc-nguyen.jpg",
+        "cutout": "assets/speakers/phuoc-nguyen-cutout.webp"
+      },
+      {
+        "name": "Lê Ngọc Thạch",
+        "role": "Sr. Lead - AI Engineering, MoMo",
+        "photo": "assets/speakers/thach-le.jpg",
+        "cutout": "assets/speakers/thach-le-cutout.webp"
+      },
+      {
+        "name": "Nguyễn Tiến Đạt",
+        "role": "Head of ITC Hanoi, MoMo",
+        "photo": "assets/speakers/tien-dat-nguyen.jpg",
+        "cutout": "assets/speakers/tien-dat-nguyen-cutout.webp"
+      },
+      {
+        "name": "Phạm Thành Trí",
+        "role": "Manager - AI Engineering, MoMo",
+        "photo": "assets/speakers/tri-pham.jpg",
+        "cutout": "assets/speakers/tri-pham-cutout.webp"
+      }
+    ]
+  },
+  "gallery": {
+    "enabled": false,
+    "navLabel": "Hình ảnh",
+    "title": "Khoảnh khắc TechDay",
+    "intro": "",
+    "images": [
+      {
+        "src": "",
+        "alt": "[CẦN NHẬP] Mô tả ảnh"
+      },
+      {
+        "src": "",
+        "alt": "[CẦN NHẬP] Mô tả ảnh"
+      },
+      {
+        "src": "",
+        "alt": "[CẦN NHẬP] Mô tả ảnh"
+      }
+    ]
+  },
+  "testimonials": {
+    "enabled": true,
+    "navLabel": "",
+    "title": "Chia sẻ về cuộc thi & **AI**",
+    "intro": "",
+    "items": [
+      {
+        "quote": "Hiểu con người để đặt đúng bài toán: việc hiểu người dùng một cách sâu sắc để xác định đúng vấn đề cần giải quyết.",
+        "name": "Nguyễn Mạnh Tường",
+        "role": "CEO, MoMo",
+        "photo": "assets/voices/manh-tuong.jpg"
+      },
+      {
+        "quote": "Dẫn dắt AI, đừng để AI dẫn dắt mình. Đó là cách chúng ta tạo nên làn sóng mới.",
+        "name": "Thái Trí Hùng",
+        "role": "Chief Technology Officer, MoMo",
+        "photo": "assets/voices/hung-thai.jpg"
+      },
+      {
+        "quote": "Mọi sự phát triển đều bắt đầu từ tinh thần tò mò, ham học hỏi. Nhưng chỉ khi bắt tay vào làm, chúng ta mới tạo ra kết quả. Và khi thực sự làm chủ, theo đuổi công việc đến cùng, chúng ta mới có thể tạo nên những sản phẩm có giá trị. Với AI và dữ liệu, chúng ta có thêm lợi thế để tạo nên sự khác biệt trong kỷ nguyên mới.",
+        "name": "Tăng Thị Hà Yên",
+        "role": "Head of AI & Data, MoMo",
+        "photo": "assets/voices/yen-tang.jpg"
+      },
+      {
+        "quote": "Khi ai cũng có AI, lợi thế không còn nằm ở công cụ. Nó thuộc về người đủ nhanh để đi trước và đủ tỉnh để không đi lạc.",
+        "name": "Trần Nhơn Nghĩa",
+        "role": "Senior Manager - Data, MoMo",
+        "photo": "assets/voices/tran-nhon-nghia.jpg"
+      },
+      {
+        "quote": "Ý tưởng nhỏ cũng có thể mở đầu cho những thay đổi lớn. Cùng tham gia MoMo Tech Contest, khám phá xem bạn có thể làm được gì với AI và cùng nhau viết tiếp câu chuyện tương lai qua một hành trình đáng nhớ.",
+        "name": "Vũ Thị Thu Hương",
+        "role": "Senior Manager - Data, MoMo",
+        "photo": "assets/voices/vu-thu-huong.jpg"
+      },
+      {
+        "quote": "Hãy cùng chúng tôi hình dung tương lai cùng AI. MoMo Tech Contest 2026 là cơ hội để bạn biến ý tưởng táo bạo thành sản phẩm thật, rèn luyện kỹ năng cùng đội ngũ công nghệ MoMo và bước những bước đầu tiên trên con đường sự nghiệp. Hãy rủ đồng đội và cùng nhau biến tương lai ấy thành hiện thực.",
+        "name": "Lê Ngọc Thạch",
+        "role": "Senior Lead - AI Engineering, MoMo",
+        "photo": "assets/voices/thach-le.jpg"
+      },
+      {
+        "quote": "Đừng tin AI. Hãy tin bản thân.",
+        "name": "Tiền Uy Doãn",
+        "role": "Trainee - Data, MoMo",
+        "photo": "assets/voices/tien-uy-doan.jpg"
+      }
+    ]
+  },
+  "faq": {
+    "enabled": true,
+    "navLabel": "Hỏi đáp",
+    "title": "Câu hỏi thường gặp (về MoMo Tech Contest)",
+    "intro": "",
+    "items": [
+      {
+        "question": "MoMo Tech Series 2026 gồm những gì?",
+        "answer": "MoMo Tech Series 2026 là chuỗi hoạt động công nghệ gồm 3 chương trình kết nối chặt chẽ: cuộc thi MoMo Tech Contest dành cho sinh viên xây dựng giải pháp AI thực tế; ngày hội MoMo TechDay (11/12/2026) với chung kết cuộc thi và không gian trải nghiệm công nghệ; và chương trình tuyển dụng MoMo Talent 2027 mang đến cơ hội vào thẳng vòng Leadership Interview cho top 3 đội thi. Sinh viên tham gia thi Contest, hội ngộ tại TechDay và ứng tuyển MoMo Talent để bứt phá sự nghiệp.",
+        "open": true,
+        "topic": "overview"
+      },
+      {
+        "question": "Ai được tham gia cuộc thi?",
+        "answer": "Được tham gia nếu là sinh viên đại học hoặc cao đẳng tại Việt Nam, quốc tịch Việt Nam, từ đủ 18 đến 23 tuổi (tính đến ngày đăng ký). Người đang làm việc cho MoMo hoặc công ty thành viên dưới bất kỳ hình thức nào, kể cả thực tập, cộng tác viên hay hợp đồng dịch vụ, đều không được tham gia. Điều kiện này được xét đến hết ngày thi TechDay (11/12/2026)",
+        "topic": "overview"
+      },
+      {
+        "question": "Một đội có bao nhiêu người? Có được thi cá nhân không?",
+        "answer": "Mỗi đội có từ 2 đến 3 thành viên, nên không thể thi một mình. Mỗi thí sinh chỉ được tham gia một đội. Nếu đăng ký nhiều đội, chỉ đăng ký hợp lệ đầu tiên được BTC xác nhận thành công sẽ được ghi nhận",
+        "topic": "register"
+      },
+      {
+        "question": "Đăng ký khi nào, ở đâu?",
+        "answer": "Trưởng nhóm đăng ký trên techday.momo.vn từ 10:00 ngày 13/11/2026 đến 23:59:59 ngày 27/11/2026. BTC phản hồi trong vòng 24 giờ từ techday@mservice.com.vn. Quá 24 giờ chưa nhận được (nhớ kiểm tra cả spam) thì Trưởng nhóm cần chủ động email BTC.",
+        "topic": "register"
+      },
+      {
+        "question": "Sau khi đăng ký có được đổi hoặc thêm thành viên không?",
+        "answer": "Không. Trưởng nhóm chỉ được chỉnh sửa thông tin đăng ký qua email trước 27/11/2026, và không được thay đổi danh tính thành viên.",
+        "topic": "register"
+      },
+      {
+        "question": "Có được nộp bài nhiều lần không?",
+        "answer": "Được, nhưng BTC chỉ chấm bài nộp gần nhất trước hạn chót. Sau hạn chót, đội không được chỉnh sửa hay cập nhật mã nguồn, slide hoặc sản phẩm đang chạy tại link đã nộp.",
+        "topic": "product"
+      },
+      {
+        "question": "Sản phẩm demo cần duy trì hoạt động đến khi nào?",
+        "answer": "Đến hết ngày thi TechDay (11/12/2026). BTC phải truy cập, kiểm tra và sử dụng được sản phẩm trong suốt thời gian này.",
+        "topic": "product"
+      },
+      {
+        "question": "Vòng chung kết diễn ra thế nào?",
+        "answer": "Có 5 đội vào chung kết, được công bố ngày 08/12/2026. Chung kết diễn ra trực tiếp tại TP.HCM ngày 11/12/2026, và đội phải xác nhận tham dự cũng như có mặt đủ thành viên. Chi phí đi lại và ăn ở do thí sinh tự chi trả. Nếu một đội bỏ thi, đội có điểm cao kế tiếp có thể được thay vào.",
+        "topic": "final"
+      },
+      {
+        "question": "Top 3 đội thi nhận được gì từ MoMo Talent 2027?",
+        "answer": "MoMo Talent là chương trình tuyển dụng của MoMo dành cho sinh viên năm cuối và bạn mới tốt nghiệp. Thành viên của 3 đội đứng đầu được miễn các vòng Application & CV Screen, Cognitive Test và Technical Assessment, vào thẳng vòng Leadership Interview (dự kiến 04/01 – 24/01/2027, lịch có thể thay đổi). Quyết định tuyển dụng cuối cùng được đưa ra tại vòng này.",
+        "studentOnly": true,
+        "topic": "final"
+      },
+      {
+        "question": "Không thuộc top 3 có thể tham gia MoMo Talent 2027 không?",
+        "answer": "MoMo Talent dành cho sinh viên năm cuối và bạn tốt nghiệp dưới 2 năm kinh nghiệm, có thể đi làm full-time từ tháng 2/2027. Bạn có thể nộp hồ sơ trên cổng MoMo Talent đến 18:00 ngày 06/12/2026 (momo.careers/momo-talent). Tại ngày hội TechDay sẽ có góc tư vấn để bạn hỏi thêm về chương trình.",
+        "studentOnly": true,
+        "topic": "final"
+      },
+      {
+        "question": "Chưa nhận bằng tốt nghiệp có đăng ký được không?",
+        "answer": "Được. Theo Điều 4 Thể lệ, đối tượng tham gia là sinh viên đang theo học tại các trường đại học, cao đẳng trên toàn quốc, quốc tịch Việt Nam, từ đủ 18 đến 23 tuổi tính đến ngày đăng ký. Nếu tại thời điểm đăng ký bạn chưa nhận bằng tốt nghiệp và đáp ứng các điều kiện còn lại, bạn đủ điều kiện. Theo Điều 8, khi được yêu cầu, bạn cần cung cấp thẻ sinh viên còn hiệu lực hoặc giấy xác nhận sinh viên do nhà trường cấp.",
+        "studentOnly": true,
+        "topic": "register"
+      },
+      {
+        "question": "Chưa đủ 18 tuổi vào ngày đăng ký thì sao?",
+        "answer": "Theo Điều 4 và Điều 5 Thể lệ, thí sinh phải đủ 18 tuổi tính đến ngày đăng ký. Độ tuổi xác định theo ngày, tháng, năm sinh, không tính theo năm sinh. Nếu thành viên chưa đủ 18 tuổi trong suốt thời gian đăng ký thì chưa đủ điều kiện, nhưng đội vẫn có thể đăng ký với các thành viên còn lại, miễn đội có tối thiểu 02 thành viên (Điều 6).",
+        "studentOnly": true,
+        "topic": "overview"
+      },
+      {
+        "question": "Đại sứ MoMo Student Pass có được đăng ký không?",
+        "answer": "Được. Chương trình Đại sứ MoMo Student Pass không phát sinh hợp đồng giữa Đại sứ và MoMo, nên không thuộc trường hợp hạn chế tại Điều 5 Thể lệ. Bạn lưu ý: nếu từ lúc đăng ký đến hết ngày thi TechDay (11/12/2026) bạn ký hợp đồng lao động, thử việc, thực tập, cộng tác viên, dịch vụ hoặc khoán việc với MoMo hay công ty thành viên, bạn sẽ không còn đủ điều kiện tham gia.",
+        "studentOnly": true,
+        "topic": "overview"
+      },
+      {
+        "question": "Đăng ký nhiều lần thì được ghi nhận thế nào?",
+        "answer": "Theo Điều 6 Thể lệ, mỗi thí sinh chỉ được tham gia 01 đội. Nếu đăng ký nhiều lần, BTC chỉ ghi nhận đăng ký hợp lệ đầu tiên đã được BTC xác nhận thành công qua email. Muốn điều chỉnh thông tin, Trưởng nhóm gửi yêu cầu chỉnh sửa đến techday@mservice.com.vn trước 23:59:59 ngày 27/11/2026, không đăng ký lại.",
+        "studentOnly": true,
+        "topic": "register"
+      },
+      {
+        "question": "Thông tin đăng ký bị báo trùng thì xử lý thế nào?",
+        "answer": "BTC sẽ email Trưởng nhóm nêu rõ thông tin bị trùng. Nếu là sai sót khi nhập liệu, Trưởng nhóm phản hồi email đó trước 23:59:59 ngày 27/11/2026 kèm thông tin chính xác (việc sửa không được làm đổi danh tính thành viên); BTC có thể yêu cầu giấy tờ chứng minh theo Điều 8. Nếu thành viên đã thuộc một đội khác, theo Điều 6 chỉ đăng ký hợp lệ đầu tiên được ghi nhận. Quá hạn mà BTC chưa nhận được phản hồi, đăng ký sẽ không được xác nhận hợp lệ.",
+        "studentOnly": true,
+        "topic": "register"
+      },
+      {
+        "question": "Đội muốn rút khỏi cuộc thi thì làm thế nào?",
+        "answer": "Trưởng nhóm gửi yêu cầu rút lui đến techday@mservice.com.vn. Sau khi BTC xác nhận hủy đăng ký, tài nguyên BTC đã cấp cho đội (nếu có), gồm tài khoản AWS và Kiro, sẽ bị vô hiệu hóa kể từ ngày hủy. Đội nên sao lưu mã nguồn và dữ liệu trước thời điểm đó.",
+        "studentOnly": true,
+        "topic": "register"
+      },
+      {
+        "question": "BTC có cung cấp API, SDK hoặc sandbox của MoMo không?",
+        "answer": "Không. BTC không cung cấp API, SDK hay môi trường sandbox cho các nghiệp vụ của MoMo. Đội tự xây dựng dữ liệu mô phỏng cho sản phẩm. Theo Điều 11 và Điều 12 Thể lệ, với dữ liệu và tài nguyên tự chuẩn bị, đội cần có quyền sử dụng hợp pháp, tuân thủ pháp luật về dữ liệu cá nhân và sở hữu trí tuệ, đồng thời khai báo trong README nguồn dữ liệu, phạm vi sử dụng và căn cứ được phép sử dụng. Đội xem thêm mục Yêu cầu sản phẩm trong đề thi để chọn hướng triển khai.",
+        "studentOnly": true,
+        "topic": "product"
+      },
+      {
+        "question": "Có giới hạn công nghệ hay người dùng không?",
+        "answer": "Không giới hạn cả hai. Đội tự chọn công nghệ, đối tượng người dùng và nêu rõ trong mô tả sản phẩm. Nếu sản phẩm thu thập hoặc xử lý dữ liệu cá nhân, theo Điều 11 và Điều 12 Thể lệ đội cần tuân thủ pháp luật về bảo vệ dữ liệu cá nhân (có sự đồng ý rõ ràng của người dùng), ghi rõ nguồn dữ liệu trong README và tự chịu trách nhiệm về tính hợp pháp của dữ liệu.",
+        "studentOnly": true,
+        "topic": "product"
+      },
+      {
+        "question": "Chung kết tổ chức ở đâu?",
+        "answer": "Chung kết (TechDay) diễn ra trực tiếp ngày 11/12/2026 tại The Adora Premium, 803 Nguyễn Văn Linh, Quận 7, TP. Hồ Chí Minh (Điều 14 và Điều 15 Thể lệ). Đội cần có đủ thành viên có mặt trực tiếp; chi phí đi lại, ăn ở do thí sinh tự chi trả.",
+        "studentOnly": true,
+        "topic": "final"
+      },
+      {
+        "question": "Đội nào được nhận tài nguyên AWS và Kiro?",
+        "answer": "Tài nguyên AWS và Kiro dành cho 200 đội đăng ký hợp lệ đầu tiên. BTC gửi email hướng dẫn nhận và sử dụng tài nguyên đến các đội thuộc nhóm này, và công bố danh sách đội trên website.",
+        "studentOnly": true,
+        "topic": "resources",
+        "links": [
+          {
+            "label": "Xem danh sách đội",
+            "url": "assets/docs/danh-sach-doi-nhan-tai-nguyen.html"
+          }
+        ]
+      },
+      {
+        "question": "Đội không nhận được email về tài nguyên thì sao?",
+        "answer": "Điều đó nghĩa là đội không nằm trong 200 đội đăng ký hợp lệ đầu tiên. Đội vẫn tham gia cuộc thi với đầy đủ quyền lợi, tự chọn công nghệ và hạ tầng phù hợp. Việc dùng hay không dùng tài nguyên của BTC không ảnh hưởng đến kết quả chấm thi. Đội thuộc danh sách nhưng chưa thấy email thì kiểm tra cả thư mục spam, thư gửi từ techday@mservice.com.vn.",
+        "studentOnly": true,
+        "topic": "resources"
+      },
+      {
+        "question": "Tài liệu và code mẫu AWS AgentCore ở đâu?",
+        "answer": "Buổi AWS Training dành cho 200 đội nhận tài nguyên; thông tin tài khoản, hạn mức và buổi training nằm trong email cấp tài nguyên. Các đội có thể xem bản tóm tắt chức năng Amazon Bedrock AgentCore và 2 kho code mẫu của AWS để tham khảo.",
+        "studentOnly": true,
+        "topic": "resources",
+        "links": [
+          {
+            "label": "Tóm tắt AgentCore",
+            "url": "assets/docs/aws-agentcore-tom-tat.html"
+          },
+          {
+            "label": "Code mẫu: agentcore-samples",
+            "url": "https://github.com/awslabs/agentcore-samples",
+            "text": true
+          },
+          {
+            "label": "Code mẫu: multi-agent chat",
+            "url": "https://github.com/aws-samples/sample-multi-agent-orchestration-chat-on-agentcore",
+            "text": true
+          }
+        ]
+      },
+      {
+        "question": "Slide hướng dẫn Kiro ở đâu?",
+        "answer": "Slide buổi hướng dẫn Kiro dành cho các đội nhận tài nguyên: các chế độ Vibe và Spec-driven, Steering, MCP, Hook, cách nhận quyền truy cập và cài Kiro.",
+        "studentOnly": true,
+        "topic": "resources",
+        "links": [
+          {
+            "label": "Mở slide Kiro",
+            "url": "assets/docs/kiro-slide-training.pdf"
+          }
+        ]
+      }
+    ],
+    "topics": [
+      {
+        "id": "overview",
+        "title": "Tổng quan và điều kiện tham gia"
+      },
+      {
+        "id": "register",
+        "title": "Đăng ký và đội thi"
+      },
+      {
+        "id": "product",
+        "title": "Sản phẩm và nộp bài"
+      },
+      {
+        "id": "final",
+        "title": "Chung kết và MoMo Talent"
+      },
+      {
+        "id": "resources",
+        "title": "Tài nguyên AWS và Kiro"
+      }
+    ]
+  },
+  "cta": {
+    "enabled": true,
+    "navLabel": "",
+    "title": "Sẵn sàng tham gia MoMo Tech Series 2026?",
+    "description": "",
+    "deadline": "",
+    "ctaLabel": "Đăng ký dự thi",
+    "background": "assets/key-visual/kv3-cta.webp",
+    "secondaryLabel": "Ứng tuyển MoMo Talent 2027",
+    "secondaryUrl": "https://momo.careers/momo-talent",
+    "object": "assets/key-visual/kv2-keycaps.webp",
+    "titleAccent": "MoMo Tech Series 2026"
+  },
+  "partners": {
+    "enabled": true,
+    "navLabel": "",
+    "title": "**Tri ân** nhà tài trợ",
+    "groups": [
+      {
+        "title": "",
+        "logos": [
+          {
+            "src": "assets/partners/aws.webp",
+            "alt": "Amazon Web Services",
+            "url": ""
+          },
+          {
+            "src": "assets/partners/g-asiapac-h.webp",
+            "alt": "G-Asia Pacific",
+            "url": ""
+          }
+        ]
+      }
+    ]
+  },
+  "footer": {
+    "enabled": true,
+    "organizer": "TechDay là chương trình do MoMo tổ chức.",
+    "company": [
+      "CÔNG TY CỔ PHẦN DỊCH VỤ DI ĐỘNG TRỰC TUYẾN",
+      "Tên thương hiệu: MoMo",
+      "Trụ sở chính: Tầng 6, Tòa nhà Phú Mỹ Hưng, Số 8, đường Hoàng Văn Thái, Phường Tân Mỹ, Thành phố Hồ Chí Minh"
+    ],
+    "columns": [
+      {
+        "title": "MoMo Tech Series",
+        "items": [
+          {
+            "label": "MoMo Tech Contest",
+            "url": "topic.html"
+          },
+          {
+            "label": "MoMo TechDay 2026",
+            "url": "index.html#event"
+          },
+          {
+            "label": "MoMo Talent 2027",
+            "url": "https://momo.careers/momo-talent"
+          }
+        ]
+      }
+    ],
+    "socials": [],
+    "apps": [],
+    "certification": {},
+    "legal": "",
+    "copyright": "©Copyright M_Service 2026"
+  },
+  "registerPage": {
+    "enabled": true,
+    "pageTitle": "Đăng ký dự thi",
+    "title": "Đăng ký dự thi TechDay 2026",
+    "intro": "Mỗi đội chỉ đăng ký một lần, do đại diện đội (nhóm trưởng) thực hiện. Đăng ký mở từ 13/11 đến hết 27/11/2026.",
+    "action": {
+      "label": "Mở form đăng ký",
+      "url": "https://docs.google.com/forms/d/e/1FAIpQLSeIvi48GBTcTRe8_gsFQ6y7eprhihDwzpR2L_od9PzryTDZww/viewform",
+      "pending": "Form đăng ký sẽ mở ngày 13/11/2026. Quay lại trang này vào ngày đó, hoặc gửi email tới techday@mservice.com.vn nếu bạn cần hỗ trợ."
+    },
+    "blocks": [
+      {
+        "title": "Trước khi đăng ký",
+        "items": [
+          "Đội có 2 hoặc 3 thành viên, tất cả là sinh viên chưa tốt nghiệp tính đến hết ngày thi TechDay.",
+          "Mỗi thành viên chỉ thuộc một đội.",
+          "Không ai trong đội đang làm việc cho MoMo hoặc công ty thành viên.",
+          "Thông tin thành viên không thể thay đổi sau khi đăng ký, hãy kiểm tra kỹ trước khi gửi."
+        ]
+      },
+      {
+        "title": "Thông tin cần điền",
+        "paragraphs": [
+          "Form hỏi tên đội, thông tin nhóm trưởng và thông tin từng thành viên còn lại."
+        ],
+        "table": {
+          "head": [
+            "Mục",
+            "Nội dung"
+          ],
+          "rows": [
+            [
+              "Tên đội",
+              "Tên đội thi"
+            ],
+            [
+              "Nhóm trưởng",
+              "Họ tên, số điện thoại, tên trường, chuyên ngành, sinh viên năm mấy, MSSV, email"
+            ],
+            [
+              "Thành viên khác",
+              "Họ tên, số điện thoại, tên trường, chuyên ngành, sinh viên năm mấy, MSSV, email"
+            ]
+          ]
+        }
+      },
+      {
+        "title": "Sau khi đăng ký",
+        "paragraphs": [
+          "Mỗi thành viên nhận email xác nhận từ techday@mservice.com.vn kèm mã đội.",
+          "Mã đội dùng để xác định tác giả khi nộp bài. Không chia sẻ mã cho người ngoài đội."
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "Xem thể lệ chi tiết",
+        "url": "assets/docs/the-le-cuoc-thi.pdf"
+      }
+    ]
+  },
+  "regulationPage": {
+    "enabled": true,
+    "pageTitle": "Thể lệ chi tiết",
+    "title": "Thể lệ chi tiết",
+    "intro": "",
+    "action": {
+      "label": "Thể lệ chi tiết",
+      "url": "assets/docs/the-le-cuoc-thi.pdf",
+      "pending": ""
+    },
+    "embed": {
+      "url": "assets/docs/the-le-cuoc-thi.pdf",
+      "title": "Thể lệ chi tiết"
+    }
+  }
+}
