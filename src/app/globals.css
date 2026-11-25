@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+:root {
+  --fs-bg-light: #F8FAFC;
+  --fs-surface-light: #FFFFFF;
+  --fs-bg-obsidian: #090D16;
+  --fs-surface-obsidian: #0F172A;
+  --fs-emerald: #059669;
+  --fs-magenta: #D82D8B;
+  --fs-rose: #E11D48;
+  --fs-amber: #D97706;
+}
+
+@theme inline {
+  --font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+html,
+body {
+  min-height: 100%;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
