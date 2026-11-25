@@ -1,13 +1,14 @@
-# LANE 3 BOARD — Ops Workspace, Infra & Deliverables (Hướng B)
+# LANE 3 BOARD — Ops Workspace, Developers Portal, Infra & Deliverables (Hướng B)
 
 - **Human Owner:** `Team Lead / yudhna25 (M3)`
 - **Spec:** [`docs/superpowers/specs/2026-11-25-lane-3-ops-workspace-spec.md`](../../docs/superpowers/specs/2026-11-25-lane-3-ops-workspace-spec.md)
 - **Implementation Plan:** [`docs/superpowers/plans/2026-11-25-plan-3-lane-3-ops-workspace-and-deliverables.md`](../../docs/superpowers/plans/2026-11-25-plan-3-lane-3-ops-workspace-and-deliverables.md)
-- **AI Pair:** `Antigravity / Codex` + `Gemini 4 Hydrogen (Worker)`
-- **Exclusive Write Scope:** `src/app/(workspace)/`, `src/components/workspace/`, `src/components/simulator/`, `src/app/api/workspace/`, `src/lib/db/`, `deliverables/pitch-deck/`, `deliverables/demo-video/`
-- **Active Branch:** `main` *(chuẩn bị tách `feat/workspace-*` khi bắt đầu code)*
-- **Current Lock:** *(None)*
-- **Latest Lane Handoff:** *(Chưa có — bắt đầu từ Phase 1/2)*
+- **AI Pair:** `Antigravity (Acting Orchestrator + Lead Dev)` + `Pro Branch Reviewer`
+- **Exclusive Write Scope:** `src/lib/db/`, `src/app/(ops)/`, `src/app/(developers)/`, `src/components/ops/`, `src/components/developers/`, `src/app/api/ops/`, `src/app/api/health/`, `scripts/`, `deliverables/{pitch-deck,demo-video}/`, `tests/workspace/`
+- **Active Branch:** `feat/lane-3-ops-workspace` *(7 commits ahead of `main @ 0a1bf04`, awaiting merge/PR decision)*
+- **Current Lock:** *(Released — branch review clean & verified)*
+- **Latest Lane Handoff:** [`20261126-0045_workspace_plan3-complete.md`](../handoffs/20261126-0045_workspace_plan3-complete.md)
+- **Latest Lane Report:** [`20261126-0045_workspace_plan3-report.md`](../reports/20261126-0045_workspace_plan3-report.md)
 
 ---
 
@@ -15,12 +16,12 @@
 
 | ID | Task | Phase | Status | Ghi chú |
 | :--- | :--- | :-: | :-: | :--- |
-| `T-004C` | Thiết kế UX **Agentic Fraud & SecOps Investigation Workspace** (`/workspace`) + 4 kịch bản Attack/Scam Simulator | P1 | `TODO` | Bám sát vế "Future Workspace cho đội ngũ fintech" |
-| `T-007C` | Khởi tạo Private GitHub Repo, Supabase Project (7 bảng + Realtime + `pgvector`), kết nối Vercel + Cron `/api/health` | P2 | `TODO` | Cron chạy mỗi ngày để Supabase Free không ngủ sau 7 ngày |
-| `T-011C` | Dựng Dashboard Cảnh báo Realtime + Sơ đồ Đồ thị Dòng tiền / Tài khoản Mule (Entity Graph) | P3 | `TODO` | Hiển thị chùm tài khoản nhận tiền, domain phishing, tỷ lệ rủi ro |
-| `T-011D` | Hiện thực hóa **3-Agent Investigation Trace Viewer** + **Human-in-the-Loop Policy Approval** (1-click duyệt luật -> đẩy Realtime về Consumer Shield) | P3 | `TODO` | Thể hiện rõ triết lý *"Dẫn dắt AI, đừng để AI dẫn dắt mình"* |
-| `T-012B` | Hiện thực hóa **Fintech Attack & Fraud Simulator** (ATO, Mule Ring, Brand Phishing Surge, Fake Bill Wave) cho BGK bấm chạy thử | P3 | `TODO` | Chứng minh AI xử lý live chứ không phải ảnh tĩnh |
-| `T-014` | Deploy Production lên Vercel HTTPS + kiểm tra ẩn danh + verify Cron giữ DB thức đến `11/12/2026` | P4 | `TODO` | — |
-| `T-017` | Hoàn thiện Slide PDF (`<= 10 trang`) tại `deliverables/pitch-deck/` **(Cố định cho Chung kết 11/12!)** | P5 | `TODO` | Nhúng số liệu Eval thực tế từ Lane 1 |
-| `T-018` | Quay & dựng Video Demo MP4 (`<= 3 phút`) quay sản phẩm chạy thật tại `deliverables/demo-video/` | P5 | `TODO` | Đúng cấu trúc: Hook VN -> Consumer Check -> Ops 3-Agent -> Policy Broadcast |
-| `T-020` | Hoàn thiện đóng gói `.zip` sạch (`scripts/`) + test giải nén chạy lại từ đầu | P5 | `TODO` | — |
+| `T-004C` | Thiết kế UX **Agentic Fraud & SecOps Investigation Workspace** (`/ops`) + `/developers` + Attack Drills | P1 | **DONE** | Spec & Plan 3 đã duyệt & hoàn thiện |
+| `T-007C` | Private GitHub Repo + Tầng DB Supabase 8 repos (`src/lib/db/*`) + Cron `/api/health` | P2–P3 | **IN_PROGRESS** | Private Repo, 8 Supabase repos (fallback in-memory), & `/api/health` **DONE**; còn tạo Supabase Project & link Vercel khi có env keys |
+| `T-011C` | Dashboard Cảnh báo Realtime + Batch CSV/JSON (`$0`) + Đồ thị Tài khoản Mule (`EntityMuleGraph`) | P3 | **DONE** | `/ops` Precision Obsidian UI + `@xyflow/react` + CSV parser BOM/VN headers |
+| `T-011D` | **3-Agent Investigation Trace Viewer** (SSE stream) + **Human-in-the-Loop Policy Approval** (TTL 6h + bảo vệ 4 luật nền) | P3 | **DONE** | Khóa `403` cho cả `APPROVE` & `REVOKE` trên 4 luật nền; ghi `audit_logs` |
+| `T-012B` | **Incident Stress Drill** (Mule Ring / Quishing Wave / ATO) + **Public API `/developers` Live Playground** | P3 | **DONE** | 3 kịch bản `SIMULATED_DRILL` + `/developers` gọi `POST /api/v1/shield/check` & cURL/TS/Python |
+| `T-014` | Deploy Production lên Vercel HTTPS + chạy `001_init.sql` trên Supabase thật + test ẩn danh & Cron | P4 | `TODO` | Chờ merge Lane 1 & Lane 2 + cung cấp `SUPABASE_*` & `DEEPSEEK_API_KEY` |
+| `T-017` | Dàn ý Slide Chung kết 10 trang (`SLIDE_OUTLINE_10_PAGES.md`) -> xuất PDF sau Eval | P5 | **IN_PROGRESS** | Dàn ý 10 trang **DONE**; chờ điền số liệu thật từ `EVAL_RESULTS.md` & xuất PDF |
+| `T-018` | Kịch bản Video Demo `02:45` (`VIDEO_SCRIPT_3MIN.md`) -> quay MP4 live trên Vercel HTTPS | P5 | **IN_PROGRESS** | Kịch bản chi tiết **DONE**; chờ quay live trên Vercel HTTPS sau Phase 4 |
+| `T-020` | Script đóng gói `.zip` sạch kèm kiểm toán chống lộ secret (`scripts/package-submission.ps1`) | P5 | **DONE** | Đã chạy thực tế `-VerifyExtract` (`125` file sạch, 0 vi phạm, bắt được cả `sk-*`, `sb_secret_*`, HS256 JWT) |
