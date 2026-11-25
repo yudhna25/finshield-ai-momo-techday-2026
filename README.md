@@ -22,8 +22,8 @@
 
 - **Kiến trúc AI 5 tầng (không phải GPT Wrapper):**
   1. *Deterministic Fast-Filter & Forensics (`< 200ms`):* VietQR EMVCo parser, URL homograph/typosquatting analyzer, Image metadata/ELA check, Vietnamese psychological cue scorer, PII masker.
-  2. *Hybrid Threat Memory RAG:* `pgvector` trên Supabase truy hồi mẫu chiến dịch lừa đảo tương đồng.
-  3. *Multi-Agent Streaming Orchestrator:* **OpenAI GPT-5.6 Sol (`gpt-5.6-sol`)** (multimodal Text + Vision/Image + PDF, tool calling, JSON mode, prompt caching) kết hợp Layer 1 Deterministic Fast-Filter để tối ưu chi phí & độ trễ.
+  2. *Hybrid Threat Pattern Retrieval (`$0` Embedding-Free):* Supabase Postgres Full-Text Search + `pg_trgm` truy hồi mẫu thủ đoạn lừa đảo Việt Nam.
+  3. *Multi-Agent Streaming Orchestrator:* **DeepSeek-V4.1-Flash (`deepseek-flash`)** qua **DeepSeek API chính chủ** (native multimodal Vision + reasoning + tool calling + JSON mode + Prompt Caching) kết hợp Layer 1 Deterministic Fast-Filter (`< 200ms`, `$0`).
   4. *Deterministic Policy AST Engine & Human-in-the-Loop Gatekeeper:* Kiểm soát chặt chẽ, AI không tự khóa tài khoản hay phát hành rule khi chưa có con người phê duyệt.
   5. *Closed-Loop Realtime Propagation:* Supabase Realtime phát luật mới về Consumer Shield tức thì.
 - **Hạ tầng dự kiến:** Next.js (App Router, TypeScript, Tailwind CSS) trên **Vercel Hobby** + **Supabase Free** (Postgres + `pgvector` + Realtime + Daily Cron keep-alive).
@@ -72,7 +72,7 @@
 ### 6.2. Mô hình / Dịch vụ AI lõi trong sản phẩm (Runtime Product AI)
 | Mô hình / Dịch vụ AI | Nhà cung cấp | Vai trò trong sản phẩm | Ghi chú tuân thủ |
 | :--- | :--- | :--- | :--- |
-| OpenAI GPT-5.6 Sol (`gpt-5.6-sol`) | OpenAI | Phân tích đa phương thức (ảnh bill/chat/QR) & 3-Agent Ops | Chốt chính thức trong `ADR-002` |
+| DeepSeek-V4.1-Flash (`deepseek-flash`) | DeepSeek (Official API) | Phân tích đa phương thức (ảnh bill/chat/QR) & 3-Agent Ops | Chốt chính thức trong `ADR-002` |
 
 ---
 

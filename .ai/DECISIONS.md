@@ -25,17 +25,17 @@ Mọi quyết định quan trọng về đề tài, kiến trúc, công nghệ v
 
 ---
 
-## ADR-002: Tech Stack, AI Model (`GPT-5.6 Sol`) & Cloud Hosting Strategy (`$20` Budget, No AWS)
+## ADR-002: Tech Stack, AI Model (`DeepSeek-V4.1-Flash`), Phương án B & Hosting (`$20` Budget, No AWS)
 - **Status:** `ACCEPTED`
 - **Date:** `2026-11-25`
 - **Owners:** `Human Team (yudhna25, Khanh, Dương)` + `Antigravity (Acting Orchestrator)`
-- **Reference:** `docs/research/R02_tech_stack_cost_and_architecture_spike.md`
+- **Reference:** `docs/superpowers/specs/2026-11-25-finshield-ai-master-design.md`
 - **Decision:**
-  1. **Product Name:** **FinShield AI** (chính thức).
-  2. **App & Hosting:** Monorepo **Next.js (App Router, TypeScript, Tailwind CSS)** deploy trên **Vercel Hobby (Free)** (`Fluid Compute maxDuration=300s`, SSE streaming). Nén ảnh client-side `< 1.5 MB` tránh trần `4.5 MB` của Vercel.
-  3. **Database & Realtime:** **Supabase Free** (`Postgres 500 MB` + `pgvector` + `Supabase Realtime` broadcast Policy -> Consumer). Thiết lập **Vercel Cron (`0 1 * * *`)** ping `/api/health` hàng ngày để ngăn Supabase pause sau 7 ngày không hoạt động (giữ uptime tới `11/12/2026`).
-  4. **AI Core Model:** **OpenAI GPT-5.6 Sol (`gpt-5.6-sol`)** — hỗ trợ đa phương thức (Text + Vision/Image + PDF), reasoning, tool calling, JSON mode, prompt caching (`$4/1M` input, `$0.40/1M` cached input, `$20/1M` output). *Lưu ý ngân sách `$20`:* bắt buộc kết hợp Layer 1 Deterministic Fast-Filter (`$0`), Prompt Caching (`-90%` input), giới hạn `max_output_tokens`, và cache kịch bản preset để không cạn credit trong tuần chấm `04/12–11/12`.
-  5. **Phân công 3 Swimlanes:** Lane 1 (`AI & Core`) = **Khanh**; Lane 2 (`Consumer UI`) = **Dương**; Lane 3 (`Ops Workspace + Infra/Slide/Video`) = **Team Lead (`yudhna25`)**.
+  1. **Product Name & Identity:** **FinShield AI** — **Định vị 1** (Sản phẩm B2C thật cho Người dùng thanh toán số & Gia đình Việt Nam tại `/` & `/guardian/[token]`, nối tuyến sau với Cổng Điều tra Agentic `/ops`) triển khai theo **Phương án B** (mở thêm Public REST API `POST /api/v1/shield/check` & cổng `/developers`).
+  2. **App & Hosting:** Monorepo **Next.js (App Router, TypeScript, Tailwind CSS)** deploy trên **Vercel Hobby (Free)** (`Fluid Compute maxDuration=300s`, SSE streaming). Ảnh `<= 1.5 MB / 1600px` truyền nguyên byte bảo toàn ELA; lớn hơn mới nén Canvas tránh trần `4.5 MB`.
+  3. **Database & Realtime:** **Supabase Free** (`Postgres 500 MB`, `pg_trgm` + Full-Text Search `$0`, `Realtime` cho `scam_alerts`/`policy_rules`, và Server-Emitted Realtime Broadcast cho kênh riêng `guardian:${token}`). **Vercel Cron (`0 1 * * *`)** ping `/api/health` hàng ngày giữ DB thức và dọn luật thử nghiệm quá hạn `6 giờ`.
+  4. **AI Core Model:** **DeepSeek-V4.1-Flash (`deepseek-flash`)** gọi trực tiếp **DeepSeek API chính chủ (`https://api.deepseek.com/v1`)** — Native Vision (đọc ảnh bill/chat/QR), `1M` context, tool calling, JSON mode, Prompt Caching (`$0.15–$0.30`/1M input, `$0.003–$0.006`/1M cache hit, `$0.60–$1.20`/1M output; dự toán toàn mùa thi `$1–$3` trong quỹ `$20`).
+  5. **Phân công 3 Swimlanes:** Lane 1 (`AI & Core + API v1`) = **Khanh**; Lane 2 (`Consumer & Guardian UI + Product Guide`) = **Dương**; Lane 3 (`Ops Workspace + Developers Portal + Infra + Slide/Video`) = **Team Lead (`yudhna25`)**.
   6. **Private Repository:** `https://github.com/yudhna25/finshield-ai-momo-techday-2026` (**Private**, tuân thủ Điều 28.6 & Điều 31.3).
 
 ---
