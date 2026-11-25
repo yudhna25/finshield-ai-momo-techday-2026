@@ -46,7 +46,47 @@ export function mapAlertRow(row: ScamAlertRow): ScamAlertRecord {
   };
 }
 
+function clampRiskScore(score: number): number {
+  return Math.max(0, Math.min(100, Math.round(score)));
+}
+
+function scoreToRiskLevel(score: number): ScamAlertRecord['riskLevel'] {
+  if (score >= 80) return 'CRITICAL';
+  if (score >= 55) return 'HIGH';
+  if (score >= 30) return 'CAUTION';
+  return 'SAFE';
+}
+
 export function createAlertsRepo(client: SupabaseClient): AlertsRepo {
+  async function updateExistingAlert(
+    existing: ScamAlertRow,
+    input: UpsertAlertInput,
+  ): Promise<ScamAlertRecord> {
+    const mergedScore = clampRiskScore(Math.max(Number(existing.risk_score), input.riskScore));
+    const mergedRiskLevel =
+      mergedScore > Number(existing.risk_score)
+        ? scoreToRiskLevel(mergedScore)
+        : existing.risk_level;
+    const mergedUserReported = Boolean(existing.user_reported) || input.userReported;
+
+    const { data: updated, error: updateErr } = await client
+      .from('scam_alerts')
+      .update({
+        risk_score: mergedScore,
+        risk_level: mergedRiskLevel,
+        user_reported: mergedUserReported,
+        source: input.userReported ? 'USER_REPORT' : existing.source,
+      })
+      .eq('id', existing.id)
+      .select('*')
+      .single<ScamAlertRow>();
+
+    if (updateErr || !updated) {
+      throw new Error(`Failed to update alert: ${updateErr?.message ?? 'unknown error'}`);
+    }
+    return mapAlertRow(updated);
+  }
+
   return {
     async upsertAlert(input: UpsertAlertInput): Promise<ScamAlertRecord> {
       const { data: existing, error: fetchErr } = await client
@@ -58,37 +98,32 @@ export function createAlertsRepo(client: SupabaseClient): AlertsRepo {
       if (fetchErr) throw new Error(`Failed to lookup alert: ${fetchErr.message}`);
 
       if (existing) {
-        const mergedUserReported = Boolean(existing.user_reported) || input.userReported;
-        const { data: updated, error: updateErr } = await client
-          .from('scam_alerts')
-          .update({
-            risk_score: Math.max(Number(existing.risk_score), input.riskScore),
-            user_reported: mergedUserReported,
-            source: input.userReported ? 'USER_REPORT' : existing.source,
-          })
-          .eq('id', existing.id)
-          .select('*')
-          .single<ScamAlertRow>();
-
-        if (updateErr || !updated) {
-          throw new Error(`Failed to update alert: ${updateErr?.message ?? 'unknown error'}`);
-        }
-        return mapAlertRow(updated);
+        return updateExistingAlert(existing, input);
       }
+
+      const safeRiskScore = clampRiskScore(input.riskScore);
+      const safeAmount =
+        input.amountVnd !== undefined && Number.isFinite(input.amountVnd)
+          ? Math.round(input.amountVnd)
+          : null;
+      const safeAgeDays =
+        input.accountAgeDays !== undefined && Number.isFinite(input.accountAgeDays)
+          ? Math.round(input.accountAgeDays)
+          : null;
 
       const { data: inserted, error: insertErr } = await client
         .from('scam_alerts')
         .insert({
           verdict_id: input.verdictId,
           typology: input.typology,
-          risk_score: input.riskScore,
+          risk_score: safeRiskScore,
           risk_level: input.riskLevel,
-          amount_vnd: input.amountVnd ?? null,
+          amount_vnd: safeAmount,
           masked_account: input.maskedAccount ?? null,
           recipient_account_hash: input.recipientAccountHash ?? null,
           domain_normalized: input.domainNormalized ?? null,
           device_hash: input.deviceHash ?? null,
-          account_age_days: input.accountAgeDays ?? null,
+          account_age_days: safeAgeDays,
           pii_redacted_preview: input.piiRedactedPreview ?? null,
           signals_json: input.signals,
           status: 'NEW',
@@ -97,6 +132,19 @@ export function createAlertsRepo(client: SupabaseClient): AlertsRepo {
         })
         .select('*')
         .single<ScamAlertRow>();
+
+      // Handle concurrent unique_violation (Postgres 23505) gracefully by updating the winning row
+      if (insertErr && (insertErr.code === '23505' || insertErr.message.includes('duplicate key'))) {
+        const { data: raced, error: retryFetchErr } = await client
+          .from('scam_alerts')
+          .select('*')
+          .eq('verdict_id', input.verdictId)
+          .maybeSingle<ScamAlertRow>();
+        if (retryFetchErr || !raced) {
+          throw new Error(`Failed to resolve alert upsert conflict: ${retryFetchErr?.message ?? 'missing row'}`);
+        }
+        return updateExistingAlert(raced, input);
+      }
 
       if (insertErr || !inserted) {
         throw new Error(`Failed to insert alert: ${insertErr?.message ?? 'unknown error'}`);

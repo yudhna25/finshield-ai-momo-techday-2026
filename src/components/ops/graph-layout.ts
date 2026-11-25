@@ -134,6 +134,13 @@ const EDGE_RELATION_LABELS: Record<EntityGraphEdge['relation'], string> = {
   LINKED_CAMPAIGN: 'Chiến dịch chung',
 };
 
+export function isIsolatedEntityGraph(graph: EntityGraphPayload | null): boolean {
+  if (!graph || graph.nodes.length === 0) return false;
+  if (graph.edges.length === 0) return true;
+  const victimCount = graph.nodes.filter((n) => n.type === 'VICTIM_SIM').length;
+  return victimCount <= 1;
+}
+
 export function buildEntityGraphEdges(graph: EntityGraphPayload): Edge[] {
   const rawEdges = graph?.edges ?? [];
   return rawEdges.map((edge, idx) => {

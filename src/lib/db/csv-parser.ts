@@ -1,6 +1,15 @@
 import { MAX_BATCH_CSV_ROWS } from '@/shared/constants';
 import { BatchAlertRowSchema } from '@/shared/schemas';
 
+export const MAX_CSV_BYTES = 512 * 1024; // 512 KB cap to prevent DoS before parsing
+
+export class CsvValidationError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'CsvValidationError';
+  }
+}
+
 export interface ParsedCsvRow {
   text?: string;
   url?: string;
@@ -169,26 +178,32 @@ function parseBooleanCell(raw: string): boolean | undefined {
 
 export function parseAlertsCsv(csvText: string): ParsedCsvRow[] {
   if (!csvText || !csvText.replace(/^\uFEFF/, '').trim()) {
-    throw new Error('File CSV rỗng — cần ít nhất 1 dòng tiêu đề và 1 dòng dữ liệu.');
+    throw new CsvValidationError('File CSV rỗng — cần ít nhất 1 dòng tiêu đề và 1 dòng dữ liệu.');
+  }
+
+  if (Buffer.byteLength(csvText, 'utf8') > MAX_CSV_BYTES) {
+    throw new CsvValidationError(
+      `Kích thước file CSV vượt quá giới hạn ${Math.round(MAX_CSV_BYTES / 1024)} KB.`,
+    );
   }
 
   const records = parseCsvRecords(csvText);
   if (records.length < 2) {
-    throw new Error('File CSV cần có dòng tiêu đề và ít nhất 1 dòng giao dịch.');
+    throw new CsvValidationError('File CSV cần có dòng tiêu đề và ít nhất 1 dòng giao dịch.');
   }
 
   const headerCells = records[0];
   const columnMap = headerCells.map((h) => HEADER_ALIASES[normalizeHeaderKey(h)] ?? null);
 
   if (!columnMap.some((c) => c !== null)) {
-    throw new Error(
+    throw new CsvValidationError(
       'Không nhận diện được cột hợp lệ. Dùng các cột: text/noi_dung, amount_vnd/so_tien, recipient_account/tai_khoan, url, bank_code, device_id, account_age_days.',
     );
   }
 
   const dataRows = records.slice(1);
   if (dataRows.length > MAX_BATCH_CSV_ROWS) {
-    throw new Error(
+    throw new CsvValidationError(
       `Vượt quá giới hạn ${MAX_BATCH_CSV_ROWS} dòng/lượt tải (file hiện có ${dataRows.length} dòng). Vui lòng chia nhỏ file để đảm bảo xử lý nhanh $0.`,
     );
   }
@@ -237,7 +252,9 @@ export function parseAlertsCsv(csvText: string): ParsedCsvRow[] {
   }
 
   if (parsed.length === 0) {
-    throw new Error('Không tìm thấy dòng giao dịch nào có nội dung, URL hoặc số tài khoản hợp lệ.');
+    throw new CsvValidationError(
+      'Không tìm thấy dòng giao dịch nào có nội dung, URL hoặc số tài khoản hợp lệ.',
+    );
   }
 
   return parsed;

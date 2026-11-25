@@ -75,6 +75,40 @@ export function createPoliciesRepo(client: SupabaseClient): PoliciesRepo {
     },
 
     async saveDraft(rule: PolicyRuleAST): Promise<PolicyRuleAST> {
+      const { data: existingByCode, error: lookupErr } = await client
+        .from('policy_rules')
+        .select('*')
+        .eq('code', rule.code)
+        .maybeSingle<PolicyRuleRow>();
+
+      if (lookupErr) throw new Error(`Failed to lookup policy by code: ${lookupErr.message}`);
+
+      if (existingByCode) {
+        if (existingByCode.is_protected) {
+          throw new ProtectedPolicyError(existingByCode.id);
+        }
+        const { data: updated, error: updateErr } = await client
+          .from('policy_rules')
+          .update({
+            name: rule.name,
+            description: rule.description,
+            effect: rule.effect,
+            conditions_json: rule.conditions,
+            status: rule.status,
+            expires_at: rule.expiresAt ?? null,
+            approved_by_human: rule.approvedByHuman ?? null,
+            estimated_impact_json: rule.estimatedImpact ?? null,
+          })
+          .eq('id', existingByCode.id)
+          .select('*')
+          .single<PolicyRuleRow>();
+
+        if (updateErr || !updated) {
+          throw new Error(`Failed to update policy draft: ${updateErr?.message ?? 'unknown error'}`);
+        }
+        return mapPolicyRow(updated);
+      }
+
       const payload = {
         id: rule.id,
         code: rule.code,
@@ -93,7 +127,7 @@ export function createPoliciesRepo(client: SupabaseClient): PoliciesRepo {
 
       const { data, error } = await client
         .from('policy_rules')
-        .upsert(payload, { onConflict: 'code' })
+        .insert(payload)
         .select('*')
         .single<PolicyRuleRow>();
 
@@ -116,15 +150,18 @@ export function createPoliciesRepo(client: SupabaseClient): PoliciesRepo {
 
       if (lookupErr) throw new Error(`Failed to load policy: ${lookupErr.message}`);
       if (!existing) throw new Error(`Policy ${id} not found`);
+      if (existing.is_protected) {
+        throw new ProtectedPolicyError(id);
+      }
 
       const nextConditions: PolicyRuleConditions = {
         ...(existing.conditions_json ?? {}),
-        ...(overrides?.minAmountVnd !== undefined ? { minAmountVnd: overrides.minAmountVnd } : {}),
+        ...(overrides?.minAmountVnd !== undefined
+          ? { minAmountVnd: Math.round(overrides.minAmountVnd) }
+          : {}),
       };
 
-      const expiresAt = existing.is_protected
-        ? null
-        : new Date(Date.now() + DEMO_POLICY_TTL_HOURS * 3_600_000).toISOString();
+      const expiresAt = new Date(Date.now() + DEMO_POLICY_TTL_HOURS * 3_600_000).toISOString();
 
       const { data: updated, error: updateErr } = await client
         .from('policy_rules')

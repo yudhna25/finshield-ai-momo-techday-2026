@@ -1,9 +1,14 @@
 import { NextResponse } from 'next/server';
+import { ZodError } from 'zod';
 import { DEFAULT_SANDBOX_API_KEY } from '@/shared/constants';
 import { BatchAlertsSchema } from '@/shared/schemas';
 import { getDbMode, getServerRepos } from '@/lib/db';
 import { scoreBatchRowDeterministic } from '@/lib/db/batch-scorer';
-import { parseAlertsCsv, type ParsedCsvRow } from '@/lib/db/csv-parser';
+import {
+  CsvValidationError,
+  parseAlertsCsv,
+  type ParsedCsvRow,
+} from '@/lib/db/csv-parser';
 
 export const dynamic = 'force-dynamic';
 
@@ -95,15 +100,25 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (err) {
+    if (err instanceof CsvValidationError || err instanceof SyntaxError) {
+      return NextResponse.json(
+        { error: 'BATCH_PARSE_ERROR', message: err.message },
+        { status: 400 },
+      );
+    }
+    if (err instanceof ZodError) {
+      return NextResponse.json(
+        {
+          error: 'VALIDATION_ERROR',
+          message: err.issues.map((i) => i.message).join('; '),
+        },
+        { status: 400 },
+      );
+    }
     const message = err instanceof Error ? err.message : 'Failed to import batch';
-    const isClientErr =
-      message.includes('CSV') ||
-      message.includes('100') ||
-      message.includes('cột') ||
-      message.includes('JSON');
     return NextResponse.json(
-      { error: isClientErr ? 'BATCH_PARSE_ERROR' : 'BATCH_IMPORT_ERROR', message },
-      { status: isClientErr ? 400 : 500 },
+      { error: 'BATCH_IMPORT_ERROR', message },
+      { status: 500 },
     );
   }
 }

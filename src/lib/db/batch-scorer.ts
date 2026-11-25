@@ -8,8 +8,19 @@ const DEFAULT_HASH_SALT = 'finshield-momo-2026-demo-salt';
 export function hashSensitiveEntity(value?: string): string | undefined {
   const cleaned = value?.trim();
   if (!cleaned) return undefined;
-  const salt = process.env.PII_HASH_SALT?.trim() || DEFAULT_HASH_SALT;
+  const salt =
+    process.env.FINSHIELD_HMAC_SECRET?.trim() ||
+    process.env.PII_HASH_SALT?.trim() ||
+    DEFAULT_HASH_SALT;
   return crypto.createHmac('sha256', salt).update(cleaned.toLowerCase()).digest('hex');
+}
+
+export function hashAccountEntity(account?: string, bankCode?: string): string | undefined {
+  const cleanedAcc = account?.replace(/\s+/g, '');
+  if (!cleanedAcc) return undefined;
+  const cleanedBank = bankCode?.trim();
+  const payload = cleanedBank ? `${cleanedBank}:${cleanedAcc}` : cleanedAcc;
+  return hashSensitiveEntity(payload);
 }
 
 export function maskBankAccount(account?: string): string | undefined {
@@ -131,7 +142,7 @@ export function scoreBatchRowDeterministic(
   const startedAt = Date.now();
   const combined = `${row.text ?? ''} ${row.url ?? ''}`.trim();
   const normalizedDomain = normalizeDomain(row.url);
-  const recipientAccountHash = hashSensitiveEntity(row.recipientAccount);
+  const recipientAccountHash = hashAccountEntity(row.recipientAccount, row.bankCode);
   const deviceHash = hashSensitiveEntity(row.deviceId);
   const maskedAccount = maskBankAccount(row.recipientAccount);
 

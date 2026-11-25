@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   CheckCircle2,
@@ -45,6 +45,13 @@ export default function OpsWorkspacePage() {
 
   const [batchOpen, setBatchOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const investigateAbortRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    return () => {
+      investigateAbortRef.current?.abort();
+    };
+  }, []);
 
   const loadWorkspaceData = useCallback(async () => {
     setLoading(true);
@@ -119,6 +126,9 @@ export default function OpsWorkspacePage() {
   };
 
   const handleSelectAlert = (alert: ScamAlertRecord) => {
+    investigateAbortRef.current?.abort();
+    investigateAbortRef.current = null;
+    setIsInvestigating(false);
     setSelectedAlert(alert);
     setTraces([]);
     setInvestigation(null);
@@ -127,6 +137,10 @@ export default function OpsWorkspacePage() {
 
   const handleStartInvestigation = async () => {
     if (!selectedAlert || isInvestigating) return;
+    investigateAbortRef.current?.abort();
+    const controller = new AbortController();
+    investigateAbortRef.current = controller;
+
     setIsInvestigating(true);
     setTraces([]);
     setInvestigation(null);
@@ -137,6 +151,7 @@ export default function OpsWorkspacePage() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ alertId: selectedAlert.id }),
+        signal: controller.signal,
       });
 
       if (!res.ok || !res.body) {
@@ -185,11 +200,15 @@ export default function OpsWorkspacePage() {
         }
       }
     } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
       setInvestigateError(
         err instanceof Error ? err.message : 'Lỗi kết nối trong quá trình stream 3-Agent.',
       );
     } finally {
-      setIsInvestigating(false);
+      if (investigateAbortRef.current === controller) {
+        investigateAbortRef.current = null;
+        setIsInvestigating(false);
+      }
     }
   };
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Background,
   Controls,
@@ -13,11 +13,12 @@ import { Info, Network, ShieldAlert } from 'lucide-react';
 import type { EntityGraphNode, EntityGraphPayload } from '@/shared/types';
 import {
   buildEntityGraphEdges,
+  isIsolatedEntityGraph,
   layoutEntityGraphNodes,
   type EntityFlowNodeData,
 } from './graph-layout';
 
-export { layoutEntityGraphNodes, buildEntityGraphEdges };
+export { layoutEntityGraphNodes, buildEntityGraphEdges, isIsolatedEntityGraph };
 
 interface EntityMuleGraphProps {
   graph: EntityGraphPayload | null;
@@ -34,6 +35,10 @@ const NODE_TYPE_LABELS: Record<EntityGraphNode['type'], string> = {
 export function EntityMuleGraph({ graph }: EntityMuleGraphProps) {
   const [selectedNode, setSelectedNode] = useState<EntityGraphNode | null>(null);
 
+  useEffect(() => {
+    setSelectedNode(null);
+  }, [graph?.caseId]);
+
   const flowNodes = useMemo(
     () => (graph ? layoutEntityGraphNodes(graph) : []),
     [graph],
@@ -43,7 +48,7 @@ export function EntityMuleGraph({ graph }: EntityMuleGraphProps) {
     [graph],
   );
 
-  const isIsolatedAlert = Boolean(graph && graph.nodes.length > 0 && graph.edges.length === 0);
+  const isIsolatedAlert = isIsolatedEntityGraph(graph);
 
   return (
     <section className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/85 p-4 shadow-xl backdrop-blur">
@@ -81,6 +86,8 @@ export function EntityMuleGraph({ graph }: EntityMuleGraphProps) {
       ) : (
         <div className="relative h-[340px] w-full overflow-hidden rounded-xl border border-slate-800 bg-[#090D16]">
           <ReactFlow
+            key={graph.caseId}
+            colorMode="dark"
             nodes={flowNodes}
             edges={flowEdges}
             fitView

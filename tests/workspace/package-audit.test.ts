@@ -89,4 +89,47 @@ describe('Clean Submission Zip Packager & Secret Auditor (Review Focus #5)', () 
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
+
+  it('Important #6: catches standard HS256 JWT tokens with short header segment before dot and deletes output zip', () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'finshield-pkg-jwt-'));
+    const outZip = path.join(tmpRoot, 'jwt-leak.zip');
+    try {
+      fs.mkdirSync(path.join(tmpRoot, 'src'));
+      const fakeJwt = [
+        'eyJ',
+        'hbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.signature1234567890',
+      ].join('');
+      fs.writeFileSync(path.join(tmpRoot, 'src', 'jwt.ts'), `export const TOKEN = "${fakeJwt}";\n`);
+
+      let combinedOutput = '';
+      let exitCode = 0;
+      try {
+        execFileSync(
+          'powershell',
+          [
+            '-NoProfile',
+            '-ExecutionPolicy',
+            'Bypass',
+            '-File',
+            SCRIPT_PATH,
+            '-SourceRoot',
+            tmpRoot,
+            '-OutputZip',
+            outZip,
+          ],
+          { encoding: 'utf8', stdio: 'pipe' },
+        );
+      } catch (err: unknown) {
+        const e = err as { status?: number; stdout?: string; stderr?: string };
+        exitCode = e.status ?? 1;
+        combinedOutput = `${e.stdout ?? ''}\n${e.stderr ?? ''}`;
+      }
+
+      expect(exitCode).not.toBe(0);
+      expect(combinedOutput).toMatch(/AUDIT FAILED|SECRET_LEAK/i);
+      expect(fs.existsSync(outZip)).toBe(false);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
 });

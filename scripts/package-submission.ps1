@@ -130,7 +130,8 @@ $binaryExtensions = @(
 # Build patterns via concatenation so this script does not self-trigger
 $secretPatterns = @(
   @{ Name = "API_SECRET_PREFIX"; Regex = ("sk" + "-[A-Za-z0-9_-]{16,}") },
-  @{ Name = "SUPABASE_JWT_TOKEN"; Regex = ("eyJ" + "hbGci[A-Za-z0-9_-]{20,}") },
+  @{ Name = "SUPABASE_SECRET_KEY"; Regex = ("sb_" + "secret_[A-Za-z0-9_-]{16,}") },
+  @{ Name = "SUPABASE_JWT_TOKEN"; Regex = ("eyJ" + "hbGci[A-Za-z0-9_.-]{20,}") },
   @{ Name = "AWS_ACCESS_KEY"; Regex = ("AK" + "IA[0-9A-Z]{16}") },
   @{ Name = "GITHUB_PAT"; Regex = ("gh" + "p_[A-Za-z0-9]{20,}") },
   @{ Name = "PRIVATE_KEY_BLOCK"; Regex = ("-----BEGIN (RSA |EC |OPENSSH )?" + "PRIVATE KEY-----") }
@@ -144,7 +145,7 @@ try {
     $entryName = [System.IO.Path]::GetFileName($entryPath)
     $entryExt = [System.IO.Path]::GetExtension($entryName).ToLowerInvariant()
 
-    if ($entryPath -match "(^|/)\.git(/|$)" -or $entryPath -match "(^|/)node_modules(/|$)" -or $entryPath -match "(^|/)\.next(/|$)") {
+    if ($entryPath -match "(^|/)(\.git|node_modules|\.next|\.vercel|\.superpowers|\.worktrees)(/|$)") {
       $violations.Add("FORBIDDEN_PATH: $entryPath")
     }
     if (($entryName -ieq ".env") -or ($entryName -like ".env.*" -and $entryName -ine ".env.example")) {

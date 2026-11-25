@@ -54,12 +54,41 @@ export async function POST(request: Request) {
 
   const investigation = buildDynamicInvestigation(alert, allAlerts, patterns);
 
+  let closed = false;
+  const abortSignal = request.signal;
+  const onAbort = () => {
+    closed = true;
+  };
+  abortSignal?.addEventListener('abort', onAbort, { once: true });
+
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
+      const safeEnqueue = (evt: OpsStreamEvent): boolean => {
+        if (closed || abortSignal?.aborted) return false;
+        try {
+          controller.enqueue(encodeSseEvent(evt));
+          return true;
+        } catch {
+          closed = true;
+          return false;
+        }
+      };
+
+      const safeClose = () => {
+        if (closed) return;
+        closed = true;
+        try {
+          controller.close();
+        } catch {
+          // Stream already closed/cancelled by client
+        }
+      };
+
       try {
         for (const step of investigation.traces) {
-          controller.enqueue(encodeSseEvent({ type: 'agent_step', step }));
+          if (!safeEnqueue({ type: 'agent_step', step })) return;
           await sleep(180);
+          if (closed || abortSignal?.aborted) return;
         }
 
         // Persist AI draft policy (status = DRAFT_BY_AI — NEVER auto-ACTIVE!) & dossier
@@ -77,13 +106,19 @@ export async function POST(request: Request) {
           },
         });
 
-        controller.enqueue(encodeSseEvent({ type: 'result', result: investigation }));
-        controller.close();
+        safeEnqueue({ type: 'result', result: investigation });
+        safeClose();
       } catch (err) {
         const message = err instanceof Error ? err.message : 'Lỗi trong quá trình điều tra 3-Agent.';
-        controller.enqueue(encodeSseEvent({ type: 'error', message }));
-        controller.close();
+        safeEnqueue({ type: 'error', message });
+        safeClose();
+      } finally {
+        abortSignal?.removeEventListener('abort', onAbort);
       }
+    },
+    cancel() {
+      closed = true;
+      abortSignal?.removeEventListener('abort', onAbort);
     },
   });
 

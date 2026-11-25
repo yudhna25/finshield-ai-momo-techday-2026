@@ -59,6 +59,26 @@ export async function handlePolicyDecision(
       };
     }
 
+    if (existing.isProtected) {
+      return {
+        status: 403,
+        body: {
+          error: 'PROTECTED_POLICY',
+          message: 'Luật nền bảo vệ hệ thống (is_protected = true) không thể bị sửa đổi hoặc thu hồi.',
+        },
+      };
+    }
+
+    if (existing.status === 'REVOKED') {
+      return {
+        status: 409,
+        body: {
+          error: 'INVALID_POLICY_STATE',
+          message: `Chính sách ${existing.code} đã bị thu hồi và không thể kích hoạt lại.`,
+        },
+      };
+    }
+
     const approved = await deps.repos.policies.approvePolicy(policyId, analystName, {
       effect: overrideEffect,
       minAmountVnd: overrideMinAmountVnd,

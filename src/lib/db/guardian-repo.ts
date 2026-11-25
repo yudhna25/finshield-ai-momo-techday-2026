@@ -93,7 +93,7 @@ export function createGuardianRepo(client: SupabaseClient): GuardianRepo {
           alert_id: input.alertId,
           sender_alias: input.senderAlias,
           guardian_name: input.guardianName,
-          amount_vnd: input.amountVnd,
+          amount_vnd: Math.max(0, Math.round(input.amountVnd)),
           risk_summary: input.riskSummary,
           status: 'PENDING',
           share_token: shareToken,
