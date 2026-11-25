@@ -1,0 +1,107 @@
+import type {
+  AlertSource,
+  AuditLogEntry,
+  EvalRunSummary,
+  ForensicsSignal,
+  GuardianApprovalRequest,
+  GuardianDecisionStatus,
+  OpsInvestigationResult,
+  PolicyEffect,
+  PolicyRuleAST,
+  RiskLevel,
+  ScamAlertRecord,
+  ScamPatternRecord,
+  ScamTypology,
+} from './types';
+
+export interface UpsertAlertInput {
+  verdictId: string;
+  typology: ScamTypology;
+  riskScore: number;
+  riskLevel: RiskLevel;
+  amountVnd?: number;
+  maskedAccount?: string;
+  recipientAccountHash?: string;
+  domainNormalized?: string;
+  deviceHash?: string;
+  accountAgeDays?: number;
+  piiRedactedPreview?: string;
+  signals: ForensicsSignal[];
+  source: AlertSource;
+  userReported: boolean;
+}
+
+export interface AlertsRepo {
+  upsertAlert(input: UpsertAlertInput): Promise<ScamAlertRecord>;
+  escalateUserReport(verdictId: string): Promise<ScamAlertRecord | null>;
+  getById(id: string): Promise<ScamAlertRecord | null>;
+  listAlerts(limit?: number): Promise<ScamAlertRecord[]>;
+  updateStatus(id: string, status: ScamAlertRecord['status']): Promise<ScamAlertRecord | null>;
+}
+
+export interface PoliciesRepo {
+  listActivePolicies(now?: Date): Promise<PolicyRuleAST[]>;
+  listAllPolicies(): Promise<PolicyRuleAST[]>;
+  getById(id: string): Promise<PolicyRuleAST | null>;
+  saveDraft(rule: PolicyRuleAST): Promise<PolicyRuleAST>;
+  approvePolicy(
+    id: string,
+    analystName: string,
+    overrides?: { effect?: PolicyEffect; minAmountVnd?: number },
+  ): Promise<PolicyRuleAST>;
+  revokePolicy(id: string, analystName: string): Promise<PolicyRuleAST>;
+  expireStalePolicies(now?: Date): Promise<number>;
+}
+
+export interface PatternsRepo {
+  searchPatterns(query: string, limit?: number): Promise<ScamPatternRecord[]>;
+  listAll(): Promise<ScamPatternRecord[]>;
+}
+
+export interface CreateGuardianInput {
+  alertId: string;
+  senderAlias: string;
+  guardianName: string;
+  amountVnd: number;
+  riskSummary: string;
+}
+
+export interface GuardianRepo {
+  createRequest(input: CreateGuardianInput): Promise<GuardianApprovalRequest>;
+  getByToken(token: string): Promise<GuardianApprovalRequest | null>;
+  respondByToken(
+    token: string,
+    decision: Exclude<GuardianDecisionStatus, 'PENDING'>,
+  ): Promise<GuardianApprovalRequest>;
+}
+
+export interface InvestigationsRepo {
+  saveInvestigation(result: OpsInvestigationResult): Promise<OpsInvestigationResult>;
+  listRecent(limit?: number): Promise<OpsInvestigationResult[]>;
+}
+
+export interface EvalRunsRepo {
+  saveRun(run: EvalRunSummary): Promise<EvalRunSummary>;
+  getLatest(): Promise<EvalRunSummary | null>;
+}
+
+export interface ApiKeysRepo {
+  verifyAndIncrement(apiKey: string): Promise<boolean>;
+  getKeyStats(apiKey: string): Promise<{ keyPrefix: string; requestCount: number; rateLimitPerMin: number } | null>;
+}
+
+export interface AuditLogRepo {
+  append(entry: AuditLogEntry): Promise<void>;
+  listRecent(limit?: number): Promise<AuditLogEntry[]>;
+}
+
+export interface FinShieldRepos {
+  alerts: AlertsRepo;
+  policies: PoliciesRepo;
+  patterns: PatternsRepo;
+  guardian: GuardianRepo;
+  investigations: InvestigationsRepo;
+  evalRuns: EvalRunsRepo;
+  apiKeys: ApiKeysRepo;
+  audit: AuditLogRepo;
+}
