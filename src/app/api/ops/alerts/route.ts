@@ -1,0 +1,109 @@
+import { NextResponse } from 'next/server';
+import { DEFAULT_SANDBOX_API_KEY } from '@/shared/constants';
+import { BatchAlertsSchema } from '@/shared/schemas';
+import { getDbMode, getServerRepos } from '@/lib/db';
+import { scoreBatchRowDeterministic } from '@/lib/db/batch-scorer';
+import { parseAlertsCsv, type ParsedCsvRow } from '@/lib/db/csv-parser';
+
+export const dynamic = 'force-dynamic';
+
+export async function GET() {
+  try {
+    const repos = getServerRepos();
+    const [alerts, latestEval, activePolicies, sandboxKeyStats] = await Promise.all([
+      repos.alerts.listAlerts(60),
+      repos.evalRuns.getLatest(),
+      repos.policies.listActivePolicies(),
+      repos.apiKeys.getKeyStats(DEFAULT_SANDBOX_API_KEY),
+    ]);
+
+    return NextResponse.json({
+      alerts,
+      latestEval,
+      activePoliciesCount: activePolicies.length,
+      sandboxKeyStats,
+      dbMode: getDbMode(),
+    });
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to load alerts';
+    return NextResponse.json({ error: 'OPS_ALERTS_LOAD_ERROR', message }, { status: 500 });
+  }
+}
+
+export async function POST(request: Request) {
+  try {
+    const contentType = request.headers.get('content-type') ?? '';
+    let rows: ParsedCsvRow[];
+
+    if (contentType.includes('text/csv') || contentType.includes('text/plain')) {
+      const csvText = await request.text();
+      rows = parseAlertsCsv(csvText);
+    } else {
+      const body = (await request.json()) as { csv?: string; rows?: unknown };
+      if (typeof body?.csv === 'string') {
+        rows = parseAlertsCsv(body.csv);
+      } else {
+        const validated = BatchAlertsSchema.safeParse(body);
+        if (!validated.success) {
+          return NextResponse.json(
+            {
+              error: 'VALIDATION_ERROR',
+              message: validated.error.issues.map((i) => i.message).join('; '),
+            },
+            { status: 400 },
+          );
+        }
+        rows = validated.data.rows;
+      }
+    }
+
+    const repos = getServerRepos();
+    const activePolicies = await repos.policies.listActivePolicies();
+
+    const importedAlerts = [];
+    let safeCount = 0;
+
+    for (const row of rows) {
+      const scored = scoreBatchRowDeterministic(row, activePolicies);
+      if (scored.riskScore >= 30) {
+        const saved = await repos.alerts.upsertAlert(scored);
+        importedAlerts.push(saved);
+      } else {
+        safeCount += 1;
+      }
+    }
+
+    await repos.audit.append({
+      actor: 'HUMAN_ANALYST',
+      action: 'BATCH_IMPORT_ALERTS',
+      metadata: {
+        totalRows: rows.length,
+        flaggedCount: importedAlerts.length,
+        safeCount,
+        costVnd: 0,
+      },
+    });
+
+    return NextResponse.json(
+      {
+        totalRows: rows.length,
+        flaggedCount: importedAlerts.length,
+        safeCount,
+        costVnd: 0,
+        alerts: importedAlerts,
+      },
+      { status: 201 },
+    );
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to import batch';
+    const isClientErr =
+      message.includes('CSV') ||
+      message.includes('100') ||
+      message.includes('cột') ||
+      message.includes('JSON');
+    return NextResponse.json(
+      { error: isClientErr ? 'BATCH_PARSE_ERROR' : 'BATCH_IMPORT_ERROR', message },
+      { status: isClientErr ? 400 : 500 },
+    );
+  }
+}
