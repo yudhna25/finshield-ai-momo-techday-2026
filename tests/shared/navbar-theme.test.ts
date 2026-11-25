@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { resolveSurfaceTheme } from '@/components/shared/surface-theme';
 
 describe('Dual-Surface Theme Resolution (Review Focus #5)', () => {
@@ -16,5 +18,12 @@ describe('Dual-Surface Theme Resolution (Review Focus #5)', () => {
   it('defaults null or unknown paths safely to light surface', () => {
     expect(resolveSurfaceTheme(null)).toBe('light');
     expect(resolveSurfaceTheme('')).toBe('light');
+  });
+
+  it('does not use invalid xs: Tailwind class and keeps mobile navigation labels accessible (Review Fix #5)', () => {
+    const src = readFileSync(join(process.cwd(), 'src/components/shared/Navbar.tsx'), 'utf8');
+    expect(src).not.toContain('xs:inline');
+    expect(src).not.toMatch(/hidden\s+sm:inline/);
+    expect(src).toContain('aria-label={label}');
   });
 });

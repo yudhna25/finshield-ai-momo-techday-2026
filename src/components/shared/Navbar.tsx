@@ -27,8 +27,8 @@ export function Navbar() {
           : 'border-slate-200/80 bg-white/90 text-slate-900'
       }`}
     >
-      <div className="mx-auto flex h-15 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link href="/" className="focus:outline-none">
+      <div className="mx-auto flex h-15 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
+        <Link href="/" className="shrink-0 focus:outline-none">
           <BrandLogo dark={isDark} />
         </Link>
 
@@ -42,7 +42,8 @@ export function Navbar() {
               <Link
                 key={href}
                 href={href}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3 sm:text-sm ${
+                aria-label={label}
+                className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors sm:px-3 sm:text-sm ${
                   active
                     ? isDark
                       ? 'bg-slate-800 text-white ring-1 ring-slate-700'
@@ -52,8 +53,8 @@ export function Navbar() {
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
-                <span className="hidden xs:inline sm:inline">{label}</span>
+                <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
+                <span className="whitespace-nowrap">{label}</span>
               </Link>
             );
           })}

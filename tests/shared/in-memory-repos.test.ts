@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { createInMemoryRepos } from '@/shared/in-memory-repos';
+import {
+  ProtectedPolicyError,
+  GuardianAlreadyRespondedError,
+  GuardianExpiredError,
+  GuardianNotFoundError,
+} from '@/shared/db-interfaces';
 import { DEMO_PRESETS, getMockVerdict, getMockInvestigation } from '@/shared/mocks';
 import { DEFAULT_SANDBOX_API_KEY } from '@/shared/constants';
 
@@ -80,8 +88,24 @@ describe('In-Memory Repos & Demo Mocks (Review Focus #3)', () => {
     expect(clean.telemetry.estimatedCostVnd).toBe(0);
 
     const [seedAlert] = await repos.alerts.listAlerts(5);
-    const inv = getMockInvestigation(seedAlert);
-    expect(inv.traces).toHaveLength(3);
-    expect(inv.draftPolicy.status).toBe('DRAFT_BY_AI');
+    const inv1 = getMockInvestigation(seedAlert);
+    const inv2 = getMockInvestigation(seedAlert);
+    expect(inv1.traces).toHaveLength(3);
+    expect(inv1.draftPolicy.status).toBe('DRAFT_BY_AI');
+    expect(inv1.draftPolicy.code).not.toBe(inv2.draftPolicy.code);
+  });
+
+  it('keeps src/shared/mocks.ts browser-safe with zero node: imports (Review Fix #1)', () => {
+    const src = readFileSync(join(process.cwd(), 'src/shared/mocks.ts'), 'utf8');
+    expect(src).not.toMatch(/from\s+['"]node:/);
+  });
+
+  it('exports typed domain errors from db-interfaces and throws GuardianNotFoundError for unknown token (Review Fix #6)', async () => {
+    const repos = createInMemoryRepos();
+    const baseline = (await repos.policies.listActivePolicies()).find((p) => p.isProtected)!;
+    await expect(repos.policies.revokePolicy(baseline.id, 'Analyst #01')).rejects.toBeInstanceOf(ProtectedPolicyError);
+    await expect(repos.guardian.respondByToken('unknown-token', 'APPROVED')).rejects.toBeInstanceOf(GuardianNotFoundError);
+    expect(new GuardianAlreadyRespondedError()).toBeInstanceOf(Error);
+    expect(new GuardianExpiredError()).toBeInstanceOf(Error);
   });
 });

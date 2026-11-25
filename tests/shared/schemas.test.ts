@@ -37,6 +37,47 @@ describe('Shared Zod Schemas', () => {
     expect(res.success).toBe(false);
   });
 
+  it('rejects padding-only base64 image payload (Review Fix #7)', () => {
+    const res = AnalyzeRequestSchema.safeParse({
+      channel: 'RECEIPT_CHECK',
+      imageBase64: 'data:image/jpeg;base64,====',
+    });
+    expect(res.success).toBe(false);
+  });
+
+  it('accepts Supabase Postgres TIMESTAMPTZ +00:00 offsets on PolicyRuleAST (Review Fix #2)', () => {
+    const res = PolicyRuleASTSchema.safeParse({
+      id: 'rule-pg-ts',
+      code: 'RULE-PG-TS',
+      name: 'Postgres Offset Timestamp Rule',
+      description: 'Validates TIMESTAMPTZ returned by PostgREST',
+      effect: 'BLOCK',
+      conditions: { domainPatterns: ['scam-demo.example'] },
+      status: 'ACTIVE',
+      isProtected: false,
+      expiresAt: '2026-11-26T04:00:00+00:00',
+      createdByAgent: true,
+      createdAt: '2026-11-25T22:00:00+00:00',
+    });
+    expect(res.success).toBe(true);
+  });
+
+  it('rejects catch-all wildcard "*", regex "|", and LEGITIMATE typology in PolicyRuleAST (Review Fix #4)', () => {
+    const base = {
+      id: 'rule-wild',
+      code: 'RULE-WILD',
+      name: 'Wildcard Rule',
+      description: 'Should fail',
+      effect: 'BLOCK' as const,
+      status: 'DRAFT_BY_AI' as const,
+      createdByAgent: true,
+      createdAt: '2026-11-25T22:00:00Z',
+    };
+    expect(PolicyRuleASTSchema.safeParse({ ...base, conditions: { keywords: ['*'] } }).success).toBe(false);
+    expect(PolicyRuleASTSchema.safeParse({ ...base, conditions: { domainPatterns: ['a|b'] } }).success).toBe(false);
+    expect(PolicyRuleASTSchema.safeParse({ ...base, conditions: { typologies: ['LEGITIMATE'] } }).success).toBe(false);
+  });
+
   it('rejects empty AnalyzeRequest with neither text, url, qrPayload, nor imageBase64', () => {
     const res = AnalyzeRequestSchema.safeParse({ channel: 'UNIVERSAL' });
     expect(res.success).toBe(false);

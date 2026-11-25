@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import type {
   AnalyzeRequest,
   DemoPreset,
@@ -6,6 +5,13 @@ import type {
   RiskVerdict,
   ScamAlertRecord,
 } from './types';
+
+function shortId(length = 8): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return globalThis.crypto.randomUUID().replace(/-/g, '').slice(0, length);
+  }
+  return Math.random().toString(36).slice(2, 2 + length).padEnd(length, '0');
+}
 
 export const DEMO_PRESETS: DemoPreset[] = [
   {
@@ -73,7 +79,7 @@ export const DEMO_PRESETS: DemoPreset[] = [
 ];
 
 export function getMockVerdict(req: AnalyzeRequest): RiskVerdict {
-  const verdictId = `vrd-${crypto.randomUUID().slice(0, 8)}`;
+  const verdictId = `vrd-${shortId(8)}`;
   const combined = `${req.text ?? ''} ${req.url ?? ''} ${req.qrPayload ?? ''}`.toLowerCase();
 
   if (req.presetId === 'clean-lunch-250k' || (!req.imageBase64 && !req.url && !req.qrPayload && !req.isOnSuspiciousCall && combined.includes('ăn trưa'))) {
@@ -207,7 +213,8 @@ export function getMockVerdict(req: AnalyzeRequest): RiskVerdict {
 }
 
 export function getMockInvestigation(alert: ScamAlertRecord): OpsInvestigationResult {
-  const caseId = `case-${crypto.randomUUID().slice(0, 8)}`;
+  const caseId = `case-${shortId(8)}`;
+  const draftSuffix = shortId(6);
   const now = new Date().toISOString();
   return {
     caseId,
@@ -260,8 +267,8 @@ export function getMockInvestigation(alert: ScamAlertRecord): OpsInvestigationRe
       ],
     },
     draftPolicy: {
-      id: `pol-draft-${crypto.randomUUID().slice(0, 6)}`,
-      code: 'RULE-MULE-8821-LIVE',
+      id: `pol-draft-${draftSuffix}`,
+      code: `RULE-MULE-${draftSuffix.toUpperCase()}`,
       name: 'Chặn cụm Mule ***8821 & Tên miền giả tổng đài hủy gói',
       description: 'Tự động chặn giao dịch tới tài khoản hash liên đới chiến dịch Shipper 4 triệu / VNeID và kích hoạt bảo vệ tức thì trên Consumer Shield.',
       effect: 'BLOCK',

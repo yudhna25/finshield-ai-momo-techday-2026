@@ -21,7 +21,7 @@ const ScanChannelEnum = z.enum([
 const PolicyEffectEnum = z.enum(['WARN', 'COOLING_OFF', 'REQUIRE_GUARDIAN', 'BLOCK']);
 const PolicyStatusEnum = z.enum(['DRAFT_BY_AI', 'ACTIVE', 'REVOKED', 'EXPIRED']);
 
-const UNSAFE_REGEX_CHARS = /[()[\]{}+^$\\]/;
+const UNSAFE_REGEX_CHARS = /[()[\]{}+^$\\|]/;
 
 const SafePatternString = z
   .string()
@@ -30,13 +30,16 @@ const SafePatternString = z
   .max(160)
   .refine((val) => !UNSAFE_REGEX_CHARS.test(val), {
     message: 'Pattern must use plain substring or * glob only (no regex metacharacters).',
+  })
+  .refine((val) => val.replace(/\*/g, '').trim().length >= 2, {
+    message: 'Pattern must contain at least 2 non-wildcard characters to prevent catch-all rules.',
   });
 
 const ImageDataUriSchema = z
   .string()
   .max(MAX_BASE64_CHARS, `imageBase64 exceeds max ${MAX_BASE64_CHARS} characters`)
   .refine(
-    (val) => /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(val),
+    (val) => /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(val),
     { message: 'imageBase64 must be a valid jpeg/png/webp base64 data URI' },
   );
 
@@ -80,7 +83,7 @@ export const AnalyzeRequestSchema = z
 
 export const PolicyRuleConditionsSchema = z
   .object({
-    typologies: z.array(ScamTypologyEnum).min(1).optional(),
+    typologies: z.array(ScamTypologyEnum.exclude(['LEGITIMATE'])).min(1).optional(),
     minAmountVnd: z.number().nonnegative().optional(),
     domainPatterns: z.array(SafePatternString).min(1).optional(),
     accountHashes: z.array(z.string().regex(/^[a-f0-9]{64}$/i)).min(1).optional(),
@@ -114,7 +117,7 @@ export const PolicyRuleASTSchema = z.object({
   conditions: PolicyRuleConditionsSchema,
   status: PolicyStatusEnum,
   isProtected: z.boolean().optional(),
-  expiresAt: z.string().datetime().nullable().optional(),
+  expiresAt: z.string().datetime({ offset: true }).nullable().optional(),
   createdByAgent: z.boolean(),
   approvedByHuman: z.string().max(120).optional(),
   estimatedImpact: z
@@ -123,7 +126,7 @@ export const PolicyRuleASTSchema = z.object({
       falsePositives: z.number().int().nonnegative(),
     })
     .optional(),
-  createdAt: z.string().datetime(),
+  createdAt: z.string().datetime({ offset: true }),
 });
 
 export const GuardianCreateSchema = z.object({

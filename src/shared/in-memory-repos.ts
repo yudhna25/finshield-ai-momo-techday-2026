@@ -5,6 +5,12 @@ import {
   DEMO_POLICY_TTL_HOURS,
   GUARDIAN_TOKEN_TTL_MINUTES,
 } from './constants';
+import {
+  ProtectedPolicyError,
+  GuardianAlreadyRespondedError,
+  GuardianExpiredError,
+  GuardianNotFoundError,
+} from './db-interfaces';
 import type {
   CreateGuardianInput,
   FinShieldRepos,
@@ -21,26 +27,12 @@ import type {
   ScamPatternRecord,
 } from './types';
 
-export class ProtectedPolicyError extends Error {
-  constructor(id: string) {
-    super(`Policy ${id} is protected and cannot be revoked.`);
-    this.name = 'ProtectedPolicyError';
-  }
-}
-
-export class GuardianAlreadyRespondedError extends Error {
-  constructor() {
-    super('Guardian request has already been answered.');
-    this.name = 'GuardianAlreadyRespondedError';
-  }
-}
-
-export class GuardianExpiredError extends Error {
-  constructor() {
-    super('Guardian request has expired.');
-    this.name = 'GuardianExpiredError';
-  }
-}
+export {
+  ProtectedPolicyError,
+  GuardianAlreadyRespondedError,
+  GuardianExpiredError,
+  GuardianNotFoundError,
+};
 
 const SHARED_MULE_HASH =
   '9f4c8a2e6b1d3057c8e9a1234567890abcdef1234567890abcdef1234567890a';
@@ -375,7 +367,7 @@ export function createInMemoryRepos(): FinShieldRepos {
         return policies.find((p) => p.id === id) ?? null;
       },
       async saveDraft(rule: PolicyRuleAST): Promise<PolicyRuleAST> {
-        const idx = policies.findIndex((p) => p.id === rule.id);
+        const idx = policies.findIndex((p) => p.id === rule.id || p.code === rule.code);
         if (idx >= 0) {
           policies[idx] = rule;
         } else {
@@ -467,7 +459,7 @@ export function createInMemoryRepos(): FinShieldRepos {
       },
       async respondByToken(token, decision): Promise<GuardianApprovalRequest> {
         const found = guardians.get(token);
-        if (!found) throw new Error('Guardian token not found');
+        if (!found) throw new GuardianNotFoundError(token);
         if (new Date(found.expiresAt) <= new Date()) throw new GuardianExpiredError();
         if (found.status !== 'PENDING') throw new GuardianAlreadyRespondedError();
         found.status = decision;

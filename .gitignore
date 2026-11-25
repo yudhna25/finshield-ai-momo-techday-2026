@@ -18,6 +18,8 @@ build/
 out/
 .vercel/
 .turbo/
+tsconfig.tsbuildinfo
+next-env.d.ts
 npm-debug.log*
 pnpm-debug.log*
 yarn-debug.log*

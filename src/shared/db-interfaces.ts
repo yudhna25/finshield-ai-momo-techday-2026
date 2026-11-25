@@ -14,6 +14,34 @@ import type {
   ScamTypology,
 } from './types';
 
+export class ProtectedPolicyError extends Error {
+  constructor(id: string) {
+    super(`Policy ${id} is protected and cannot be revoked.`);
+    this.name = 'ProtectedPolicyError';
+  }
+}
+
+export class GuardianAlreadyRespondedError extends Error {
+  constructor() {
+    super('Guardian request has already been answered.');
+    this.name = 'GuardianAlreadyRespondedError';
+  }
+}
+
+export class GuardianExpiredError extends Error {
+  constructor() {
+    super('Guardian request has expired.');
+    this.name = 'GuardianExpiredError';
+  }
+}
+
+export class GuardianNotFoundError extends Error {
+  constructor(token?: string) {
+    super(token ? `Guardian token ${token.slice(0, 8)}... not found.` : 'Guardian token not found.');
+    this.name = 'GuardianNotFoundError';
+  }
+}
+
 export interface UpsertAlertInput {
   verdictId: string;
   typology: ScamTypology;
