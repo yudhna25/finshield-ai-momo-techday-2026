@@ -38,7 +38,18 @@
 ## 3. Hướng dẫn cài đặt & chạy cục bộ (How to Run)
 
 ```bash
-# Sẽ cập nhật lệnh npm install / dev / eval ngay sau khi scaffold khung Next.js ở đầu Phase 2
+# 1. Cài đặt thư viện
+npm install
+
+# 2. Tạo biến môi trường cục bộ (tuyệt đối không commit .env.local)
+cp .env.example .env.local
+
+# 3. Chạy kiểm thử tự động & kiểm tra kiểu TypeScript
+npm test
+npm run typecheck
+
+# 4. Khởi chạy môi trường phát triển
+npm run dev
 ```
 
 ---
@@ -47,7 +58,7 @@
 
 | Tên tài sản | Nguồn / Tác giả | Giấy phép | Phạm vi sử dụng trong dự án |
 | :--- | :--- | :--- | :--- |
-| Chưa sử dụng tài sản có sẵn ngoài các thư viện chuẩn sẽ khai báo bên dưới | — | — | — |
+| Chưa sử dụng tài sản có sẵn ngoài các thư viện mã nguồn mở tiêu chuẩn liệt kê tại mục 5 | — | — | — |
 
 ---
 
@@ -55,7 +66,21 @@
 
 | Thư viện / Framework | Phiên bản | Giấy phép | Mục đích sử dụng |
 | :--- | :--- | :--- | :--- |
-| *(Sẽ cập nhật chính xác từng package & version ngay khi `npm install` trong Phase 2)* | — | — | — |
+| `next` | `15.5.29` | MIT | Web framework full-stack (App Router, API Routes, SSR/SSE) |
+| `react` / `react-dom` | `19.3.1` | MIT | Xây dựng giao diện tương tác người dùng |
+| `typescript` | `5.9.3` | Apache-2.0 | Kiểm tra kiểu tĩnh toàn bộ mã nguồn |
+| `tailwindcss` / `@tailwindcss/postcss` | `4.3.5` | MIT | Hệ thống thiết kế Dual-Surface (Light B2C / Dark Ops) |
+| `@supabase/supabase-js` | `2.119.2` | MIT | Kết nối Postgres, Full-Text Search & Realtime Broadcast |
+| `openai` | `4.104.0` | Apache-2.0 | SDK tương thích OpenAI gọi DeepSeek-V4.1-Flash chính chủ |
+| `zod` | `3.25.76` | MIT | Xác thực dữ liệu đầu vào API & PolicyRuleAST |
+| `sharp` | `0.34.5` | Apache-2.0 | Xử lý ảnh server-side cho kiểm định ELA & giải mã QR |
+| `jsqr` | `1.4.0` | Apache-2.0 | Giải mã chuỗi QR từ pixel ảnh ở client & server |
+| `qrcode` | `1.5.4` | MIT | Sinh mã QR quét thật cho link Người thân & ảnh mẫu tổng hợp |
+| `lucide-react` | `0.511.0` | ISC | Bộ icon giao diện |
+| `@xyflow/react` | `12.12.1` | MIT | Trực quan hóa Đồ thị Thực thể & Tài khoản Mule trên `/ops` |
+| `recharts` | `2.15.4` | MIT | Biểu đồ thống kê vận hành & kết quả Eval trên `/ops` |
+| `vitest` | `3.2.7` | MIT | Khung kiểm thử đơn vị (TDD) |
+| `tsx` | `4.23.15` | MIT | Chạy script TypeScript cho Eval benchmark & sinh dữ liệu mẫu |
 
 ---
 

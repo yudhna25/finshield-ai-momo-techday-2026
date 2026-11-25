@@ -44,6 +44,8 @@ desktop.ini
 !.vscode/settings.json
 
 # Logs & Large Deliverables / Packaging Artifacts
+.superpowers/
+.worktrees/
 *.log
 logs/
 tmp/
