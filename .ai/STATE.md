@@ -26,9 +26,9 @@
 ### 3-Human Swimlane Trackers (Zero-Collision)
 | Swimlane | Human Owner | Phạm vi chính | Board riêng |
 | :--- | :--- | :--- | :--- |
-| **Lane 1: AI & Security Core** | `[Chờ gán M1]` | Detectors, Policy AST, Graph, Gemini 2.5 AI, Evals | [.ai/lanes/lane-1-core.md](./lanes/lane-1-core.md) |
-| **Lane 2: Consumer Shield (Hướng A)** | `[Chờ gán M2]` | Pre-Transfer UI, Cooling-Off, Guardian Co-Sign, Guide PDF | [.ai/lanes/lane-2-consumer.md](./lanes/lane-2-consumer.md) |
-| **Lane 3: Ops Workspace & Infra (Hướng B)** | `[Chờ gán M3]` | SecOps Workspace, Simulator, Vercel/Supabase, Slide & Video | [.ai/lanes/lane-3-workspace.md](./lanes/lane-3-workspace.md) |
+| **Lane 1: AI & Security Core** | **Khanh (M1)** | Detectors, Policy AST, Graph, `gpt-5.6-sol` AI Core, Evals | [.ai/lanes/lane-1-core.md](./lanes/lane-1-core.md) |
+| **Lane 2: Consumer Shield (Hướng A)** | **Dương (M2)** | Pre-Transfer UI, Cooling-Off, Guardian Co-Sign, Guide PDF | [.ai/lanes/lane-2-consumer.md](./lanes/lane-2-consumer.md) |
+| **Lane 3: Ops Workspace & Infra (Hướng B)** | **Team Lead / yudhna25 (M3)** | SecOps Workspace, Simulator, Vercel/Supabase, Slide & Video | [.ai/lanes/lane-3-workspace.md](./lanes/lane-3-workspace.md) |
 
 ---
 

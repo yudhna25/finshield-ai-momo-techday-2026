@@ -1,6 +1,6 @@
 # LANE 2 BOARD — Consumer Shield (Hướng A)
 
-- **Human Owner:** `[Điền tên Thành viên 2 — M2]`
+- **Human Owner:** `Dương (M2)`
 - **AI Pair:** `Antigravity (Gemini 4 Neon — Lead Developer)` + `Gemini 4 Hydrogen (Worker)`
 - **Exclusive Write Scope:** `src/app/(consumer)/`, `src/components/consumer/`, `src/components/shield/`, `src/app/api/shield/`, `deliverables/product-guide/`
 - **Active Branch:** `main` *(chuẩn bị tách `feat/consumer-*` khi bắt đầu code)*

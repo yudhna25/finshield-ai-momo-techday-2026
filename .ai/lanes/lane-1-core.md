@@ -1,6 +1,6 @@
 # LANE 1 BOARD — AI & Security Core
 
-- **Human Owner:** `[Điền tên Thành viên 1 — M1]`
+- **Human Owner:** `Khanh (M1)`
 - **AI Pair:** `Codex (GPT Sol 6.2 — Lead Engineer)` + `Gemini 4 Hydrogen (Worker/Researcher)`
 - **Exclusive Write Scope:** `src/lib/ai/`, `src/lib/detectors/`, `src/lib/policy/`, `src/lib/graph/`, `data/`, `tests/evals/`, `docs/research/R01*`, `docs/research/R02*`
 - **Active Branch:** `main` *(chuẩn bị tách `feat/core-*` khi bắt đầu code)*

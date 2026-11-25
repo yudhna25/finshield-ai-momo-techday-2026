@@ -1,6 +1,6 @@
 # LANE 3 BOARD — Ops Workspace, Infra & Deliverables (Hướng B)
 
-- **Human Owner:** `[Điền tên Thành viên 3 — M3]`
+- **Human Owner:** `Team Lead / yudhna25 (M3)`
 - **AI Pair:** `Antigravity / Codex` + `Gemini 4 Hydrogen (Worker)`
 - **Exclusive Write Scope:** `src/app/(workspace)/`, `src/components/workspace/`, `src/components/simulator/`, `src/app/api/workspace/`, `src/lib/db/`, `deliverables/pitch-deck/`, `deliverables/demo-video/`
 - **Active Branch:** `main` *(chuẩn bị tách `feat/workspace-*` khi bắt đầu code)*

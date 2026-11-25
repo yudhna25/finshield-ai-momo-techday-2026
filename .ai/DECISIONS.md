@@ -25,14 +25,18 @@ Mọi quyết định quan trọng về đề tài, kiến trúc, công nghệ v
 
 ---
 
-## ADR-002: Tech Stack, AI Providers & Cloud Hosting Strategy (`$20` Budget, No AWS)
-- **Status:** `PROPOSED` *(Chờ Human Team xác nhận để khóa chính thức)*
+## ADR-002: Tech Stack, AI Model (`GPT-5.6 Sol`) & Cloud Hosting Strategy (`$20` Budget, No AWS)
+- **Status:** `ACCEPTED`
 - **Date:** `2026-11-25`
+- **Owners:** `Human Team (yudhna25, Khanh, Dương)` + `Antigravity (Acting Orchestrator)`
 - **Reference:** `docs/research/R02_tech_stack_cost_and_architecture_spike.md`
-- **Proposed Decision:**
-  1. **App & Hosting:** Monorepo **Next.js (App Router, TypeScript, Tailwind CSS)** deploy trên **Vercel Hobby (Free)** (`Fluid Compute maxDuration=300s`, SSE streaming). Nén ảnh client-side `< 1.5 MB` để tránh trần `4.5 MB` của Vercel.
-  2. **Database & Realtime:** **Supabase Free** (`Postgres 500 MB` + `pgvector` + `Supabase Realtime` broadcast Policy -> Consumer). Thiết lập **Vercel Cron (`0 1 * * *`)** ping `/api/health` hàng ngày để ngăn Supabase pause sau 7 ngày không hoạt động (bảo vệ uptime tới `11/12/2026`).
-  3. **AI Core & Budget (`~$20`):** Chính = **Google Gemini API** (`gemini-2.5-flash-lite` cho fast triage + `gemini-2.5-flash` cho multimodal & 3-agent ops; chi phí dự kiến cả mùa thi `$2–$5`). Dự phòng = `$5` **OpenAI `gpt-4o-mini` / `gpt-4.1-mini`** failover + Layer 1 deterministic fallback. Giữ `$5` Cloudflare ở trạng thái dự phòng (chưa cần mua ngay nếu chưa có custom domain).
+- **Decision:**
+  1. **Product Name:** **FinShield AI** (chính thức).
+  2. **App & Hosting:** Monorepo **Next.js (App Router, TypeScript, Tailwind CSS)** deploy trên **Vercel Hobby (Free)** (`Fluid Compute maxDuration=300s`, SSE streaming). Nén ảnh client-side `< 1.5 MB` tránh trần `4.5 MB` của Vercel.
+  3. **Database & Realtime:** **Supabase Free** (`Postgres 500 MB` + `pgvector` + `Supabase Realtime` broadcast Policy -> Consumer). Thiết lập **Vercel Cron (`0 1 * * *`)** ping `/api/health` hàng ngày để ngăn Supabase pause sau 7 ngày không hoạt động (giữ uptime tới `11/12/2026`).
+  4. **AI Core Model:** **OpenAI GPT-5.6 Sol (`gpt-5.6-sol`)** — hỗ trợ đa phương thức (Text + Vision/Image + PDF), reasoning, tool calling, JSON mode, prompt caching (`$4/1M` input, `$0.40/1M` cached input, `$20/1M` output). *Lưu ý ngân sách `$20`:* bắt buộc kết hợp Layer 1 Deterministic Fast-Filter (`$0`), Prompt Caching (`-90%` input), giới hạn `max_output_tokens`, và cache kịch bản preset để không cạn credit trong tuần chấm `04/12–11/12`.
+  5. **Phân công 3 Swimlanes:** Lane 1 (`AI & Core`) = **Khanh**; Lane 2 (`Consumer UI`) = **Dương**; Lane 3 (`Ops Workspace + Infra/Slide/Video`) = **Team Lead (`yudhna25`)**.
+  6. **Private Repository:** `https://github.com/yudhna25/finshield-ai-momo-techday-2026` (**Private**, tuân thủ Điều 28.6 & Điều 31.3).
 
 ---
 
