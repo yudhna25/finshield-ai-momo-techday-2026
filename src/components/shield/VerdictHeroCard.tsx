@@ -69,10 +69,12 @@ function SignalItem({ signal }: { signal: ForensicsSignal }) {
 
 interface VerdictHeroCardProps {
   verdict: RiskVerdict;
+  /** Chỉ hiện với kết quả SAFE: đóng kết quả để kiểm tra nội dung khác. */
+  onContinue?: () => void;
   children?: React.ReactNode;
 }
 
-export function VerdictHeroCard({ verdict, children }: VerdictHeroCardProps) {
+export function VerdictHeroCard({ verdict, onContinue, children }: VerdictHeroCardProps) {
   const style = LEVEL_STYLE[verdict.riskLevel];
   const safe = verdict.riskLevel === 'SAFE';
   const isSimulated = verdict.telemetry.modelUsed.includes('mock');
@@ -105,6 +107,17 @@ export function VerdictHeroCard({ verdict, children }: VerdictHeroCardProps) {
               )}
               {verdict.headline}
             </h2>
+            {safe && (
+              <p className="mt-1 text-sm text-emerald-800">
+                {/* Không lặp lại nếu tiêu đề đã nói câu này. */}
+                {verdict.headline.toLowerCase().includes('chưa phát hiện') ? '' : 'Chưa phát hiện dấu hiệu lừa đảo · '}
+                Kiểm tra nhanh trong {verdict.telemetry.totalMs} ms (
+                {verdict.telemetry.estimatedCostVnd === 0
+                  ? '0đ chi phí AI'
+                  : `~${formatVnd(verdict.telemetry.estimatedCostVnd)} chi phí AI`}
+                )
+              </p>
+            )}
           </div>
         </div>
         <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-white/80" aria-hidden="true">
@@ -160,6 +173,16 @@ export function VerdictHeroCard({ verdict, children }: VerdictHeroCardProps) {
         )}
 
         {children}
+
+        {safe && onContinue && (
+          <button
+            type="button"
+            onClick={onContinue}
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#059669] px-5 py-3 text-base font-semibold text-white shadow-sm transition hover:bg-emerald-700 focus:outline-none focus:ring-4 focus:ring-emerald-200"
+          >
+            <ShieldCheck className="h-5 w-5" aria-hidden="true" /> Tiếp tục an tâm
+          </button>
+        )}
 
         <p className="flex flex-wrap gap-x-3 gap-y-1 border-t border-slate-100 pt-3 font-mono text-[11px] text-slate-500">
           <span>Tổng {verdict.telemetry.totalMs} ms</span>

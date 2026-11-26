@@ -8,22 +8,12 @@ import {
   EMPTY_FORM,
   buildAnalyzeRequest,
   getOrCreateClientSessionId,
+  presetToForm,
   type ShieldFormValues,
 } from '@/components/consumer/build-request';
 import { AnalysisStreamCard } from '@/components/shield/AnalysisStreamCard';
 import { VerdictHeroCard } from '@/components/shield/VerdictHeroCard';
 import type { DemoPreset } from '@/shared/types';
-
-function presetToForm(preset: DemoPreset): ShieldFormValues {
-  const r = preset.request;
-  return {
-    content: r.text ?? r.qrPayload ?? r.url ?? '',
-    amountVnd: r.amountVnd ? r.amountVnd.toLocaleString('vi-VN') : '',
-    recipientName: r.recipientName ?? '',
-    recipientAccount: r.recipientAccount ?? '',
-    isOnSuspiciousCall: Boolean(r.isOnSuspiciousCall),
-  };
-}
 
 export default function ConsumerShieldPage() {
   const [form, setForm] = useState<ShieldFormValues>(EMPTY_FORM);
@@ -43,8 +33,21 @@ export default function ConsumerShieldPage() {
     void analysis.analyze(buildAnalyzeRequest(form, getOrCreateClientSessionId()));
   };
 
+  /** Xóa ô nhập và kết quả cũ để bắt đầu kiểm tra nội dung khác. */
+  const startOver = () => {
+    analysis.reset();
+    setForm(EMPTY_FORM);
+    setFormKey((k) => k + 1);
+  };
+
+  const continueSafely = () => {
+    startOver();
+    // Đợi thẻ kết quả biến mất rồi mới cuộn, nếu không trình duyệt cắt ngang cú cuộn.
+    requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' })));
+  };
+
   const runPreset = (preset: DemoPreset) => {
-    setForm(presetToForm(preset));
+    setForm(presetToForm(preset.request));
     setFormKey((k) => k + 1); // mở lại khối "Sắp chuyển tiền?" nếu mẫu có thông tin giao dịch
     void analysis.analyze({ ...preset.request, clientSessionId: getOrCreateClientSessionId() });
   };
@@ -65,10 +68,7 @@ export default function ConsumerShieldPage() {
         values={form}
         onChange={setForm}
         onSubmit={submit}
-        onClear={() => {
-          setForm(EMPTY_FORM);
-          setFormKey((k) => k + 1);
-        }}
+        onClear={startOver}
         isLoading={isRunning}
       />
       <QuickSampleStrip onSelectPreset={runPreset} disabled={isRunning} />
@@ -82,7 +82,7 @@ export default function ConsumerShieldPage() {
             onRetry={analysis.retry}
           />
         )}
-        {analysis.verdict && <VerdictHeroCard verdict={analysis.verdict} />}
+        {analysis.verdict && <VerdictHeroCard verdict={analysis.verdict} onContinue={continueSafely} />}
       </div>
     </main>
   );

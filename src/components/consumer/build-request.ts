@@ -111,6 +111,36 @@ export function buildAnalyzeRequest(values: ShieldFormValues, clientSessionId?: 
   return req;
 }
 
+/**
+ * Điền lại ô nhập từ một tình huống mẫu, gồm cả đường link / chuỗi QR của mẫu
+ * (nếu chưa có trong đoạn chat) để người dùng thấy đúng thứ đã được kiểm tra
+ * và bấm "Kiểm tra ngay" lại vẫn ra cùng loại kết quả.
+ */
+export function presetToForm(request: AnalyzeRequest): ShieldFormValues {
+  const text = request.text?.trim() ?? '';
+  const extras = [request.url, request.qrPayload]
+    .map((v) => v?.trim())
+    .filter((v): v is string => Boolean(v) && !text.includes(v as string));
+  const uniqueExtras = [...new Set(extras)];
+
+  let content: string;
+  if (!text) {
+    content = uniqueExtras[0] ?? '';
+  } else if (uniqueExtras.length > 0 && !looksLikeVietQr(uniqueExtras[0])) {
+    content = `${text}\n${uniqueExtras.join('\n')}`;
+  } else {
+    content = text;
+  }
+
+  return {
+    content,
+    amountVnd: request.amountVnd ? request.amountVnd.toLocaleString('vi-VN') : '',
+    recipientName: request.recipientName ?? '',
+    recipientAccount: request.recipientAccount ?? '',
+    isOnSuspiciousCall: Boolean(request.isOnSuspiciousCall),
+  };
+}
+
 export function hasAnalyzableInput(values: ShieldFormValues): boolean {
   return Boolean(values.content.trim() || values.recipientAccount.replace(/\s/g, ''));
 }

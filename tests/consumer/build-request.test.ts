@@ -6,8 +6,10 @@ import {
   hasAnalyzableInput,
   looksLikeVietQr,
   parseAmountVnd,
+  presetToForm,
 } from '@/components/consumer/build-request';
 import { AnalyzeRequestSchema } from '@/shared/schemas';
+import { DEMO_PRESETS } from '@/shared/mocks';
 
 describe('Consumer input -> AnalyzeRequest', () => {
   it('parses Vietnamese amount formats', () => {
@@ -74,6 +76,26 @@ describe('Consumer input -> AnalyzeRequest', () => {
       clientSessionId: 'cs-test',
     });
     expect(AnalyzeRequestSchema.safeParse(req).success).toBe(true);
+  });
+
+  it('shows the sample link in the input box and re-submits the same kind of request', () => {
+    for (const preset of DEMO_PRESETS) {
+      const form = presetToForm(preset.request);
+      const url = preset.request.url ?? preset.request.qrPayload;
+      if (url) expect(form.content).toContain(url);
+      const again = buildAnalyzeRequest(form);
+      expect(AnalyzeRequestSchema.safeParse(again).success).toBe(true);
+      if (preset.request.url) expect(again.url).toBe(preset.request.url);
+      expect(again.amountVnd).toBe(preset.request.amountVnd);
+      expect(again.recipientAccount).toBe(preset.request.recipientAccount);
+      expect(Boolean(again.isOnSuspiciousCall)).toBe(Boolean(preset.request.isOnSuspiciousCall));
+    }
+  });
+
+  it('does not glue a raw VietQR string onto chat text', () => {
+    const qr = '00020101021238540010A0000007270124000697043601100001234567';
+    expect(presetToForm({ channel: 'QR_SCAN', qrPayload: qr }).content).toBe(qr);
+    expect(presetToForm({ channel: 'QR_SCAN', qrPayload: qr, text: 'Quét giúp mình' }).content).toBe('Quét giúp mình');
   });
 
   it('requires some content or an account number before submitting', () => {
