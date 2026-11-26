@@ -113,10 +113,14 @@ describe('Database Repository Factory & Supabase Repos', () => {
           capturedPatch = patch;
           return {
             eq: () => ({
-              select: () => ({
-                single: async () => ({
-                  data: { ...draftRow, ...patch },
-                  error: null,
+              in: () => ({
+                eq: () => ({
+                  select: () => ({
+                    maybeSingle: async () => ({
+                      data: { ...draftRow, ...patch },
+                      error: null,
+                    }),
+                  }),
                 }),
               }),
             }),

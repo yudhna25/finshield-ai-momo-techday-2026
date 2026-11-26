@@ -8,6 +8,11 @@ import { createAlertsRepo } from '@/lib/db/alerts-repo';
 import { isIsolatedEntityGraph } from '@/components/ops/graph-layout';
 import { createInMemoryRepos } from '@/shared/in-memory-repos';
 import { resetServerReposCache, getServerRepos } from '@/lib/db';
+import { issueOpsSessionCookieValue, OPS_SESSION_COOKIE } from '@/lib/db/ops-session';
+
+function signedOpsCookie(): string {
+  return `${OPS_SESSION_COOKIE}=${issueOpsSessionCookieValue({ analystName: 'Analyst #01', mode: 'DEMO' })}`;
+}
 
 describe('Plan 3 Final Review Regression Fixes (Critical #1 & Important #1-#5)', () => {
   const originalHmac = process.env.FINSHIELD_HMAC_SECRET;
@@ -50,7 +55,10 @@ describe('Plan 3 Final Review Regression Fixes (Critical #1 & Important #1-#5)',
     const res1 = await postOpsAlerts(
       new Request('http://localhost/api/ops/alerts', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: signedOpsCookie(),
+        },
         body: JSON.stringify({ csv: emptyContentCsv }),
       }),
     );
@@ -60,7 +68,10 @@ describe('Plan 3 Final Review Regression Fixes (Critical #1 & Important #1-#5)',
     const res2 = await postOpsAlerts(
       new Request('http://localhost/api/ops/alerts', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: signedOpsCookie(),
+        },
         body: JSON.stringify({ csv: hugeCsv }),
       }),
     );
@@ -232,7 +243,10 @@ describe('Plan 3 Final Review Regression Fixes (Critical #1 & Important #1-#5)',
     const res = await postOpsInvestigate(
       new Request('http://localhost/api/ops/investigate', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: signedOpsCookie(),
+        },
         body: JSON.stringify({ alertId: alerts[0].id }),
       }),
     );

@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
-import { DEFAULT_SANDBOX_API_KEY } from '@/shared/constants';
 import { BatchAlertsSchema } from '@/shared/schemas';
 import { getDbMode, getServerRepos } from '@/lib/db';
 import { scoreBatchRowDeterministic } from '@/lib/db/batch-scorer';
@@ -9,25 +8,28 @@ import {
   parseAlertsCsv,
   type ParsedCsvRow,
 } from '@/lib/db/csv-parser';
+import { requireOpsSession } from '@/lib/db/ops-session';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: Request) {
+  const auth = requireOpsSession(request);
+  if ('errorResponse' in auth) return auth.errorResponse;
+
   try {
     const repos = getServerRepos();
-    const [alerts, latestEval, activePolicies, sandboxKeyStats] = await Promise.all([
+    const [alerts, latestEval, activePolicies] = await Promise.all([
       repos.alerts.listAlerts(60),
       repos.evalRuns.getLatest(),
       repos.policies.listActivePolicies(),
-      repos.apiKeys.getKeyStats(DEFAULT_SANDBOX_API_KEY),
     ]);
 
     return NextResponse.json({
       alerts,
       latestEval,
       activePoliciesCount: activePolicies.length,
-      sandboxKeyStats,
       dbMode: getDbMode(),
+      analystName: auth.session.analystName,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to load alerts';
@@ -36,6 +38,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = requireOpsSession(request);
+  if ('errorResponse' in auth) return auth.errorResponse;
+
   try {
     const contentType = request.headers.get('content-type') ?? '';
     let rows: ParsedCsvRow[];
@@ -82,6 +87,8 @@ export async function POST(request: Request) {
       actor: 'HUMAN_ANALYST',
       action: 'BATCH_IMPORT_ALERTS',
       metadata: {
+        analystName: auth.session.analystName,
+        sessionId: auth.session.sid,
         totalRows: rows.length,
         flaggedCount: importedAlerts.length,
         safeCount,

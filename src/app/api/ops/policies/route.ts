@@ -1,21 +1,28 @@
 import { NextResponse } from 'next/server';
-import { getServerRepos } from '@/lib/db';
+import { getServerRepos, getServerSupabaseClient } from '@/lib/db';
 import { handlePolicyDecision } from '@/lib/db/ops-policy-service';
+import { getOpsSessionFromRequest, requireOpsSession } from '@/lib/db/ops-session';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const repos = getServerRepos();
     await repos.policies.expireStalePolicies();
-    const policies = await repos.policies.listAllPolicies();
-    const activeCount = policies.filter(
-      (p) => p.status === 'ACTIVE' && (!p.expiresAt || new Date(p.expiresAt) > new Date()),
+    const session = getOpsSessionFromRequest(request);
+
+    const allPolicies = session
+      ? await repos.policies.listAllPolicies()
+      : await repos.policies.listActivePolicies();
+
+    const now = new Date();
+    const activeCount = allPolicies.filter(
+      (p) => p.status === 'ACTIVE' && (!p.expiresAt || new Date(p.expiresAt) > now),
     ).length;
-    const draftCount = policies.filter((p) => p.status === 'DRAFT_BY_AI').length;
+    const draftCount = allPolicies.filter((p) => p.status === 'DRAFT_BY_AI').length;
 
     return NextResponse.json({
-      policies,
+      policies: allPolicies,
       activeCount,
       draftCount,
     });
@@ -26,6 +33,9 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const auth = requireOpsSession(request);
+  if ('errorResponse' in auth) return auth.errorResponse;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -36,9 +46,26 @@ export async function POST(request: Request) {
     );
   }
 
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return NextResponse.json(
+      { error: 'VALIDATION_ERROR', message: 'Body phải là JSON object hợp lệ.' },
+      { status: 400 },
+    );
+  }
+
   try {
     const repos = getServerRepos();
-    const result = await handlePolicyDecision(body, { repos });
+    // Server-authoritative identity: ALWAYS derive analystName from verified HttpOnly cookie
+    const authoritativeInput = {
+      ...(body as Record<string, unknown>),
+      analystName: auth.session.analystName,
+    };
+
+    const result = await handlePolicyDecision(authoritativeInput, {
+      repos,
+      supabaseClient: getServerSupabaseClient(),
+      sessionId: auth.session.sid,
+    });
     return NextResponse.json(result.body, { status: result.status });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to process policy decision';

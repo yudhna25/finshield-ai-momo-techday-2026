@@ -17,15 +17,13 @@ export default function DevelopersPortalPage() {
 
   const loadKeyStats = useCallback(async () => {
     try {
-      const res = await fetch('/api/ops/alerts', { cache: 'no-store' });
+      const res = await fetch('/api/ops/sandbox-stats', { cache: 'no-store' });
       if (!res.ok) return;
       const data = await res.json();
-      if (data?.sandboxKeyStats) {
-        setRequestCount(Number(data.sandboxKeyStats.requestCount ?? 0));
-        setRateLimitPerMin(
-          Number(data.sandboxKeyStats.rateLimitPerMin ?? API_V1_RATE_LIMIT_PER_MIN),
-        );
-      }
+      setRequestCount(Number(data?.requestCount ?? 0));
+      setRateLimitPerMin(
+        Number(data?.rateLimitPerMin ?? API_V1_RATE_LIMIT_PER_MIN),
+      );
     } catch {
       // Non-blocking stats refresh
     }

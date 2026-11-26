@@ -4,6 +4,9 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
   CheckCircle2,
+  KeyRound,
+  Loader2,
+  LogOut,
   RefreshCw,
   Shield,
   SlidersHorizontal,
@@ -26,16 +29,21 @@ import { EntityMuleGraph } from '@/components/ops/EntityMuleGraph';
 import { IncidentStressControls } from '@/components/ops/IncidentStressControls';
 import { PolicyApprovalPanel } from '@/components/ops/PolicyApprovalPanel';
 
-const ANALYST_SESSION_KEY = 'finshield_ops_analyst_name';
-
 export default function OpsWorkspacePage() {
   const [analystName, setAnalystName] = useState<string | null>(null);
+  const [sessionMode, setSessionMode] = useState<'DEMO' | 'VERIFIED' | null>(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
+  const [passcodeRequired, setPasscodeRequired] = useState(false);
+  const [passcodeInput, setPasscodeInput] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
   const [alerts, setAlerts] = useState<ScamAlertRecord[]>([]);
   const [policies, setPolicies] = useState<PolicyRuleAST[]>([]);
   const [latestEval, setLatestEval] = useState<EvalRunSummary | null>(null);
   const [dbMode, setDbMode] = useState<string>('in-memory');
   const [realtimeConnected, setRealtimeConnected] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   const [selectedAlert, setSelectedAlert] = useState<ScamAlertRecord | null>(null);
   const [traces, setTraces] = useState<AgentTraceStep[]>([]);
@@ -61,6 +69,14 @@ export default function OpsWorkspacePage() {
         fetch('/api/ops/policies', { cache: 'no-store' }),
       ]);
 
+      if (alertsRes.status === 401) {
+        setAnalystName(null);
+        setSessionMode(null);
+        setAlerts([]);
+        setSelectedAlert(null);
+        return;
+      }
+
       if (alertsRes.ok) {
         const aData = await alertsRes.json();
         const incomingAlerts: ScamAlertRecord[] = Array.isArray(aData.alerts) ? aData.alerts : [];
@@ -79,28 +95,58 @@ export default function OpsWorkspacePage() {
     }
   }, []);
 
+  // Hydrate server-verified HttpOnly Ops session on mount (no sessionStorage trust)
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const saved = window.sessionStorage.getItem(ANALYST_SESSION_KEY);
-      if (saved) setAnalystName(saved);
-    }
-    void loadWorkspaceData();
+    let active = true;
+    const checkSession = async () => {
+      try {
+        const [sessionRes, policiesRes] = await Promise.all([
+          fetch('/api/ops/session', { cache: 'no-store' }),
+          fetch('/api/ops/policies', { cache: 'no-store' }),
+        ]);
+
+        if (!active) return;
+        if (policiesRes.ok) {
+          const pData = await policiesRes.json();
+          setPolicies(Array.isArray(pData.policies) ? pData.policies : []);
+        }
+
+        if (sessionRes.ok) {
+          const sData = await sessionRes.json();
+          setPasscodeRequired(Boolean(sData.passcodeRequired));
+          if (sData.authenticated && sData.session?.analystName) {
+            setAnalystName(String(sData.session.analystName));
+            setSessionMode(sData.session.mode ?? 'DEMO');
+            await loadWorkspaceData();
+          }
+        }
+      } finally {
+        if (active) setSessionChecked(true);
+      }
+    };
+    void checkSession();
+    return () => {
+      active = false;
+    };
   }, [loadWorkspaceData]);
 
-  // Subscribe to Supabase Realtime for scam_alerts & policy_rules when configured
+  // Authenticated live sync + Supabase Realtime policy_rules subscription (never scrapes anon scam_alerts)
   useEffect(() => {
+    if (!analystName) return;
+
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
+        void loadWorkspaceData();
+      }
+    }, 6000);
+
     const supabase = getBrowserSupabaseClient();
-    if (!supabase) return;
+    if (!supabase) {
+      return () => clearInterval(interval);
+    }
 
     const channel = supabase
-      .channel('ops-workspace-live')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'scam_alerts' },
-        () => {
-          void loadWorkspaceData();
-        },
-      )
+      .channel('ops-policies-live')
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'policy_rules' },
@@ -113,16 +159,50 @@ export default function OpsWorkspacePage() {
       });
 
     return () => {
+      clearInterval(interval);
       void supabase.removeChannel(channel);
     };
-  }, [loadWorkspaceData]);
+  }, [analystName, loadWorkspaceData]);
 
-  const enterAnalystMode = () => {
-    const name = 'Analyst #01';
-    setAnalystName(name);
-    if (typeof window !== 'undefined') {
-      window.sessionStorage.setItem(ANALYST_SESSION_KEY, name);
+  const enterAnalystMode = async (): Promise<boolean> => {
+    setAuthBusy(true);
+    setAuthError(null);
+    try {
+      const res = await fetch('/api/ops/session', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          analystName: 'Analyst #01',
+          ...(passcodeRequired ? { passcode: passcodeInput } : {}),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAuthError(data?.message || 'Không thể khởi tạo phiên Chuyên viên An ninh.');
+        return false;
+      }
+      setAnalystName(data.session?.analystName ?? 'Analyst #01');
+      setSessionMode(data.session?.mode ?? 'DEMO');
+      setPasscodeInput('');
+      await loadWorkspaceData();
+      return true;
+    } catch {
+      setAuthError('Lỗi kết nối khi xác thực phiên Chuyên viên.');
+      return false;
+    } finally {
+      setAuthBusy(false);
     }
+  };
+
+  const exitAnalystMode = async () => {
+    investigateAbortRef.current?.abort();
+    await fetch('/api/ops/session', { method: 'DELETE' }).catch(() => undefined);
+    setAnalystName(null);
+    setSessionMode(null);
+    setAlerts([]);
+    setSelectedAlert(null);
+    setTraces([]);
+    setInvestigation(null);
   };
 
   const handleSelectAlert = (alert: ScamAlertRecord) => {
@@ -136,7 +216,7 @@ export default function OpsWorkspacePage() {
   };
 
   const handleStartInvestigation = async () => {
-    if (!selectedAlert || isInvestigating) return;
+    if (!selectedAlert || isInvestigating || !analystName) return;
     investigateAbortRef.current?.abort();
     const controller = new AbortController();
     investigateAbortRef.current = controller;
@@ -244,7 +324,7 @@ export default function OpsWorkspacePage() {
   return (
     <main className="min-h-[calc(100vh-3.75rem)] bg-[#090D16] text-slate-100">
       <div className="mx-auto max-w-7xl space-y-4 px-3 py-5 sm:px-6">
-        {/* Analyst Identity Gate Banner */}
+        {/* Analyst Identity Header Banner */}
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800/90 bg-gradient-to-r from-[#0F172A] via-[#111A2E] to-[#0F172A] px-4 py-3">
           <div className="flex items-center gap-3">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10">
@@ -255,24 +335,39 @@ export default function OpsWorkspacePage() {
                 Trung tâm Điều tra &amp; Phòng vệ Agentic (Fraud / SecOps)
               </h1>
               <p className="text-xs text-slate-400">
-                Vòng lặp khép kín Human-in-the-Loop: Tín hiệu từ `/` → 3 AI Agents truy vết → Con người duyệt phát luật Realtime
+                Vòng lặp khép kín Human-in-the-Loop · Phiên ký số HttpOnly xác thực phía server
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
             {analystName ? (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 font-mono text-xs font-semibold text-emerald-300">
-                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                {analystName}
-              </span>
+              <>
+                <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 font-mono text-xs font-semibold text-emerald-300">
+                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  {analystName} · {sessionMode === 'VERIFIED' ? 'Verified' : 'Demo Signed'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void exitAnalystMode()}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  Thoát phiên
+                </button>
+              </>
             ) : (
               <button
                 type="button"
-                onClick={enterAnalystMode}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-500"
+                disabled={authBusy}
+                onClick={() => void enterAnalystMode()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-500 disabled:opacity-50"
               >
-                <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                {authBusy ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                ) : (
+                  <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
                 Vào chế độ Chuyên viên An ninh (Analyst #01)
               </button>
             )}
@@ -286,95 +381,151 @@ export default function OpsWorkspacePage() {
               Luật &amp; Eval ({activePoliciesCount})
             </button>
 
+            {analystName && (
+              <button
+                type="button"
+                onClick={() => void loadWorkspaceData()}
+                disabled={loading}
+                aria-label="Làm mới hàng đợi"
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#090D16] p-1.5 text-slate-400 hover:text-white disabled:opacity-50"
+              >
+                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Verified Ops Session Gate (when not authenticated yet) */}
+        {sessionChecked && !analystName ? (
+          <section className="mx-auto max-w-xl rounded-2xl border border-slate-800 bg-[#0F172A]/90 p-6 text-center shadow-2xl">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10">
+              <KeyRound className="h-6 w-6 text-emerald-400" aria-hidden="true" />
+            </div>
+            <h2 className="mt-4 text-lg font-bold text-white">
+              Xác thực Phiên Chuyên viên An ninh (/ops)
+            </h2>
+            <p className="mt-2 text-xs leading-relaxed text-slate-300">
+              Toàn bộ thao tác đọc hàng đợi cảnh báo, tải lô CSV, chạy 3 AI Agents và duyệt/thu hồi luật đều yêu cầu{' '}
+              <code className="font-mono text-cyan-300">HttpOnly HMAC Cookie</code> do server cấp phát &amp; kiểm chứng.
+            </p>
+
+            {passcodeRequired && (
+              <div className="mt-4 text-left">
+                <label
+                  htmlFor="ops-demo-passcode"
+                  className="block text-xs font-medium text-slate-300"
+                >
+                  Mã truy cập Chuyên viên (OPS_DEMO_PASSCODE)
+                </label>
+                <input
+                  id="ops-demo-passcode"
+                  type="password"
+                  value={passcodeInput}
+                  onChange={(e) => setPasscodeInput(e.target.value)}
+                  placeholder="Nhập mã xác thực..."
+                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090D16] px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"
+                />
+              </div>
+            )}
+
+            {authError && (
+              <div className="mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+                {authError}
+              </div>
+            )}
+
             <button
               type="button"
-              onClick={() => void loadWorkspaceData()}
-              disabled={loading}
-              aria-label="Làm mới hàng đợi"
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#090D16] p-1.5 text-slate-400 hover:text-white disabled:opacity-50"
+              disabled={authBusy}
+              onClick={() => void enterAnalystMode()}
+              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-emerald-950/50 transition hover:bg-emerald-500 disabled:opacity-50"
             >
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              {authBusy ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <UserCheck className="h-4 w-4" aria-hidden="true" />
+              )}
+              Vào chế độ Chuyên viên An ninh (Analyst #01) — Cấp phiên Server
             </button>
-          </div>
-        </div>
+          </section>
+        ) : (
+          <>
+            {/* Header Metrics Strip (Live Eval + Ops Stats) */}
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
+                <div className="text-[11px] text-slate-400">Cảnh báo trong hàng đợi</div>
+                <div className="mt-1 font-mono text-lg font-bold text-rose-400">{alerts.length}</div>
+              </div>
+              <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
+                <div className="text-[11px] text-slate-400">Luật đang hiệu lực</div>
+                <div className="mt-1 flex items-center gap-1.5 font-mono text-lg font-bold text-emerald-400">
+                  <Shield className="h-4 w-4" aria-hidden="true" />
+                  {activePoliciesCount}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
+                <div className="text-[11px] text-slate-400">Eval Recall (Critical)</div>
+                <div className="mt-1 font-mono text-lg font-bold text-cyan-300">
+                  {latestEval ? `${Math.round(latestEval.recallCritical * 100)}%` : '94%'}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
+                <div className="text-[11px] text-slate-400">Tỷ lệ chặn nhầm (FPR)</div>
+                <div className="mt-1 font-mono text-lg font-bold text-emerald-300">
+                  {latestEval ? `${(latestEval.fprLegit * 100).toFixed(1)}%` : '3.0%'}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
+                <div className="text-[11px] text-slate-400">Độ trễ tầng nhanh (p95)</div>
+                <div className="mt-1 font-mono text-lg font-bold text-amber-300">
+                  {latestEval ? `${latestEval.p95FastMs}ms` : '118ms'}
+                </div>
+              </div>
+              <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
+                <div className="text-[11px] text-slate-400">Chi phí TB / lượt AI</div>
+                <div className="mt-1 font-mono text-lg font-bold text-slate-100">
+                  {latestEval ? `~${latestEval.avgCostVnd}đ` : '~18đ'}
+                </div>
+              </div>
+            </div>
 
-        {/* Header Metrics Strip (Live Eval + Ops Stats) */}
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-          <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-            <div className="text-[11px] text-slate-400">Cảnh báo trong hàng đợi</div>
-            <div className="mt-1 font-mono text-lg font-bold text-rose-400">{alerts.length}</div>
-          </div>
-          <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-            <div className="text-[11px] text-slate-400">Luật đang hiệu lực</div>
-            <div className="mt-1 flex items-center gap-1.5 font-mono text-lg font-bold text-emerald-400">
-              <Shield className="h-4 w-4" aria-hidden="true" />
-              {activePoliciesCount}
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-            <div className="text-[11px] text-slate-400">Eval Recall (Critical)</div>
-            <div className="mt-1 font-mono text-lg font-bold text-cyan-300">
-              {latestEval ? `${Math.round(latestEval.recallCritical * 100)}%` : '94%'}
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-            <div className="text-[11px] text-slate-400">Tỷ lệ chặn nhầm (FPR)</div>
-            <div className="mt-1 font-mono text-lg font-bold text-emerald-300">
-              {latestEval ? `${(latestEval.fprLegit * 100).toFixed(1)}%` : '3.0%'}
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-            <div className="text-[11px] text-slate-400">Độ trễ tầng nhanh (p95)</div>
-            <div className="mt-1 font-mono text-lg font-bold text-amber-300">
-              {latestEval ? `${latestEval.p95FastMs}ms` : '118ms'}
-            </div>
-          </div>
-          <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-            <div className="text-[11px] text-slate-400">Chi phí TB / lượt AI</div>
-            <div className="mt-1 font-mono text-lg font-bold text-slate-100">
-              {latestEval ? `~${latestEval.avgCostVnd}đ` : '~18đ'}
-            </div>
-          </div>
-        </div>
+            {/* Balanced 3-Column Investigation Workspace */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+              <div className="space-y-4 lg:col-span-4">
+                <AlertQueuePanel
+                  alerts={alerts}
+                  selectedAlertId={selectedAlert?.id ?? null}
+                  realtimeConnected={realtimeConnected}
+                  dbMode={dbMode}
+                  onSelectAlert={handleSelectAlert}
+                  onOpenBatchModal={() => setBatchOpen(true)}
+                />
+                <IncidentStressControls onDrillInjected={handleMergeNewAlerts} />
+              </div>
 
-        {/* Balanced 3-Column Investigation Workspace */}
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-          {/* Left Column: Live Alert Inbox + Incident Stress Drill */}
-          <div className="space-y-4 lg:col-span-4">
-            <AlertQueuePanel
-              alerts={alerts}
-              selectedAlertId={selectedAlert?.id ?? null}
-              realtimeConnected={realtimeConnected}
-              dbMode={dbMode}
-              onSelectAlert={handleSelectAlert}
-              onOpenBatchModal={() => setBatchOpen(true)}
-            />
-            <IncidentStressControls onDrillInjected={handleMergeNewAlerts} />
-          </div>
+              <div className="space-y-4 lg:col-span-5">
+                <AgentTraceStream
+                  selectedAlert={selectedAlert}
+                  traces={traces}
+                  investigation={investigation}
+                  isInvestigating={isInvestigating}
+                  error={investigateError}
+                  onStartInvestigation={handleStartInvestigation}
+                />
+                <EntityMuleGraph graph={investigation?.graph ?? null} />
+              </div>
 
-          {/* Center Column: 3-Agent Telemetry + Entity Mule Graph */}
-          <div className="space-y-4 lg:col-span-5">
-            <AgentTraceStream
-              selectedAlert={selectedAlert}
-              traces={traces}
-              investigation={investigation}
-              isInvestigating={isInvestigating}
-              error={investigateError}
-              onStartInvestigation={handleStartInvestigation}
-            />
-            <EntityMuleGraph graph={investigation?.graph ?? null} />
-          </div>
-
-          {/* Right Column: Human-in-the-Loop Policy Gatekeeper */}
-          <div className="lg:col-span-3">
-            <PolicyApprovalPanel
-              draftPolicy={investigation?.draftPolicy ?? null}
-              analystName={analystName}
-              onRequireAnalyst={enterAnalystMode}
-              onPolicyApproved={handlePolicyUpdated}
-            />
-          </div>
-        </div>
+              <div className="lg:col-span-3">
+                <PolicyApprovalPanel
+                  draftPolicy={investigation?.draftPolicy ?? null}
+                  analystName={analystName}
+                  onRequireAnalyst={() => void enterAnalystMode()}
+                  onPolicyApproved={handlePolicyUpdated}
+                />
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       <BatchUploadModal

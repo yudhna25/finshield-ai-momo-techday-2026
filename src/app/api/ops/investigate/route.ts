@@ -3,6 +3,7 @@ import { OpsInvestigateSchema } from '@/shared/schemas';
 import type { OpsStreamEvent } from '@/shared/types';
 import { getServerRepos } from '@/lib/db';
 import { buildDynamicInvestigation } from '@/lib/db/ops-investigation-service';
+import { requireOpsSession } from '@/lib/db/ops-session';
 
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
@@ -16,6 +17,9 @@ function sleep(ms: number): Promise<void> {
 }
 
 export async function POST(request: Request) {
+  const auth = requireOpsSession(request);
+  if ('errorResponse' in auth) return auth.errorResponse;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -103,6 +107,8 @@ export async function POST(request: Request) {
             draftPolicyId: investigation.draftPolicy.id,
             draftPolicyCode: investigation.draftPolicy.code,
             nodeCount: investigation.graph.nodes.length,
+            triggeredBy: auth.session.analystName,
+            sessionId: auth.session.sid,
           },
         });
 

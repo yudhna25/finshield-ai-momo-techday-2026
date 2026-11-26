@@ -2,8 +2,13 @@ import crypto from 'node:crypto';
 import type { UpsertAlertInput } from '@/shared/db-interfaces';
 import type { ForensicsSignal, PolicyRuleAST, RiskLevel, ScamTypology } from '@/shared/types';
 import type { ParsedCsvRow } from './csv-parser';
+import {
+  evaluateActivePolicies,
+  extractDomainsAndUrls,
+} from './policy-ast-evaluator';
 
 const DEFAULT_HASH_SALT = 'finshield-momo-2026-demo-salt';
+const MAX_REDACTED_PREVIEW_CHARS = 180;
 
 export function hashSensitiveEntity(value?: string): string | undefined {
   const cleaned = value?.trim();
@@ -46,28 +51,55 @@ export function normalizeDomain(rawUrl?: string): string | undefined {
   }
 }
 
-export function redactPiiText(raw?: string): string {
-  if (!raw) return '';
-  return raw
-    // Mask VN phone numbers & 9-12 digit IDs/accounts
-    .replace(/\b(?:\+?84|0)?\d{9,12}\b/g, '***REDACTED***')
-    // Mask emails
-    .replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}/gi, '***EMAIL***')
-    .slice(0, 320);
+function escapeRegExp(str: string): string {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-function globMatch(target: string, pattern: string): boolean {
-  const normTarget = target.toLowerCase();
-  const normPattern = pattern.toLowerCase().trim();
-  if (!normPattern) return false;
-  if (!normPattern.includes('*')) {
-    return normTarget.includes(normPattern);
+export function redactPiiText(raw?: string, extraSensitiveValues?: Array<string | undefined>): string {
+  if (!raw) return '';
+  let out = raw;
+
+  // 1. Strip sensitive URL query strings & hash fragments (preserve host + path only)
+  out = out.replace(/(https?:\/\/[^\s"'<>?#]+)[?#][^\s"'<>]*/gi, '$1');
+
+  // 2. Mask explicit sensitive values (e.g., recipientAccount, deviceId) even if spaced/dashed
+  if (extraSensitiveValues) {
+    for (const val of extraSensitiveValues) {
+      const compact = val?.replace(/[\s.-]+/g, '').trim();
+      if (!compact || compact.length < 6) continue;
+      const flexible = compact.split('').map(escapeRegExp).join('[\\s.-]*');
+      out = out.replace(new RegExp(flexible, 'gi'), '***REDACTED***');
+    }
   }
-  const escaped = normPattern
-    .split('*')
-    .map((part) => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
-    .join('.*');
-  return new RegExp(escaped, 'i').test(normTarget);
+
+  // 3. Mask email addresses
+  out = out.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}/gi, '***EMAIL***');
+
+  // 4. Mask Vietnamese phone numbers (contiguous or grouped: +84 90 123 4567, 0912-345-678, 0912.345.678)
+  out = out.replace(
+    /(?:(?:\(\+?84\)|\+?84)[\s.-]*|(?<!\d)0)(?:[35789]\d{1,2})(?:[\s.-]*\d{3,4}){2}\b/g,
+    '[SĐT-ĐÃ-CHE]',
+  );
+
+  // 5. Mask long contiguous bank accounts / CCCD / cards (8-20 digits)
+  out = out.replace(/(?<!\d)\d{8,20}(?!\d)/g, '***REDACTED***');
+
+  // 6. Mask grouped digit sequences (CCCD/STK/cards like 079 203 001 234 or 1903 8821 0001 2345)
+  //    while preserving genuine Vietnamese currency amounts (e.g., 15.000.000đ, 8,500,000 VNĐ)
+  out = out.replace(
+    /(?<!\d)\d{2,4}(?:[\s.-]\d{2,4}){2,5}(?!\d)(?![\s]*(?:đ|₫|vnđ|vnd|d\b))/gi,
+    (match) => {
+      const digits = match.replace(/\D/g, '');
+      if (digits.length < 9) return match;
+      return '***REDACTED***';
+    },
+  );
+
+  out = out.replace(/\s+/g, ' ').trim();
+  if (out.length > MAX_REDACTED_PREVIEW_CHARS) {
+    return `${out.slice(0, MAX_REDACTED_PREVIEW_CHARS - 1).trimEnd()}…`;
+  }
+  return out;
 }
 
 interface CueRule {
@@ -141,7 +173,8 @@ export function scoreBatchRowDeterministic(
 ): UpsertAlertInput {
   const startedAt = Date.now();
   const combined = `${row.text ?? ''} ${row.url ?? ''}`.trim();
-  const normalizedDomain = normalizeDomain(row.url);
+  const domainsAndUrls = extractDomainsAndUrls(row.url, row.text);
+  const normalizedDomain = normalizeDomain(row.url) ?? normalizeDomain(domainsAndUrls[0]);
   const recipientAccountHash = hashAccountEntity(row.recipientAccount, row.bankCode);
   const deviceHash = hashSensitiveEntity(row.deviceId);
   const maskedAccount = maskBankAccount(row.recipientAccount);
@@ -182,7 +215,12 @@ export function scoreBatchRowDeterministic(
     });
   }
 
-  if (row.accountAgeDays !== undefined && row.accountAgeDays >= 90 && (row.amountVnd ?? 0) >= 10_000_000 && riskScore >= 40) {
+  if (
+    row.accountAgeDays !== undefined &&
+    row.accountAgeDays >= 90 &&
+    (row.amountVnd ?? 0) >= 10_000_000 &&
+    riskScore >= 40
+  ) {
     riskScore += 12;
     signals.push({
       id: `sig-dormant-${crypto.randomUUID().slice(0, 4)}`,
@@ -196,40 +234,32 @@ export function scoreBatchRowDeterministic(
     });
   }
 
-  // Evaluate active PolicyRuleAST rules deterministically ($0)
-  for (const policy of activePolicies) {
-    if (policy.status !== 'ACTIVE') continue;
-    const c = policy.conditions;
-    if (c.minAmountVnd !== undefined && (row.amountVnd ?? 0) < c.minAmountVnd) continue;
-    if (c.requireOnCall && !row.isOnSuspiciousCall) continue;
+  // Evaluate active PolicyRuleAST rules using spec-exact AND-across-fields / OR-within-arrays semantics
+  const matchedPolicies = evaluateActivePolicies(activePolicies, {
+    textCombined: combined,
+    domainsAndUrls,
+    typology,
+    amountVnd: row.amountVnd,
+    recipientAccount: row.recipientAccount,
+    recipientAccountHash,
+    bankCode: row.bankCode,
+    isOnSuspiciousCall: row.isOnSuspiciousCall,
+  });
 
-    let hit = false;
-    if (c.keywords?.some((kw) => globMatch(combined, kw))) hit = true;
-    if (c.domainPatterns?.some((dp) => normalizedDomain && globMatch(`${normalizedDomain} ${row.url ?? ''}`, dp))) {
-      hit = true;
-    }
-    if (c.accountHashes?.some((ah) => recipientAccountHash && ah.toLowerCase() === recipientAccountHash.toLowerCase())) {
-      hit = true;
-    }
-    if (c.typologies?.length && typology !== 'LEGITIMATE' && c.typologies.includes(typology)) {
-      hit = true;
-    }
-
-    if (hit) {
-      const delta = policy.effect === 'BLOCK' ? 35 : 22;
-      riskScore += delta;
-      if (typology === 'LEGITIMATE') typology = 'MONEY_MULE_RING';
-      signals.push({
-        id: `pol-${policy.code}-${crypto.randomUUID().slice(0, 4)}`,
-        layer: 'POLICY_ENGINE',
-        category: 'POLICY_MATCH',
-        severity: policy.effect === 'BLOCK' ? 'CRITICAL' : 'HIGH',
-        title: `Khớp luật đang hiệu lực [${policy.code}]: ${policy.name}`,
-        evidence: `Hiệu lực ${policy.effect} — áp dụng xác định tại Layer 1.`,
-        scoreDelta: delta,
-        latencyMs: 1,
-      });
-    }
+  for (const policy of matchedPolicies) {
+    const delta = policy.effect === 'BLOCK' ? 35 : 22;
+    riskScore += delta;
+    if (typology === 'LEGITIMATE') typology = 'MONEY_MULE_RING';
+    signals.push({
+      id: `pol-${policy.code}-${crypto.randomUUID().slice(0, 4)}`,
+      layer: 'POLICY_ENGINE',
+      category: 'POLICY_MATCH',
+      severity: policy.effect === 'BLOCK' ? 'CRITICAL' : 'HIGH',
+      title: `Khớp luật đang hiệu lực [${policy.code}]: ${policy.name}`,
+      evidence: `Hiệu lực ${policy.effect} — khớp theo ngữ nghĩa AND/OR tại Layer 1.`,
+      scoreDelta: delta,
+      latencyMs: 1,
+    });
   }
 
   riskScore = Math.min(100, riskScore);
@@ -247,8 +277,10 @@ export function scoreBatchRowDeterministic(
     deviceHash,
     accountAgeDays: row.accountAgeDays,
     piiRedactedPreview:
-      redactPiiText(row.text) ||
-      (normalizedDomain ? `Giao dịch nghi vấn liên quan domain ${normalizedDomain}` : `Giao dịch tới STK ${maskedAccount ?? '***'}`),
+      redactPiiText(row.text, [row.recipientAccount, row.deviceId]) ||
+      (normalizedDomain
+        ? `Giao dịch nghi vấn liên quan domain ${normalizedDomain}`
+        : `Giao dịch tới STK ${maskedAccount ?? '***'}`),
     signals,
     source: 'BATCH_IMPORT',
     userReported: false,

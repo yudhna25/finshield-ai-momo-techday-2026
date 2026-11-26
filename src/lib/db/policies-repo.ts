@@ -3,6 +3,27 @@ import { DEMO_POLICY_TTL_HOURS } from '@/shared/constants';
 import { ProtectedPolicyError, type PoliciesRepo } from '@/shared/db-interfaces';
 import type { PolicyEffect, PolicyRuleAST, PolicyRuleConditions } from '@/shared/types';
 
+export class PolicyNotFoundError extends Error {
+  constructor(id: string) {
+    super(`Policy ${id} not found.`);
+    this.name = 'PolicyNotFoundError';
+  }
+}
+
+export class PolicyStateConflictError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'PolicyStateConflictError';
+  }
+}
+
+export class AuditTransactionError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AuditTransactionError';
+  }
+}
+
 export interface PolicyRuleRow {
   id: string;
   code: string;
@@ -35,6 +56,73 @@ export function mapPolicyRow(row: PolicyRuleRow): PolicyRuleAST {
     estimatedImpact: row.estimated_impact_json ?? undefined,
     createdAt: row.created_at,
   };
+}
+
+export interface AtomicPolicyDecisionInput {
+  policyId: string;
+  action: 'APPROVE' | 'REVOKE';
+  analystName: string;
+  sessionId?: string;
+  overrideEffect?: PolicyEffect;
+  overrideMinAmountVnd?: number;
+}
+
+interface RpcDecisionResult {
+  ok: boolean;
+  error_code?: string;
+  message?: string;
+  policy?: PolicyRuleRow;
+}
+
+/**
+ * Executes conditional state transition + immutable audit_logs insert in a SINGLE
+ * Postgres transaction (ops_decide_policy_tx RPC with SELECT ... FOR UPDATE lock).
+ */
+export async function decidePolicyAtomicOnSupabase(
+  client: SupabaseClient,
+  input: AtomicPolicyDecisionInput,
+): Promise<PolicyRuleAST> {
+  const { data, error } = await client.rpc('ops_decide_policy_tx', {
+    p_policy_id: input.policyId,
+    p_action: input.action,
+    p_analyst_name: input.analystName,
+    p_session_id: input.sessionId ?? null,
+    p_override_effect: input.overrideEffect ?? null,
+    p_override_min_amount_vnd:
+      input.overrideMinAmountVnd !== undefined ? Math.round(input.overrideMinAmountVnd) : null,
+    p_ttl_hours: DEMO_POLICY_TTL_HOURS,
+  });
+
+  if (error) {
+    throw new AuditTransactionError(
+      `Atomic policy transaction failed: ${error.message}`,
+    );
+  }
+
+  const res = data as RpcDecisionResult | null;
+  if (!res) {
+    throw new AuditTransactionError('Atomic policy transaction returned empty result.');
+  }
+
+  if (!res.ok) {
+    if (res.error_code === 'PROTECTED_POLICY') {
+      throw new ProtectedPolicyError(input.policyId);
+    }
+    if (res.error_code === 'POLICY_NOT_FOUND') {
+      throw new PolicyNotFoundError(input.policyId);
+    }
+    if (res.error_code === 'INVALID_POLICY_STATE') {
+      throw new PolicyStateConflictError(
+        res.message ?? `Chính sách ${input.policyId} không ở trạng thái hợp lệ cho thao tác ${input.action}.`,
+      );
+    }
+    throw new AuditTransactionError(res.message ?? 'Policy transaction rejected.');
+  }
+
+  if (!res.policy) {
+    throw new AuditTransactionError('Atomic policy transaction did not return updated policy row.');
+  }
+  return mapPolicyRow(res.policy);
 }
 
 export function createPoliciesRepo(client: SupabaseClient): PoliciesRepo {
@@ -149,9 +237,14 @@ export function createPoliciesRepo(client: SupabaseClient): PoliciesRepo {
         .maybeSingle<PolicyRuleRow>();
 
       if (lookupErr) throw new Error(`Failed to load policy: ${lookupErr.message}`);
-      if (!existing) throw new Error(`Policy ${id} not found`);
+      if (!existing) throw new PolicyNotFoundError(id);
       if (existing.is_protected) {
         throw new ProtectedPolicyError(id);
+      }
+      if (existing.status !== 'DRAFT_BY_AI' && existing.status !== 'EXPIRED') {
+        throw new PolicyStateConflictError(
+          `Chính sách ${existing.code} đang ở trạng thái ${existing.status}, không thể phê duyệt lại.`,
+        );
       }
 
       const nextConditions: PolicyRuleConditions = {
@@ -173,11 +266,18 @@ export function createPoliciesRepo(client: SupabaseClient): PoliciesRepo {
           expires_at: expiresAt,
         })
         .eq('id', id)
+        .in('status', ['DRAFT_BY_AI', 'EXPIRED'])
+        .eq('is_protected', false)
         .select('*')
-        .single<PolicyRuleRow>();
+        .maybeSingle<PolicyRuleRow>();
 
-      if (updateErr || !updated) {
-        throw new Error(`Failed to approve policy: ${updateErr?.message ?? 'unknown error'}`);
+      if (updateErr) {
+        throw new Error(`Failed to approve policy: ${updateErr.message}`);
+      }
+      if (!updated) {
+        throw new PolicyStateConflictError(
+          `Chính sách ${existing.code} đã được xử lý bởi thao tác đồng thời khác.`,
+        );
       }
       return mapPolicyRow(updated);
     },
@@ -190,9 +290,14 @@ export function createPoliciesRepo(client: SupabaseClient): PoliciesRepo {
         .maybeSingle<PolicyRuleRow>();
 
       if (lookupErr) throw new Error(`Failed to load policy: ${lookupErr.message}`);
-      if (!existing) throw new Error(`Policy ${id} not found`);
+      if (!existing) throw new PolicyNotFoundError(id);
       if (existing.is_protected) {
         throw new ProtectedPolicyError(id);
+      }
+      if (existing.status !== 'ACTIVE') {
+        throw new PolicyStateConflictError(
+          `Chính sách ${existing.code} đang ở trạng thái ${existing.status}, chỉ có thể thu hồi luật ACTIVE.`,
+        );
       }
 
       const { data: updated, error: updateErr } = await client
@@ -202,11 +307,18 @@ export function createPoliciesRepo(client: SupabaseClient): PoliciesRepo {
           approved_by_human: analystName,
         })
         .eq('id', id)
+        .eq('status', 'ACTIVE')
+        .eq('is_protected', false)
         .select('*')
-        .single<PolicyRuleRow>();
+        .maybeSingle<PolicyRuleRow>();
 
-      if (updateErr || !updated) {
-        throw new Error(`Failed to revoke policy: ${updateErr?.message ?? 'unknown error'}`);
+      if (updateErr) {
+        throw new Error(`Failed to revoke policy: ${updateErr.message}`);
+      }
+      if (!updated) {
+        throw new PolicyStateConflictError(
+          `Chính sách ${existing.code} đã được thu hồi hoặc thay đổi bởi thao tác đồng thời khác.`,
+        );
       }
       return mapPolicyRow(updated);
     },

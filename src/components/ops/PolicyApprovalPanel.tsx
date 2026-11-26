@@ -81,10 +81,11 @@ export function PolicyApprovalPanel({
   const falsePositives = draftPolicy.estimatedImpact?.falsePositives ?? 0;
 
   const handleApprove = async () => {
-    let signer = analystName?.trim();
+    const signer = analystName?.trim();
     if (!signer) {
+      setError('Phiên chuyên viên chưa được xác thực. Vui lòng đăng nhập chế độ Chuyên viên.');
       onRequireAnalyst();
-      signer = 'Analyst #01';
+      return;
     }
 
     setSubmitting(true);

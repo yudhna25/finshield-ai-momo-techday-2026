@@ -49,6 +49,10 @@ export function ActivePoliciesDrawer({
 
   const handleRevoke = async (policy: PolicyRuleAST) => {
     if (policy.isProtected) return;
+    if (!analystName) {
+      setError('Phiên chuyên viên chưa được xác thực. Vui lòng đăng nhập chế độ Chuyên viên trên /ops.');
+      return;
+    }
     setRevokingId(policy.id);
     setError(null);
     try {
@@ -58,7 +62,7 @@ export function ActivePoliciesDrawer({
         body: JSON.stringify({
           policyId: policy.id,
           action: 'REVOKE',
-          analystName: analystName || 'Analyst #01',
+          analystName,
         }),
       });
       const data = await res.json();

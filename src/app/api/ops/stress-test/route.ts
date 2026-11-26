@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getServerRepos } from '@/lib/db';
 import { hashSensitiveEntity } from '@/lib/db/batch-scorer';
+import { requireOpsSession } from '@/lib/db/ops-session';
 import type { UpsertAlertInput } from '@/shared/db-interfaces';
 
 export const dynamic = 'force-dynamic';
@@ -241,6 +242,9 @@ function buildDrillAlerts(scenario: DrillScenario): UpsertAlertInput[] {
 }
 
 export async function POST(request: Request) {
+  const auth = requireOpsSession(request);
+  if ('errorResponse' in auth) return auth.errorResponse;
+
   let scenario: DrillScenario = 'MULE_RING';
   try {
     const body = (await request.json()) as { scenario?: string };
@@ -262,7 +266,12 @@ export async function POST(request: Request) {
     await repos.audit.append({
       actor: 'HUMAN_ANALYST',
       action: 'RUN_STRESS_DRILL',
-      metadata: { scenario, injectedCount: created.length },
+      metadata: {
+        scenario,
+        injectedCount: created.length,
+        analystName: auth.session.analystName,
+        sessionId: auth.session.sid,
+      },
     });
 
     return NextResponse.json(

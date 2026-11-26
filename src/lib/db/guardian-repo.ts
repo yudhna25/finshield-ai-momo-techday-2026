@@ -11,6 +11,9 @@ import {
 import type { GuardianApprovalRequest, GuardianDecisionStatus } from '@/shared/types';
 import { getServerSupabaseClient } from './supabase-server';
 
+export const GUARDIAN_BROADCAST_EVENT = 'decision_updated';
+const DEV_GUARDIAN_PROOF_SECRET = 'finshield-guardian-proof-local-dev-2026';
+
 interface GuardianRequestRow {
   id: string;
   alert_id: string;
@@ -23,6 +26,51 @@ interface GuardianRequestRow {
   expires_at: string;
   created_at: string;
   responded_at: string | null;
+}
+
+function getGuardianProofSecret(): string {
+  return (
+    process.env.FINSHIELD_HMAC_SECRET?.trim() ||
+    process.env.FINSHIELD_OPS_SESSION_SECRET?.trim() ||
+    DEV_GUARDIAN_PROOF_SECRET
+  );
+}
+
+export function createGuardianChannelConfig(token: string, privateChannel = true) {
+  return {
+    topic: `guardian:${token}`,
+    options: {
+      config: {
+        private: privateChannel,
+        broadcast: { ack: true },
+      },
+    },
+  };
+}
+
+export function createGuardianEventProof(
+  token: string,
+  status: GuardianApprovalRequest['status'],
+  respondedAt: string,
+): string {
+  return crypto
+    .createHmac('sha256', getGuardianProofSecret())
+    .update(`guardian:${token}:${status}:${respondedAt}`)
+    .digest('hex');
+}
+
+export function verifyGuardianEventProof(
+  token: string,
+  status: GuardianApprovalRequest['status'],
+  respondedAt: string,
+  proof: string,
+): boolean {
+  if (!proof || typeof proof !== 'string') return false;
+  const expected = createGuardianEventProof(token, status, respondedAt);
+  const a = Buffer.from(proof, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
 }
 
 function mapGuardianRow(row: GuardianRequestRow): GuardianApprovalRequest {
@@ -41,15 +89,45 @@ function mapGuardianRow(row: GuardianRequestRow): GuardianApprovalRequest {
   };
 }
 
+export async function getVerifiedGuardianStatus(
+  token: string,
+  repo: GuardianRepo,
+): Promise<{
+  found: boolean;
+  status?: GuardianDecisionStatus;
+  expired?: boolean;
+  respondedAt?: string;
+}> {
+  const req = await repo.getByToken(token);
+  if (!req) return { found: false };
+  return {
+    found: true,
+    status: req.status,
+    expired: new Date(req.expiresAt) <= new Date(),
+    respondedAt: req.respondedAt,
+  };
+}
+
+/**
+ * Emits a server-authenticated Broadcast event on a private Realtime channel (`private: true`, `ack: true`).
+ * Includes HMAC proof and `refetchRequired: true` so clients treat the broadcast as a wake-up trigger
+ * and re-read authoritative decision status from the server endpoint instead of trusting client broadcasts.
+ */
 export async function emitGuardianBroadcast(
   token: string,
   status: GuardianApprovalRequest['status'],
   explicitClient?: SupabaseClient | null,
+  options?: { privateChannel?: boolean; respondedAt?: string },
 ): Promise<void> {
   const client = explicitClient ?? getServerSupabaseClient();
   if (!client) return;
 
-  const channel = client.channel(`guardian:${token}`);
+  const usePrivate = options?.privateChannel ?? process.env.SUPABASE_REALTIME_PRIVATE !== 'false';
+  const { topic, options: channelOptions } = createGuardianChannelConfig(token, usePrivate);
+  const channel = client.channel(topic, channelOptions);
+  const respondedAt = options?.respondedAt ?? new Date().toISOString();
+  const proof = createGuardianEventProof(token, status, respondedAt);
+
   try {
     await new Promise<void>((resolve) => {
       const timeout = setTimeout(() => resolve(), 2500);
@@ -58,8 +136,13 @@ export async function emitGuardianBroadcast(
           try {
             await channel.send({
               type: 'broadcast',
-              event: 'decision',
-              payload: { status, respondedAt: new Date().toISOString() },
+              event: GUARDIAN_BROADCAST_EVENT,
+              payload: {
+                status,
+                respondedAt,
+                refetchRequired: true,
+                proof,
+              },
             });
           } finally {
             clearTimeout(timeout);
@@ -149,7 +232,7 @@ export function createGuardianRepo(client: SupabaseClient): GuardianRepo {
       if (updateErr) throw new Error(`Failed to update guardian decision: ${updateErr.message}`);
       if (!updated) throw new GuardianAlreadyRespondedError();
 
-      await emitGuardianBroadcast(token, decision, client);
+      await emitGuardianBroadcast(token, decision, client, { respondedAt });
       return mapGuardianRow(updated);
     },
   };
