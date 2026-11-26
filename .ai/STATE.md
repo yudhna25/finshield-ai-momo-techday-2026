@@ -1,6 +1,6 @@
 # Project Live State — MoMo Tech Contest 2026
 
-> **Cập nhật lần cuối:** `2026-11-26 17:58 +07:00` bởi `Antigravity (Gemini 4 Neon)` — *Acting Orchestrator + Acting Lead Engineer + Lead Developer* (tiếp quản failover từ Codex & đóng toàn bộ 7 phát hiện báo cáo `20261126-1615`)
+> **Cập nhật lần cuối:** `2026-11-26 18:27 +07:00` bởi `Antigravity (Gemini 4 Neon)` — *Acting Orchestrator + Acting Lead Engineer + Lead Developer* (hợp nhất Lane 3 + Lane 2 PR + World-Class ZEN UI vào `main`)
 
 ---
 
@@ -14,7 +14,7 @@
 - **Locked Identity (`ADR-001` & `ADR-002`):** **FinShield AI** — **Định vị 1** (B2C thật cho Người dùng & Gia đình VN tại `/` + `/guardian/[token]`, nối Realtime với `/ops`), triển khai theo **Phương án B** (có thêm Public API `POST /api/v1/shield/check` & `/developers`), dùng **Next.js 15 TS + Tailwind v4 + Vercel Hobby + Supabase Free + DeepSeek-V4.1-Flash (`deepseek-flash` chính chủ)**.
 - **Private GitHub Repo:** `https://github.com/yudhna25/finshield-ai-momo-techday-2026` (**Private**)
 - **Handoff toàn dự án gần nhất:** [Plan 0](./handoffs/20261126-0002_orchestrator_plan0-complete.md) và [báo cáo](./reports/20261126-0002_orchestrator_plan0-report.md).
-- **Lane 3, hoàn tất 100% 7/7 phát hiện báo cáo `20261126-1615` (tiếp quản failover từ Codex) & xác minh tích hợp Lane 2+3:** Toàn bộ 7 mục (cô lập hoàn toàn phiên `DEMO` khỏi live DB + kiểm lại mode trên mọi request, loại bỏ PII & lọc tín hiệu legacy hỏng + không băm PII khi live DB thiếu khóa, SSE chờ Supabase `SUBSCRIBED` + tách channel theo UUID + `watchOpsWorkspace` recovery, CSV kiểm đủ số cột & nhóm nghìn chặt + safe integer, conditional `UPDATE ... WHERE status = 'NEW'` chống race ghi đè `CONTAINED`, ẩn seed eval `eval-seed-01` & `UPDATE eval_runs SET prompt_injection_resistance = NULL`, và kiểm soát hạn Guardian `gt('expires_at', 'now')` + `mintGuardianRealtimeJwt` theo TTL còn lại) đã hoàn tất trên `feat/lane-3-ops-workspace` (**18/18 suite, 130/130 test PASS**, `tsc --noEmit`, `next build`, `-VerifyBuild`). Ngoài ra đã kiểm thử ghép Consumer (`origin/feat/consumer-shield-ui`) + Ops trong worktree cách ly `codex/finshield-lane-2-3`: **31/31 suite (195/195 test) PASS** & `next build` đủ cả `/`, `/guardian/[token]`, `/ops`, `/developers`. [Handoff mới nhất](./handoffs/20261126-1758_workspace_codex-failover-complete.md) · [Báo cáo mới nhất](./reports/20261126-1758_workspace_codex-failover-complete.md)
+- **Tích hợp `main` (Lane 3 + Lane 2 PR `e89351b` + World-Class ZEN UI `ADR-006`):** Đã hợp nhất đầy đủ cả 4 bề mặt (`/`, `/guardian/[token]`, `/ops`, `/developers`), bảo toàn 100% 7/7 sửa bảo mật/ổn định Lane 3 (`130/130` test), tính năng lời nhắn nhanh `nudge` của Dương, giao diện ZEN Kaiz (`ReceiptForensicsOverlay`, Custom Entity Nodes, `JudgeTourPopover`), và cầu nối Supabase/Private Broadcast giữa Lane 2 & Lane 3 (kèm migration `003_guardian_nudges.sql`). Chờ Lane 1 (`feat/lane-1-ai-core`) hoàn thiện AI Core + API v1 + Eval runner. [Handoff Lane 3](./handoffs/20261126-1758_workspace_codex-failover-complete.md) · [Handoff Lane 2](./handoffs/20261126-1622_lane2-duong_consumer-shield-team-notes.md) · [Handoff UI](./handoffs/20261126-1748_ui_worldclass-zenkaiz-redesign.md)
 
 ---
 

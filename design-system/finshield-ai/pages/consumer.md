@@ -1,0 +1,11 @@
+# Page Override — Consumer Shield (`/`)
+
+- **Default Theme:** `light` (toggleable in Top Bar)
+- **Geometry:** `rounded` (pill CTAs `9999px`, cards `20–24px`) + `comfortable` (`48px` primary buttons/inputs)
+- **Layout Architecture — Adaptive Forensic Stage:**
+  - **Idle State (`max-w-3xl` centered):** Calm Apple/Wise-grade editorial header with Live Shield Pulse pill -> elevated Omni-Shield Composer card (smart textarea + Ctrl+V screenshot paste + dashed ImageDropzone + Revolut-style "Tôi đang nghe điện thoại lạ" tactile switch card + collapsible transfer details + single surgical Magenta pill CTA `"Kiểm tra ngay"`) -> 4-card Quick Sample Bento Strip with distinct SVG icons, risk/type pill tags, and hover elevation.
+  - **Active / Result State (`max-w-6xl` 12-column Split Forensic Workbench on `lg+`):**
+    - Left Column (`lg:col-span-5`, sticky): If an image is attached, showcases **`ReceiptForensicsOverlay`** (live `zen-scan` laser during scanning -> interactive `bboxZone` ELA/EXIF callout overlay with *"Soi vùng bất thường / Ảnh gốc"* toggle + image metadata strip); plus compact scan-input summary & `"Kiểm tra nội dung khác"` reset pill. When no image is attached, keeps the compact Omni-Shield Composer on the left for instant side-by-side re-testing!
+    - Right Column (`lg:col-span-7`): **`AnalysisStreamCard`** (ZEN `AIThinkingSteps` vertical rail with live `ms`) -> **`VerdictHeroCard`** with animated **Radial Shield Risk Gauge (`0–100`)**, **ZEN `AIInsightCard`** (*"Vì sao FinShield đánh giá như vậy?"* + evidence cards with layer & latency chips + matched Ops Policy badge), **`CoolingOffStatus`**, **`GuardianCoSign`**, and **`ReportToOpsButton`** (with subtle contextual link *"Xem xử lý tại Trung tâm Ops ↗"* after priority report).
+- **Monzo-Style Pattern-Break `CognitiveCoolingOffModal`:**
+  - Centered breathing sanctuary (`rounded-[28px]` desktop / bottom-sheet mobile) with SVG radial countdown ring (`15s`), **interactive 2-question self-check** (tap `Có` / `Không` pill toggles on each question — tapping `Có` dynamically elevates the calm warning reassurance box!), and asymmetric Safe Exit hierarchy (Primary bold `"Tôi sẽ dừng lại, chưa chuyển tiền"` vs subordinate outlined `"Tôi đã tự kiểm tra kỹ, vẫn tiếp tục"`).

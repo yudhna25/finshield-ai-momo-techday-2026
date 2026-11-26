@@ -1,11 +1,10 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { ShieldCheck, X } from 'lucide-react';
 import type { PublicPolicySummary } from '@/app/api/shield/_lib/policies';
 import { findNewPolicies } from '@/components/shield/policy-names';
 
-/** Thông báo tự ẩn sau ngần này, đủ để đọc 1 câu. */
 const AUTO_HIDE_MS = 12_000;
 
 interface RealtimePolicyBannerProps {
@@ -14,9 +13,8 @@ interface RealtimePolicyBannerProps {
 }
 
 /**
- * Thanh trượt xuống khi đội Ops vừa xuất bản luật phòng vệ mới:
- * "🛡️ Mạng lưới FinShield vừa cập nhật lá chắn mới: [Tên luật] — Hiệu lực tức thì".
- * Không hiện cho các luật đã có sẵn lúc mở trang.
+ * ZEN Glass Realtime Broadcast Toast khi chuyên viên /ops vừa duyệt luật mới.
+ * Không dùng raw emoji — dùng Lucide ShieldCheck SVG sắc nét.
  */
 export function RealtimePolicyBanner({ status, rules }: RealtimePolicyBannerProps) {
   const seenIds = useRef<Set<string> | null>(null);
@@ -45,22 +43,26 @@ export function RealtimePolicyBanner({ status, rules }: RealtimePolicyBannerProp
     <div
       role="status"
       aria-live="polite"
-      className={`fixed inset-x-0 top-20 z-40 flex justify-center px-4 transition duration-300 ease-out motion-reduce:transition-none ${
+      className={`fixed inset-x-0 top-[74px] z-40 flex justify-center px-4 transition duration-300 ease-out motion-reduce:transition-none ${
         visible ? 'translate-y-0 opacity-100' : 'pointer-events-none -translate-y-4 opacity-0'
       }`}
     >
-      <div className="flex w-full max-w-xl items-start gap-3 rounded-2xl border border-emerald-200 bg-white px-4 py-3 shadow-lg">
-        <p className="min-w-0 flex-1 text-sm text-slate-800">
-          <span className="font-semibold">🛡️ Mạng lưới FinShield vừa cập nhật lá chắn mới:</span> {announced.name}{' '}
-          <span className="font-semibold text-emerald-700">— Hiệu lực tức thì</span>
+      <div className="zen-glass flex w-full max-w-xl items-start gap-3 rounded-[20px] border border-[var(--fs-safe-border)] px-4 py-3 shadow-[var(--fs-shadow-3)]">
+        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--fs-safe-soft)] text-[var(--fs-safe)]">
+          <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+        </span>
+        <p className="min-w-0 flex-1 text-[13.5px] leading-snug text-[var(--fs-ink-strong)]">
+          <span className="font-semibold">Mạng lưới FinShield vừa cập nhật lá chắn mới:</span>{' '}
+          <span>{announced.name}</span>{' '}
+          <span className="font-semibold text-[var(--fs-safe-ink)]">— Hiệu lực tức thì</span>
         </p>
         <button
           type="button"
           onClick={() => setVisible(false)}
           aria-label="Đóng thông báo"
-          className="h-7 w-7 shrink-0 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+          className="pressable zen-focus flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]"
         >
-          <X className="mx-auto h-4 w-4" aria-hidden="true" />
+          <X className="h-4 w-4" aria-hidden="true" />
         </button>
       </div>
     </div>

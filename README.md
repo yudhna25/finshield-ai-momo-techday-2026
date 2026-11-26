@@ -58,7 +58,7 @@ npm run dev
 
 | Tên tài sản | Nguồn / Tác giả | Giấy phép | Phạm vi sử dụng trong dự án |
 | :--- | :--- | :--- | :--- |
-| Chưa sử dụng tài sản có sẵn ngoài các thư viện mã nguồn mở tiêu chuẩn liệt kê tại mục 5 | — | — | — |
+| Nguyên lý hệ thống thiết kế & cấu trúc token tham chiếu từ **ZEN Kaiz Design System** (`Designathon 2026`) | Dizai Studio / ZEN Kaiz (`https://zen-kaiz-ds.vercel.app`) | Free Reference / Tham khảo thiết kế | Tham khảo triết lý hệ màu Light/Carbon Dark, cấu trúc 5 mode token, typography 3-weight & chuyển động spring; **100% mã nguồn CSS, React components và SVG Brand Mark trong `src/` do đội thi tự viết mới hoàn toàn** (`ADR-006`). |
 
 ---
 

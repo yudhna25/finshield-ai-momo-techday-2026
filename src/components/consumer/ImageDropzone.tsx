@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ImagePlus, LoaderCircle, QrCode, X } from 'lucide-react';
+import { ImagePlus, LoaderCircle, QrCode, ShieldCheck, X } from 'lucide-react';
 import type { PreparedImage } from './ImageCompressor';
 
 /** jsqr (~50 kB) chỉ tải khi người dùng thật sự chọn ảnh, để trang `/` mở nhanh. */
@@ -10,21 +10,19 @@ const loadCompressor = () => import('./ImageCompressor');
 const ACCEPT = 'image/jpeg,image/png,image/webp';
 
 function formatBytes(bytes: number) {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB`;
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB`;
+  }
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
 
-/**
- * Trạng thái tải ảnh: xử lý file (kiểm tra loại, EXIF, QR, nén) và bỏ qua kết quả cũ
- * nếu người dùng đã chọn ảnh khác hoặc bấm bỏ ảnh trong lúc đang xử lý.
- */
 export function useImageUpload(onImageChange: (image: PreparedImage | null) => void) {
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const runId = useRef(0);
 
   useEffect(() => () => {
-    runId.current += 1; // bỏ kết quả đang chạy dở khi component bị gỡ
+    runId.current += 1;
   }, []);
 
   const handleFile = useCallback(
@@ -77,8 +75,6 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
   const disabledRef = useRef(disabled);
   disabledRef.current = disabled;
 
-  // Nhận ảnh thả vào BẤT KỲ đâu trên trang. Nếu không chặn, thả trượt ra ngoài khung
-  // sẽ làm trình duyệt mở ảnh và người dùng mất hết nội dung đã nhập.
   useEffect(() => {
     const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
     let depth = 0;
@@ -117,11 +113,12 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
   }, [handleFile]);
 
   const status = processing ? (
-    <p className="mt-1.5 flex items-center gap-1.5 text-sm text-slate-600" aria-live="polite">
-      <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> Đang đọc ảnh…
+    <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[var(--fs-ink-muted)]" aria-live="polite">
+      <LoaderCircle className="h-3.5 w-3.5 animate-spin text-[var(--fs-brand)]" aria-hidden="true" />
+      Đang đọc EXIF, giải mã QR &amp; tối ưu ảnh…
     </p>
   ) : error ? (
-    <p role="alert" className="mt-1.5 text-sm text-rose-700">
+    <p role="alert" className="mt-2 text-xs font-medium text-[var(--fs-danger-ink)]">
       {error}
     </p>
   ) : null;
@@ -133,24 +130,37 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
     return (
       <div className="mt-3">
         <div
-          className={`flex gap-3 rounded-xl border p-2.5 transition ${
-            highlight ? 'border-[#D82D8B] bg-pink-50' : 'border-slate-200 bg-slate-50/60'
+          className={`flex items-center gap-3 rounded-[var(--fs-radius-input)] border p-2.5 transition-colors ${
+            highlight
+              ? 'border-[var(--fs-brand)] bg-[var(--fs-brand-soft)]'
+              : 'border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)]'
           }`}
         >
-          <img src={image.imageBase64} alt="Ảnh bạn đã chọn" className="h-16 w-16 shrink-0 rounded-lg object-cover ring-1 ring-slate-200" />
-          <div className="min-w-0 flex-1 text-sm">
-            <p className="font-semibold text-slate-800">{highlight ? 'Thả ảnh mới để thay ảnh này' : 'Đã chọn ảnh'}</p>
-            <p className="text-xs text-slate-500">
-              {meta.wasReencoded
-                ? `Đã nén từ ${formatBytes(meta.originalBytes)} xuống ${formatBytes(image.sentBytes)} để gửi nhanh hơn`
-                : `${formatBytes(meta.originalBytes)} · gửi nguyên ảnh gốc`}
-            </p>
-            {image.decodedQrPayload && (
-              <p className="mt-1 flex items-start gap-1 text-xs text-slate-700">
-                <QrCode className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 break-all">
-                  Đọc được mã QR: <span className="font-mono">{image.decodedQrPayload.slice(0, 120)}</span>
-                </span>
+          <img
+            src={image.imageBase64}
+            alt="Ảnh bạn đã chọn"
+            className="h-14 w-14 shrink-0 rounded-xl object-cover ring-1 ring-[var(--fs-border-pale)]"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <p className="text-[13px] font-semibold text-[var(--fs-ink-strong)]">
+                {highlight ? 'Thả ảnh mới để thay thế' : 'Đã gắn ảnh kiểm định'}
+              </p>
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--fs-safe-soft)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--fs-safe-ink)]">
+                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                {meta.wasReencoded
+                  ? `${formatBytes(meta.originalBytes)} → ${formatBytes(image.sentBytes)}`
+                  : `${formatBytes(meta.originalBytes)} · Bảo toàn ELA`}
+              </span>
+            </div>
+            {image.decodedQrPayload ? (
+              <p className="mt-1 flex items-center gap-1 text-[11.5px] text-[var(--fs-info-ink)]">
+                <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span className="truncate font-mono">{image.decodedQrPayload.slice(0, 96)}</span>
+              </p>
+            ) : (
+              <p className="mt-0.5 text-[11.5px] text-[var(--fs-ink-muted)]">
+                Sẵn sàng soi X-Ray (EXIF, ELA 8×8 &amp; Vision AI)
               </p>
             )}
           </div>
@@ -159,9 +169,9 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
             onClick={clear}
             disabled={disabled}
             aria-label="Bỏ ảnh này"
-            className="h-8 w-8 shrink-0 rounded-lg text-slate-500 hover:bg-white hover:text-slate-800 disabled:opacity-50"
+            className="pressable zen-focus flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--fs-ink-muted)] hover:bg-[var(--fs-surface)] hover:text-[var(--fs-ink-strong)] disabled:opacity-50"
           >
-            <X className="mx-auto h-4 w-4" aria-hidden="true" />
+            <X className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
         {status}
@@ -175,23 +185,29 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
         type="button"
         disabled={disabled || processing}
         onClick={() => inputRef.current?.click()}
-        className={`flex w-full items-center justify-center gap-2 rounded-xl border border-dashed px-3 py-3 text-sm font-medium transition disabled:cursor-not-allowed ${
-          highlight ? 'border-[#D82D8B] bg-pink-50 text-[#B0206F]' : 'border-slate-300 text-slate-600 hover:border-slate-400 hover:bg-slate-50'
+        className={`pressable zen-focus flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-[var(--fs-radius-input)] border border-dashed px-4 py-3 text-[13.5px] font-medium transition-colors disabled:opacity-55 ${
+          highlight
+            ? 'border-[var(--fs-brand)] bg-[var(--fs-brand-soft)] text-[var(--fs-brand-ink)]'
+            : 'border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)]/60 text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:bg-[var(--fs-surface-subtle)]'
         }`}
       >
         {processing ? (
           <>
-            <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> Đang đọc ảnh…
+            <LoaderCircle className="h-4 w-4 animate-spin text-[var(--fs-brand)]" aria-hidden="true" />
+            <span>Đang đọc ảnh &amp; giải mã QR…</span>
           </>
         ) : (
           <>
-            <ImagePlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface)] text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-1)]">
+              <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
+            </span>
             <span>
               {highlight ? (
-                'Thả ảnh vào đây'
+                'Thả ảnh chụp vào đây ngay'
               ) : (
                 <>
-                  Chọn hoặc kéo thả ảnh <span className="font-normal text-slate-500">(chat, bill, mã QR)</span>
+                  Tải hoặc kéo thả ảnh chụp{' '}
+                  <span className="font-normal text-[var(--fs-ink-muted)]">(chat Zalo, bill, mã VietQR · Ctrl+V)</span>
                 </>
               )}
             </span>
@@ -207,14 +223,10 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
         aria-hidden="true"
         onChange={(e) => {
           void handleFile(e.target.files?.[0]);
-          e.target.value = ''; // cho phép chọn lại đúng ảnh vừa bỏ
+          e.target.value = '';
         }}
       />
-      {error ? (
-        status
-      ) : (
-        <p className="mt-1 text-xs text-slate-500">Ảnh được gửi tới AI để phân tích và không được lưu lại.</p>
-      )}
+      {error && status}
     </div>
   );
 }

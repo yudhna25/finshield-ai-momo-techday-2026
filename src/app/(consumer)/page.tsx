@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { RotateCcw, ShieldCheck } from 'lucide-react';
 import type { PreparedImage } from '@/components/consumer/ImageCompressor';
 import { UniversalShieldBox } from '@/components/consumer/UniversalShieldBox';
 import { QuickSampleStrip } from '@/components/consumer/QuickSampleStrip';
@@ -15,6 +16,7 @@ import {
 } from '@/components/consumer/build-request';
 import { AnalysisStreamCard } from '@/components/shield/AnalysisStreamCard';
 import { VerdictHeroCard } from '@/components/shield/VerdictHeroCard';
+import { ReceiptForensicsOverlay } from '@/components/shield/ReceiptForensicsOverlay';
 import {
   CognitiveCoolingOffModal,
   CoolingOffStatus,
@@ -27,27 +29,42 @@ import { ShieldStatusChip } from '@/components/consumer/ShieldStatusChip';
 import { RealtimePolicyBanner } from '@/components/consumer/RealtimePolicyBanner';
 import { GuardianCoSign } from '@/components/shield/GuardianCoSignDrawer';
 import { ReportToOpsButton } from '@/components/shield/ReportToOpsButton';
+import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
 import { RISK_AUTO_SIGNAL_THRESHOLD } from '@/shared/constants';
 import type { DemoPreset } from '@/shared/types';
 
-/** Chờ chút cho thẻ kết quả hiện ra và cuộn tới trước khi mở phanh 15 giây. */
-const COOLING_OFF_AUTO_OPEN_DELAY_MS = 700;
+/** Chờ chút cho thẻ kết quả hiện ra trước khi mở phanh 15 giây. */
+const COOLING_OFF_AUTO_OPEN_DELAY_MS = 750;
 
 export default function ConsumerShieldPage() {
   const [form, setForm] = useState<ShieldFormValues>(EMPTY_FORM);
   const [formKey, setFormKey] = useState(0);
+  const [inspectedImage, setInspectedImage] = useState<PreparedImage | null>(null);
   const analysis = useShieldAnalysis();
+  const { markTourStep } = useFinShieldTheme();
   const resultRef = useRef<HTMLDivElement>(null);
   const isRunning = analysis.status === 'running';
   const streamStatus = analysis.status === 'idle' ? null : analysis.status;
+  const verdict = analysis.verdict;
+  const isActiveStage = Boolean(streamStatus || verdict);
+
+  useEffect(() => {
+    if (verdict) {
+      markTourStep('scan_consumer');
+    }
+  }, [verdict, markTourStep]);
 
   useEffect(() => {
     if (analysis.status === 'running' || analysis.status === 'done') {
-      resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      // On mobile where columns stack, smoothly bring results into view.
+      if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+        resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
   }, [analysis.status]);
 
   const submit = () => {
+    setInspectedImage(form.image);
     void analysis.analyze(buildAnalyzeRequest(form, getOrCreateClientSessionId()));
   };
 
@@ -56,23 +73,21 @@ export default function ConsumerShieldPage() {
     [],
   );
 
-  /** Xóa ô nhập và kết quả cũ để bắt đầu kiểm tra nội dung khác. */
   const startOver = () => {
-    presetRun.current += 1; // bỏ tình huống mẫu đang tải ảnh dở (nếu có)
+    presetRun.current += 1;
     setLoadingPreset(false);
     analysis.reset();
+    setInspectedImage(null);
     setForm(EMPTY_FORM);
     setFormKey((k) => k + 1);
   };
 
   const continueSafely = () => {
     startOver();
-    // Đợi thẻ kết quả biến mất rồi mới cuộn, nếu không trình duyệt cắt ngang cú cuộn.
     requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' })));
   };
 
-  // Phanh nhận thức: tự mở 1 lần cho mỗi kết quả cần dừng lại, sau khi người dùng kịp thấy thẻ kết quả.
-  const verdict = analysis.verdict;
+  // Phanh nhận thức 15s: tự mở 1 lần cho mỗi kết quả nguy cơ cao.
   const [coolingOff, setCoolingOff] = useState<{ verdictId: string; open: boolean; outcome?: CoolingOffOutcome } | null>(
     null,
   );
@@ -89,7 +104,6 @@ export default function ConsumerShieldPage() {
     return () => window.clearTimeout(timer);
   }, [verdict]);
 
-  // Kết quả khớp luật chưa biết tên (Ops vừa duyệt luật mới) -> tải lại danh sách 1 lần cho kết quả đó.
   const policies = useActivePolicies();
   const refreshPolicies = policies.refresh;
   const policyRules = policies.rules;
@@ -104,8 +118,10 @@ export default function ConsumerShieldPage() {
     }
   }, [verdict, policyRules, policiesReady, refreshPolicies]);
 
-  const closeCoolingOff = (outcome: CoolingOffOutcome) =>
+  const closeCoolingOff = (outcome: CoolingOffOutcome) => {
+    markTourStep('guardian_or_brake');
     setCoolingOff((c) => (c ? { ...c, open: false, outcome } : c));
+  };
 
   const [loadingPreset, setLoadingPreset] = useState(false);
   const presetRun = useRef(0);
@@ -113,16 +129,19 @@ export default function ConsumerShieldPage() {
   const runPreset = async (preset: DemoPreset) => {
     const run = ++presetRun.current;
     setForm(presetToForm(preset.request));
-    setFormKey((k) => k + 1); // mở lại khối "Sắp chuyển tiền?" nếu mẫu có thông tin giao dịch
+    setFormKey((k) => k + 1);
+    setInspectedImage(null);
 
-    // Tình huống có ảnh mẫu: gửi kèm ảnh thật đã qua xử lý (EXIF, QR, SHA-256) như ảnh người dùng tải.
     let image: PreparedImage | null = null;
     if (preset.sampleImagePath) {
       setLoadingPreset(true);
       image = await loadSampleImage(preset.sampleImagePath);
       setLoadingPreset(false);
-      if (run !== presetRun.current) return; // người dùng đã bấm mẫu khác
-      if (image) setImage(image);
+      if (run !== presetRun.current) return;
+      if (image) {
+        setImage(image);
+        setInspectedImage(image);
+      }
     }
     void analysis.analyze({
       ...preset.request,
@@ -132,60 +151,148 @@ export default function ConsumerShieldPage() {
   };
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-8 sm:px-6 sm:pt-12">
-      <header className="mb-6 sm:mb-8">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-          Kiểm tra an toàn trước khi tiền rời ví.
-        </h1>
-        <p className="mt-2 text-[15px] text-slate-600 sm:text-base">
-          Tải ảnh chat, bill chuyển khoản, mã QR hoặc dán link nghi ngờ — nhận cảnh báo kèm bằng chứng trong vài giây.
-        </p>
-        <ShieldStatusChip status={policies.status} count={policies.count} />
-      </header>
+    <main
+      className={`mx-auto w-full px-4 pb-20 pt-7 transition-[max-width] duration-300 sm:px-6 sm:pt-10 ${
+        isActiveStage ? 'max-w-6xl' : 'max-w-3xl'
+      }`}
+    >
       <RealtimePolicyBanner status={policies.status} rules={policyRules} />
 
-      <UniversalShieldBox
-        key={formKey}
-        values={form}
-        onChange={setForm}
-        onImageChange={setImage}
-        onSubmit={submit}
-        onClear={startOver}
-        isLoading={isRunning}
-      />
-      <QuickSampleStrip onSelectPreset={(p) => void runPreset(p)} disabled={isRunning || loadingPreset} />
+      {/* Editorial Hero Header */}
+      <header className={isActiveStage ? 'mb-6 flex flex-wrap items-end justify-between gap-4' : 'mb-7 text-left'}>
+        <div>
+          <ShieldStatusChip status={policies.status} count={policies.count} />
+          <h1
+            className={`mt-3 font-semibold tracking-[-0.035em] text-[var(--fs-ink-strong)] ${
+              isActiveStage ? 'text-2xl sm:text-[28px]' : 'text-[30px] leading-[1.14] sm:text-[42px]'
+            }`}
+          >
+            Kiểm tra an toàn trước khi tiền rời ví.
+          </h1>
+          {!isActiveStage && (
+            <p className="mt-3 max-w-2xl text-[15.5px] leading-relaxed text-[var(--fs-ink-muted)] sm:text-[16.5px]">
+              Tải ảnh chat Zalo, bill chuyển khoản, mã VietQR hoặc dán đường link nghi ngờ — nhận bằng chứng kiểm định 4
+              tầng và Phanh nhận thức chỉ trong vài giây.
+            </p>
+          )}
+        </div>
 
-      <div ref={resultRef} className="mt-8 scroll-mt-20 space-y-4">
-        {streamStatus && (
-          <AnalysisStreamCard
-            status={streamStatus}
-            stages={analysis.stages}
-            error={analysis.error}
-            onRetry={analysis.retryable ? analysis.retry : undefined}
-          />
+        {isActiveStage && (
+          <button
+            type="button"
+            onClick={startOver}
+            className="pressable zen-focus inline-flex min-h-[40px] items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-4 py-2 text-xs font-semibold text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-1)] hover:border-[var(--fs-border-strong)]"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            Kiểm tra nội dung khác
+          </button>
         )}
-        {verdict && (
-          <VerdictHeroCard verdict={verdict} onContinue={continueSafely} policyRules={policyRules}>
-            {coolingOff && (
-              <CoolingOffStatus
-                outcome={coolingOff.outcome}
-                onOpen={() => setCoolingOff((c) => (c ? { ...c, open: true } : c))}
+      </header>
+
+      {/* Adaptive Forensic Stage: Idle 1-Col Serenity -> Active 12-Col Split Workbench */}
+      {!isActiveStage ? (
+        <>
+          <UniversalShieldBox
+            key={formKey}
+            values={form}
+            onChange={setForm}
+            onImageChange={setImage}
+            onSubmit={submit}
+            onClear={startOver}
+            isLoading={isRunning}
+          />
+          <QuickSampleStrip onSelectPreset={(p) => void runPreset(p)} disabled={isRunning || loadingPreset} />
+
+          {/* Quiet Value Footnote */}
+          <div className="mt-8 grid gap-3 border-t border-[var(--fs-border-pale)] pt-6 text-xs text-[var(--fs-ink-muted)] sm:grid-cols-3">
+            <div className="flex items-start gap-2">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
+              <span>
+                <strong className="font-semibold text-[var(--fs-ink-strong)]">Giao dịch sạch &lt; 200ms:</strong> Không
+                làm phiền hay chặn nhầm chi tiêu hằng ngày.
+              </span>
+            </div>
+            <div className="flex items-start gap-2">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-brand)]" aria-hidden="true" />
+              <span>
+                <strong className="font-semibold text-[var(--fs-ink-strong)]">Con người làm trung tâm:</strong> Phanh
+                15 giây + Người thân đồng duyệt Realtime 1 chạm.
+              </span>
+            </div>
+            <div className="flex items-start gap-2">
+              <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-info)]" aria-hidden="true" />
+              <span>
+                <strong className="font-semibold text-[var(--fs-ink-strong)]">Vòng lặp phòng vệ:</strong> Luật do đội
+                An ninh Ops duyệt phát ngược về bảo vệ tức thì.
+              </span>
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+          {/* Left Sticky Inspector: Forensic X-Ray Viewport (if image) + Compact Composer */}
+          <div className="space-y-4 lg:sticky lg:top-[80px] lg:col-span-5">
+            {inspectedImage && (
+              <ReceiptForensicsOverlay
+                image={inspectedImage}
+                isScanning={isRunning}
+                signals={verdict?.signals}
               />
             )}
-            {/* Chỉ khi máy chủ đã lưu cảnh báo (điểm >= 50) thì mới tạo được link người thân. */}
-            {verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD && (
-              <>
-                <GuardianCoSign
-                  key={verdict.verdictId}
-                  verdict={verdict}
-                  senderOnCall={Boolean(analysis.lastRequest?.isOnSuspiciousCall)}
-                />
-                <ReportToOpsButton key={`report-${verdict.verdictId}`} verdict={verdict} />
-              </>
+
+            <UniversalShieldBox
+              key={formKey}
+              values={form}
+              onChange={setForm}
+              onImageChange={setImage}
+              onSubmit={submit}
+              onClear={startOver}
+              isLoading={isRunning}
+              compact
+            />
+
+            <QuickSampleStrip
+              onSelectPreset={(p) => void runPreset(p)}
+              disabled={isRunning || loadingPreset}
+              compact
+            />
+          </div>
+
+          {/* Right Primary Stage: ZEN AIThinkingSteps + VerdictHeroCard */}
+          <div ref={resultRef} className="scroll-mt-20 space-y-4 lg:col-span-7">
+            {streamStatus && (
+              <AnalysisStreamCard
+                status={streamStatus}
+                stages={analysis.stages}
+                error={analysis.error}
+                onRetry={analysis.retryable ? analysis.retry : undefined}
+              />
             )}
-          </VerdictHeroCard>
-        )}
-      </div>
+
+            {verdict && (
+              <VerdictHeroCard verdict={verdict} onContinue={continueSafely} policyRules={policyRules}>
+                {coolingOff && (
+                  <CoolingOffStatus
+                    outcome={coolingOff.outcome}
+                    onOpen={() => setCoolingOff((c) => (c ? { ...c, open: true } : c))}
+                  />
+                )}
+                {verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD && (
+                  <>
+                    <GuardianCoSign
+                      key={verdict.verdictId}
+                      verdict={verdict}
+                      senderOnCall={Boolean(analysis.lastRequest?.isOnSuspiciousCall)}
+                      onEngaged={() => markTourStep('guardian_or_brake')}
+                    />
+                    <ReportToOpsButton key={`report-${verdict.verdictId}`} verdict={verdict} />
+                  </>
+                )}
+              </VerdictHeroCard>
+            )}
+          </div>
+        </div>
+      )}
 
       {verdict && coolingOff && (
         <CognitiveCoolingOffModal verdict={verdict} open={coolingOff.open} onClose={closeCoolingOff} />

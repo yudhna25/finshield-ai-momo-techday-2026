@@ -9,7 +9,6 @@ import {
   Loader2,
   Play,
   ShieldCheck,
-  Terminal,
   Wrench,
 } from 'lucide-react';
 import type {
@@ -29,22 +28,25 @@ interface AgentTraceStreamProps {
 
 const AGENT_META: Record<
   AgentTraceStep['agentName'],
-  { label: string; role: string; color: string }
+  { order: string; label: string; role: string; pillClass: string }
 > = {
   FORENSICS_AGENT: {
-    label: 'Agent 1 · Forensics',
+    order: '01',
+    label: 'Forensics Agent',
     role: 'Bóc tách chứng cứ & đối chiếu Threat KB',
-    color: 'text-cyan-300 border-cyan-500/30 bg-cyan-500/10',
+    pillClass: 'border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] text-[var(--fs-info-ink)]',
   },
   MULE_GRAPH_AGENT: {
-    label: 'Agent 2 · Mule Graph',
+    order: '02',
+    label: 'Mule Graph Agent',
     role: 'Truy vết 2-hop & tính Blast Radius VNĐ',
-    color: 'text-amber-300 border-amber-500/30 bg-amber-500/10',
+    pillClass: 'border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] text-[var(--fs-warn-ink)]',
   },
   POLICY_DRAFTER_AGENT: {
-    label: 'Agent 3 · Policy Drafter',
+    order: '03',
+    label: 'Policy Drafter Agent',
     role: 'Soạn bản nháp PolicyRuleAST xác định',
-    color: 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10',
+    pillClass: 'border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]',
   },
 };
 
@@ -57,32 +59,34 @@ export function AgentTraceStream({
   onStartInvestigation,
 }: AgentTraceStreamProps) {
   return (
-    <section className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/85 p-4 shadow-xl backdrop-blur">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-cyan-400" aria-hidden="true" />
-            <h2 className="text-sm font-semibold text-white">
-              Luồng Điều tra 3 AI Agents (Live Telemetry)
+    <section className="zen-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--fs-border-pale)] pb-3.5">
+        <div className="flex items-center gap-2.5">
+          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--fs-brand-soft)] text-[var(--fs-brand)]">
+            <Cpu className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div>
+            <h2 className="text-[13.5px] font-semibold tracking-[-0.015em] text-[var(--fs-ink-strong)]">
+              Chuỗi Điều tra 3 AI Agents
             </h2>
+            <p className="text-[11px] text-[var(--fs-ink-muted)]">
+              {selectedAlert
+                ? `Hồ sơ ${selectedAlert.id} · Điểm rủi ro ${selectedAlert.riskScore}/100`
+                : 'Chọn 1 cảnh báo bên trái để kích hoạt điều tra'}
+            </p>
           </div>
-          <p className="mt-0.5 text-xs text-slate-400">
-            {selectedAlert
-              ? `Đang chọn hồ sơ ${selectedAlert.id} · Rủi ro ${selectedAlert.riskScore}/100`
-              : 'Chọn 1 cảnh báo bên trái để kích hoạt quy trình điều tra tự động'}
-          </p>
         </div>
 
         <button
           type="button"
           disabled={!selectedAlert || isInvestigating}
           onClick={onStartInvestigation}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#D82D8B] to-rose-600 px-4 py-2 text-xs font-bold text-white shadow-lg shadow-rose-950/50 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
+          className="pressable zen-focus inline-flex h-9 items-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-4 text-xs font-semibold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-1)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-40"
         >
           {isInvestigating ? (
             <>
               <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-              Đang điều tra 3-Agent...
+              Đang stream 3-Agent...
             </>
           ) : (
             <>
@@ -94,49 +98,62 @@ export function AgentTraceStream({
       </div>
 
       {error && (
-        <div className="mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-200">
+        <div className="mt-3 rounded-xl border border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)] px-3.5 py-2.5 text-xs text-[var(--fs-danger-ink)]">
           {error}
         </div>
       )}
 
       {traces.length === 0 && !isInvestigating ? (
-        <div className="mt-4 flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-800 bg-[#090D16]/70 px-6 py-8 text-center">
-          <Bot className="h-8 w-8 text-slate-600" aria-hidden="true" />
-          <p className="mt-2 text-xs font-medium text-slate-300">
+        <div className="mt-3.5 flex flex-col items-center justify-center rounded-[14px] border border-dashed border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] px-6 py-7 text-center">
+          <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[var(--fs-surface)] text-[var(--fs-ink-muted)] shadow-[var(--fs-shadow-1)]">
+            <Bot className="h-5 w-5" aria-hidden="true" />
+          </span>
+          <p className="mt-2.5 text-[13px] font-semibold text-[var(--fs-ink-strong)]">
             Sẵn sàng chạy chuỗi Forensics → Mule Graph → Policy Drafter
           </p>
-          <p className="mt-1 max-w-md text-[11px] text-slate-500">
-            3 Agent chỉ đề xuất bản nháp luật <code className="font-mono text-amber-300">DRAFT_BY_AI</code> và
-            trình chuyên viên con người kiểm duyệt trước khi phát hành.
+          <p className="mt-1 max-w-md text-[11.5px] text-[var(--fs-ink-muted)]">
+            3 AI Agents chỉ được quyền tạo bản nháp{' '}
+            <code className="rounded bg-[var(--fs-warn-soft)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--fs-warn-ink)]">
+              DRAFT_BY_AI
+            </code>{' '}
+            và dừng lại chờ chuyên viên con người phê duyệt.
           </p>
         </div>
       ) : (
-        <div className="mt-3 space-y-2.5">
-          {traces.map((step) => {
+        <ol className="mt-3.5 space-y-2.5">
+          {traces.map((step, idx) => {
             const meta = AGENT_META[step.agentName];
+            const isLast = idx === traces.length - 1 && !isInvestigating;
             return (
-              <div
+              <li
                 key={`${step.agentName}-${step.stepOrder}`}
-                className="rounded-xl border border-slate-800/90 bg-[#090D16]/90 p-3"
+                className="animate-zen-fade-up relative rounded-[14px] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3.5"
               >
+                {!isLast && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute bottom-[-11px] left-6 h-2.5 w-px bg-[var(--fs-border-subtle)]"
+                  />
+                )}
+
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold ${meta.color}`}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 font-mono text-[11px] font-semibold ${meta.pillClass}`}
                     >
-                      <Terminal className="h-3 w-3" aria-hidden="true" />
-                      {meta.label}
+                      <span>{meta.order}</span>
+                      <span>{meta.label}</span>
                     </span>
-                    <span className="text-[11px] text-slate-400">{meta.role}</span>
+                    <span className="text-[11px] text-[var(--fs-ink-muted)]">{meta.role}</span>
                   </div>
 
-                  <div className="flex items-center gap-2 font-mono text-[11px]">
-                    <span className="text-slate-500">{step.durationMs}ms</span>
+                  <div className="flex items-center gap-2 font-mono text-[10.5px] tabular-nums">
+                    <span className="text-[var(--fs-ink-muted)]">{step.durationMs}ms</span>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                         step.status === 'FALLBACK'
-                          ? 'bg-amber-500/15 text-amber-300'
-                          : 'bg-emerald-500/15 text-emerald-300'
+                          ? 'bg-[var(--fs-warn-soft)] text-[var(--fs-warn-ink)]'
+                          : 'bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]'
                       }`}
                     >
                       <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
@@ -145,44 +162,46 @@ export function AgentTraceStream({
                   </div>
                 </div>
 
-                <p className="mt-2 text-xs leading-relaxed text-slate-200">{step.summary}</p>
+                <p className="mt-2 text-[12.5px] leading-relaxed text-[var(--fs-ink-strong)]">
+                  {step.summary}
+                </p>
 
                 {step.toolCalls.length > 0 && (
                   <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                    <Wrench className="h-3 w-3 text-slate-500" aria-hidden="true" />
+                    <Wrench className="h-3 w-3 text-[var(--fs-ink-subtle)]" aria-hidden="true" />
                     {step.toolCalls.map((tool) => (
                       <code
                         key={tool}
-                        className="rounded bg-slate-800/90 px-1.5 py-0.5 font-mono text-[10px] text-cyan-300"
+                        className="rounded-md border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--fs-info-ink)]"
                       >
                         {tool}()
                       </code>
                     ))}
                   </div>
                 )}
-              </div>
+              </li>
             );
           })}
 
           {isInvestigating && traces.length < 3 && (
-            <div className="flex items-center gap-2 rounded-xl border border-cyan-500/30 bg-cyan-500/5 px-3 py-2.5 font-mono text-xs text-cyan-300">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+            <li className="flex items-center gap-2 rounded-[14px] border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] px-3.5 py-2.5 font-mono text-xs text-[var(--fs-brand-ink)]">
+              <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--fs-brand)]" aria-hidden="true" />
               Đang stream tiến trình Agent #{traces.length + 1}...
-            </div>
+            </li>
           )}
 
           {investigation && (
-            <div className="space-y-1.5 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-3.5 py-2 text-[11px] text-slate-300">
+            <li className="space-y-1.5 rounded-[14px] border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3.5 py-2.5 text-[11.5px]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                  <span className="font-medium text-emerald-200">
+                  <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
+                  <span className="font-semibold text-[var(--fs-safe-ink)]">
                     {investigation.campaignTitle}
                   </span>
                 </div>
-                <div className="flex items-center gap-3 font-mono text-[10px] text-slate-400">
+                <div className="flex items-center gap-2.5 font-mono text-[10.5px] tabular-nums text-[var(--fs-ink-muted)]">
                   <span className="inline-flex items-center gap-1">
-                    <GitBranch className="h-3 w-3 text-cyan-400" aria-hidden="true" />
+                    <GitBranch className="h-3 w-3 text-[var(--fs-info)]" aria-hidden="true" />
                     {investigation.caseId}
                   </span>
                   <span>{investigation.telemetry.totalMs}ms</span>
@@ -190,13 +209,13 @@ export function AgentTraceStream({
                 </div>
               </div>
               {investigation.telemetry.fallbackUsed && (
-                <div className="font-mono text-[10px] text-amber-300">
+                <div className="font-mono text-[10.5px] text-[var(--fs-warn-ink)]">
                   Chế độ tương quan cục bộ (Mô phỏng — chờ nối DeepSeek-V4.1-Flash từ Lane 1)
                 </div>
               )}
-            </div>
+            </li>
           )}
-        </div>
+        </ol>
       )}
     </section>
   );

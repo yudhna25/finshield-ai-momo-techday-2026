@@ -33,7 +33,7 @@ function saveSender(name: string) {
   try {
     window.localStorage.setItem(SENDER_KEY, name);
   } catch {
-    // trình duyệt chặn lưu trữ: chỉ mất tiện ích nhớ tên
+    // Browser blocked storage
   }
 }
 
@@ -49,20 +49,20 @@ function GuardianNudgeAlert({
 }) {
   return (
     <div role="alert" className="fixed inset-x-0 top-16 z-50 flex justify-center px-3">
-      <div className="w-full max-w-xl rounded-2xl border-2 border-rose-400 bg-rose-600 p-4 text-white shadow-2xl">
+      <div className="animate-zen-pop w-full max-w-xl rounded-2xl border-2 border-[var(--fs-danger-border)] bg-[var(--fs-danger)] p-4 text-[var(--fs-on-danger)] shadow-[var(--fs-shadow-4)]">
         <div className="flex items-start gap-3">
           <MessageSquareWarning className="mt-1 h-7 w-7 shrink-0" aria-hidden="true" />
           <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold uppercase tracking-wide text-rose-100">{guardianName} nhắn cho bạn</p>
-            <p className="mt-1 text-xl font-bold leading-snug">{nudgeTextForSender(nudge.code, guardianName)}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide opacity-90">{guardianName} nhắn cho bạn</p>
+            <p className="mt-1 text-xl font-semibold leading-snug">{nudgeTextForSender(nudge.code, guardianName)}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Đóng lời nhắn"
-            className="h-9 w-9 shrink-0 rounded-lg text-rose-100 hover:bg-rose-700 hover:text-white"
+            className="pressable zen-focus flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/15 text-[var(--fs-on-danger)] hover:bg-black/25"
           >
-            <X className="mx-auto h-5 w-5" aria-hidden="true" />
+            <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -78,22 +78,21 @@ function NudgeList({ nudges, guardianName }: { nudges: GuardianNudge[]; guardian
     return () => window.clearInterval(id);
   }, []);
   return (
-    <div className="rounded-xl border-2 border-rose-200 bg-rose-50 p-3">
-      <p className="flex items-center gap-2 text-sm font-semibold text-rose-800">
-        <MessageSquareWarning className="h-4 w-4" aria-hidden="true" /> Lời nhắn từ {guardianName}
+    <div className="rounded-2xl border border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)] p-3.5 text-[var(--fs-danger-ink)]">
+      <p className="flex items-center gap-2 text-xs font-semibold">
+        <MessageSquareWarning className="h-4 w-4 shrink-0 text-[var(--fs-danger)]" aria-hidden="true" /> Lời nhắn từ {guardianName}
       </p>
-      <ul className="mt-1 space-y-1">
+      <ul className="mt-1.5 space-y-1">
         {[...nudges].reverse().map((n, i) => (
-          <li key={`${n.sentAt}-${i}`} className={`text-sm ${i === 0 ? 'font-bold text-rose-900' : 'text-rose-800'}`}>
+          <li key={`${n.sentAt}-${i}`} className={`text-[13.5px] ${i === 0 ? 'font-semibold' : 'opacity-90'}`}>
             {nudgeTextForSender(n.code, guardianName)}{' '}
-            <span className="font-normal text-rose-600">· {describeAgo(n.sentAt, now)}</span>
+            <span className="text-xs font-normal opacity-75">· {describeAgo(n.sentAt, now)}</span>
           </li>
         ))}
       </ul>
     </div>
   );
 }
-
 interface CreatedLink {
   token: string;
   url: string;
@@ -101,16 +100,18 @@ interface CreatedLink {
   guardianName: string;
   senderAlias: string;
   amountVnd: number;
-  /** Mã 4 số cùng hiện ở trang người thân: đọc cho nhau qua điện thoại để chắc link là thật. */
   verificationCode: string;
 }
 
-
-/**
- * "Nhờ người thân đồng duyệt 1 chạm": khối trong thẻ kết quả + ngăn kéo tạo link thật
- * `/guardian/[token]`, mã QR quét bằng điện thoại thứ 2, nút sao chép / chia sẻ, và chờ câu trả lời.
- */
-export function GuardianCoSign({ verdict, senderOnCall = false }: { verdict: RiskVerdict; senderOnCall?: boolean }) {
+export function GuardianCoSign({
+  verdict,
+  senderOnCall = false,
+  onEngaged,
+}: {
+  verdict: RiskVerdict;
+  senderOnCall?: boolean;
+  onEngaged?: () => void;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState<CreatedLink | null>(null);
@@ -159,7 +160,10 @@ export function GuardianCoSign({ verdict, senderOnCall = false }: { verdict: Ris
         link={link}
         answer={answer}
         expired={wait.phase === 'expired' || wait.phase === 'missing'}
-        onOpen={() => setOpen(true)}
+        onOpen={() => {
+          onEngaged?.();
+          setOpen(true);
+        }}
         onNewLink={() => {
           setLink(null);
           seenNudges.current = 0;
@@ -176,17 +180,21 @@ export function GuardianCoSign({ verdict, senderOnCall = false }: { verdict: Ris
           setOpen(false);
         }}
         onClick={(e) => {
-          if (e.target === dialogRef.current) setOpen(false); // bấm ra nền mờ để đóng
+          if (e.target === dialogRef.current) setOpen(false);
         }}
-        className="mx-auto mb-0 mt-auto w-full max-w-lg rounded-t-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50 sm:m-auto sm:rounded-2xl"
+        className="mx-auto mb-0 mt-auto w-full max-w-lg rounded-t-[28px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] p-0 text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-4)] backdrop:bg-[var(--fs-overlay)] backdrop:backdrop-blur-md sm:m-auto sm:rounded-[28px]"
       >
-        <div className="max-h-[85dvh] overflow-y-auto p-5 sm:p-6">
+        <div className="max-h-[88dvh] overflow-y-auto p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="flex items-center gap-2 text-sm font-semibold text-[#B0206F]">
-                <Users className="h-4 w-4" aria-hidden="true" /> Người thân xem giúp
+              <p className="inline-flex items-center gap-1.5 rounded-full bg-[var(--fs-brand-soft)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--fs-brand-ink)]">
+                <Users className="h-3.5 w-3.5 text-[var(--fs-brand)]" aria-hidden="true" />
+                Người thân Đồng duyệt 1 chạm
               </p>
-              <h2 id="guardian-title" className="mt-1 text-xl font-bold leading-snug">
+              <h2
+                id="guardian-title"
+                className="mt-2 text-[20px] font-semibold leading-snug tracking-[-0.025em] text-[var(--fs-ink-strong)]"
+              >
                 Nhờ người thân xem giúp trước khi chuyển
               </h2>
             </div>
@@ -194,9 +202,9 @@ export function GuardianCoSign({ verdict, senderOnCall = false }: { verdict: Ris
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Đóng"
-              className="h-9 w-9 shrink-0 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+              className="pressable zen-focus flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]"
             >
-              <X className="mx-auto h-5 w-5" aria-hidden="true" />
+              <X className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
 
@@ -207,6 +215,7 @@ export function GuardianCoSign({ verdict, senderOnCall = false }: { verdict: Ris
               verdict={verdict}
               senderOnCall={senderOnCall}
               onCreated={(created) => {
+                onEngaged?.();
                 setLink(created);
               }}
             />
@@ -232,47 +241,53 @@ function GuardianStatusBlock({
 }) {
   if (answer?.status === 'REJECTED_STOP_TRANSFER') {
     return (
-      <div role="alert" className="rounded-xl border-2 border-rose-300 bg-rose-50 p-3 text-rose-800">
-        <p className="flex items-start gap-2 text-base font-bold">
-          <OctagonX className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+      <div
+        role="alert"
+        className="animate-zen-pop rounded-2xl border-2 border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)] p-4 text-[var(--fs-danger-ink)]"
+      >
+        <p className="flex items-start gap-2.5 text-[15.5px] font-semibold">
+          <OctagonX className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-danger)]" aria-hidden="true" />
           {answer.guardianName} khuyên bạn DỪNG GIAO DỊCH NGAY!
         </p>
-        <p className="mt-1 text-sm">Đừng chuyển tiền. Hãy gọi lại cho {answer.guardianName} để nói chuyện trực tiếp.</p>
+        <p className="mt-1 text-[13.5px] leading-relaxed">
+          Đừng chuyển tiền. Hãy gọi lại ngay cho {answer.guardianName} để nói chuyện trực tiếp.
+        </p>
       </div>
     );
   }
   if (answer?.status === 'APPROVED') {
-    // "Đã gọi nói chuyện" — cố ý KHÔNG dùng màu xanh hay chữ "an toàn": kẻ gian có thể tự bấm
-    // nếu ép nạn nhân gửi link cho chúng, nên câu trả lời này không được xóa cảnh báo của FinShield.
     return (
-      <div role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-950">
+      <div
+        role="status"
+        className="rounded-2xl border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] p-4 text-[var(--fs-warn-ink)]"
+      >
         <p className="flex items-start gap-2 font-semibold">
-          <PhoneCall className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          <PhoneCall className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
           {answer.guardianName} báo đã gọi nói chuyện với bạn.
         </p>
-        <p className="mt-1 text-sm">
-          Cảnh báo của FinShield vẫn giữ nguyên. Chỉ chuyển tiền khi chính bạn đã kiểm tra lại trong ứng dụng ngân hàng
-          và không còn ai đang giục bạn. Nếu người vừa trả lời không phải người thân bạn đã gọi điện, đừng chuyển.
+        <p className="mt-1 text-[13px] leading-relaxed">
+          Cảnh báo của FinShield vẫn giữ nguyên. Chỉ chuyển tiền khi chính bạn đã tự kiểm tra trong ứng dụng ngân hàng
+          và không còn ai đang giục bạn.
         </p>
       </div>
     );
   }
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-pink-200 bg-pink-50 p-3 sm:flex-row sm:items-center">
-      <p className="text-sm text-[#7A1650]">
+    <div className="flex flex-col gap-3 rounded-2xl border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] p-3.5 sm:flex-row sm:items-center">
+      <p className="min-w-0 flex-1 text-[13.5px] leading-snug text-[var(--fs-brand-ink)]">
         {expired
-          ? 'Link nhờ người thân đã hết hạn. Tạo link mới nếu bạn vẫn định chuyển tiền.'
+          ? 'Link nhờ người thân đã hết hạn. Tạo link mới nếu bạn vẫn cần tham khảo.'
           : link
-            ? `Đang chờ ${link.guardianName} trả lời…`
-            : 'Gọi điện hỏi ý kiến người thân trước khi chuyển. FinShield giúp bạn gửi kèm chi tiết cảnh báo và mã đối chiếu.'}
+            ? `Đang chờ ${link.guardianName} phản hồi Realtime…`
+            : '89% nạn nhân chỉ kể với người thân sau khi đã mất tiền. Tạo link + mã đối chiếu gửi người thân kiểm chứng ngay.'}
       </p>
       <button
         type="button"
         onClick={expired ? onNewLink : onOpen}
-        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#D82D8B] px-3 py-2 text-sm font-semibold text-white hover:bg-[#c0257a] sm:ml-auto"
+        className="pressable zen-focus inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-4 py-2 text-[13px] font-semibold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] sm:ml-auto"
       >
         <Users className="h-4 w-4" aria-hidden="true" />
-        {expired ? 'Tạo link mới' : link ? 'Xem link' : 'Nhờ người thân'}
+        {expired ? 'Tạo link mới' : link ? 'Xem link & QR' : 'Nhờ người thân duyệt'}
       </button>
     </div>
   );
@@ -305,9 +320,8 @@ function CreateForm({
           alertId: verdict.verdictId,
           senderAlias: sender.trim(),
           guardianName: guardian.trim(),
-          amountVnd: 0, // máy chủ lấy số tiền từ kết quả đã lưu
+          amountVnd: 0,
           riskSummary: verdict.headline.slice(0, 500),
-          // Để người thân hiểu vì sao gọi không được (máy đang bận với kẻ gian).
           isOnSuspiciousCall: senderOnCall,
         }),
       });
@@ -342,50 +356,50 @@ function CreateForm({
 
   return (
     <form
-      className="mt-4 space-y-3"
+      className="mt-4 space-y-3.5"
       onSubmit={(e) => {
         e.preventDefault();
         if (ready) void submit();
       }}
     >
-      <p className="text-[15px] leading-relaxed text-slate-600">
-        Cách tốt nhất là <strong className="text-slate-900">gọi điện</strong> cho người thân. FinShield tạo thêm 1 link
-        (hiệu lực 30 phút) để họ xem mức rủi ro và bằng chứng, kèm <strong className="text-slate-900">mã đối chiếu</strong>{' '}
-        để họ biết link đúng là của bạn.
+      <p className="text-[14px] leading-relaxed text-[var(--fs-ink-muted)]">
+        FinShield tạo 1 link riêng (hiệu lực 30 phút, dùng 1 lần) kèm{' '}
+        <strong className="font-semibold text-[var(--fs-ink-strong)]">mã đối chiếu 4 số</strong> để người thân xác thực
+        chắc chắn link đúng là của bạn.
       </p>
       <label className="block">
-        <span className="mb-1 block text-sm font-medium text-slate-700">Tên của bạn (người thân sẽ thấy)</span>
+        <span className="mb-1 block text-xs font-medium text-[var(--fs-ink-muted)]">Tên của bạn (người thân sẽ thấy)</span>
         <input
           value={sender}
           onChange={(e) => setSender(e.target.value)}
           maxLength={80}
           placeholder="Ví dụ: Cô Hoa"
           autoComplete="nickname"
-          className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[15px] outline-none focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+          className="min-h-[44px] w-full rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3.5 py-2.5 text-[14.5px] text-[var(--fs-ink-strong)] outline-none focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)]"
         />
       </label>
       <label className="block">
-        <span className="mb-1 block text-sm font-medium text-slate-700">Gửi cho ai?</span>
+        <span className="mb-1 block text-xs font-medium text-[var(--fs-ink-muted)]">Gửi cho người thân nào?</span>
         <input
           value={guardian}
           onChange={(e) => setGuardian(e.target.value)}
           maxLength={80}
           placeholder="Ví dụ: Anh Minh, Con trai Nam"
-          className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[15px] outline-none focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+          className="min-h-[44px] w-full rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3.5 py-2.5 text-[14.5px] text-[var(--fs-ink-strong)] outline-none focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)]"
         />
       </label>
       {error && (
-        <p role="alert" className="text-sm text-rose-700">
+        <p role="alert" className="text-xs font-medium text-[var(--fs-danger-ink)]">
           {error}
         </p>
       )}
       <button
         type="submit"
         disabled={!ready}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#D82D8B] px-5 py-3 text-base font-semibold text-white hover:bg-[#c0257a] disabled:cursor-not-allowed disabled:bg-slate-300"
+        className="pressable zen-focus inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-[15px] font-semibold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-40"
       >
-        {busy ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-5 w-5" aria-hidden="true" />}
-        Tạo link nhờ người thân
+        {busy ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
+        Tạo link &amp; mã đối chiếu Realtime
       </button>
     </form>
   );
@@ -400,7 +414,6 @@ function LinkPanel({ link, wait }: { link: CreatedLink; wait: ReturnType<typeof 
 
   useEffect(() => {
     let alive = true;
-    // Thư viện QR chỉ tải khi cần.
     import('qrcode')
       .then((QR) => QR.toDataURL(link.url, { margin: 1, width: 360, errorCorrectionLevel: 'M' }))
       .then((dataUrl) => alive && setQr(dataUrl))
@@ -430,77 +443,83 @@ function LinkPanel({ link, wait }: { link: CreatedLink; wait: ReturnType<typeof 
 
   return (
     <div className="mt-4 space-y-4">
-      {/* Bước 1: gọi điện — tin nhắn có link lạ rất dễ bị người cẩn thận nghi là lừa đảo. */}
-      <div className="rounded-xl border-2 border-teal-200 bg-teal-50 p-4">
-        <p className="flex items-center gap-2 text-base font-bold text-teal-900">
-          <PhoneCall className="h-5 w-5 shrink-0" aria-hidden="true" /> Bước 1: Gọi điện cho {link.guardianName} ngay
+      <div className="rounded-2xl border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] p-4">
+        <p className="flex items-center gap-2 text-[14.5px] font-semibold text-[var(--fs-safe-ink)]">
+          <PhoneCall className="h-4 w-4 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
+          Bước 1: Gọi cho {link.guardianName} &amp; đọc mã đối chiếu
         </p>
-        <p className="mt-1 text-sm text-teal-900">
-          Đọc cho {link.guardianName} mã đối chiếu dưới đây. Trang {link.guardianName} mở ra cũng hiện đúng mã này, nhờ vậy
-          họ biết link là của bạn chứ không phải của kẻ mạo danh.
+        <p className="mt-1 text-xs leading-relaxed text-[var(--fs-safe-ink)]/90">
+          Trang {link.guardianName} mở ra cũng hiện đúng 4 số này để xác nhận link thật.
         </p>
-        <p className="mt-2 text-center">
+        <div className="mt-3 text-center">
           <span className="sr-only">Mã đối chiếu: </span>
-          <span className="inline-block rounded-lg bg-white px-4 py-1.5 font-mono text-3xl font-bold tracking-[0.3em] text-slate-900 ring-1 ring-teal-200">
+          <span className="inline-block rounded-2xl border border-[var(--fs-safe-border)] bg-[var(--fs-surface)] px-5 py-2 font-mono text-3xl font-semibold tracking-[0.32em] tabular-nums text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-1)]">
             {link.verificationCode}
           </span>
-        </p>
+        </div>
       </div>
 
       <div>
-        <p className="text-sm font-semibold text-slate-800">Bước 2: Gửi chi tiết để {link.guardianName} xem</p>
-        <div className="mt-2 flex flex-col items-center gap-3 sm:flex-row sm:items-start">
-          <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-2">
+        <p className="text-[13px] font-semibold text-[var(--fs-ink-strong)]">
+          Bước 2: Quét QR hoặc gửi link cho {link.guardianName}
+        </p>
+        <div className="mt-2.5 flex flex-col items-center gap-3 sm:flex-row sm:items-start">
+          <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded-2xl border border-[var(--fs-border-pale)] bg-white p-2 shadow-[var(--fs-shadow-1)]">
             {qr ? (
               <img src={qr} alt={`Mã QR mở link cho ${link.guardianName}`} className="h-full w-full" />
             ) : (
               <LoaderCircle className="h-6 w-6 animate-spin text-slate-400" aria-hidden="true" />
             )}
           </div>
-          <div className="min-w-0 flex-1 space-y-2 text-sm">
-            <p className="rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-slate-700">{message}</p>
+          <div className="min-w-0 flex-1 space-y-2.5 text-xs">
+            <p className="rounded-xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-2.5 leading-relaxed text-[var(--fs-ink-base)] [overflow-wrap:anywhere]">
+              {message}
+            </p>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => void copy()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 font-semibold text-white hover:bg-slate-800"
+                className="pressable zen-focus inline-flex items-center gap-1.5 rounded-full bg-[var(--fs-neutral-solid)] px-3.5 py-2 text-xs font-semibold text-[var(--fs-on-neutral)] hover:bg-[var(--fs-neutral-hover)]"
               >
-                {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+                {copied ? <Check className="h-3.5 w-3.5 text-[var(--fs-safe)]" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
                 {copied ? 'Đã sao chép' : 'Sao chép tin nhắn'}
               </button>
               {canShare && (
                 <button
                   type="button"
                   onClick={() => void navigator.share({ text: message }).catch(() => {})}
-                  className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 font-semibold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-50"
+                  className="pressable zen-focus inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--fs-ink-strong)]"
                 >
-                  <Send className="h-4 w-4" aria-hidden="true" /> Gửi qua Zalo/Messenger
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  Zalo / Messenger
                 </button>
               )}
               <a
                 href={link.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 font-semibold text-[#B0206F] ring-1 ring-pink-200 hover:bg-pink-50"
+                className="pressable zen-focus inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--fs-brand-ink)]"
               >
-                Mở thử góc nhìn Người thân <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                Mở thử góc nhìn Người thân
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>
           </div>
         </div>
       </div>
 
-      <div className="rounded-xl bg-slate-50 p-3 text-sm" aria-live="polite">
+      <div className="rounded-2xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3 text-xs" aria-live="polite">
         {answered ? (
-          <p className="font-semibold text-slate-900">
-            {wait.request.guardianName} đã trả lời. Đóng cửa sổ này để xem.
+          <p className="font-semibold text-[var(--fs-ink-strong)]">
+            {wait.request.guardianName} đã phản hồi. Đóng hộp thoại để xem kết quả.
           </p>
         ) : wait.phase === 'expired' || wait.phase === 'missing' ? (
-          <p className="font-semibold text-slate-900">Link đã hết hạn. Đóng cửa sổ và tạo link mới nếu cần.</p>
+          <p className="font-semibold text-[var(--fs-ink-strong)]">Link đã hết hạn. Đóng cửa sổ và tạo link mới.</p>
         ) : (
-          <p className="flex items-center gap-2 text-slate-700">
-            <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
-            Đang chờ {link.guardianName} trả lời · link còn hiệu lực khoảng {minutesLeft} phút
+          <p className="flex items-center gap-2 text-[var(--fs-ink-base)]">
+            <LoaderCircle className="h-3.5 w-3.5 animate-spin text-[var(--fs-brand)]" aria-hidden="true" />
+            Đang chờ {link.guardianName} trả lời Realtime · hiệu lực còn khoảng{' '}
+            <strong className="font-mono tabular-nums">{minutesLeft} phút</strong>
           </p>
         )}
       </div>

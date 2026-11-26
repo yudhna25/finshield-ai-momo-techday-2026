@@ -35,55 +35,59 @@ export function CodeSnippetsTabs({ payloadJson }: CodeSnippetsTabsProps) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      // Ignore clipboard failures in restricted contexts
+      // Ignore clipboard failure
     }
   };
 
   return (
-    <section className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/85 p-5 shadow-xl backdrop-blur">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+    <section className="zen-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--fs-border-pale)] pb-3">
         <div className="flex items-center gap-2">
-          <Code2 className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-          <h2 className="text-sm font-bold text-white">
-            Mẫu Tích hợp 1 Chạm (Tự điền URL đang chạy)
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--fs-safe-soft)] text-[var(--fs-safe)]">
+            <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+          </span>
+          <h2 className="text-[13px] font-semibold tracking-[-0.015em] text-[var(--fs-ink-strong)]">
+            Snippet Tích hợp 1 Chạm (Đồng bộ theo Payload)
           </h2>
         </div>
 
         <div className="flex items-center gap-1.5">
-          {(
-            [
-              ['curl', 'cURL'],
-              ['typescript', 'TypeScript'],
-              ['python', 'Python'],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              onClick={() => setTab(id)}
-              className={`rounded-lg px-3 py-1 font-mono text-xs font-semibold transition ${
-                tab === id
-                  ? 'bg-slate-700 text-white ring-1 ring-slate-600'
-                  : 'bg-[#090D16] text-slate-400 hover:text-slate-200'
-              }`}
-            >
-              {label}
-            </button>
-          ))}
+          <div className="inline-flex rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-0.5">
+            {(
+              [
+                ['curl', 'cURL'],
+                ['typescript', 'TypeScript'],
+                ['python', 'Python'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setTab(id)}
+                className={`pressable zen-focus rounded-[8px] px-2.5 py-1 font-mono text-[11px] font-semibold ${
+                  tab === id
+                    ? 'bg-[var(--fs-neutral-solid)] text-[var(--fs-on-neutral)]'
+                    : 'text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
           <button
             type="button"
             onClick={handleCopy}
-            className="ml-2 inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-semibold text-white hover:bg-slate-700"
+            className="pressable zen-focus inline-flex h-7 items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] px-2.5 text-[11px] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-neutral-soft-hover)]"
           >
             {copied ? (
               <>
-                <Check className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
-                Đã sao chép
+                <Check className="h-3.5 w-3.5 text-[var(--fs-safe)]" aria-hidden="true" />
+                Đã chép
               </>
             ) : (
               <>
-                <Copy className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
+                <Copy className="h-3.5 w-3.5 text-[var(--fs-ink-muted)]" aria-hidden="true" />
                 Copy
               </>
             )}
@@ -91,7 +95,7 @@ export function CodeSnippetsTabs({ payloadJson }: CodeSnippetsTabsProps) {
         </div>
       </div>
 
-      <pre className="mt-3.5 overflow-x-auto rounded-xl border border-slate-800 bg-[#090D16] p-4 font-mono text-xs leading-relaxed text-slate-200">
+      <pre className="mt-3 overflow-x-auto rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3.5 font-mono text-[11.5px] leading-[1.65] text-[var(--fs-ink-base)]">
         {activeCode}
       </pre>
     </section>

@@ -62,3 +62,18 @@ Mọi quyết định quan trọng về đề tài, kiến trúc, công nghệ v
   1. Áp dụng mô hình **Contract-First + 3 Swimlanes độc lập** (`Lane 1: Core AI & Security`, `Lane 2: Consumer Shield`, `Lane 3: Ops Workspace, Infra & Deliverables`), quy định chi tiết tại `docs/architecture/TEAM_WORKFLOW.md`.
   2. Mỗi lane cập nhật trạng thái riêng tại `.ai/lanes/lane-{1,2,3}-*.md` để tránh merge conflict trên `.ai/STATE.md`.
   3. Toàn bộ Handoff & Report từ phiên thứ 2 trở đi đặt tên theo chuẩn `YYYYMMDD-HHMM_<lane>_<slug>.md` (không đánh số tuần tự `002`, `003` khi làm song song).
+
+---
+
+## ADR-006: World-Class Unified UI Architecture (ZEN Kaiz Token Grammar × Adaptive Dual-Surface)
+- **Status:** `ACCEPTED`
+- **Date:** `2026-11-26`
+- **Owners:** `Human Team (Product & Design Review via /grill-me)` + `Antigravity (Acting Orchestrator & Lead Developer)`
+- **Reference:** `docs/superpowers/specs/2026-11-26-worldclass-ui-zenkaiz-design.md` & `design-system/finshield-ai/MASTER.md`
+- **Context:** Các bề mặt Consumer (`/`, `/guardian/[token]`), Ops (`/ops`), và Developers (`/developers`) đã hoàn thiện logic nhưng cần bước nhảy vọt về thẩm mỹ visual, khả năng giải thích bằng chứng AI (X-Ray ảnh bill/QR) và trải nghiệm chấm thi 3 phút của BGK. `src/app/{globals.css,layout.tsx}` và `src/components/shared/*` trước đây khóa theo Plan 0, cần quyết định chính thức để nâng cấp đồng bộ toàn hệ thống.
+- **Decision:**
+  1. **Mở khóa có kiểm soát Shared Shell** (`globals.css`, `layout.tsx`, `Navbar.tsx`, `BrandLogo.tsx`, `surface-theme.ts`) trên nhánh tích hợp riêng `feat/ui-zenkaiz-worldclass` để chuẩn hóa hệ semantic design tokens Light/Dark dựa trên kiến trúc **ZEN Kaiz Design System** (tự code mới 100%, khai báo minh bạch trong `README.md` mục 4).
+  2. **Architectural Neutral-First + Surgical Brand Voltage:** Dùng nền Light `#F7F7F7/#FFFFFF` mặc định cho `/` và Carbon Obsidian Dark `#111111/#191919` mặc định cho `/ops`, `/developers`; tiết chế Magenta (`#D82D8B` / `#F263CA`) làm điểm nhấn chiến lược tách biệt hoàn toàn khỏi Đỏ nguy hiểm (`#E5532E` / `#FB6743`) và Xanh an toàn (`#059669` / `#3FAB53`); hỗ trợ chuyển Light/Dark trên Top Bar (riêng `/guardian/[token]` luôn khóa Light tương phản cao AAA).
+  3. **Adaptive Dual-Geometry & Inter 3-Weight Discipline:** Consumer dùng `rounded` pill + `comfortable` (`48px` tap targets); Ops & Developers dùng `standard` (`8–12px`) + `compact` density; thống nhất `Inter` (`400/500/600`, tracking âm, `tabular-nums`) + `JetBrains Mono` + vật lý `.pressable` spring có `prefers-reduced-motion`.
+  4. **Signature Breakthroughs:** Bổ sung `ReceiptForensicsOverlay` (`zen-scan` + `bboxZone`), Monzo-style interactive Cooling-Off 15s, Custom ReactFlow Entity Nodes + ZEN `MetricCard` sparklines/rings trên `/ops`, Split-Pane API Workbench có Partner UI Preview trên `/developers`, và Popover `? Trải nghiệm 3 phút` trên Glass Top Bar.
+- **Consequences:** Bảo toàn 100% API contracts trong `src/shared/*`, DB migrations và toàn bộ unit test hiện có; bổ sung kiểm thử hồi quy UI và xác minh trực quan cả Desktop & Mobile trước khi merge.

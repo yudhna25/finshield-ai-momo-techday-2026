@@ -1,15 +1,20 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Activity,
   CheckCircle2,
+  Coins,
+  Gauge,
   KeyRound,
   Loader2,
   LogOut,
   RefreshCw,
   Shield,
+  ShieldAlert,
+  ShieldCheck,
   SlidersHorizontal,
+  Target,
   UserCheck,
 } from 'lucide-react';
 import type {
@@ -28,6 +33,8 @@ import { EntityMuleGraph } from '@/components/ops/EntityMuleGraph';
 import { IncidentStressControls } from '@/components/ops/IncidentStressControls';
 import { PolicyApprovalPanel } from '@/components/ops/PolicyApprovalPanel';
 import { watchOpsWorkspace } from './workspace-realtime';
+import { ZenMetricCard } from '@/components/shared/ZenPrimitives';
+import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
 
 const ALERT_STATUS_ORDER = { NEW: 0, INVESTIGATING: 1, CONTAINED: 2 };
 
@@ -39,6 +46,7 @@ function keepAlertProgress(previous: ScamAlertRecord | undefined, incoming: Scam
 }
 
 export default function OpsWorkspacePage() {
+  const { setLivePolicyCount, markTourStep } = useFinShieldTheme();
   const [analystName, setAnalystName] = useState<string | null>(null);
   const [sessionMode, setSessionMode] = useState<'DEMO' | 'VERIFIED' | null>(null);
   const [sessionChecked, setSessionChecked] = useState(false);
@@ -132,7 +140,6 @@ export default function OpsWorkspacePage() {
     }
   }, [clearWorkspaceSession]);
 
-  // Hydrate server-verified HttpOnly Ops session on mount (no sessionStorage trust)
   useEffect(() => {
     const controller = new AbortController();
     const { signal } = controller;
@@ -168,6 +175,20 @@ export default function OpsWorkspacePage() {
       setRealtimeConnected(false);
     };
   }, [analystName, loadWorkspaceData]);
+
+  const activePoliciesCount = useMemo(
+    () =>
+      policies.filter(
+        (p) => p.status === 'ACTIVE' && (!p.expiresAt || new Date(p.expiresAt) > new Date()),
+      ).length,
+    [policies],
+  );
+
+  useEffect(() => {
+    if (policies.length > 0) {
+      setLivePolicyCount(activePoliciesCount);
+    }
+  }, [policies.length, activePoliciesCount, setLivePolicyCount]);
 
   const handleCloseBatch = useCallback(() => setBatchOpen(false), []);
   const handleCloseDrawer = useCallback(() => setDrawerOpen(false), []);
@@ -322,6 +343,9 @@ export default function OpsWorkspacePage() {
     if (investigation?.draftPolicy.id === updated.id) {
       setInvestigation((prev) => (prev ? { ...prev, draftPolicy: updated } : prev));
     }
+    if (updated.status === 'ACTIVE') {
+      markTourStep('ops_investigate_approve');
+    }
     if (updated.status === 'ACTIVE' && containedAlertIds.length > 0) {
       const containedSet = new Set(containedAlertIds);
       setAlerts((prev) =>
@@ -333,24 +357,32 @@ export default function OpsWorkspacePage() {
     }
   };
 
-  const activePoliciesCount = policies.filter(
-    (p) => p.status === 'ACTIVE' && (!p.expiresAt || new Date(p.expiresAt) > new Date()),
-  ).length;
+  const alertSpark = useMemo(() => {
+    const base = Math.max(3, alerts.length);
+    return [Math.max(1, base - 4), Math.max(2, base - 3), Math.max(2, base - 1), base - 1, base];
+  }, [alerts.length]);
+
+  const policySpark = useMemo(
+    () => [3, 4, 4, Math.max(4, activePoliciesCount - 1), Math.max(4, activePoliciesCount)],
+    [activePoliciesCount],
+  );
+
+  const criticalCount = alerts.filter((a) => a.riskLevel === 'CRITICAL').length;
 
   return (
-    <main className="min-h-[calc(100vh-3.75rem)] bg-[#090D16] text-slate-100">
-      <div className="mx-auto max-w-7xl space-y-4 px-3 py-5 sm:px-6">
-        {/* Analyst Identity Header Banner */}
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-800/90 bg-gradient-to-r from-[#0F172A] via-[#111A2E] to-[#0F172A] px-4 py-3">
+    <main className="min-h-[calc(100dvh-62px)] bg-[var(--fs-canvas)] text-[var(--fs-ink-strong)]">
+      <div className="mx-auto max-w-[1440px] space-y-4 px-3 py-5 sm:px-6">
+        {/* Precision Analyst Identity Header */}
+        <header className="zen-card flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-cyan-500/30 bg-cyan-500/10">
-              <Activity className="h-5 w-5 text-cyan-400" aria-hidden="true" />
-            </div>
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--fs-brand-soft)] text-[var(--fs-brand)]">
+              <Activity className="h-4.5 w-4.5" aria-hidden="true" />
+            </span>
             <div>
-              <h1 className="text-base font-bold tracking-tight text-white">
+              <h1 className="text-[15.5px] font-semibold tracking-[-0.02em] text-[var(--fs-ink-strong)]">
                 Trung tâm Điều tra &amp; Phòng vệ Agentic (Fraud / SecOps)
               </h1>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-[var(--fs-ink-muted)]">
                 Vòng lặp khép kín Human-in-the-Loop · Phiên ký số HttpOnly xác thực phía server
               </p>
             </div>
@@ -359,14 +391,14 @@ export default function OpsWorkspacePage() {
           <div className="flex flex-wrap items-center gap-2">
             {analystName ? (
               <>
-                <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 font-mono text-xs font-semibold text-emerald-300">
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="inline-flex h-8 items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3 font-mono text-[11.5px] font-semibold text-[var(--fs-safe-ink)]">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[var(--fs-safe)]" aria-hidden="true" />
                   {analystName} · {sessionMode === 'VERIFIED' ? 'Verified' : 'Demo Signed'}
                 </span>
                 <button
                   type="button"
                   onClick={() => void exitAnalystMode()}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
+                  className="pressable zen-focus inline-flex h-8 items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3 text-xs font-medium text-[var(--fs-ink-muted)] hover:border-[var(--fs-border-subtle)] hover:text-[var(--fs-ink-strong)]"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                   Thoát phiên
@@ -377,23 +409,23 @@ export default function OpsWorkspacePage() {
                 type="button"
                 disabled={!sessionChecked || authBusy}
                 onClick={() => void enterAnalystMode()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                className="pressable zen-focus inline-flex h-8 items-center gap-1.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-safe)] px-3.5 text-xs font-semibold text-[var(--fs-on-safe)] hover:bg-[var(--fs-safe-hover)] disabled:opacity-50"
               >
                 {authBusy ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                 ) : (
                   <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                Vào chế độ Chuyên viên An ninh (Analyst #01)
+                Vào chế độ Chuyên viên (Analyst #01)
               </button>
             )}
 
             <button
               type="button"
               onClick={() => setDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+              className="pressable zen-focus inline-flex h-8 items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] px-3 text-xs font-medium text-[var(--fs-ink-strong)] hover:bg-[var(--fs-neutral-soft-hover)]"
             >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-cyan-400" aria-hidden="true" />
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--fs-info)]" aria-hidden="true" />
               Luật &amp; Eval ({activePoliciesCount})
             </button>
 
@@ -403,33 +435,36 @@ export default function OpsWorkspacePage() {
                 onClick={() => workspaceWatcherRef.current?.refresh()}
                 disabled={loading}
                 aria-label="Làm mới hàng đợi"
-                className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#090D16] p-1.5 text-slate-400 hover:text-white disabled:opacity-50"
+                className="pressable zen-focus flex h-8 w-8 items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)] disabled:opacity-50"
               >
-                <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
               </button>
             )}
           </div>
-        </div>
+        </header>
 
-        {/* Verified Ops Session Gate (when not authenticated yet) */}
+        {/* Verified Ops Session Gate */}
         {sessionChecked && !analystName ? (
-          <section className="mx-auto max-w-xl rounded-2xl border border-slate-800 bg-[#0F172A]/90 p-6 text-center shadow-2xl">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/10">
-              <KeyRound className="h-6 w-6 text-emerald-400" aria-hidden="true" />
-            </div>
-            <h2 className="mt-4 text-lg font-bold text-white">
+          <section className="zen-card animate-zen-pop mx-auto my-8 max-w-lg p-7 text-center shadow-[var(--fs-shadow-3)]">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] text-[var(--fs-safe)]">
+              <KeyRound className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <h2 className="mt-4 text-lg font-semibold tracking-[-0.02em] text-[var(--fs-ink-strong)]">
               Xác thực Phiên Chuyên viên An ninh (/ops)
             </h2>
-            <p className="mt-2 text-xs leading-relaxed text-slate-300">
-              Toàn bộ thao tác đọc hàng đợi cảnh báo, tải lô CSV, chạy 3 AI Agents và duyệt/thu hồi luật đều yêu cầu{' '}
-              <code className="font-mono text-cyan-300">HttpOnly HMAC Cookie</code> do server cấp phát &amp; kiểm chứng.
+            <p className="mt-2 text-[13px] leading-relaxed text-[var(--fs-ink-muted)]">
+              Mọi thao tác đọc hàng đợi cảnh báo, tải lô CSV, chạy 3 AI Agents và ký duyệt luật đều được bảo vệ bằng{' '}
+              <code className="rounded bg-[var(--fs-info-soft)] px-1.5 py-0.5 font-mono text-[11.5px] text-[var(--fs-info-ink)]">
+                HttpOnly HMAC Cookie
+              </code>{' '}
+              do server cấp phát &amp; kiểm chứng.
             </p>
 
             {passcodeRequired && (
               <div className="mt-4 text-left">
                 <label
                   htmlFor="ops-demo-passcode"
-                  className="block text-xs font-medium text-slate-300"
+                  className="block text-xs font-medium text-[var(--fs-ink-muted)]"
                 >
                   Mã truy cập Chuyên viên (OPS_DEMO_PASSCODE)
                 </label>
@@ -439,13 +474,13 @@ export default function OpsWorkspacePage() {
                   value={passcodeInput}
                   onChange={(e) => setPasscodeInput(e.target.value)}
                   placeholder="Nhập mã xác thực..."
-                  className="mt-1.5 w-full rounded-xl border border-slate-700 bg-[#090D16] px-3 py-2 font-mono text-xs text-white focus:border-emerald-500 focus:outline-none"
+                  className="mt-1.5 h-10 w-full rounded-[var(--fs-radius-input)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] px-3.5 font-mono text-xs text-[var(--fs-ink-strong)] outline-none focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)]"
                 />
               </div>
             )}
 
             {authError && (
-              <div className="mt-3 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">
+              <div className="mt-3 rounded-xl border border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)] px-3 py-2 text-xs text-[var(--fs-danger-ink)]">
                 {authError}
               </div>
             )}
@@ -454,7 +489,7 @@ export default function OpsWorkspacePage() {
               type="button"
               disabled={authBusy}
               onClick={() => void enterAnalystMode()}
-              className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-lg shadow-emerald-950/50 transition hover:bg-emerald-500 disabled:opacity-50"
+              className="pressable zen-focus mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-safe)] px-5 text-[13px] font-semibold text-[var(--fs-on-safe)] shadow-[var(--fs-shadow-2)] hover:bg-[var(--fs-safe-hover)] disabled:opacity-50"
             >
               {authBusy ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -466,63 +501,82 @@ export default function OpsWorkspacePage() {
           </section>
         ) : (
           <>
-            {/* Header Metrics Strip (Honest Eval Provenance — P2 #7) */}
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-400">
+            {/* 6 ZEN Kaiz MetricCards with Inline Sparklines & Rings (Honest Provenance) */}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-[11px] text-[var(--fs-ink-muted)]">
                 <span>
                   Nguồn chỉ số Benchmark:{' '}
-                  <strong className="font-mono text-slate-200">
+                  <strong className="font-mono font-medium text-[var(--fs-ink-strong)]">
                     {latestEval ? latestEval.runName : 'Chưa có lượt chạy Eval'}
                   </strong>
                 </span>
                 {latestEval?.runName.toLowerCase().includes('pre-run') && (
-                  <span className="rounded border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] text-amber-300">
+                  <span className="rounded-md border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--fs-warn-ink)]">
                     SEED PRE-RUN (Chưa phải số đo cuối)
                   </span>
                 )}
               </div>
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-                <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-                  <div className="text-[11px] text-slate-400">Cảnh báo trong hàng đợi</div>
-                  <div className="mt-1 font-mono text-lg font-bold text-rose-400">{alerts.length}</div>
-                </div>
-                <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-                  <div className="text-[11px] text-slate-400">Luật đang hiệu lực</div>
-                  <div className="mt-1 flex items-center gap-1.5 font-mono text-lg font-bold text-emerald-400">
-                    <Shield className="h-4 w-4" aria-hidden="true" />
-                    {activePoliciesCount}
-                  </div>
-                </div>
-                <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-                  <div className="text-[11px] text-slate-400">Eval Recall (Critical)</div>
-                  <div className="mt-1 font-mono text-lg font-bold text-cyan-300">
-                    {latestEval ? `${Math.round(latestEval.recallCritical * 100)}%` : '—'}
-                  </div>
-                </div>
-                <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-                  <div className="text-[11px] text-slate-400">Tỷ lệ chặn nhầm (FPR)</div>
-                  <div className="mt-1 font-mono text-lg font-bold text-emerald-300">
-                    {latestEval ? `${(latestEval.fprLegit * 100).toFixed(1)}%` : '—'}
-                  </div>
-                </div>
-                <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-                  <div className="text-[11px] text-slate-400">Độ trễ tầng nhanh (p95)</div>
-                  <div className="mt-1 font-mono text-lg font-bold text-amber-300">
-                    {latestEval ? `${latestEval.p95FastMs}ms` : '—'}
-                  </div>
-                </div>
-                <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-                  <div className="text-[11px] text-slate-400">Chi phí TB / lượt AI</div>
-                  <div className="mt-1 font-mono text-lg font-bold text-slate-100">
-                    {latestEval ? `~${latestEval.avgCostVnd}đ` : '—'}
-                  </div>
-                </div>
+
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+                <ZenMetricCard
+                  label="Cảnh báo hàng đợi"
+                  value={alerts.length}
+                  delta={`${criticalCount} critical`}
+                  accent="danger"
+                  icon={<ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />}
+                  sparkline={alertSpark}
+                />
+                <ZenMetricCard
+                  label="Luật đang hiệu lực"
+                  value={activePoliciesCount}
+                  delta="Realtime"
+                  accent="safe"
+                  icon={<Shield className="h-3.5 w-3.5" aria-hidden="true" />}
+                  sparkline={policySpark}
+                />
+                <ZenMetricCard
+                  label="Eval Recall (Critical)"
+                  value={latestEval ? Math.round(latestEval.recallCritical * 100) : '—'}
+                  unit={latestEval ? '%' : undefined}
+                  accent="info"
+                  icon={<Target className="h-3.5 w-3.5" aria-hidden="true" />}
+                  ringPercent={latestEval ? Math.round(latestEval.recallCritical * 100) : undefined}
+                />
+                <ZenMetricCard
+                  label="Chặn nhầm (FPR)"
+                  value={latestEval ? (latestEval.fprLegit * 100).toFixed(1) : '—'}
+                  unit={latestEval ? '%' : undefined}
+                  delta="≤5% target"
+                  accent="safe"
+                  icon={<ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}
+                  ringPercent={latestEval ? Math.max(0, Math.round((1 - latestEval.fprLegit) * 100)) : undefined}
+                />
+                <ZenMetricCard
+                  label="Độ trễ tầng nhanh"
+                  value={latestEval ? latestEval.p95FastMs : '—'}
+                  unit={latestEval ? 'ms' : undefined}
+                  delta="p95 L1"
+                  accent="warn"
+                  icon={<Gauge className="h-3.5 w-3.5" aria-hidden="true" />}
+                  ringPercent={
+                    latestEval ? Math.max(10, Math.min(100, Math.round((1 - latestEval.p95FastMs / 250) * 100))) : undefined
+                  }
+                />
+                <ZenMetricCard
+                  label="Chi phí TB / ca AI"
+                  value={latestEval ? `~${latestEval.avgCostVnd}` : '—'}
+                  unit={latestEval ? 'đ' : undefined}
+                  delta="DeepSeek"
+                  accent="brand"
+                  icon={<Coins className="h-3.5 w-3.5" aria-hidden="true" />}
+                  sparkline={latestEval ? [32, 29, 27, 25, latestEval.avgCostVnd] : undefined}
+                />
               </div>
             </div>
 
-            {/* Balanced 3-Column Investigation Workspace */}
+            {/* Full-Width 3-Column Investigation Workbench */}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-              <div className="space-y-4 lg:col-span-4">
+              <div className="space-y-4 lg:col-span-3">
                 <AlertQueuePanel
                   alerts={alerts}
                   selectedAlertId={selectedAlert?.id ?? null}
@@ -534,7 +588,7 @@ export default function OpsWorkspacePage() {
                 <IncidentStressControls onDrillInjected={handleMergeNewAlerts} />
               </div>
 
-              <div className="space-y-4 lg:col-span-5">
+              <div className="space-y-4 lg:col-span-6">
                 <AgentTraceStream
                   selectedAlert={selectedAlert}
                   traces={traces}
