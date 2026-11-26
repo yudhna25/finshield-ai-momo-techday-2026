@@ -14,7 +14,16 @@ import {
 } from '@/components/consumer/build-request';
 import { AnalysisStreamCard } from '@/components/shield/AnalysisStreamCard';
 import { VerdictHeroCard } from '@/components/shield/VerdictHeroCard';
+import {
+  CognitiveCoolingOffModal,
+  CoolingOffStatus,
+  type CoolingOffOutcome,
+} from '@/components/shield/CognitiveCoolingOffModal';
+import { shouldOfferCoolingOff } from '@/components/shield/cooling-off';
 import type { DemoPreset } from '@/shared/types';
+
+/** Chờ chút cho thẻ kết quả hiện ra và cuộn tới trước khi mở phanh 15 giây. */
+const COOLING_OFF_AUTO_OPEN_DELAY_MS = 700;
 
 export default function ConsumerShieldPage() {
   const [form, setForm] = useState<ShieldFormValues>(EMPTY_FORM);
@@ -51,6 +60,27 @@ export default function ConsumerShieldPage() {
     // Đợi thẻ kết quả biến mất rồi mới cuộn, nếu không trình duyệt cắt ngang cú cuộn.
     requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' })));
   };
+
+  // Phanh nhận thức: tự mở 1 lần cho mỗi kết quả cần dừng lại, sau khi người dùng kịp thấy thẻ kết quả.
+  const verdict = analysis.verdict;
+  const [coolingOff, setCoolingOff] = useState<{ verdictId: string; open: boolean; outcome?: CoolingOffOutcome } | null>(
+    null,
+  );
+  useEffect(() => {
+    if (!verdict || !shouldOfferCoolingOff(verdict)) {
+      setCoolingOff(null);
+      return;
+    }
+    setCoolingOff({ verdictId: verdict.verdictId, open: false });
+    const timer = window.setTimeout(
+      () => setCoolingOff((c) => (c?.verdictId === verdict.verdictId ? { ...c, open: true } : c)),
+      COOLING_OFF_AUTO_OPEN_DELAY_MS,
+    );
+    return () => window.clearTimeout(timer);
+  }, [verdict]);
+
+  const closeCoolingOff = (outcome: CoolingOffOutcome) =>
+    setCoolingOff((c) => (c ? { ...c, open: false, outcome } : c));
 
   const runPreset = (preset: DemoPreset) => {
     setForm(presetToForm(preset.request));
@@ -89,8 +119,21 @@ export default function ConsumerShieldPage() {
             onRetry={analysis.retry}
           />
         )}
-        {analysis.verdict && <VerdictHeroCard verdict={analysis.verdict} onContinue={continueSafely} />}
+        {verdict && (
+          <VerdictHeroCard verdict={verdict} onContinue={continueSafely}>
+            {coolingOff && (
+              <CoolingOffStatus
+                outcome={coolingOff.outcome}
+                onOpen={() => setCoolingOff((c) => (c ? { ...c, open: true } : c))}
+              />
+            )}
+          </VerdictHeroCard>
+        )}
       </div>
+
+      {verdict && coolingOff && (
+        <CognitiveCoolingOffModal verdict={verdict} open={coolingOff.open} onClose={closeCoolingOff} />
+      )}
     </main>
   );
 }
