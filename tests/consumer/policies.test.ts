@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { listActivePolicySummaries } from '@/app/api/shield/_lib/policies';
 import { GET } from '@/app/api/shield/policies/active/route';
-import { describeMatchedPolicies, UNKNOWN_POLICY_NAME } from '@/components/shield/policy-names';
+import { describeMatchedPolicies, findNewPolicies, UNKNOWN_POLICY_NAME } from '@/components/shield/policy-names';
 import { createInMemoryRepos } from '@/shared/in-memory-repos';
 import { getMockVerdict, DEMO_PRESETS } from '@/shared/mocks';
 import type { PolicyRuleAST } from '@/shared/types';
@@ -52,6 +52,17 @@ describe('GET /api/shield/policies/active', () => {
       now,
     );
     expect(result.rules.map((r) => r.id)).toEqual(['pol-newest', 'pol-live']); // mới nhất lên đầu
+  });
+});
+
+describe('Realtime policy banner', () => {
+  it('announces only rules that appear after the page has loaded', () => {
+    const base = [{ id: 'base-pol-apk' }, { id: 'base-pol-shipper' }];
+    expect(findNewPolicies(null, base)).toEqual([]); // lần tải đầu: không thông báo
+    const seen = new Set(base.map((r) => r.id));
+    expect(findNewPolicies(seen, base)).toEqual([]);
+    expect(findNewPolicies(seen, [...base, { id: 'pol-ops-new' }])).toEqual([{ id: 'pol-ops-new' }]);
+    expect(findNewPolicies(seen, [{ id: 'base-pol-apk' }])).toEqual([]); // luật bị thu hồi: không thông báo
   });
 });
 

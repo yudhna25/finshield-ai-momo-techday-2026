@@ -9,6 +9,18 @@ export interface MatchedPolicyLabel {
 
 export const UNKNOWN_POLICY_NAME = 'Luật phòng vệ mới cập nhật';
 
+/**
+ * Luật vừa xuất hiện so với lần tải trước (để hiện thông báo "vừa cập nhật lá chắn mới").
+ * Lần tải đầu (`previousIds = null`) không tính là "mới", tránh hiện thông báo khi vừa mở trang.
+ */
+export function findNewPolicies<T extends Pick<PublicPolicySummary, 'id'>>(
+  previousIds: ReadonlySet<string> | null,
+  rules: T[],
+): T[] {
+  if (!previousIds) return [];
+  return rules.filter((r) => !previousIds.has(r.id));
+}
+
 /** Đổi mã luật (vd "base-pol-shipper") thành tên dễ hiểu; không bao giờ hiện mã thô cho người dùng. */
 export function describeMatchedPolicies(
   ids: string[],

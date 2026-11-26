@@ -23,7 +23,9 @@ import { shouldOfferCoolingOff } from '@/components/shield/cooling-off';
 import { describeMatchedPolicies } from '@/components/shield/policy-names';
 import { useActivePolicies } from '@/components/shield/useActivePolicies';
 import { ShieldStatusChip } from '@/components/consumer/ShieldStatusChip';
+import { RealtimePolicyBanner } from '@/components/consumer/RealtimePolicyBanner';
 import { GuardianCoSign } from '@/components/shield/GuardianCoSignDrawer';
+import { ReportToOpsButton } from '@/components/shield/ReportToOpsButton';
 import { RISK_AUTO_SIGNAL_THRESHOLD } from '@/shared/constants';
 import type { DemoPreset } from '@/shared/types';
 
@@ -119,6 +121,7 @@ export default function ConsumerShieldPage() {
         </p>
         <ShieldStatusChip status={policies.status} count={policies.count} />
       </header>
+      <RealtimePolicyBanner status={policies.status} rules={policyRules} />
 
       <UniversalShieldBox
         key={formKey}
@@ -150,7 +153,10 @@ export default function ConsumerShieldPage() {
             )}
             {/* Chỉ khi máy chủ đã lưu cảnh báo (điểm >= 50) thì mới tạo được link người thân. */}
             {verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD && (
-              <GuardianCoSign key={verdict.verdictId} verdict={verdict} />
+              <>
+                <GuardianCoSign key={verdict.verdictId} verdict={verdict} />
+                <ReportToOpsButton key={`report-${verdict.verdictId}`} verdict={verdict} />
+              </>
             )}
           </VerdictHeroCard>
         )}
