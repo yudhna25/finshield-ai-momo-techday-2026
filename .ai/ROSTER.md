@@ -33,4 +33,4 @@
 | # | Thời gian (GMT+7) | Vai trò | Từ Agent | Sang Agent | Lý do | Trạng thái | Tham chiếu Handoff |
 | :-: | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | 1 | `2026-11-25 20:55` | `Orchestrator` | `Claude (Opus 5.5)` | `Antigravity (Gemini 4 Neon)` | Claude đang hết usage ngay lúc khởi tạo dự án | **ACTIVE** | `001_bootstrap_workspace_and_topic_analysis.md` |
-| 2 | `2026-11-26 17:50` | `Lead Engineer` | `Codex (GPT Sol 6.2)` | `Antigravity (Gemini 4 Neon)` | Codex đạt giới hạn usage (đến 19:41 GMT+7) giữa phiên sửa 7 phát hiện báo cáo `20261126-1615` | **ACTIVE** | `20261126-1756_workspace_codex-failover-complete.md` |
+| 2 | `2026-11-26 17:50` | `Lead Engineer` | `Codex (GPT Sol 6.2)` | `Antigravity (Gemini 4 Neon)` | Codex đạt giới hạn usage (đến 19:41 GMT+7) giữa phiên sửa 7 phát hiện báo cáo `20261126-1615` | **ACTIVE** | `20261126-1758_workspace_codex-failover-complete.md` |
