@@ -58,7 +58,7 @@ npm run dev
 
 | Tên tài sản | Nguồn / Tác giả | Giấy phép | Phạm vi sử dụng trong dự án |
 | :--- | :--- | :--- | :--- |
-| Chưa sử dụng tài sản có sẵn ngoài các thư viện mã nguồn mở tiêu chuẩn liệt kê tại mục 5 | — | — | — |
+| Bảng tra mã BIN ngân hàng (`data/napas-bins.json`) | [VietQR Kit by Casso, danh sách BIN công khai](https://api.vietqr.io/v2/banks) | Nguồn công khai, điều khoản theo nhà cung cấp | 15 mã BIN và tên hiển thị để giải mã VietQR cục bộ |
 
 ---
 

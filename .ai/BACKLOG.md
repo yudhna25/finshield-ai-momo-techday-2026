@@ -40,7 +40,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
-| `T-010A` | P0 | `L1-Core` | Code Layer 1 Deterministic Forensics (VietQR EMVCo, URL homograph, Image ELA/EXIF, Cue scorer, PII Masker) | M1 + Codex | `TODO` |
+| `T-010A` | P0 | `L1-Core` | Code Layer 1 Deterministic Forensics (VietQR EMVCo, URL homograph, Image ELA/EXIF, Cue scorer, PII Masker) | M1 + Codex | `IN_PROGRESS` |
 | `T-010B` | P0 | `L1-Core` | Code Layer 2–4 (Gemini 2.5 Flash/Flash-Lite streaming, `pgvector` RAG, Cedar-style Policy AST Engine, 3-Agent Ops Pipeline) | M1 + Codex | `TODO` |
 | `T-011A` | P0 | `L2-Consumer` | Code **1-Click Judge Demo Scenarios** + nhập tự do (ảnh bill, QR/URL, đoạn chat) | M2 + Antigravity | `TODO` |
 | `T-011B` | P0 | `L2-Consumer` | Code Streaming Explainability UI + **Cognitive Cooling-Off 15s** + **Family Guardian Co-Sign** + Realtime Policy Banner | M2 + Antigravity | `TODO` |
