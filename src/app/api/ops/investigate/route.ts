@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { OpsInvestigateSchema } from '@/shared/schemas';
 import type { OpsStreamEvent } from '@/shared/types';
 import { getServerRepos } from '@/lib/db';
+import { emitOpsRealtimeEvent } from '@/lib/db/ops-events';
 import { buildDynamicInvestigation } from '@/lib/db/ops-investigation-service';
 import { requireOpsSession } from '@/lib/db/ops-session';
 
@@ -50,9 +51,10 @@ export async function POST(request: Request) {
     );
   }
 
-  // Original #6 fix: preserve CONTAINED status when re-investigating an already-contained alert
+  // An approval can contain the alert after this read but before the update.
   if (alert.status === 'NEW') {
-    await repos.alerts.updateStatus(alert.id, 'INVESTIGATING');
+    const started = await repos.alerts.updateStatus(alert.id, 'INVESTIGATING', 'NEW');
+    if (started) emitOpsRealtimeEvent('alerts_changed');
   }
   const [allAlerts, patterns] = await Promise.all([
     repos.alerts.listAlerts(100),

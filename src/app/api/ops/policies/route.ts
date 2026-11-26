@@ -1,18 +1,21 @@
 import { NextResponse } from 'next/server';
-import { getServerRepos, getServerSupabaseClient } from '@/lib/db';
+import { getDbMode, getServerRepos, getServerSupabaseClient } from '@/lib/db';
 import { emitOpsRealtimeEvent } from '@/lib/db/ops-events';
 import { handlePolicyDecision } from '@/lib/db/ops-policy-service';
-import { getOpsSessionFromRequest, requireOpsSession } from '@/lib/db/ops-session';
+import { requireOpsSession } from '@/lib/db/ops-session';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
+  const auth = requireOpsSession(request);
+  if ('errorResponse' in auth && getDbMode() === 'supabase') return auth.errorResponse;
+
   try {
     const repos = getServerRepos();
-    await repos.policies.expireStalePolicies();
-    const session = getOpsSessionFromRequest(request);
+    const authenticated = 'session' in auth;
+    if (authenticated) await repos.policies.expireStalePolicies();
 
-    const allPolicies = session
+    const allPolicies = authenticated
       ? await repos.policies.listAllPolicies()
       : await repos.policies.listActivePolicies();
 
@@ -22,11 +25,10 @@ export async function GET(request: Request) {
     ).length;
     const draftCount = allPolicies.filter((p) => p.status === 'DRAFT_BY_AI').length;
 
-    return NextResponse.json({
-      policies: allPolicies,
-      activeCount,
-      draftCount,
-    });
+    return NextResponse.json(
+      { policies: allPolicies, activeCount, draftCount },
+      { headers: { 'Cache-Control': 'private, no-store' } },
+    );
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to load policies';
     return NextResponse.json({ error: 'POLICIES_LOAD_ERROR', message }, { status: 500 });

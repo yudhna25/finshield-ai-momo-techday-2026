@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
 import type { UpsertAlertInput } from '@/shared/db-interfaces';
 import type { ForensicsSignal, PolicyRuleAST, RiskLevel, ScamTypology } from '@/shared/types';
 import type { ParsedCsvRow } from './csv-parser';
@@ -6,17 +7,28 @@ import {
   evaluateActivePolicies,
   extractDomainsAndUrls,
 } from './policy-ast-evaluator';
+import { isSupabaseConfigured } from './supabase-server';
 
 const DEFAULT_HASH_SALT = 'finshield-momo-2026-demo-salt';
 const MAX_REDACTED_PREVIEW_CHARS = 140;
 
+function isConfiguredHashSecret(secret?: string): secret is string {
+  return Boolean(secret && secret.length >= 16 && !secret.toLowerCase().startsWith('change-me'));
+}
+
 export function hashSensitiveEntity(value?: string): string | undefined {
   const cleaned = value?.trim();
   if (!cleaned) return undefined;
-  const salt =
-    process.env.FINSHIELD_HMAC_SECRET?.trim() ||
-    process.env.PII_HASH_SALT?.trim() ||
-    DEFAULT_HASH_SALT;
+  const hmacSecret = process.env.FINSHIELD_HMAC_SECRET?.trim();
+  const piiSalt = process.env.PII_HASH_SALT?.trim();
+  const salt = isConfiguredHashSecret(hmacSecret)
+    ? hmacSecret
+    : isConfiguredHashSecret(piiSalt)
+      ? piiSalt
+      : isSupabaseConfigured() || process.env.NODE_ENV === 'production'
+        ? null
+        : DEFAULT_HASH_SALT;
+  if (!salt) return undefined;
   return crypto.createHmac('sha256', salt).update(cleaned.toLowerCase()).digest('hex');
 }
 
@@ -29,17 +41,16 @@ export function hashAccountEntity(account?: string, bankCode?: string): string |
 }
 
 export function maskBankAccount(account?: string): string | undefined {
-  const cleaned = account?.replace(/\s+/g, '');
+  const cleaned = account?.replace(/[\s.-]+/g, '');
   if (!cleaned) return undefined;
-  if (cleaned.length <= 2) return `***${cleaned.slice(-1)}`;
-  if (cleaned.length <= 4) return `***${cleaned.slice(-2)}`;
-  return `***${cleaned.slice(-4)}`;
+  return /^\d{5,}$/.test(cleaned) ? `••••${cleaned.slice(-4)}` : '***';
 }
 
 export function ensureMaskedAccount(account?: string): string | undefined {
   const cleaned = account?.trim();
   if (!cleaned) return undefined;
-  if (/^\*{3}[A-Za-z0-9]{1,4}$/.test(cleaned)) return cleaned;
+  // The old *** prefix cannot establish whether its suffix was the complete account.
+  if (/^••••\d{4}$/.test(cleaned)) return cleaned;
   return maskBankAccount(cleaned);
 }
 
@@ -49,13 +60,11 @@ export function normalizeDomain(rawUrl?: string): string | undefined {
   try {
     const withProto = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
     const parsed = new URL(withProto);
-    return parsed.hostname.toLowerCase().replace(/^www\./, '');
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, '').replace(/\.$/, '');
+    const hostname = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+    return host.length <= 253 && hostname.test(host) ? host : undefined;
   } catch {
-    return trimmed
-      .toLowerCase()
-      .replace(/^https?:\/\//, '')
-      .split('/')[0]
-      ?.slice(0, 120);
+    return undefined;
   }
 }
 
@@ -74,9 +83,12 @@ export function redactPiiText(raw?: string, extraSensitiveValues?: Array<string 
   if (extraSensitiveValues) {
     for (const val of extraSensitiveValues) {
       const compact = val?.replace(/[\s.-]+/g, '').trim();
-      if (!compact || compact.length < 6) continue;
+      if (!compact) continue;
       const flexible = compact.split('').map(escapeRegExp).join('[\\s.-]*');
-      out = out.replace(new RegExp(flexible, 'gi'), '***REDACTED***');
+      const pattern = compact.length < 6
+        ? `(?<![\\p{L}\\p{N}])${flexible}(?![\\p{L}\\p{N}])`
+        : flexible;
+      out = out.replace(new RegExp(pattern, 'giu'), '***REDACTED***');
     }
   }
 
@@ -172,6 +184,101 @@ const DETERMINISTIC_CUES: CueRule[] = [
   },
 ];
 
+const CALL_TITLE = 'Đang giữ máy cuộc gọi lạ trong khi giao dịch';
+const DORMANT_TITLE = 'Tài khoản nhận ngủ đông nhận khoản lớn';
+const POLICY_TITLE = 'Khớp luật đang hiệu lực';
+const CUE_EVIDENCE = 'Phát hiện từ tầng lọc xác định Layer 1 ($0, không gọi LLM).';
+const CALL_EVIDENCE = 'Cờ nghi vấn đang nghe cuộc gọi thao túng tâm lý.';
+const DORMANT_EVIDENCE = 'Hồ sơ tài khoản khớp mô hình tài khoản mule gom tiền.';
+const POLICY_EVIDENCE = 'Giao dịch thỏa điều kiện của luật phòng vệ đang hiệu lực.';
+const SAFE_SIGNAL_TITLES = new Set([
+  ...DETERMINISTIC_CUES.map((cue) => cue.title), CALL_TITLE, DORMANT_TITLE, POLICY_TITLE,
+]);
+const SAFE_SIGNAL_EVIDENCE = new Set([CUE_EVIDENCE, CALL_EVIDENCE, DORMANT_EVIDENCE, POLICY_EVIDENCE]);
+const SIGNAL_TITLES: Record<ForensicsSignal['category'], string> = {
+  VIETQR: 'Kiểm tra dữ liệu VietQR',
+  URL_APK: 'Kiểm tra tên miền hoặc liên kết',
+  IMAGE_FORENSICS: 'Phân tích hình ảnh',
+  PSYCHOLOGY: 'Dấu hiệu thao túng tâm lý',
+  MULE_GRAPH: 'Tương quan tài khoản',
+  POLICY_MATCH: POLICY_TITLE,
+};
+
+const VALID_SIGNAL_LAYERS = new Set<ForensicsSignal['layer']>([
+  'DETERMINISTIC',
+  'THREAT_KB',
+  'VISION_AI',
+  'POLICY_ENGINE',
+]);
+const VALID_SIGNAL_CATEGORIES = new Set<ForensicsSignal['category']>([
+  'VIETQR',
+  'URL_APK',
+  'IMAGE_FORENSICS',
+  'PSYCHOLOGY',
+  'MULE_GRAPH',
+  'POLICY_MATCH',
+]);
+const VALID_SIGNAL_SEVERITIES = new Set<ForensicsSignal['severity']>([
+  'SAFE',
+  'CAUTION',
+  'HIGH',
+  'CRITICAL',
+]);
+
+export function safeAlertSummary(typology: ScamTypology): string {
+  return SCAM_TYPOLOGY_LABELS_VI[typology];
+}
+
+export function redactAlertSignal(signal: unknown, index: number): ForensicsSignal | null {
+  if (!signal || typeof signal !== 'object' || Array.isArray(signal)) return null;
+  const raw = signal as Record<string, unknown>;
+  const layer = raw.layer as ForensicsSignal['layer'];
+  const category = raw.category as ForensicsSignal['category'];
+  const severity = raw.severity as ForensicsSignal['severity'];
+
+  if (
+    !VALID_SIGNAL_LAYERS.has(layer) ||
+    !VALID_SIGNAL_CATEGORIES.has(category) ||
+    !VALID_SIGNAL_SEVERITIES.has(severity) ||
+    typeof raw.scoreDelta !== 'number' ||
+    !Number.isFinite(raw.scoreDelta)
+  ) {
+    return null;
+  }
+
+  const latencyMs =
+    typeof raw.latencyMs === 'number' && Number.isFinite(raw.latencyMs) && raw.latencyMs >= 0
+      ? raw.latencyMs
+      : undefined;
+
+  return {
+    id: `alert-signal-${index + 1}`,
+    category,
+    layer,
+    severity,
+    scoreDelta: raw.scoreDelta,
+    ...(latencyMs !== undefined ? { latencyMs } : {}),
+    title:
+      typeof raw.title === 'string' && SAFE_SIGNAL_TITLES.has(raw.title)
+        ? raw.title
+        : SIGNAL_TITLES[category],
+    evidence:
+      typeof raw.evidence === 'string' && SAFE_SIGNAL_EVIDENCE.has(raw.evidence)
+        ? raw.evidence
+        : '',
+  };
+}
+
+export function sanitizeAlertSignals(signals: unknown): ForensicsSignal[] {
+  if (!Array.isArray(signals)) return [];
+  const cleanSignals: ForensicsSignal[] = [];
+  for (const entry of signals) {
+    const clean = redactAlertSignal(entry, cleanSignals.length);
+    if (clean) cleanSignals.push(clean);
+  }
+  return cleanSignals;
+}
+
 function scoreToRiskLevel(score: number): RiskLevel {
   if (score >= 80) return 'CRITICAL';
   if (score >= 55) return 'HIGH';
@@ -186,7 +293,10 @@ export function scoreBatchRowDeterministic(
   const startedAt = Date.now();
   const combined = `${row.text ?? ''} ${row.url ?? ''}`.trim();
   const domainsAndUrls = extractDomainsAndUrls(row.url, row.text);
-  const normalizedDomain = normalizeDomain(row.url) ?? normalizeDomain(domainsAndUrls[0]);
+  const domain = normalizeDomain(row.url) ?? normalizeDomain(domainsAndUrls[0]);
+  const normalizedDomain = domain && redactPiiText(domain, [row.recipientAccount, row.deviceId]) === domain
+    ? domain
+    : undefined;
   const recipientAccountHash = hashAccountEntity(row.recipientAccount, row.bankCode);
   const deviceHash = hashSensitiveEntity(row.deviceId);
   const maskedAccount = maskBankAccount(row.recipientAccount);
@@ -206,7 +316,7 @@ export function scoreBatchRowDeterministic(
         category: cue.typology === 'PHISHING_QR_URL' ? 'URL_APK' : 'PSYCHOLOGY',
         severity: cue.delta >= 45 ? 'CRITICAL' : 'HIGH',
         title: cue.title,
-        evidence: 'Phát hiện từ tầng lọc xác định Layer 1 ($0, không gọi LLM).',
+        evidence: CUE_EVIDENCE,
         scoreDelta: cue.delta,
         latencyMs: Math.max(1, Date.now() - startedAt),
       });
@@ -220,8 +330,8 @@ export function scoreBatchRowDeterministic(
       layer: 'DETERMINISTIC',
       category: 'PSYCHOLOGY',
       severity: 'HIGH',
-      title: 'Đang giữ máy cuộc gọi lạ trong khi giao dịch',
-      evidence: 'Cờ nghi vấn đang nghe cuộc gọi thao túng tâm lý.',
+      title: CALL_TITLE,
+      evidence: CALL_EVIDENCE,
       scoreDelta: 18,
       latencyMs: 1,
     });
@@ -239,8 +349,8 @@ export function scoreBatchRowDeterministic(
       layer: 'DETERMINISTIC',
       category: 'MULE_GRAPH',
       severity: 'HIGH',
-      title: `Tài khoản nhận ngủ đông (${row.accountAgeDays} ngày) nhận khoản lớn`,
-      evidence: 'Hồ sơ tài khoản khớp mô hình tài khoản mule gom tiền.',
+      title: DORMANT_TITLE,
+      evidence: DORMANT_EVIDENCE,
       scoreDelta: 12,
       latencyMs: 1,
     });
@@ -278,7 +388,7 @@ export function scoreBatchRowDeterministic(
     riskScore = Math.max(riskScore + delta, minScoreFloor);
     if (typology === 'LEGITIMATE') typology = 'MONEY_MULE_RING';
     signals.push({
-      id: `pol-${policy.code}-${crypto.randomUUID().slice(0, 4)}`,
+      id: `pol-${crypto.randomUUID().slice(0, 8)}`,
       layer: 'POLICY_ENGINE',
       category: 'POLICY_MATCH',
       severity:
@@ -287,8 +397,8 @@ export function scoreBatchRowDeterministic(
           : policy.effect === 'COOLING_OFF'
             ? 'HIGH'
             : 'CAUTION',
-      title: `Khớp luật đang hiệu lực [${policy.code}]: ${policy.name}`,
-      evidence: `Hiệu lực ${policy.effect} — khớp theo ngữ nghĩa AND/OR tại Layer 1 (sàn rủi ro >= ${minScoreFloor}).`,
+      title: POLICY_TITLE,
+      evidence: POLICY_EVIDENCE,
       scoreDelta: delta,
       latencyMs: 1,
     });
@@ -308,11 +418,7 @@ export function scoreBatchRowDeterministic(
     domainNormalized: normalizedDomain,
     deviceHash,
     accountAgeDays: row.accountAgeDays,
-    piiRedactedPreview:
-      redactPiiText(row.text, [row.recipientAccount, row.deviceId]) ||
-      (normalizedDomain
-        ? `Giao dịch nghi vấn liên quan domain ${normalizedDomain}`
-        : `Giao dịch tới STK ${maskedAccount ?? '***'}`),
+    piiRedactedPreview: safeAlertSummary(typology),
     signals,
     source: 'BATCH_IMPORT',
     userReported: false,

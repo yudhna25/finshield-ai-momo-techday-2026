@@ -101,10 +101,10 @@ describe('Codex Recheck 20261126-1541 — Complete Resolution Suite', () => {
   });
 
   it('Original #2: masks short <=4 digit accounts without leaking full digits', () => {
-    expect(maskBankAccount('1234')).toBe('***34');
-    expect(maskBankAccount('123')).toBe('***23');
-    expect(maskBankAccount('12')).toBe('***2');
-    expect(maskBankAccount('190388210001')).toBe('***0001');
+    expect(maskBankAccount('1234')).toBe('***');
+    expect(maskBankAccount('123')).toBe('***');
+    expect(maskBankAccount('12')).toBe('***');
+    expect(maskBankAccount('190388210001')).toBe('••••0001');
   });
 
   it('Original #4: Policy AST match enforces Lane 1 >=85 risk floor for BLOCK & REQUIRE_GUARDIAN (never dropped as SAFE)', () => {
@@ -283,7 +283,7 @@ describe('Codex Recheck 20261126-1541 — Complete Resolution Suite', () => {
   });
 
   it('Original #1 scope separation: blocks DEMO session on live Supabase without passcode and prevents DEMO from revoking VERIFIED-approved policies', async () => {
-    // 1. Live Supabase DB without OPS_DEMO_PASSCODE and without OPS_ALLOW_DEMO_SESSION=true -> 503
+    // 1. Live Supabase DB without OPS_DEMO_PASSCODE -> 503
     process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://example-project.supabase.co';
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'dummy-service-role-key-for-unit-test';
     resetServerReposCache();
@@ -320,8 +320,8 @@ describe('Codex Recheck 20261126-1541 — Complete Resolution Suite', () => {
     });
 
     process.env.OPS_VERIFIED_ANALYST_NAME = 'Nguyen Van A';
+    process.env.OPS_DEMO_PASSCODE = 'test-verified-passcode';
     const verifiedToken = issueOpsSessionCookieValue({ mode: 'VERIFIED' });
-    const demoToken = issueOpsSessionCookieValue({ mode: 'DEMO' });
 
     const approveRes = await postPolicy(
       new Request('http://localhost/api/ops/policies', {
@@ -338,6 +338,8 @@ describe('Codex Recheck 20261126-1541 — Complete Resolution Suite', () => {
     expect(approveBody.policy.approvedByHuman).toBe('Nguyen Van A (Verified)');
 
     // DEMO session MUST be blocked with 403 DEMO_SCOPE_RESTRICTED
+    delete process.env.OPS_DEMO_PASSCODE;
+    const demoToken = issueOpsSessionCookieValue({ mode: 'DEMO' });
     const demoRevokeRes = await postPolicy(
       new Request('http://localhost/api/ops/policies', {
         method: 'POST',
@@ -353,6 +355,7 @@ describe('Codex Recheck 20261126-1541 — Complete Resolution Suite', () => {
     expect(demoRevokeBody.error).toBe('DEMO_SCOPE_RESTRICTED');
 
     // VERIFIED session CAN revoke cleanly
+    process.env.OPS_DEMO_PASSCODE = 'test-verified-passcode';
     const verifiedRevokeRes = await postPolicy(
       new Request('http://localhost/api/ops/policies', {
         method: 'POST',
@@ -388,7 +391,7 @@ describe('Codex Recheck 20261126-1541 — Complete Resolution Suite', () => {
       created_at: new Date().toISOString(),
     });
 
-    expect(mapped.maskedAccount).toBe('***34');
+    expect(mapped.maskedAccount).toBe('***');
     expect(mapped.piiRedactedPreview).not.toContain('Nguyễn Văn B');
     expect(mapped.piiRedactedPreview).not.toContain('0912-345-678');
     expect(mapped.piiRedactedPreview).not.toContain('otp=999999');

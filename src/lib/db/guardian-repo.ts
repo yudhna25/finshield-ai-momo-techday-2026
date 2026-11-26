@@ -80,7 +80,8 @@ export function verifyGuardianEventProof(
  */
 export function mintGuardianRealtimeJwt(token: string, ttlSeconds = 1800): string | null {
   const jwtSecret = process.env.SUPABASE_JWT_SECRET?.trim();
-  if (!jwtSecret || !token.trim()) return null;
+  const ttl = Math.floor(Math.min(ttlSeconds, GUARDIAN_TOKEN_TTL_MINUTES * 60));
+  if (!jwtSecret || !token.trim() || !Number.isFinite(ttl) || ttl < 1) return null;
 
   const nowSec = Math.floor(Date.now() / 1000);
   const headerB64 = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' }), 'utf8').toString(
@@ -92,7 +93,7 @@ export function mintGuardianRealtimeJwt(token: string, ttlSeconds = 1800): strin
       aud: 'authenticated',
       guardian_token: token.trim(),
       iat: nowSec,
-      exp: nowSec + Math.max(60, Math.min(ttlSeconds, 3600)),
+      exp: nowSec + ttl,
     }),
     'utf8',
   ).toString('base64url');
@@ -175,6 +176,8 @@ export async function emitGuardianBroadcast(
                 proof,
               },
             });
+          } catch {
+            // The stored decision remains available to the authenticated status poll.
           } finally {
             clearTimeout(timeout);
             resolve();
@@ -257,11 +260,19 @@ export function createGuardianRepo(client: SupabaseClient): GuardianRepo {
         })
         .eq('id', existing.id)
         .eq('status', 'PENDING')
+        .gt('expires_at', 'now')
         .select('*')
         .maybeSingle<GuardianRequestRow>();
 
       if (updateErr) throw new Error(`Failed to update guardian decision: ${updateErr.message}`);
-      if (!updated) throw new GuardianAlreadyRespondedError();
+      if (!updated) {
+        const latest = await this.getByToken(token);
+        if (!latest) throw new GuardianNotFoundError(token);
+        if (latest.status === 'PENDING' && new Date(latest.expiresAt) <= new Date()) {
+          throw new GuardianExpiredError();
+        }
+        throw new GuardianAlreadyRespondedError();
+      }
 
       await emitGuardianBroadcast(token, decision, client, { respondedAt });
       return mapGuardianRow(updated);

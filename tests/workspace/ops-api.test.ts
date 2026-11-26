@@ -41,7 +41,7 @@ describe('Ops CSV Parser, Batch $0 Scorer & Policy Gatekeeper (Review Focus #1 &
 
     expect(scamScored.riskScore).toBeGreaterThanOrEqual(75);
     expect(scamScored.source).toBe('BATCH_IMPORT');
-    expect(scamScored.maskedAccount).toBe('***0001');
+    expect(scamScored.maskedAccount).toBe('••••0001');
     expect(scamScored.recipientAccountHash).toMatch(/^[a-f0-9]{64}$/);
     expect(scamScored.piiRedactedPreview).not.toContain('0912345678');
 

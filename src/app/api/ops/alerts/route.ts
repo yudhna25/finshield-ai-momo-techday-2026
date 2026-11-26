@@ -1,14 +1,10 @@
 import { NextResponse } from 'next/server';
-import { ZodError } from 'zod';
 import { BatchAlertsSchema } from '@/shared/schemas';
 import { getDbMode, getServerRepos } from '@/lib/db';
-import {
-  ensureMaskedAccount,
-  redactPiiText,
-  scoreBatchRowDeterministic,
-} from '@/lib/db/batch-scorer';
+import { scoreBatchRowDeterministic } from '@/lib/db/batch-scorer';
 import {
   CsvValidationError,
+  getBatchRowError,
   parseAlertsCsv,
   type ParsedCsvRow,
 } from '@/lib/db/csv-parser';
@@ -23,21 +19,15 @@ export async function GET(request: Request) {
 
   try {
     const repos = getServerRepos();
-    const [rawAlerts, latestEval, activePolicies] = await Promise.all([
+    const [alerts, latestEval, activePolicies] = await Promise.all([
       repos.alerts.listAlerts(60),
       repos.evalRuns.getLatest(),
       repos.policies.listActivePolicies(),
     ]);
 
-    const alerts = rawAlerts.map((a) => ({
-      ...a,
-      maskedAccount: ensureMaskedAccount(a.maskedAccount),
-      piiRedactedPreview: a.piiRedactedPreview ? redactPiiText(a.piiRedactedPreview) : undefined,
-    }));
-
     return NextResponse.json({
       alerts,
-      latestEval,
+      latestEval: latestEval?.id === 'eval-seed-01' ? null : latestEval,
       activePoliciesCount: activePolicies.length,
       dbMode: getDbMode(),
       analystName: auth.session.analystName,
@@ -75,6 +65,15 @@ export async function POST(request: Request) {
           );
         }
         rows = validated.data.rows;
+        for (const [index, row] of rows.entries()) {
+          const rowError = getBatchRowError(row);
+          if (rowError) {
+            return NextResponse.json(
+              { error: 'VALIDATION_ERROR', message: `Giao dịch ${index + 1}: ${rowError}` },
+              { status: 400 },
+            );
+          }
+        }
       }
     }
 
@@ -122,18 +121,15 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (err) {
-    if (err instanceof CsvValidationError || err instanceof SyntaxError) {
+    if (err instanceof CsvValidationError) {
       return NextResponse.json(
         { error: 'BATCH_PARSE_ERROR', message: err.message },
         { status: 400 },
       );
     }
-    if (err instanceof ZodError) {
+    if (err instanceof SyntaxError) {
       return NextResponse.json(
-        {
-          error: 'VALIDATION_ERROR',
-          message: err.issues.map((i) => i.message).join('; '),
-        },
+        { error: 'BATCH_PARSE_ERROR', message: 'Body JSON không hợp lệ.' },
         { status: 400 },
       );
     }

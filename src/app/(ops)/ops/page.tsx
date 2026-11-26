@@ -27,6 +27,16 @@ import { BatchUploadModal } from '@/components/ops/BatchUploadModal';
 import { EntityMuleGraph } from '@/components/ops/EntityMuleGraph';
 import { IncidentStressControls } from '@/components/ops/IncidentStressControls';
 import { PolicyApprovalPanel } from '@/components/ops/PolicyApprovalPanel';
+import { watchOpsWorkspace } from './workspace-realtime';
+
+const ALERT_STATUS_ORDER = { NEW: 0, INVESTIGATING: 1, CONTAINED: 2 };
+
+function keepAlertProgress(previous: ScamAlertRecord | undefined, incoming: ScamAlertRecord) {
+  if (previous && ALERT_STATUS_ORDER[previous.status] > ALERT_STATUS_ORDER[incoming.status]) {
+    return { ...incoming, status: previous.status };
+  }
+  return incoming;
+}
 
 export default function OpsWorkspacePage() {
   const [analystName, setAnalystName] = useState<string | null>(null);
@@ -53,6 +63,7 @@ export default function OpsWorkspacePage() {
   const [batchOpen, setBatchOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const investigateAbortRef = useRef<AbortController | null>(null);
+  const workspaceWatcherRef = useRef<ReturnType<typeof watchOpsWorkspace> | null>(null);
 
   useEffect(() => {
     return () => {
@@ -60,111 +71,100 @@ export default function OpsWorkspacePage() {
     };
   }, []);
 
-  const loadWorkspaceData = useCallback(async () => {
+  const clearWorkspaceSession = useCallback(() => {
+    workspaceWatcherRef.current?.close();
+    investigateAbortRef.current?.abort();
+    setAnalystName(null);
+    setSessionMode(null);
+    setAlerts([]);
+    setPolicies([]);
+    setLatestEval(null);
+    setSelectedAlert(null);
+    setTraces([]);
+    setInvestigation(null);
+    setInvestigateError(null);
+    setIsInvestigating(false);
+    setLoading(false);
+    setRealtimeConnected(false);
+  }, []);
+
+  const loadWorkspaceData = useCallback(async (signal: AbortSignal) => {
     setLoading(true);
     try {
       const [alertsRes, policiesRes] = await Promise.all([
-        fetch('/api/ops/alerts', { cache: 'no-store' }),
-        fetch('/api/ops/policies', { cache: 'no-store' }),
+        fetch('/api/ops/alerts', { cache: 'no-store', signal }),
+        fetch('/api/ops/policies', { cache: 'no-store', signal }),
       ]);
 
-      if (alertsRes.status === 401) {
-        setAnalystName(null);
-        setSessionMode(null);
-        setAlerts([]);
-        setSelectedAlert(null);
+      if (signal.aborted) return;
+      if (alertsRes.status === 401 || policiesRes.status === 401) {
+        clearWorkspaceSession();
         return;
       }
 
-      if (alertsRes.ok) {
-        const aData = await alertsRes.json();
+      const [aData, pData] = await Promise.all([
+        alertsRes.ok ? alertsRes.json() : null,
+        policiesRes.ok ? policiesRes.json() : null,
+      ]);
+      if (signal.aborted) return;
+
+      if (aData) {
         const incomingAlerts: ScamAlertRecord[] = Array.isArray(aData.alerts) ? aData.alerts : [];
-        setAlerts(incomingAlerts);
+        const incomingById = new Map(incomingAlerts.map((alert) => [alert.id, alert]));
+        setAlerts((previous) => {
+          const previousById = new Map(previous.map((alert) => [alert.id, alert]));
+          return incomingAlerts.map((alert) => keepAlertProgress(previousById.get(alert.id), alert));
+        });
         setLatestEval(aData.latestEval ?? null);
         setDbMode(aData.dbMode ?? 'in-memory');
-        setSelectedAlert((prev) => prev ?? incomingAlerts[0] ?? null);
+        setSelectedAlert((previous) => {
+          if (!previous) return incomingAlerts[0] ?? null;
+          const refreshed = incomingById.get(previous.id);
+          return refreshed ? keepAlertProgress(previous, refreshed) : previous;
+        });
       }
 
-      if (policiesRes.ok) {
-        const pData = await policiesRes.json();
+      if (pData) {
         setPolicies(Array.isArray(pData.policies) ? pData.policies : []);
       }
     } finally {
-      setLoading(false);
+      if (!signal.aborted) setLoading(false);
     }
-  }, []);
+  }, [clearWorkspaceSession]);
 
   // Hydrate server-verified HttpOnly Ops session on mount (no sessionStorage trust)
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    const { signal } = controller;
     const checkSession = async () => {
       try {
-        const [sessionRes, policiesRes] = await Promise.all([
-          fetch('/api/ops/session', { cache: 'no-store' }),
-          fetch('/api/ops/policies', { cache: 'no-store' }),
-        ]);
-
-        if (!active) return;
-        if (policiesRes.ok) {
-          const pData = await policiesRes.json();
-          setPolicies(Array.isArray(pData.policies) ? pData.policies : []);
+        const sessionRes = await fetch('/api/ops/session', { cache: 'no-store', signal });
+        if (!sessionRes.ok) return;
+        const sData = await sessionRes.json();
+        if (signal.aborted) return;
+        setPasscodeRequired(Boolean(sData.passcodeRequired));
+        setDbMode(sData.dbMode ?? 'in-memory');
+        if (sData.authenticated && sData.session?.analystName) {
+          setAnalystName(String(sData.session.analystName));
+          setSessionMode(sData.session.mode ?? 'DEMO');
         }
-
-        if (sessionRes.ok) {
-          const sData = await sessionRes.json();
-          setPasscodeRequired(Boolean(sData.passcodeRequired));
-          if (sData.authenticated && sData.session?.analystName) {
-            setAnalystName(String(sData.session.analystName));
-            setSessionMode(sData.session.mode ?? 'DEMO');
-            await loadWorkspaceData();
-          }
-        }
+      } catch {
+        // A session check can be retried by signing in.
       } finally {
-        if (active) setSessionChecked(true);
+        if (!signal.aborted) setSessionChecked(true);
       }
     };
     void checkSession();
-    return () => {
-      active = false;
-    };
-  }, [loadWorkspaceData]);
+    return () => controller.abort();
+  }, []);
 
-  // Authenticated SSE sub-2s alert/policy stream + low-frequency fallback when disconnected
   useEffect(() => {
-    if (!analystName) {
-      setRealtimeConnected(false);
-      return;
-    }
-
-    let es: EventSource | null = null;
-    if (typeof EventSource !== 'undefined') {
-      es = new EventSource('/api/ops/alerts/stream');
-      es.addEventListener('connected', () => setRealtimeConnected(true));
-      es.addEventListener('alerts_changed', () => {
-        void loadWorkspaceData();
-      });
-      es.addEventListener('policies_changed', () => {
-        void loadWorkspaceData();
-      });
-      es.onerror = () => {
-        setRealtimeConnected(false);
-      };
-    }
-
-    // Safety fallback poll (20s) only refreshes silently when SSE is unavailable
-    const fallbackTimer = setInterval(() => {
-      if (
-        typeof document !== 'undefined' &&
-        document.visibilityState === 'visible' &&
-        (!es || es.readyState !== EventSource.OPEN)
-      ) {
-        void loadWorkspaceData();
-      }
-    }, 20_000);
-
+    if (!analystName) return;
+    const watcher = watchOpsWorkspace(loadWorkspaceData, setRealtimeConnected);
+    workspaceWatcherRef.current = watcher;
     return () => {
-      clearInterval(fallbackTimer);
-      es?.close();
+      watcher.close();
+      workspaceWatcherRef.current = null;
       setRealtimeConnected(false);
     };
   }, [analystName, loadWorkspaceData]);
@@ -173,6 +173,7 @@ export default function OpsWorkspacePage() {
   const handleCloseDrawer = useCallback(() => setDrawerOpen(false), []);
 
   const enterAnalystMode = async (): Promise<boolean> => {
+    if (!sessionChecked) return false;
     setAuthBusy(true);
     setAuthError(null);
     try {
@@ -189,7 +190,6 @@ export default function OpsWorkspacePage() {
       setAnalystName(data.session?.analystName ?? 'Analyst #01');
       setSessionMode(data.session?.mode ?? 'DEMO');
       setPasscodeInput('');
-      await loadWorkspaceData();
       return true;
     } catch {
       setAuthError('Lỗi kết nối khi xác thực phiên Chuyên viên.');
@@ -200,21 +200,17 @@ export default function OpsWorkspacePage() {
   };
 
   const exitAnalystMode = async () => {
+    workspaceWatcherRef.current?.close();
     investigateAbortRef.current?.abort();
     await fetch('/api/ops/session', { method: 'DELETE' }).catch(() => undefined);
-    setAnalystName(null);
-    setSessionMode(null);
-    setAlerts([]);
-    setSelectedAlert(null);
-    setTraces([]);
-    setInvestigation(null);
+    clearWorkspaceSession();
   };
 
   const handleSelectAlert = (alert: ScamAlertRecord) => {
     investigateAbortRef.current?.abort();
     investigateAbortRef.current = null;
     setIsInvestigating(false);
-    setSelectedAlert(alert);
+    setSelectedAlert((previous) => keepAlertProgress(previous?.id === alert.id ? previous : undefined, alert));
     setTraces([]);
     setInvestigation(null);
     setInvestigateError(null);
@@ -281,6 +277,11 @@ export default function OpsWorkspacePage() {
                   : a,
               ),
             );
+            setSelectedAlert((current) =>
+              current?.id === selectedAlert.id && current.status === 'NEW'
+                ? { ...current, status: 'INVESTIGATING' }
+                : current,
+            );
           } else if (evt.type === 'error') {
             setInvestigateError(evt.message);
           }
@@ -302,7 +303,11 @@ export default function OpsWorkspacePage() {
   const handleMergeNewAlerts = (incoming: ScamAlertRecord[]) => {
     setAlerts((prev) => {
       const incomingIds = new Set(incoming.map((a) => a.id));
-      return [...incoming, ...prev.filter((a) => !incomingIds.has(a.id))];
+      const previousById = new Map(prev.map((alert) => [alert.id, alert]));
+      return [
+        ...incoming.map((alert) => keepAlertProgress(previousById.get(alert.id), alert)),
+        ...prev.filter((a) => !incomingIds.has(a.id)),
+      ];
     });
     if (incoming[0]) {
       handleSelectAlert(incoming[0]);
@@ -370,7 +375,7 @@ export default function OpsWorkspacePage() {
             ) : (
               <button
                 type="button"
-                disabled={authBusy}
+                disabled={!sessionChecked || authBusy}
                 onClick={() => void enterAnalystMode()}
                 className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-emerald-500 disabled:opacity-50"
               >
@@ -395,7 +400,7 @@ export default function OpsWorkspacePage() {
             {analystName && (
               <button
                 type="button"
-                onClick={() => void loadWorkspaceData()}
+                onClick={() => workspaceWatcherRef.current?.refresh()}
                 disabled={loading}
                 aria-label="Làm mới hàng đợi"
                 className="inline-flex items-center gap-1 rounded-lg border border-slate-800 bg-[#090D16] p-1.5 text-slate-400 hover:text-white disabled:opacity-50"

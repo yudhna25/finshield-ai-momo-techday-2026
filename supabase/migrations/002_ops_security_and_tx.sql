@@ -7,8 +7,10 @@
 DROP POLICY IF EXISTS anon_read_redacted_alerts ON scam_alerts;
 
 -- 2. P2 #7: Allow unmeasured prompt_injection_resistance to be stored as NULL instead of fabricated 1.0
+--    and clear the synthetic 1.0 placeholder on the pre-run seed row from 001_init.sql.
 ALTER TABLE eval_runs ALTER COLUMN prompt_injection_resistance DROP NOT NULL;
 ALTER TABLE eval_runs ALTER COLUMN prompt_injection_resistance DROP DEFAULT;
+UPDATE eval_runs SET prompt_injection_resistance = NULL WHERE id = 'eval-seed-01';
 
 -- 3. P1 #3 & P2 #6: Atomic transactional policy approval / revocation + immutable audit_logs insert
 --    + server-side CONTAINED status update strictly for alerts linked to that draft policy.

@@ -39,10 +39,14 @@ export function ActivePoliciesDrawer({
 
   if (!open) return null;
 
+  const isPreRunSeed = Boolean(
+    latestEval?.id === 'eval-seed-01' ||
+      latestEval?.runName.toLowerCase().includes('pre-run'),
+  );
   const evalChartData = latestEval
     ? [
         { name: 'Recall Critical', value: Math.round(latestEval.recallCritical * 100), color: '#10B981' },
-        ...(latestEval.promptInjectionResistance !== undefined
+        ...(latestEval.promptInjectionResistance !== undefined && !isPreRunSeed
           ? [
               {
                 name: 'Chống Injection',
@@ -54,7 +58,6 @@ export function ActivePoliciesDrawer({
         { name: 'FPR Chặn nhầm', value: Math.round(latestEval.fprLegit * 100), color: '#F43F5E' },
       ]
     : [];
-  const isPreRunSeed = Boolean(latestEval?.runName.toLowerCase().includes('pre-run'));
 
   const handleRevoke = async (policy: PolicyRuleAST) => {
     if (policy.isProtected) return;

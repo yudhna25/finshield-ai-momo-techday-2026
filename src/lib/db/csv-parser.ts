@@ -2,6 +2,7 @@ import { MAX_BATCH_CSV_ROWS } from '@/shared/constants';
 import { BatchAlertRowSchema } from '@/shared/schemas';
 
 export const MAX_CSV_BYTES = 512 * 1024; // 512 KB cap to prevent DoS before parsing
+const MAX_ACCOUNT_AGE_DAYS = 2_147_483_647; // PostgreSQL INTEGER
 
 export class CsvValidationError extends Error {
   constructor(message: string) {
@@ -19,6 +20,21 @@ export interface ParsedCsvRow {
   deviceId?: string;
   accountAgeDays?: number;
   isOnSuspiciousCall?: boolean;
+}
+
+export function getBatchRowError(row: ParsedCsvRow): string | undefined {
+  if (!row.text?.trim() && !row.url?.trim() && !row.recipientAccount?.trim()) {
+    return 'Cần có nội dung, URL hoặc số tài khoản.';
+  }
+  if (row.amountVnd !== undefined && (!Number.isSafeInteger(row.amountVnd) || row.amountVnd < 0)) {
+    return 'Số tiền phải là số nguyên VNĐ không âm trong phạm vi hợp lệ.';
+  }
+  if (row.accountAgeDays !== undefined && (
+    !Number.isInteger(row.accountAgeDays) || row.accountAgeDays < 0 || row.accountAgeDays > MAX_ACCOUNT_AGE_DAYS
+  )) {
+    return `Tuổi tài khoản phải là số nguyên từ 0 đến ${MAX_ACCOUNT_AGE_DAYS} ngày.`;
+  }
+  return undefined;
 }
 
 const HEADER_ALIASES: Record<string, keyof ParsedCsvRow> = {
@@ -113,7 +129,7 @@ function parseCsvRecords(input: string): RawCsvRecord[] {
 
   const pushRecordIfNonEmpty = () => {
     currentRow.push(currentField);
-    if (currentRow.some((cell) => cell.trim().length > 0)) {
+    if (currentRow.length > 1 || fieldJustClosedQuote || currentField.trim()) {
       records.push({ cells: currentRow, lineNumber: recordStartLine });
     }
     currentRow = [];
@@ -165,7 +181,7 @@ function parseCsvRecords(input: string): RawCsvRecord[] {
         continue;
       }
       throw new CsvValidationError(
-        `Lỗi cú pháp CSV tại dòng ${lineNumber}: ký tự thừa "${ch}" sau dấu ngoặc kép đóng.`,
+        `Lỗi cú pháp CSV tại dòng ${lineNumber}: có ký tự thừa sau dấu ngoặc kép đóng.`,
       );
     }
 
@@ -201,7 +217,7 @@ function parseCsvRecords(input: string): RawCsvRecord[] {
     );
   }
 
-  if (currentField.length > 0 || currentRow.length > 0) {
+  if (currentField.length > 0 || currentRow.length > 0 || fieldJustClosedQuote) {
     pushRecordIfNonEmpty();
   }
 
@@ -209,46 +225,24 @@ function parseCsvRecords(input: string): RawCsvRecord[] {
 }
 
 function parseVndAmount(raw: string, rowNumber: number): number {
-  const cleaned = raw
-    .trim()
-    .replace(/\s*(?:vn[dđ]|đ|₫|d)$/i, '')
-    .replace(/\s+/g, '');
-
+  const cleaned = raw.replace(/[ \t\u00a0\u202f]*(?:vn[dđ]|đ|₫|d)$/i, '');
   const validPlain = /^\d+$/.test(cleaned);
-  const validDotThousands = /^\d{1,3}(?:\.\d{3})+$/.test(cleaned);
-  const validCommaThousands = /^\d{1,3}(?:,\d{3})+$/.test(cleaned);
-  const validUnderscoreThousands = /^\d{1,3}(?:_\d{3})+$/.test(cleaned);
-
-  if (!validPlain && !validDotThousands && !validCommaThousands && !validUnderscoreThousands) {
+  const grouped = /^\d{1,3}([.,_ \u00a0\u202f])\d{3}(?:\1\d{3})*$/;
+  if (!validPlain && !grouped.test(cleaned)) {
     throw new CsvValidationError(
-      `Lỗi định dạng CSV tại dòng ${rowNumber}: giá trị số tiền "${raw}" không hợp lệ (chỉ chấp nhận số nguyên VNĐ hoặc phân tách hàng nghìn đúng chuẩn).`,
+      `Lỗi định dạng CSV tại dòng ${rowNumber}: số tiền phải là số nguyên VNĐ, có thể dùng một kiểu dấu phân tách hàng nghìn.`,
     );
   }
-
-  const digitsOnly = cleaned.replace(/[.,_]/g, '');
-  const num = Number(digitsOnly);
-  if (!Number.isSafeInteger(num) || num < 0) {
-    throw new CsvValidationError(
-      `Lỗi định dạng CSV tại dòng ${rowNumber}: giá trị số tiền "${raw}" vượt phạm vi hợp lệ.`,
-    );
-  }
-  return num;
+  return Number(cleaned.replace(/[^0-9]/g, ''));
 }
 
-function parseIntNonNeg(raw: string, rowNumber: number, fieldLabel: string): number {
-  const cleaned = raw.trim();
-  if (!/^\d+$/.test(cleaned)) {
+function parseAccountAge(raw: string, rowNumber: number): number {
+  if (!/^\d+$/.test(raw)) {
     throw new CsvValidationError(
-      `Lỗi định dạng CSV tại dòng ${rowNumber}: giá trị ${fieldLabel} "${raw}" phải là số nguyên không âm.`,
+      `Lỗi định dạng CSV tại dòng ${rowNumber}: tuổi tài khoản phải là số nguyên không âm.`,
     );
   }
-  const num = Number.parseInt(cleaned, 10);
-  if (!Number.isFinite(num) || num < 0) {
-    throw new CsvValidationError(
-      `Lỗi định dạng CSV tại dòng ${rowNumber}: giá trị ${fieldLabel} "${raw}" không hợp lệ.`,
-    );
-  }
-  return num;
+  return Number(raw);
 }
 
 function parseBooleanCell(raw: string, rowNumber: number): boolean {
@@ -260,7 +254,7 @@ function parseBooleanCell(raw: string, rowNumber: number): boolean {
   if (['true', '1', 'yes', 'y', 'co', 'on'].includes(v)) return true;
   if (['false', '0', 'no', 'n', 'khong', 'off'].includes(v)) return false;
   throw new CsvValidationError(
-    `Lỗi định dạng CSV tại dòng ${rowNumber}: giá trị boolean "${raw}" không hợp lệ (dùng true/false hoặc có/không).`,
+    `Lỗi định dạng CSV tại dòng ${rowNumber}: cờ cuộc gọi phải là true/false hoặc có/không.`,
   );
 }
 
@@ -280,13 +274,16 @@ export function parseAlertsCsv(csvText: string): ParsedCsvRow[] {
     throw new CsvValidationError('File CSV cần có dòng tiêu đề và ít nhất 1 dòng giao dịch.');
   }
 
-  const headerCells = records[0].cells;
-  const columnMap = headerCells.map((h) => HEADER_ALIASES[normalizeHeaderKey(h)] ?? null);
-
-  if (!columnMap.some((c) => c !== null)) {
-    throw new CsvValidationError(
-      'Không nhận diện được cột hợp lệ. Dùng các cột: text/noi_dung, amount_vnd/so_tien, recipient_account/tai_khoan, url, bank_code, device_id, account_age_days.',
-    );
+  const header = records[0];
+  const columnMap = header.cells.map((cell, index) => {
+    const key = normalizeHeaderKey(cell);
+    if (!Object.hasOwn(HEADER_ALIASES, key)) {
+      throw new CsvValidationError(`CSV dòng ${header.lineNumber}: cột ${index + 1} không được hỗ trợ.`);
+    }
+    return HEADER_ALIASES[key];
+  });
+  if (new Set(columnMap).size !== columnMap.length) {
+    throw new CsvValidationError(`CSV dòng ${header.lineNumber}: có cột trùng nhau.`);
   }
 
   const dataRows = records.slice(1);
@@ -300,34 +297,30 @@ export function parseAlertsCsv(csvText: string): ParsedCsvRow[] {
   for (const record of dataRows) {
     const row = record.cells;
     const csvLineNo = record.lineNumber;
+    if (row.length !== columnMap.length) {
+      throw new CsvValidationError(
+        `CSV dòng ${csvLineNo}: cần ${columnMap.length} ô, nhận được ${row.length}. Bọc ô có dấu phẩy bằng ngoặc kép.`,
+      );
+    }
     const obj: ParsedCsvRow = {};
     for (let i = 0; i < columnMap.length; i += 1) {
       const key = columnMap[i];
-      if (!key) continue;
-      const cell = (row[i] ?? '').trim();
+      const cell = row[i].trim();
       if (!cell) continue;
 
       switch (key) {
         case 'text':
-          obj.text = cell.slice(0, 4000);
-          break;
         case 'url':
-          obj.url = cell.slice(0, 2048);
-          break;
         case 'recipientAccount':
-          obj.recipientAccount = cell.slice(0, 64);
-          break;
         case 'bankCode':
-          obj.bankCode = cell.slice(0, 32);
-          break;
         case 'deviceId':
-          obj.deviceId = cell.slice(0, 128);
+          obj[key] = cell;
           break;
         case 'amountVnd':
           obj.amountVnd = parseVndAmount(cell, csvLineNo);
           break;
         case 'accountAgeDays':
-          obj.accountAgeDays = parseIntNonNeg(cell, csvLineNo, 'tuoi_tai_khoan');
+          obj.accountAgeDays = parseAccountAge(cell, csvLineNo);
           break;
         case 'isOnSuspiciousCall':
           obj.isOnSuspiciousCall = parseBooleanCell(cell, csvLineNo);
@@ -335,16 +328,15 @@ export function parseAlertsCsv(csvText: string): ParsedCsvRow[] {
       }
     }
 
-    if (obj.text || obj.url || obj.recipientAccount) {
-      const validated = BatchAlertRowSchema.parse(obj);
-      parsed.push(validated);
+    const rowError = getBatchRowError(obj);
+    if (rowError) throw new CsvValidationError(`CSV dòng ${csvLineNo}: ${rowError}`);
+    const validated = BatchAlertRowSchema.safeParse(obj);
+    if (!validated.success) {
+      const field = validated.error.issues[0].path[0];
+      const column = columnMap.findIndex((key) => key === field) + 1;
+      throw new CsvValidationError(`CSV dòng ${csvLineNo}: giá trị ở cột ${column} vượt giới hạn.`);
     }
-  }
-
-  if (parsed.length === 0) {
-    throw new CsvValidationError(
-      'Không tìm thấy dòng giao dịch nào có nội dung, URL hoặc số tài khoản hợp lệ.',
-    );
+    parsed.push(validated.data);
   }
 
   return parsed;

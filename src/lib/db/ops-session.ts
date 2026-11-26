@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { isSupabaseConfigured } from './supabase-server';
 
 export const OPS_SESSION_COOKIE = 'finshield_ops_session';
 const OPS_SESSION_TTL_SECONDS = 8 * 3600; // 8 hours
@@ -21,38 +22,34 @@ export interface OpsSessionPayload {
   exp: number;
 }
 
-function isPlaceholderSecret(val?: string): boolean {
-  if (!val) return true;
-  const trimmed = val.trim();
-  return trimmed.length < 16 || trimmed.toLowerCase().startsWith('change-me');
+function isConfiguredSecret(secret?: string): secret is string {
+  return Boolean(secret && secret.length >= 16 && !secret.toLowerCase().startsWith('change-me'));
 }
 
 export function isSessionSigningConfigured(): boolean {
-  const dedicated = process.env.FINSHIELD_OPS_SESSION_SECRET?.trim();
-  const shared = process.env.FINSHIELD_HMAC_SECRET?.trim();
-  if (!isPlaceholderSecret(dedicated)) return true;
-  if (!isPlaceholderSecret(shared)) return true;
-  return process.env.NODE_ENV !== 'production';
+  return getSessionSecret() !== null;
 }
 
-function getSessionSecret(): string {
+function getSessionSecret(): string | null {
   const dedicated = process.env.FINSHIELD_OPS_SESSION_SECRET?.trim();
-  if (!isPlaceholderSecret(dedicated)) return dedicated!;
+  if (isConfiguredSecret(dedicated)) return dedicated;
 
   const shared = process.env.FINSHIELD_HMAC_SECRET?.trim();
-  if (!isPlaceholderSecret(shared)) return shared!;
+  if (isConfiguredSecret(shared)) return shared;
 
-  if (process.env.NODE_ENV === 'production') {
-    throw new OpsSessionConfigError(
-      'FINSHIELD_OPS_SESSION_SECRET hoặc FINSHIELD_HMAC_SECRET chưa được cấu hình an toàn (>= 16 ký tự) cho môi trường production.',
-    );
-  }
+  if (process.env.NODE_ENV === 'production' || isSupabaseConfigured()) return null;
   return DEV_SESSION_FALLBACK_SECRET;
 }
 
 function signPayloadB64(payloadB64: string): string {
+  const secret = getSessionSecret();
+  if (!secret) {
+    throw new OpsSessionConfigError(
+      'Cần cấu hình FINSHIELD_OPS_SESSION_SECRET hoặc FINSHIELD_HMAC_SECRET (ít nhất 16 ký tự) cho production hoặc Supabase.',
+    );
+  }
   return crypto
-    .createHmac('sha256', getSessionSecret())
+    .createHmac('sha256', secret)
     .update(payloadB64)
     .digest('base64url');
 }
@@ -66,7 +63,7 @@ function sanitizeAnalystName(raw?: string): string {
   return cleaned || 'Analyst #01';
 }
 
-export function resolveAuthoritativeAnalystName(mode: 'DEMO' | 'VERIFIED'): string {
+function resolveAuthoritativeAnalystName(mode: 'DEMO' | 'VERIFIED'): string {
   if (mode === 'VERIFIED') {
     const configured = process.env.OPS_VERIFIED_ANALYST_NAME?.trim();
     const base = sanitizeAnalystName(configured || 'Analyst #01').replace(/^demo\s+/i, '');
@@ -75,18 +72,13 @@ export function resolveAuthoritativeAnalystName(mode: 'DEMO' | 'VERIFIED'): stri
   return 'Demo Analyst #01';
 }
 
-export function isOpsPasscodeRequired(): boolean {
+export function isOpsPasscodeConfigured(): boolean {
   return Boolean(process.env.OPS_DEMO_PASSCODE?.trim());
-}
-
-export function isDemoSessionAllowedOnLiveDb(): boolean {
-  return process.env.OPS_ALLOW_DEMO_SESSION?.trim().toLowerCase() === 'true';
 }
 
 export function verifyOpsPasscode(candidate?: string): boolean {
   const expected = process.env.OPS_DEMO_PASSCODE?.trim();
-  if (!expected) return true;
-  if (!candidate) return false;
+  if (!expected || !candidate) return false;
   const a = Buffer.from(candidate.trim(), 'utf8');
   const b = Buffer.from(expected, 'utf8');
   if (a.length !== b.length) return false;
@@ -97,7 +89,7 @@ export function issueOpsSessionCookieValue(input?: {
   analystName?: string;
   mode?: 'DEMO' | 'VERIFIED';
 }): string {
-  const mode = input?.mode ?? (isOpsPasscodeRequired() ? 'VERIFIED' : 'DEMO');
+  const mode = input?.mode ?? (isOpsPasscodeConfigured() ? 'VERIFIED' : 'DEMO');
   const nowSec = Math.floor(Date.now() / 1000);
   const payload: OpsSessionPayload = {
     sid: `ops-${crypto.randomBytes(8).toString('hex')}`,
@@ -179,8 +171,13 @@ export function parseCookieHeader(cookieHeader: string | null): Record<string, s
 }
 
 export function getOpsSessionFromRequest(request: Request): OpsSessionPayload | null {
+  const passcodeConfigured = isOpsPasscodeConfigured();
+  if (!passcodeConfigured && isSupabaseConfigured()) return null;
+
   const cookies = parseCookieHeader(request.headers.get('cookie'));
-  return verifyOpsSessionToken(cookies[OPS_SESSION_COOKIE]);
+  const session = verifyOpsSessionToken(cookies[OPS_SESSION_COOKIE]);
+  const requiredMode = passcodeConfigured ? 'VERIFIED' : 'DEMO';
+  return session?.mode === requiredMode ? session : null;
 }
 
 export function requireOpsSession(
