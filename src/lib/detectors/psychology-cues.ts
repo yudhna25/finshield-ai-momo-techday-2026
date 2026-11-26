@@ -1,0 +1,149 @@
+import type { ForensicsSignal, RiskLevel, ScamTypology } from '@/shared/types';
+
+interface CuePhaseRule {
+  id: string;
+  phase: string;
+  title: string;
+  severity: RiskLevel;
+  scoreDelta: number;
+  keywords: string[];
+}
+
+const PSYCHOLOGY_PHASES: CuePhaseRule[] = [
+  {
+    id: 'psych-coercion',
+    phase: 'COERCION',
+    title: 'Ngôn ngữ đe dọa / tạo hoảng loạn',
+    severity: 'HIGH',
+    scoreDelta: 25,
+    keywords: [
+      'rửa tiền',
+      'lệnh bắt',
+      'khởi tố',
+      'tạm giam',
+      'hội viên 4 triệu',
+      '4 triệu/tháng',
+      'cắt điện',
+      'phong tỏa tài khoản',
+      'phạt nguội',
+      'truy nã',
+      'viện kiểm sát',
+      'bấm nhầm gói',
+    ],
+  },
+  {
+    id: 'psych-urgency',
+    phase: 'URGENCY',
+    title: 'Thúc ép chuyển tiền khẩn cấp',
+    severity: 'CAUTION',
+    scoreDelta: 20,
+    keywords: [
+      'chuyển ngay',
+      'trong 15 phút',
+      'trong 5 phút',
+      'gấp lắm',
+      'không kịp hủy',
+      'khẩn cấp',
+      'ngay lập tức',
+      'đóng băng ngay',
+      'hết hạn hôm nay',
+    ],
+  },
+  {
+    id: 'psych-isolation',
+    phase: 'ISOLATION',
+    title: 'Dấu hiệu cô lập nạn nhân',
+    severity: 'HIGH',
+    scoreDelta: 25,
+    keywords: [
+      'tuyệt đối giữ bí mật',
+      'giữ bí mật',
+      'không nói cho người nhà',
+      'không nói với ai',
+      'vào phòng riêng',
+      'không được tắt máy',
+    ],
+  },
+  {
+    id: 'psych-takeover',
+    phase: 'TAKEOVER',
+    title: 'Dấu hiệu chiếm quyền thiết bị / OTP',
+    severity: 'CRITICAL',
+    scoreDelta: 35,
+    keywords: [
+      'tải file apk',
+      'tải apk',
+      'cài vneid',
+      'vneid apk',
+      'vneid bản mới',
+      'chia sẻ màn hình',
+      'đọc mã otp',
+      'cung cấp otp',
+      'sinh trắc học hộ',
+    ],
+  },
+];
+
+const AUTHORITY_HINTS = ['công an', 'lệnh bắt', 'khởi tố', 'vneid', 'phạt nguội', 'tòa án', 'viện kiểm sát', 'rửa tiền'];
+const INVESTMENT_HINTS = ['việc nhẹ', 'lương cao', 'hoa hồng', 'nạp nhiệm vụ', 'đầu tư', 'lợi nhuận'];
+const URGENCY_HINTS = ['shipper', 'hội viên', 'bấm nhầm', '4 triệu'];
+
+function inferTypology(normalizedText: string, cueScore: number): ScamTypology {
+  if (AUTHORITY_HINTS.some((kw) => normalizedText.includes(kw))) {
+    return 'AUTHORITY_IMPERSONATION';
+  }
+  if (INVESTMENT_HINTS.some((kw) => normalizedText.includes(kw))) {
+    return 'INVESTMENT_TASK_SCAM';
+  }
+  if (URGENCY_HINTS.some((kw) => normalizedText.includes(kw)) || cueScore >= 30) {
+    return 'URGENCY_IMPERSONATION';
+  }
+  return 'LEGITIMATE';
+}
+
+/**
+ * Scores 4-phase Vietnamese psychological manipulation cues and active suspicious call state.
+ */
+export function analyzePsychologyCues(
+  text?: string,
+  isOnSuspiciousCall?: boolean,
+): { cueScore: number; preliminaryTypology: ScamTypology; signals: ForensicsSignal[] } {
+  const normalized = (text ?? '').toLowerCase();
+  const signals: ForensicsSignal[] = [];
+  let totalScore = 0;
+
+  if (normalized) {
+    for (const rule of PSYCHOLOGY_PHASES) {
+      const hits = rule.keywords.filter((kw) => normalized.includes(kw));
+      if (hits.length === 0) continue;
+      totalScore += rule.scoreDelta;
+      signals.push({
+        id: rule.id,
+        layer: 'DETERMINISTIC',
+        category: 'PSYCHOLOGY',
+        severity: rule.severity,
+        title: rule.title,
+        evidence: `Phát hiện cụm từ (${rule.phase}): ${hits.slice(0, 3).join(', ')}`,
+        scoreDelta: rule.scoreDelta,
+      });
+    }
+  }
+
+  if (isOnSuspiciousCall) {
+    totalScore += 30;
+    signals.push({
+      id: 'psych-active-call',
+      layer: 'DETERMINISTIC',
+      category: 'PSYCHOLOGY',
+      severity: 'HIGH',
+      title: 'Đang trong cuộc gọi nghi vấn khi thao tác',
+      evidence: 'Trạng thái isOnSuspiciousCall=true làm tăng mạnh rủi ro thao túng.',
+      scoreDelta: 30,
+    });
+  }
+
+  const cueScore = Math.min(100, totalScore);
+  const preliminaryTypology = inferTypology(normalized, cueScore);
+
+  return { cueScore, preliminaryTypology, signals };
+}
