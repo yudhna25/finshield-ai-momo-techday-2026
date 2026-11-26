@@ -27,8 +27,14 @@ export function looksLikeVietQr(value: string): boolean {
   return /^000201\d{2}/.test(value.trim());
 }
 
+/**
+ * Địa chỉ email: phần sau "@" là tên miền thư (gmail.com...), không phải đường link cần soi.
+ * Không áp dụng khi "@" nằm trong link (vd "https://momo.vn@evil.example" — mẹo giả mạo kinh điển).
+ */
+const EMAIL_REGEX = /(?<![^\s<>"'(),;:])[^\s@<>"'(),;:/]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+/gi;
+
 export function extractFirstUrl(value: string): string | undefined {
-  const match = value.match(URL_REGEX);
+  const match = value.replace(EMAIL_REGEX, ' ').match(URL_REGEX);
   return match?.[1]?.replace(/[.,;:!?)\]]+$/, '');
 }
 

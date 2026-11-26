@@ -116,7 +116,7 @@ export default function ConsumerShieldPage() {
             status={streamStatus}
             stages={analysis.stages}
             error={analysis.error}
-            onRetry={analysis.retry}
+            onRetry={analysis.retryable ? analysis.retry : undefined}
           />
         )}
         {verdict && (

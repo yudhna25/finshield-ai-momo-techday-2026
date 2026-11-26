@@ -13,6 +13,8 @@ export interface ShieldAnalysisState {
   stages: StageEvent[];
   verdict: RiskVerdict | null;
   error: string | null;
+  /** false khi lỗi do dữ liệu gửi lên (4xx): bấm "Thử lại" sẽ chỉ hỏng y hệt. */
+  retryable: boolean;
   lastRequest: AnalyzeRequest | null;
 }
 
@@ -21,8 +23,15 @@ const INITIAL: ShieldAnalysisState = {
   stages: [],
   verdict: null,
   error: null,
+  retryable: true,
   lastRequest: null,
 };
+
+/** Lỗi 4xx là do nội dung gửi lên (trừ 408 hết giờ chờ và 429 gửi quá nhanh) nên gửi lại y hệt vô ích. */
+export function isRetryableStatus(status: number): boolean {
+  if (status === 408 || status === 429) return true;
+  return status < 400 || status >= 500;
+}
 
 const CLIENT_TIMEOUT_MS = 45_000;
 
@@ -36,10 +45,10 @@ export function useShieldAnalysis() {
     abortRef.current = controller;
     const timeout = setTimeout(() => controller.abort(), CLIENT_TIMEOUT_MS);
 
-    setState({ status: 'running', stages: [], verdict: null, error: null, lastRequest: request });
+    setState({ status: 'running', stages: [], verdict: null, error: null, retryable: true, lastRequest: request });
 
-    const fail = (message: string) =>
-      setState((s) => ({ ...s, status: 'error', error: message }));
+    const fail = (message: string, retryable = true) =>
+      setState((s) => ({ ...s, status: 'error', error: message, retryable }));
 
     try {
       const res = await fetch('/api/shield/analyze', {
@@ -51,7 +60,7 @@ export function useShieldAnalysis() {
 
       if (!res.ok || !res.body) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
-        fail(data?.error ?? 'Không kết nối được máy chủ phân tích. Vui lòng thử lại.');
+        fail(data?.error ?? 'Không kết nối được máy chủ phân tích. Vui lòng thử lại.', isRetryableStatus(res.status));
         return;
       }
 

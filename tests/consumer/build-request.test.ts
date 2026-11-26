@@ -39,6 +39,20 @@ describe('Consumer input -> AnalyzeRequest', () => {
     expect(extractFirstUrl('Chuyển 8.500.000đ ăn trưa')).toBeUndefined();
   });
 
+  it('does not mistake an email address for a link (would make Ops block gmail.com)', () => {
+    expect(extractFirstUrl('Gửi OTP qua email hotro.vcb@gmail.com nhé')).toBeUndefined();
+    expect(extractFirstUrl('Liên hệ cskh@momo.vn hoặc vào https://momo-hoantien.example/otp')).toBe(
+      'https://momo-hoantien.example/otp',
+    );
+    // Link giả mạo giấu tên miền thật sau "@" vẫn phải được bắt.
+    expect(extractFirstUrl('Nhận hoàn tiền tại https://momo.vn@hoantien.example/otp')).toBe(
+      'https://momo.vn@hoantien.example/otp',
+    );
+    const req = buildAnalyzeRequest({ ...EMPTY_FORM, content: 'Gửi mã OTP về a.b@gmail.com gấp' });
+    expect(req.url).toBeUndefined();
+    expect(req.channel).toBe('CHAT_CHECK');
+  });
+
   it('recognises a pasted VietQR payload as QR_SCAN', () => {
     const qr = '00020101021238540010A00000072701240006970436011000012345670208QRIBFTTA53037045802VN6304ABCD';
     expect(looksLikeVietQr(qr)).toBe(true);
