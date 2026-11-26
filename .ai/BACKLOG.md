@@ -44,9 +44,10 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | `T-010B` | P0 | `L1-Core` | Code Layer 2–4 (Gemini 2.5 Flash/Flash-Lite streaming, `pgvector` RAG, Cedar-style Policy AST Engine, 3-Agent Ops Pipeline) | M1 + Codex | `TODO` |
 | `T-011A` | P0 | `L2-Consumer` | Code **1-Click Judge Demo Scenarios** + nhập tự do (ảnh bill, QR/URL, đoạn chat) | M2 + Antigravity | `TODO` |
 | `T-011B` | P0 | `L2-Consumer` | Code Streaming Explainability UI + **Cognitive Cooling-Off 15s** + **Family Guardian Co-Sign** + Realtime Policy Banner | M2 + Antigravity | `TODO` |
-| `T-011C` | P0 | `L3-Workspace` | Ops Dashboard, Entity/Mule Graph và trace. Mock local đạt, còn sửa che PII và kiểm thử Realtime. | M3 + Antigravity | `IN_PROGRESS` |
-| `T-011D` | P0 | `L3-Workspace` | Human-in-the-Loop Policy Approval và diễn tập. Còn xác minh quyền, ghi audit cùng giao dịch và nối evaluator Lane 1. | M3 + Codex | `IN_PROGRESS` |
+| `T-011C` | P0 | `L3-Workspace` | Ops Dashboard, Entity/Mule Graph và trace. Mock local đạt. Còn PII, CSV, focus khi poll và Realtime alert dưới 2 giây. | M3 + Antigravity | `IN_PROGRESS` |
+| `T-011D` | P0 | `L3-Workspace` | Human-in-the-Loop Policy Approval và diễn tập. Audit rollback đã xác minh. Còn quyền RPC, cô lập demo, hành vi containment và nối Lane 1/2. | M3 + Codex | `IN_PROGRESS` |
 | `T-011R` | P0 | `L3-Workspace` | Review độc lập Plan 3 và kiểm thử snapshot `5471652`. [Kết quả và phát hiện](./reports/20261126-1453_workspace_plan3-independent-review.md) | Codex | **DONE** |
+| `T-011V` | P0 | `L3-Workspace` | Kiểm chứng bản sửa Gemini 4 Neon tại `6c0c797` bằng Vitest, PostgreSQL local, Chrome và ZIP build. [Kết quả kiểm chứng](./reports/20261126-1541_workspace_plan3-fixes-recheck.md) | Codex | **DONE** |
 | `T-012` | P0 | `L2+L3` | Tạo bộ ảnh demo tổng hợp sạch (bill giả, ảnh chat mẫu, QR mẫu) & kịch bản simulator | M2 + M3 + Hydrogen | `TODO` |
 | `T-013` | P1 | `L1-Core` | Fallback tự động khi LLM timeout/rate-limit + cache kịch bản demo để 0% downtime khi BGK chấm | M1 + Codex | `TODO` |
 
