@@ -31,7 +31,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | :--- | :-: | :-: | :--- | :--- | :-: |
 | `T-007` | P0 | `Shared` | **Plan 0:** Chốt & code `src/shared/{types,constants,schemas,db-interfaces,in-memory-repos,mocks}.ts`, `supabase/migrations/001_init.sql`, Dual-Surface Shell (`Navbar`, `layout.tsx`), scaffold Next.js 15 + `vercel.json` Cron `/api/health` | Antigravity *(Acting Orch)* | **DONE** *(Merged & pushed to `origin/main`, 26/26 tests PASS)* |
 | `T-007C` | P0 | `L3-Workspace` | Tạo Private GitHub Repo (**DONE**), lập Supabase Project (chạy `001_init.sql` 8 bảng + Realtime + `pg_trgm`) & nối Vercel Hobby | M3 + Antigravity | `IN_PROGRESS` *(Private Repo DONE; còn Supabase & Vercel)* |
-| `T-008` | P0 | `L1-Core` | Sinh `60–100` test cases tổng hợp (`data/eval_cases.json`) + 4 kịch bản demo chuẩn (100% synthetic, không PII thật) | M1 + Hydrogen | `TODO` |
+| `T-008` | P0 | `L1-Core` | Sinh `82` test cases tổng hợp (`data/eval-cases.json`) + `data/scam-patterns-seed.json` + `data/napas-bins.json` (100% synthetic, không PII thật) | M1 + Hydrogen | **DONE** *(Merged `main`)* |
 | `T-009` | P0 | `L2-Consumer` | Dựng khung UI Consumer Shield (`/`) + nén ảnh client `< 1.5 MB` + nối mock contract chạy Vertical Slice | M2 + Antigravity | **DONE** *(Merged `main`)* |
 
 ---
@@ -40,8 +40,8 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
-| `T-010A` | P0 | `L1-Core` | Code Layer 1 Deterministic Forensics (VietQR EMVCo, URL homograph, Image ELA/EXIF, Cue scorer, PII Masker) | M1 + Codex | `IN_PROGRESS` *(`61dc3bb` pushed)* |
-| `T-010B` | P0 | `L1-Core` | Code Layer 2–4 (DeepSeek-V4.1-Flash streaming, FTS/`pg_trgm` RAG, Policy AST Engine, 3-Agent Ops Pipeline, `POST /api/v1/shield/check`) | M1 + Codex | `TODO` |
+| `T-010A` | P0 | `L1-Core` | Code Layer 1 Deterministic Forensics (VietQR EMVCo, URL homograph, Image ELA/EXIF, Cue scorer, PII Masker) | M1 + Codex | **DONE** *(Merged `main`)* |
+| `T-010B` | P0 | `L1-Core` | Code Layer 2–4 (DeepSeek-V4.1-Flash streaming, FTS/`pg_trgm` RAG, Policy AST Engine, 3-Agent Ops Pipeline, `POST /api/v1/shield/check`) | M1 + Codex | **DONE** *(Merged `main`)* |
 | `T-011A` | P0 | `L2-Consumer` | Code **1-Click Judge Demo Scenarios** + nhập tự do (ảnh bill, QR/URL, đoạn chat) + `ReceiptForensicsOverlay` | M2 + Antigravity | **DONE** *(Merged `main`)* |
 | `T-011B` | P0 | `L2-Consumer` | Code Streaming Explainability UI + **Cognitive Cooling-Off 15s** + **Family Guardian Co-Sign & Quick Nudges** + Realtime Policy Banner + Private Broadcast JWT | M2 + Antigravity | **DONE** *(Merged `main`)* |
 | `T-011C` | P0 | `L3-Workspace` | Ops Dashboard, Batch CSV strict, PII redaction (lọc sạch legacy signals + không băm PII khi thiếu khóa live DB) & SSE upstream readiness + `watchOpsWorkspace`. **DONE (100% phạm vi Lane 3)**. | M3 + Antigravity | **DONE** *(Lane 3 scope)* |
@@ -53,7 +53,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | `T-011Y` | P0 | `L3-Workspace` | Tiếp quản failover Codex, đóng sạch 7/7 mục báo cáo `20261126-1615` (`130/130` test PASS, `-VerifyBuild` PASS) & chứng minh tích hợp Lane 2+3. [Báo cáo hoàn tất](./reports/20261126-1758_workspace_codex-failover-complete.md) | Antigravity *(Acting Lead Eng)* | **DONE** |
 | `T-011U` | P0 | `Shared` | **ADR-006 World-Class UI/UX Redesign (ZEN Kaiz Architecture):** Nâng cấp đồng bộ cả 4 bề mặt (`/`, `/guardian/[token]`, `/ops`, `/developers`) + `ReceiptForensicsOverlay` + Custom Graph Nodes + Split API Workbench + `design-system/finshield-ai/MASTER.md` | Antigravity *(Acting Orch + Lead Dev)* | **DONE** *(Merged `main`)* |
 | `T-012` | P0 | `L2+L3` | Tạo bộ ảnh demo tổng hợp sạch (`public/samples/*`: bill JPEG đa thế hệ + EXIF, chat mẫu, QR thật) & kịch bản simulator | M2 + M3 | **DONE** *(Merged `main`)* |
-| `T-013` | P1 | `L1-Core` | Fallback tự động khi LLM timeout/rate-limit + cache kịch bản demo để 0% downtime khi BGK chấm | M1 + Codex | `TODO` |
+| `T-013` | P1 | `L1-Core` | Fallback tự động khi LLM timeout/rate-limit + bảo vệ hạn mức ngày qua `audit_logs` để 0% downtime khi BGK chấm | M1 + Codex | **DONE** *(Merged `main`)* |
 
 ---
 
@@ -62,7 +62,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
 | `T-014` | P0 | `L3-Workspace` | Deploy Production lên Vercel HTTPS + test mở ẩn danh + verify Cron ping Supabase hàng ngày | M3 + Codex | `TODO` |
-| `T-015` | P0 | `L1-Core` | Chạy bộ Eval Benchmark (`tests/evals/`) xuất số liệu Recall, FPR, Latency, Cost làm dẫn chứng cho Slide & Video | M1 + Hydrogen | `TODO` |
+| `T-015` | P0 | `L1-Core` | Chạy bộ Eval Benchmark (`tests/evals/`) xuất số liệu Recall, FPR, Latency, Cost làm dẫn chứng cho Slide & Video | M1 + Hydrogen | `IN_PROGRESS` *(Deterministic 82-case baseline DONE; chờ live DeepSeek run)* |
 | `T-016` | P0 | `Shared` | Feature Freeze cuối ngày `01/12` & Smoke Test toàn bộ vòng lặp khép kín Consumer <-> Ops trên bản deployed | Cả 3 thành viên | `TODO` |
 
 ---

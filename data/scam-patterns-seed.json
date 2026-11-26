@@ -1,0 +1,44 @@
+[
+  {
+    "id": "pattern-authority",
+    "typology": "AUTHORITY_IMPERSONATION",
+    "title": "Công an yêu cầu cài ứng dụng định danh ngoài cửa hàng",
+    "patternText": "Công an yêu cầu cài ứng dụng định danh ngoài cửa hàng. Tự xưng viện kiểm sát đòi chuyển vào tài khoản tạm giữ. Đối tượng giả cán bộ đòi mã OTP để xóa án",
+    "sourceNote": "Tình huống hư cấu do Lane 1 biên soạn."
+  },
+  {
+    "id": "pattern-shipper",
+    "typology": "URGENCY_IMPERSONATION",
+    "title": "Shipper báo bấm nhầm gói hội viên 4 triệu",
+    "patternText": "Shipper báo bấm nhầm gói hội viên 4 triệu. Tổng đài giả đòi OTP để hủy gói hội viên. Nhân viên giao hàng đòi đặt cọc trước khi nhận",
+    "sourceNote": "Tình huống hư cấu do Lane 1 biên soạn."
+  },
+  {
+    "id": "pattern-qr",
+    "typology": "PHISHING_QR_URL",
+    "title": "Quét QR nhận hoàn tiền",
+    "patternText": "Quét QR nhận hoàn tiền. Mã dán đè lên QR quầy thu ngân. QR nhận thưởng yêu cầu OTP",
+    "sourceNote": "Tình huống hư cấu do Lane 1 biên soạn."
+  },
+  {
+    "id": "pattern-receipt",
+    "typology": "FAKE_RECEIPT",
+    "title": "Ảnh bill ghi đã nhận nhưng sổ giao dịch chưa ghi có",
+    "patternText": "Ảnh bill ghi đã nhận nhưng sổ giao dịch chưa ghi có. Hai hóa đơn khác nhau dùng một mã giao dịch. Biên lai có số tiền bằng chữ khác số tiền bằng số",
+    "sourceNote": "Tình huống hư cấu do Lane 1 biên soạn."
+  },
+  {
+    "id": "pattern-investment",
+    "typology": "INVESTMENT_TASK_SCAM",
+    "title": "Nạp tiền làm nhiệm vụ lấy hoa hồng",
+    "patternText": "Nạp tiền làm nhiệm vụ lấy hoa hồng. Muốn rút lãi phải nộp thuế trước. Tài khoản đầu tư bị đóng băng và đòi phí mở",
+    "sourceNote": "Tình huống hư cấu do Lane 1 biên soạn."
+  },
+  {
+    "id": "pattern-mule",
+    "typology": "MONEY_MULE_RING",
+    "title": "Nhiều nạn nhân gửi tới cùng một tài khoản thuê",
+    "patternText": "Nhiều nạn nhân gửi tới cùng một tài khoản thuê. Thuê nhận tiền trung gian rồi yêu cầu rút tiền mặt. Tài khoản lâu năm nhận liên tiếp tiền của người bị lừa",
+    "sourceNote": "Tình huống hư cấu do Lane 1 biên soạn."
+  }
+]

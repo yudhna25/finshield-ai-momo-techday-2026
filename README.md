@@ -2,7 +2,7 @@
 
 > **Chủ đề:** *Imagine The Future Workspace (Human Centered. AI Powered)*  
 > **Chủ đề dự thi (`ADR-001`):** **Chống lừa đảo** × **Trợ lý AI (Thanh toán & Tài chính)** × **An ninh mạng**  
-> **Trạng thái hiện tại:** Phase 3 (Đã khóa hợp đồng chia sẻ Plan 0 trên `main`; hoàn tất Lane 3 `/ops`, `/developers`, DB Supabase 8 repos, `/api/health` & bộ kiểm toán đóng gói `.zip`; song song triển khai Lane 1 & Lane 2).
+> **Trạng thái hiện tại:** Hoàn tất Phase 3 trên `main` — đã hợp nhất đủ cả **3 Swimlanes** (Lane 1 AI Core + Public API v1 + Evals, Lane 2 Consumer Shield + Family Guardian, Lane 3 Ops Workspace + Supabase DB/Realtime) và nâng cấp giao diện ZEN Kaiz (`ADR-006`). Sẵn sàng bước sang Phase 4 (Full-project review, Production Deploy Supabase/Vercel & Live DeepSeek Eval).
 
 ---
 
@@ -59,6 +59,7 @@ npm run dev
 | Tên tài sản | Nguồn / Tác giả | Giấy phép | Phạm vi sử dụng trong dự án |
 | :--- | :--- | :--- | :--- |
 | Nguyên lý hệ thống thiết kế & cấu trúc token tham chiếu từ **ZEN Kaiz Design System** (`Designathon 2026`) | Dizai Studio / ZEN Kaiz (`https://zen-kaiz-ds.vercel.app`) | Free Reference / Tham khảo thiết kế | Tham khảo triết lý hệ màu Light/Carbon Dark, cấu trúc 5 mode token, typography 3-weight & chuyển động spring; **100% mã nguồn CSS, React components và SVG Brand Mark trong `src/` do đội thi tự viết mới hoàn toàn** (`ADR-006`). |
+| Bảng tra mã BIN ngân hàng (`data/napas-bins.json`) | [VietQR Kit by Casso, danh sách BIN công khai](https://api.vietqr.io/v2/banks) | Nguồn công khai, điều khoản theo nhà cung cấp | 15 mã BIN và tên hiển thị để giải mã VietQR cục bộ (Layer 1 Deterministic Forensics). |
 
 ---
 
@@ -109,3 +110,4 @@ npm run dev
 | :--- | :--- | :--- | :--- |
 | Dữ liệu tổng hợp kịch bản lừa đảo, 20 mẫu Threat KB & 6 cảnh báo lịch sử (`supabase/migrations/001_init.sql`, `src/shared/mocks.ts`, `src/shared/in-memory-repos.ts`) | Đội thi tự tổng hợp dựa trên các hình thái lừa đảo do Bộ Công an (A05) & Hiệp hội An ninh mạng Quốc gia (NCA) công bố | Mô phỏng giao dịch, ảnh bill giả, QR/URL phishing, tra cứu Threat KB & đồ thị Mule trong cuộc thi | 100% dữ liệu hư cấu tự sinh, không chứa thông tin cá nhân (PII) hay dữ liệu giao dịch thật |
 | File CSV mẫu tiếng Việt 5 dòng & 3 kịch bản diễn tập `SIMULATED_DRILL` (`src/components/ops/BatchUploadModal.tsx`, `src/app/api/ops/stress-test/route.ts`) | Đội thi tự biên soạn trong phiên Plan 3 | Kiểm thử tính năng tải lô CSV/JSON (`$0`) và diễn tập tải Đồ thị Mule (`MULE_RING`, `QUISHING_WAVE`, `ATO_BURST`) trên `/ops` | 100% dữ liệu hư cấu sử dụng tên miền `.example` chuẩn RFC 2606 và số tài khoản giả lập, không có PII thật |
+| Bộ dữ liệu kiểm chuẩn AI 82 tình huống & 6 mẫu tham khảo (`data/eval-cases.json`, `data/scam-patterns-seed.json`) | Đội thi tự biên soạn trong phiên Plan 1 (Lane 1) | Đánh giá Recall, FPR, độ trễ Layer 1, khả năng chống prompt injection và mô phỏng tác động luật Policy AST | 100% tình huống hư cấu sử dụng tên miền `.example`, không lấy dữ liệu khách hàng hoặc giao dịch thật |
