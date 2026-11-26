@@ -48,8 +48,10 @@ export async function analyzeShieldInput(req: AnalyzeRequest,
     const query = [layer.piiRedactedPreview, ...layer.normalizedDomains].filter(Boolean).join(' ');
     const candidates = query ? await deps.repos.patterns.searchPatterns(query, 3) : [];
     const queryPhrases = new Set(phrases(query));
-    const patterns = candidates.filter(p => phrases(p.title + ' ' + p.patternText).some(pair => queryPhrases.has(pair))
-      || layer.normalizedDomains.some(domain => p.patternText.toLowerCase().includes(domain)));
+    const patterns = candidates.filter(p => {
+      const overlaps = new Set(phrases(p.title + ' ' + p.patternText).filter(pair => queryPhrases.has(pair)));
+      return overlaps.size >= 2 || layer.normalizedDomains.some(domain => p.patternText.toLowerCase().includes(domain));
+    });
     const needsModel = req.imageBase64 || req.url || req.qrPayload || layer.normalizedDomains.length
       || layer.riskScore >= 15 || layer.cueScore || matched.length || patterns.length;
     if (needsModel) {

@@ -120,6 +120,16 @@ export function analyzePsychologyCues(
   );
   const signals: ForensicsSignal[] = [];
   let totalScore = 0;
+  // A claimed authority plus a coercive request is stronger evidence than either alone.
+  const authorityClaim = /công an|cán bộ|thanh tra|viện kiểm sát|tòa án|bắt giữ|vneid/iu.test(cueText);
+  const coerciveRequest = /(?:đòi|yêu cầu|xin)\s+(?:mã\s+)?otp|(?:chuyển|nộp).{0,35}tài khoản tạm giữ|(?:dọa|đe dọa).{0,45}(?:đóng phí|nộp tiền)|(?:yêu cầu|bắt).{0,20}giữ bí mật|(?:giao|cấp) quyền điều khiển|(?:cài|cập nhật).{0,45}(?:ngoài cửa hàng|\bapk\b)/iu.test(cueText);
+  if (authorityClaim && coerciveRequest) {
+    signals.push({ id: 'psych-authority-request', layer: 'DETERMINISTIC', category: 'PSYCHOLOGY',
+      severity: 'CRITICAL', title: 'Mạo danh cơ quan kèm yêu cầu nguy hiểm',
+      evidence: 'Nội dung kết hợp danh nghĩa cơ quan với yêu cầu chuyển tiền, giữ bí mật hoặc trao quyền truy cập.',
+      scoreDelta: 35 });
+    totalScore += 35;
+  }
 
   if (normalized) {
     for (const rule of PSYCHOLOGY_PHASES) {
@@ -152,7 +162,7 @@ export function analyzePsychologyCues(
   }
 
   const cueScore = Math.min(100, totalScore);
-  const preliminaryTypology = inferTypology(normalized, cueScore);
+  const preliminaryTypology = authorityClaim && coerciveRequest ? 'AUTHORITY_IMPERSONATION' : inferTypology(normalized, cueScore);
 
   return { cueScore, preliminaryTypology, signals };
 }
