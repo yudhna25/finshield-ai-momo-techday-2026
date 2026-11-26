@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import type { PreparedImage } from '@/components/consumer/ImageCompressor';
 import { UniversalShieldBox } from '@/components/consumer/UniversalShieldBox';
 import { QuickSampleStrip } from '@/components/consumer/QuickSampleStrip';
 import { useShieldAnalysis } from '@/components/consumer/useShieldAnalysis';
@@ -33,6 +34,11 @@ export default function ConsumerShieldPage() {
     void analysis.analyze(buildAnalyzeRequest(form, getOrCreateClientSessionId()));
   };
 
+  const setImage = useCallback(
+    (image: PreparedImage | null) => setForm((current) => ({ ...current, image })),
+    [],
+  );
+
   /** Xóa ô nhập và kết quả cũ để bắt đầu kiểm tra nội dung khác. */
   const startOver = () => {
     analysis.reset();
@@ -59,7 +65,7 @@ export default function ConsumerShieldPage() {
           Kiểm tra an toàn trước khi tiền rời ví.
         </h1>
         <p className="mt-2 text-[15px] text-slate-600 sm:text-base">
-          Dán tin nhắn, đường link hoặc mã QR nghi ngờ — nhận cảnh báo kèm bằng chứng trong vài giây.
+          Tải ảnh chat, bill chuyển khoản, mã QR hoặc dán link nghi ngờ — nhận cảnh báo kèm bằng chứng trong vài giây.
         </p>
       </header>
 
@@ -67,6 +73,7 @@ export default function ConsumerShieldPage() {
         key={formKey}
         values={form}
         onChange={setForm}
+        onImageChange={setImage}
         onSubmit={submit}
         onClear={startOver}
         isLoading={isRunning}

@@ -63,6 +63,7 @@ describe('Consumer input -> AnalyzeRequest', () => {
         recipientName: ' NGUYEN VAN DEMO ',
         recipientAccount: '9704 0700 0000 8821',
         isOnSuspiciousCall: true,
+        image: null,
       },
       'cs-test',
     );
@@ -96,6 +97,28 @@ describe('Consumer input -> AnalyzeRequest', () => {
     const qr = '00020101021238540010A0000007270124000697043601100001234567';
     expect(presetToForm({ channel: 'QR_SCAN', qrPayload: qr }).content).toBe(qr);
     expect(presetToForm({ channel: 'QR_SCAN', qrPayload: qr, text: 'Quét giúp mình' }).content).toBe('Quét giúp mình');
+  });
+
+  it('sends the prepared image and the QR found inside it', () => {
+    const image = {
+      imageBase64: 'data:image/png;base64,iVBORw0KGgo=',
+      clientImageMeta: { originalBytes: 420_000, width: 1080, height: 1440, mimeType: 'image/png', wasReencoded: false },
+      decodedQrPayload: 'https://bcavneid-capnhat.example/download/vneid-v3.apk',
+      sentBytes: 420_000,
+    };
+    const onlyImage = buildAnalyzeRequest({ ...EMPTY_FORM, image });
+    expect(onlyImage).toMatchObject({
+      channel: 'QR_SCAN',
+      imageBase64: image.imageBase64,
+      qrPayload: image.decodedQrPayload,
+      url: image.decodedQrPayload,
+    });
+    expect(AnalyzeRequestSchema.safeParse(onlyImage).success).toBe(true);
+
+    const chatShot = buildAnalyzeRequest({ ...EMPTY_FORM, content: 'Shop ơi kiểm tra bill giúp', image: { ...image, decodedQrPayload: undefined } });
+    expect(chatShot.channel).toBe('CHAT_CHECK');
+    expect(chatShot.qrPayload).toBeUndefined();
+    expect(hasAnalyzableInput({ ...EMPTY_FORM, image })).toBe(true);
   });
 
   it('requires some content or an account number before submitting', () => {

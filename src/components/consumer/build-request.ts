@@ -1,4 +1,5 @@
 import type { AnalyzeRequest } from '@/shared/types';
+import type { PreparedImage } from './ImageCompressor';
 
 export interface ShieldFormValues {
   content: string;
@@ -6,6 +7,8 @@ export interface ShieldFormValues {
   recipientName: string;
   recipientAccount: string;
   isOnSuspiciousCall: boolean;
+  /** Ảnh đã xử lý xong trên trình duyệt (null nếu chưa chọn ảnh). */
+  image: PreparedImage | null;
 }
 
 export const EMPTY_FORM: ShieldFormValues = {
@@ -14,6 +17,7 @@ export const EMPTY_FORM: ShieldFormValues = {
   recipientName: '',
   recipientAccount: '',
   isOnSuspiciousCall: false,
+  image: null,
 };
 
 const URL_REGEX = /\b((?:https?:\/\/|www\.)[^\s<>"']+|[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|vn|net|org|xyz|top|info|online|site|link|app|apk|example|io|cc|me|tk)(?:\/[^\s<>"']*)?)/i;
@@ -99,6 +103,18 @@ export function buildAnalyzeRequest(values: ShieldFormValues, clientSessionId?: 
     }
   }
 
+  if (values.image) {
+    req.imageBase64 = values.image.imageBase64;
+    req.clientImageMeta = values.image.clientImageMeta;
+    // Mã QR đọc được trong ảnh được gửi kèm để tầng lọc nhanh kiểm tra ngay.
+    const qr = values.image.decodedQrPayload;
+    if (qr && !req.qrPayload) {
+      req.qrPayload = qr;
+      if (/^https?:\/\//i.test(qr) && !req.url) req.url = qr;
+      req.channel = 'QR_SCAN';
+    }
+  }
+
   if (amountVnd !== undefined || recipientAccount || recipientName) {
     // Chuỗi QR vẫn là kênh chính nếu có; còn lại coi là kiểm tra trước khi chuyển tiền.
     if (!req.qrPayload) req.channel = 'TRANSFER';
@@ -138,11 +154,12 @@ export function presetToForm(request: AnalyzeRequest): ShieldFormValues {
     recipientName: request.recipientName ?? '',
     recipientAccount: request.recipientAccount ?? '',
     isOnSuspiciousCall: Boolean(request.isOnSuspiciousCall),
+    image: null,
   };
 }
 
 export function hasAnalyzableInput(values: ShieldFormValues): boolean {
-  return Boolean(values.content.trim() || values.recipientAccount.replace(/\s/g, ''));
+  return Boolean(values.content.trim() || values.recipientAccount.replace(/\s/g, '') || values.image);
 }
 
 const SESSION_KEY = 'finshield.clientSessionId';

@@ -3,23 +3,40 @@
 import React, { useId, useState } from 'react';
 import { ChevronDown, LoaderCircle, PhoneCall, ShieldCheck } from 'lucide-react';
 import { hasAnalyzableInput, type ShieldFormValues } from './build-request';
+import { ImageDropzone, useImageUpload } from './ImageDropzone';
+import type { PreparedImage } from './ImageCompressor';
 
 interface UniversalShieldBoxProps {
   values: ShieldFormValues;
   onChange: (values: ShieldFormValues) => void;
+  /** Ảnh xử lý xong bất đồng bộ nên cập nhật riêng, tránh ghi đè chữ người dùng gõ trong lúc chờ. */
+  onImageChange: (image: PreparedImage | null) => void;
   onSubmit: () => void;
   onClear: () => void;
   isLoading: boolean;
 }
 
-export function UniversalShieldBox({ values, onChange, onSubmit, onClear, isLoading }: UniversalShieldBoxProps) {
+export function UniversalShieldBox({
+  values,
+  onChange,
+  onImageChange,
+  onSubmit,
+  onClear,
+  isLoading,
+}: UniversalShieldBoxProps) {
   const ids = useId();
+  const upload = useImageUpload(onImageChange);
   const [showTransfer, setShowTransfer] = useState(
     Boolean(values.amountVnd || values.recipientAccount || values.recipientName),
   );
-  const canSubmit = hasAnalyzableInput(values) && !isLoading;
+  const canSubmit = hasAnalyzableInput(values) && !isLoading && !upload.processing;
   const hasAnyValue = Boolean(
-    values.content || values.amountVnd || values.recipientName || values.recipientAccount || values.isOnSuspiciousCall,
+    values.content ||
+      values.amountVnd ||
+      values.recipientName ||
+      values.recipientAccount ||
+      values.isOnSuspiciousCall ||
+      values.image,
   );
   const set = <K extends keyof ShieldFormValues>(key: K, value: ShieldFormValues[K]) =>
     onChange({ ...values, [key]: value });
@@ -53,11 +70,21 @@ export function UniversalShieldBox({ values, onChange, onSubmit, onClear, isLoad
         onKeyDown={(e) => {
           if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && canSubmit) onSubmit();
         }}
+        onPaste={(e) => {
+          // Dán ảnh chụp màn hình (Ctrl+V) thẳng vào ô nhập.
+          const file = Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/'));
+          if (file && !isLoading) {
+            e.preventDefault();
+            void upload.handleFile(file);
+          }
+        }}
         rows={5}
         maxLength={8000}
         placeholder={'Ví dụ: "Anh vừa đăng ký nhầm gói hội viên 4 triệu/tháng, chuyển 15 triệu vào tài khoản xác minh để hủy..."'}
         className="mt-2 w-full resize-y rounded-xl border border-slate-200 bg-slate-50/60 p-3 text-[15px] leading-relaxed text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-slate-400 focus:bg-white focus:ring-4 focus:ring-slate-100"
       />
+
+      <ImageDropzone image={values.image} upload={upload} disabled={isLoading} />
 
       <label
         htmlFor={`${ids}-call`}
