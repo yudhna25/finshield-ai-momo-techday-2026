@@ -1,0 +1,381 @@
+'use client';
+
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, Copy, ExternalLink, LoaderCircle, OctagonX, Send, ShieldCheck, Users, X } from 'lucide-react';
+import type { RiskVerdict } from '@/shared/types';
+import type { GuardianPublicView } from '@/app/api/shield/_lib/guardian';
+import { useGuardianStatus } from './useGuardianStatus';
+
+const SENDER_KEY = 'finshield.senderAlias';
+
+function readSavedSender(): string {
+  try {
+    return window.localStorage.getItem(SENDER_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function saveSender(name: string) {
+  try {
+    window.localStorage.setItem(SENDER_KEY, name);
+  } catch {
+    // trình duyệt chặn lưu trữ: chỉ mất tiện ích nhớ tên
+  }
+}
+
+function formatCountdown(ms: number) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+interface CreatedLink {
+  token: string;
+  url: string;
+  expiresAt: string;
+  guardianName: string;
+}
+
+/**
+ * "Nhờ người thân đồng duyệt 1 chạm": khối trong thẻ kết quả + ngăn kéo tạo link thật
+ * `/guardian/[token]`, mã QR quét bằng điện thoại thứ 2, nút sao chép / chia sẻ, và chờ câu trả lời.
+ */
+export function GuardianCoSign({ verdict }: { verdict: RiskVerdict }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  const [link, setLink] = useState<CreatedLink | null>(null);
+  const wait = useGuardianStatus(link?.token ?? null);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  const answer = wait.phase === 'answered' ? wait.request : null;
+
+  // Người thân vừa trả lời -> đóng ngăn kéo để người gửi thấy ngay khối kết quả lớn trong thẻ.
+  useEffect(() => {
+    if (answer) setOpen(false);
+  }, [answer]);
+
+  return (
+    <>
+      <GuardianStatusBlock
+        link={link}
+        answer={answer}
+        expired={wait.phase === 'expired' || wait.phase === 'missing'}
+        onOpen={() => setOpen(true)}
+        onNewLink={() => {
+          setLink(null);
+          setOpen(true);
+        }}
+      />
+
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="guardian-title"
+        onCancel={(e) => {
+          e.preventDefault();
+          setOpen(false);
+        }}
+        onClick={(e) => {
+          if (e.target === dialogRef.current) setOpen(false); // bấm ra nền mờ để đóng
+        }}
+        className="mx-auto mb-0 mt-auto w-full max-w-lg rounded-t-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50 sm:m-auto sm:rounded-2xl"
+      >
+        <div className="max-h-[85dvh] overflow-y-auto p-5 sm:p-6">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="flex items-center gap-2 text-sm font-semibold text-[#B0206F]">
+                <Users className="h-4 w-4" aria-hidden="true" /> Người thân đồng duyệt
+              </p>
+              <h2 id="guardian-title" className="mt-1 text-xl font-bold leading-snug">
+                Nhờ người thân xem giúp trước khi chuyển
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Đóng"
+              className="h-9 w-9 shrink-0 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800"
+            >
+              <X className="mx-auto h-5 w-5" aria-hidden="true" />
+            </button>
+          </div>
+
+          {link ? (
+            <LinkPanel link={link} wait={wait} />
+          ) : (
+            <CreateForm
+              verdict={verdict}
+              onCreated={(created) => {
+                setLink(created);
+              }}
+            />
+          )}
+        </div>
+      </dialog>
+    </>
+  );
+}
+
+function GuardianStatusBlock({
+  link,
+  answer,
+  expired,
+  onOpen,
+  onNewLink,
+}: {
+  link: CreatedLink | null;
+  answer: GuardianPublicView | null;
+  expired: boolean;
+  onOpen: () => void;
+  onNewLink: () => void;
+}) {
+  if (answer?.status === 'REJECTED_STOP_TRANSFER') {
+    return (
+      <div role="alert" className="rounded-xl border-2 border-rose-300 bg-rose-50 p-3 text-rose-800">
+        <p className="flex items-start gap-2 text-base font-bold">
+          <OctagonX className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          {answer.guardianName} khuyên bạn DỪNG GIAO DỊCH NGAY!
+        </p>
+        <p className="mt-1 text-sm">Đừng chuyển tiền. Hãy gọi lại cho {answer.guardianName} để nói chuyện trực tiếp.</p>
+      </div>
+    );
+  }
+  if (answer?.status === 'APPROVED') {
+    return (
+      <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-emerald-900">
+        <p className="flex items-start gap-2 font-semibold">
+          <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+          {answer.guardianName} đã gọi xác minh và cho rằng giao dịch này an toàn.
+        </p>
+        <p className="mt-1 text-sm">
+          Trước khi bấm chuyển, vẫn đối chiếu kỹ tên và số tài khoản người nhận trong ứng dụng ngân hàng.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-2 rounded-xl border border-pink-200 bg-pink-50 p-3 sm:flex-row sm:items-center">
+      <p className="text-sm text-[#7A1650]">
+        {expired
+          ? 'Link nhờ người thân đã hết hạn. Tạo link mới nếu bạn vẫn định chuyển tiền.'
+          : link
+            ? `Đang chờ ${link.guardianName} trả lời…`
+            : 'Hỏi ý kiến người thân trước khi chuyển: gửi 1 link, họ bấm Dừng hoặc Đồng ý ngay trên điện thoại.'}
+      </p>
+      <button
+        type="button"
+        onClick={expired ? onNewLink : onOpen}
+        className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#D82D8B] px-3 py-2 text-sm font-semibold text-white hover:bg-[#c0257a] sm:ml-auto"
+      >
+        <Users className="h-4 w-4" aria-hidden="true" />
+        {expired ? 'Tạo link mới' : link ? 'Xem link' : 'Nhờ người thân'}
+      </button>
+    </div>
+  );
+}
+
+function CreateForm({ verdict, onCreated }: { verdict: RiskVerdict; onCreated: (link: CreatedLink) => void }) {
+  const [sender, setSender] = useState('');
+  const [guardian, setGuardian] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => setSender(readSavedSender()), []);
+
+  const submit = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch('/api/shield/guardian', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          alertId: verdict.verdictId,
+          senderAlias: sender.trim(),
+          guardianName: guardian.trim(),
+          amountVnd: 0, // máy chủ lấy số tiền từ kết quả đã lưu
+          riskSummary: verdict.headline.slice(0, 500),
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as { shareToken?: string; expiresAt?: string; error?: string } | null;
+      if (!res.ok || !data?.shareToken || !data.expiresAt) {
+        setError(data?.error ?? 'Chưa tạo được link. Vui lòng thử lại.');
+        return;
+      }
+      saveSender(sender.trim());
+      onCreated({
+        token: data.shareToken,
+        url: `${window.location.origin}/guardian/${data.shareToken}`,
+        expiresAt: data.expiresAt,
+        guardianName: guardian.trim(),
+      });
+    } catch {
+      setError('Mất kết nối mạng. Kiểm tra mạng rồi thử lại.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const ready = sender.trim() && guardian.trim() && !busy;
+
+  return (
+    <form
+      className="mt-4 space-y-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (ready) void submit();
+      }}
+    >
+      <p className="text-[15px] leading-relaxed text-slate-600">
+        Người thân sẽ nhận 1 link (hiệu lực 30 phút), xem mức rủi ro và bằng chứng, rồi bấm Dừng hoặc Đồng ý. Bạn thấy
+        câu trả lời ngay tại đây.
+      </p>
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium text-slate-700">Tên của bạn (người thân sẽ thấy)</span>
+        <input
+          value={sender}
+          onChange={(e) => setSender(e.target.value)}
+          maxLength={80}
+          placeholder="Ví dụ: Cô Hoa"
+          autoComplete="nickname"
+          className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[15px] outline-none focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+        />
+      </label>
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium text-slate-700">Gửi cho ai?</span>
+        <input
+          value={guardian}
+          onChange={(e) => setGuardian(e.target.value)}
+          maxLength={80}
+          placeholder="Ví dụ: Anh Minh, Con trai Nam"
+          className="w-full rounded-lg border border-slate-200 px-3 py-2.5 text-[15px] outline-none focus:border-slate-400 focus:ring-4 focus:ring-slate-100"
+        />
+      </label>
+      {error && (
+        <p role="alert" className="text-sm text-rose-700">
+          {error}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={!ready}
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#D82D8B] px-5 py-3 text-base font-semibold text-white hover:bg-[#c0257a] disabled:cursor-not-allowed disabled:bg-slate-300"
+      >
+        {busy ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-5 w-5" aria-hidden="true" />}
+        Tạo link nhờ người thân
+      </button>
+    </form>
+  );
+}
+
+function LinkPanel({ link, wait }: { link: CreatedLink; wait: ReturnType<typeof useGuardianStatus> }) {
+  const [qr, setQr] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
+
+  useEffect(() => {
+    let alive = true;
+    // Thư viện QR chỉ tải khi cần.
+    import('qrcode')
+      .then((QR) => QR.toDataURL(link.url, { margin: 1, width: 360, errorCorrectionLevel: 'M' }))
+      .then((dataUrl) => alive && setQr(dataUrl))
+      .catch(() => alive && setQr(null));
+    return () => {
+      alive = false;
+    };
+  }, [link.url]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link.url);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  const message = `${link.guardianName} ơi, mình sắp chuyển tiền nhưng FinShield cảnh báo có dấu hiệu lừa đảo. Xem giúp mình và bấm Dừng hoặc Đồng ý nhé: ${link.url}`;
+  const remaining = new Date(link.expiresAt).getTime() - now;
+  const answered = wait.phase === 'answered';
+
+  return (
+    <div className="mt-4 space-y-4">
+      <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start">
+        <div className="flex h-40 w-40 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white p-2">
+          {qr ? (
+            <img src={qr} alt={`Mã QR mở link cho ${link.guardianName}`} className="h-full w-full" />
+          ) : (
+            <LoaderCircle className="h-6 w-6 animate-spin text-slate-400" aria-hidden="true" />
+          )}
+        </div>
+        <div className="min-w-0 flex-1 space-y-2 text-sm">
+          <p className="text-slate-600">
+            Gửi link cho <strong className="text-slate-900">{link.guardianName}</strong> qua Zalo/Messenger, hoặc đưa họ
+            quét mã QR bằng điện thoại.
+          </p>
+          <input
+            readOnly
+            value={link.url}
+            onFocus={(e) => e.currentTarget.select()}
+            aria-label="Link cho người thân"
+            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs text-slate-700"
+          />
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => void copy()}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-2 font-semibold text-white hover:bg-slate-800"
+            >
+              {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+              {copied ? 'Đã sao chép' : 'Sao chép link'}
+            </button>
+            {canShare && (
+              <button
+                type="button"
+                onClick={() => void navigator.share({ text: message }).catch(() => {})}
+                className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 font-semibold text-slate-800 ring-1 ring-slate-200 hover:bg-slate-50"
+              >
+                <Send className="h-4 w-4" aria-hidden="true" /> Gửi qua Zalo/Messenger
+              </button>
+            )}
+            <a
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 font-semibold text-[#B0206F] ring-1 ring-pink-200 hover:bg-pink-50"
+            >
+              Mở thử góc nhìn Người thân <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <div className="rounded-xl bg-slate-50 p-3 text-sm" aria-live="polite">
+        {answered ? (
+          <p className="font-semibold text-slate-900">
+            {wait.request.guardianName} đã trả lời. Đóng cửa sổ này để xem kết quả.
+          </p>
+        ) : wait.phase === 'expired' || wait.phase === 'missing' ? (
+          <p className="font-semibold text-slate-900">Link đã hết hạn. Đóng cửa sổ và tạo link mới.</p>
+        ) : (
+          <p className="flex items-center gap-2 text-slate-700">
+            <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
+            Đang chờ {link.guardianName} trả lời · link hết hạn sau {formatCountdown(remaining)}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}

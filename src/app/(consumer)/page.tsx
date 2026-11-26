@@ -23,6 +23,8 @@ import { shouldOfferCoolingOff } from '@/components/shield/cooling-off';
 import { describeMatchedPolicies } from '@/components/shield/policy-names';
 import { useActivePolicies } from '@/components/shield/useActivePolicies';
 import { ShieldStatusChip } from '@/components/consumer/ShieldStatusChip';
+import { GuardianCoSign } from '@/components/shield/GuardianCoSignDrawer';
+import { RISK_AUTO_SIGNAL_THRESHOLD } from '@/shared/constants';
 import type { DemoPreset } from '@/shared/types';
 
 /** Chờ chút cho thẻ kết quả hiện ra và cuộn tới trước khi mở phanh 15 giây. */
@@ -145,6 +147,10 @@ export default function ConsumerShieldPage() {
                 outcome={coolingOff.outcome}
                 onOpen={() => setCoolingOff((c) => (c ? { ...c, open: true } : c))}
               />
+            )}
+            {/* Chỉ khi máy chủ đã lưu cảnh báo (điểm >= 50) thì mới tạo được link người thân. */}
+            {verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD && (
+              <GuardianCoSign key={verdict.verdictId} verdict={verdict} />
             )}
           </VerdictHeroCard>
         )}

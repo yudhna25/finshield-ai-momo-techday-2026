@@ -1,0 +1,255 @@
+'use client';
+
+import React, { useCallback, useEffect, useState } from 'react';
+import { Clock, LoaderCircle, OctagonX, PhoneCall, ShieldCheck, TriangleAlert } from 'lucide-react';
+import type { GuardianDecision, GuardianPublicView } from '@/app/api/shield/_lib/guardian';
+
+type PageState =
+  | { kind: 'loading' }
+  | { kind: 'missing' }
+  | { kind: 'expired' }
+  | { kind: 'error' }
+  | { kind: 'pending'; request: GuardianPublicView }
+  | { kind: 'answered'; request: GuardianPublicView; byMe: boolean };
+
+function formatVnd(amount: number) {
+  return `${amount.toLocaleString('vi-VN')}đ`;
+}
+
+/**
+ * Trang người thân mở từ link: chữ to, tương phản cao, không cần đăng nhập.
+ * Hai lựa chọn: DỪNG (nút chính, đỏ) hoặc "đã gọi xác minh, an toàn" (nút phụ, phải xác nhận lại).
+ */
+export function GuardianResponsePage({ token }: { token: string }) {
+  const [state, setState] = useState<PageState>({ kind: 'loading' });
+  const [confirmingApprove, setConfirmingApprove] = useState(false);
+  const [sending, setSending] = useState<GuardianDecision | null>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/shield/guardian/${encodeURIComponent(token)}`, { cache: 'no-store' });
+      if (res.status === 404) return setState({ kind: 'missing' });
+      if (res.status === 410) return setState({ kind: 'expired' });
+      if (!res.ok) return setState({ kind: 'error' });
+      const { request } = (await res.json()) as { request: GuardianPublicView };
+      setState(
+        request.status === 'PENDING' ? { kind: 'pending', request } : { kind: 'answered', request, byMe: false },
+      );
+    } catch {
+      setState({ kind: 'error' });
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const respond = async (decision: GuardianDecision) => {
+    setSending(decision);
+    setSendError(null);
+    try {
+      const res = await fetch(`/api/shield/guardian/${encodeURIComponent(token)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision }),
+      });
+      const data = (await res.json().catch(() => null)) as { request?: GuardianPublicView; error?: string } | null;
+      if (res.ok && data?.request) return setState({ kind: 'answered', request: data.request, byMe: true });
+      if (res.status === 409 && data?.request) return setState({ kind: 'answered', request: data.request, byMe: false });
+      if (res.status === 410) return setState({ kind: 'expired' });
+      if (res.status === 404) return setState({ kind: 'missing' });
+      setSendError(data?.error ?? 'Chưa gửi được. Vui lòng bấm lại.');
+    } catch {
+      setSendError('Mất kết nối mạng. Kiểm tra mạng rồi bấm lại.');
+    } finally {
+      setSending(null);
+    }
+  };
+
+  return (
+    <main className="mx-auto w-full max-w-xl px-4 pb-40 pt-6 text-[18px] leading-relaxed text-slate-900 sm:pt-10">
+      <p className="text-sm font-semibold uppercase tracking-wide text-[#B0206F]">FinShield · Người thân đồng duyệt</p>
+      <GuardianBody
+        state={state}
+        confirmingApprove={confirmingApprove}
+        setConfirmingApprove={setConfirmingApprove}
+        sending={sending}
+        sendError={sendError}
+        onRespond={respond}
+        onReload={() => void load()}
+      />
+    </main>
+  );
+}
+
+function GuardianBody({
+  state,
+  confirmingApprove,
+  setConfirmingApprove,
+  sending,
+  sendError,
+  onRespond,
+  onReload,
+}: {
+  state: PageState;
+  confirmingApprove: boolean;
+  setConfirmingApprove: (v: boolean) => void;
+  sending: GuardianDecision | null;
+  sendError: string | null;
+  onRespond: (d: GuardianDecision) => void;
+  onReload: () => void;
+}) {
+  if (state.kind === 'loading') {
+    return (
+      <p className="mt-10 flex items-center gap-3 text-slate-600">
+        <LoaderCircle className="h-6 w-6 animate-spin" aria-hidden="true" /> Đang mở yêu cầu…
+      </p>
+    );
+  }
+  if (state.kind === 'missing' || state.kind === 'expired' || state.kind === 'error') {
+    const copy = {
+      missing: ['Không tìm thấy yêu cầu này', 'Link có thể bị sai hoặc thiếu chữ. Hãy nhờ người gửi gửi lại link.'],
+      expired: ['Yêu cầu đã hết hạn', 'Link chỉ có hiệu lực 30 phút. Hãy gọi điện trực tiếp cho người gửi để hỏi thăm.'],
+      error: ['Chưa mở được yêu cầu', 'Có thể do mạng yếu. Bấm "Thử lại" bên dưới.'],
+    }[state.kind];
+    return (
+      <section className="mt-6 rounded-2xl border-2 border-slate-200 bg-white p-5">
+        <h1 className="flex items-start gap-3 text-2xl font-bold leading-snug">
+          <Clock className="mt-1 h-7 w-7 shrink-0 text-slate-500" aria-hidden="true" />
+          {copy[0]}
+        </h1>
+        <p className="mt-3 text-slate-700">{copy[1]}</p>
+        {state.kind === 'error' && (
+          <button type="button" onClick={onReload} className="mt-4 rounded-xl bg-slate-900 px-5 py-3 font-semibold text-white">
+            Thử lại
+          </button>
+        )}
+      </section>
+    );
+  }
+
+  const { request } = state;
+  const [riskLine, ...evidence] = request.riskSummary.split('\n').filter(Boolean);
+
+  if (state.kind === 'answered') {
+    const stopped = request.status === 'REJECTED_STOP_TRANSFER';
+    return (
+      <section
+        role="status"
+        className={`mt-6 rounded-2xl border-2 p-5 ${stopped ? 'border-rose-300 bg-rose-50' : 'border-emerald-300 bg-emerald-50'}`}
+      >
+        <h1 className="flex items-start gap-3 text-2xl font-bold leading-snug">
+          {stopped ? (
+            <OctagonX className="mt-1 h-7 w-7 shrink-0 text-rose-700" aria-hidden="true" />
+          ) : (
+            <ShieldCheck className="mt-1 h-7 w-7 shrink-0 text-emerald-700" aria-hidden="true" />
+          )}
+          {state.byMe ? 'Cảm ơn bạn! Đã gửi câu trả lời.' : 'Yêu cầu này đã được trả lời.'}
+        </h1>
+        <p className="mt-3 text-slate-800">
+          {stopped
+            ? `${request.senderAlias} đã nhận lời khuyên DỪNG giao dịch.`
+            : `${request.senderAlias} đã nhận xác nhận giao dịch an toàn.`}
+        </p>
+        <p className="mt-3 flex items-start gap-2 text-slate-700">
+          <PhoneCall className="mt-1 h-5 w-5 shrink-0" aria-hidden="true" />
+          Nên gọi điện cho {request.senderAlias} để trấn an và dặn không làm theo người lạ.
+        </p>
+      </section>
+    );
+  }
+
+  return (
+    <>
+      <h1 className="mt-3 text-2xl font-bold leading-snug sm:text-[28px]">
+        {request.senderAlias} đang nhờ bạn kiểm tra giúp một giao dịch có nguy cơ lừa đảo!
+      </h1>
+
+      <section className="mt-5 rounded-2xl border-2 border-rose-200 bg-white p-5">
+        {request.amountVnd > 0 && (
+          <p className="text-slate-700">
+            Số tiền định chuyển: <strong className="text-[22px] text-slate-900">{formatVnd(request.amountVnd)}</strong>
+          </p>
+        )}
+        {riskLine && (
+          <p className="mt-2 flex items-start gap-2 text-[20px] font-bold text-rose-700">
+            <TriangleAlert className="mt-1 h-6 w-6 shrink-0" aria-hidden="true" />
+            AI chấm: {riskLine}
+          </p>
+        )}
+        {evidence.length > 0 && (
+          <>
+            <p className="mt-4 font-semibold text-slate-800">Dấu hiệu phát hiện được:</p>
+            <ul className="mt-1 list-disc space-y-1 pl-6 text-slate-800">
+              {evidence.map((line, i) => (
+                <li key={i}>{line}</li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
+      <p className="mt-4 flex items-start gap-2 text-slate-700">
+        <PhoneCall className="mt-1 h-5 w-5 shrink-0" aria-hidden="true" />
+        Hãy gọi điện trực tiếp cho {request.senderAlias} bằng số bạn đã lưu trước khi quyết định. Kẻ gian thường dọa
+        nạt và đòi giữ bí mật.
+      </p>
+
+      {/* Nút cố định ở cuối màn hình để người lớn tuổi không phải cuộn tìm. */}
+      <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
+        <div className="mx-auto max-w-xl space-y-2">
+          {sendError && (
+            <p role="alert" className="text-center text-base text-rose-700">
+              {sendError}
+            </p>
+          )}
+          {confirmingApprove ? (
+            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <p className="text-base font-semibold">
+                Bạn chắc chắn đã gọi trực tiếp cho {request.senderAlias} và giao dịch này an toàn?
+              </p>
+              <div className="mt-2 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setConfirmingApprove(false)}
+                  disabled={sending !== null}
+                  className="rounded-xl px-3 py-3 text-base font-semibold ring-1 ring-slate-300"
+                >
+                  Quay lại
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onRespond('APPROVED')}
+                  disabled={sending !== null}
+                  className="rounded-xl bg-slate-900 px-3 py-3 text-base font-semibold text-white disabled:opacity-60"
+                >
+                  {sending === 'APPROVED' ? 'Đang gửi…' : 'Đúng, an toàn'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => onRespond('REJECTED_STOP_TRANSFER')}
+                disabled={sending !== null}
+                className="w-full rounded-2xl bg-rose-600 px-4 py-4 text-[20px] font-bold text-white shadow-sm hover:bg-rose-700 focus:outline-none focus:ring-4 focus:ring-rose-300 disabled:opacity-70"
+              >
+                {sending === 'REJECTED_STOP_TRANSFER' ? 'Đang gửi…' : '🛑 DỪNG NGAY — Có dấu hiệu lừa đảo!'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmingApprove(true)}
+                disabled={sending !== null}
+                className="w-full rounded-xl px-4 py-2.5 text-base font-medium text-slate-600 underline-offset-2 hover:underline"
+              >
+                Tôi đã gọi xác minh, giao dịch này an toàn
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
