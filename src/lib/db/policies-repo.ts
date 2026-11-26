@@ -72,16 +72,22 @@ interface RpcDecisionResult {
   error_code?: string;
   message?: string;
   policy?: PolicyRuleRow;
+  contained_alert_ids?: string[];
+}
+
+export interface AtomicPolicyDecisionResult {
+  policy: PolicyRuleAST;
+  containedAlertIds: string[];
 }
 
 /**
- * Executes conditional state transition + immutable audit_logs insert in a SINGLE
- * Postgres transaction (ops_decide_policy_tx RPC with SELECT ... FOR UPDATE lock).
+ * Executes conditional state transition + linked alert containment + immutable audit_logs insert
+ * in a SINGLE Postgres transaction (ops_decide_policy_tx RPC with SELECT ... FOR UPDATE lock).
  */
 export async function decidePolicyAtomicOnSupabase(
   client: SupabaseClient,
   input: AtomicPolicyDecisionInput,
-): Promise<PolicyRuleAST> {
+): Promise<AtomicPolicyDecisionResult> {
   const { data, error } = await client.rpc('ops_decide_policy_tx', {
     p_policy_id: input.policyId,
     p_action: input.action,
@@ -122,7 +128,10 @@ export async function decidePolicyAtomicOnSupabase(
   if (!res.policy) {
     throw new AuditTransactionError('Atomic policy transaction did not return updated policy row.');
   }
-  return mapPolicyRow(res.policy);
+  return {
+    policy: mapPolicyRow(res.policy),
+    containedAlertIds: Array.isArray(res.contained_alert_ids) ? res.contained_alert_ids : [],
+  };
 }
 
 export function createPoliciesRepo(client: SupabaseClient): PoliciesRepo {

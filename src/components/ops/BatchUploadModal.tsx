@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   CheckCircle2,
   Download,
@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import type { ScamAlertRecord } from '@/shared/types';
+import { useDialogA11y } from './useDialogA11y';
 
 const SAMPLE_CSV_CONTENT =
   '\uFEFFnoi_dung,so_tien,tai_khoan,url,dang_goi_dien,tuoi_tai_khoan\n' +
@@ -26,6 +27,7 @@ interface BatchUploadModalProps {
 }
 
 export function BatchUploadModal({ open, onClose, onImported }: BatchUploadModalProps) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const [csvText, setCsvText] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +36,8 @@ export function BatchUploadModal({ open, onClose, onImported }: BatchUploadModal
     flaggedCount: number;
     safeCount: number;
   } | null>(null);
+
+  useDialogA11y(open, onClose, dialogRef);
 
   if (!open) return null;
 
@@ -49,6 +53,7 @@ export function BatchUploadModal({ open, onClose, onImported }: BatchUploadModal
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setError(null);
     setSummary(null);
@@ -109,7 +114,11 @@ export function BatchUploadModal({ open, onClose, onImported }: BatchUploadModal
       aria-label="Tải lên lô giao dịch CSV hoặc JSON"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
     >
-      <div className="w-full max-w-2xl rounded-2xl border border-slate-700/80 bg-[#0F172A] shadow-2xl">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="w-full max-w-2xl rounded-2xl border border-slate-700/80 bg-[#0F172A] shadow-2xl focus:outline-none"
+      >
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <FileSpreadsheet className="h-5 w-5 text-cyan-400" aria-hidden="true" />

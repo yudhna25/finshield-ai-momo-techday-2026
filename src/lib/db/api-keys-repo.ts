@@ -16,23 +16,15 @@ export function createApiKeysRepo(client: SupabaseClient): ApiKeysRepo {
       const trimmed = apiKey.trim();
       if (!trimmed) return false;
 
-      const { data, error } = await client
-        .from('api_keys_demo')
-        .select('id, api_key, key_prefix, rate_limit_per_min, request_count, is_active')
-        .eq('api_key', trimmed)
-        .eq('is_active', true)
-        .maybeSingle<ApiKeyRow>();
+      // P2 #9: Atomic SQL increment via increment_api_key_usage RPC (no lost updates under concurrency)
+      const { data, error } = await client.rpc('increment_api_key_usage', {
+        p_api_key: trimmed,
+      });
 
-      if (error) throw new Error(`Failed to verify API key: ${error.message}`);
-      if (!data) return false;
-
-      const { error: updateErr } = await client
-        .from('api_keys_demo')
-        .update({ request_count: Number(data.request_count) + 1 })
-        .eq('id', data.id);
-
-      if (updateErr) throw new Error(`Failed to increment API key usage: ${updateErr.message}`);
-      return true;
+      if (error) {
+        throw new Error(`Failed to verify and increment API key: ${error.message}`);
+      }
+      return Boolean(data);
     },
 
     async getKeyStats(

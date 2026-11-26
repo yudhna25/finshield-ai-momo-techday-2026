@@ -421,7 +421,7 @@ describe('Codex Independent Review — All 5 P1 Security & Integrity Fixes', () 
       },
     };
 
-    const approved = await decidePolicyAtomicOnSupabase(fakeClient as never, {
+    const { policy: approved } = await decidePolicyAtomicOnSupabase(fakeClient as never, {
       policyId: 'rpc-1',
       action: 'APPROVE',
       analystName: 'Verified Analyst #01',

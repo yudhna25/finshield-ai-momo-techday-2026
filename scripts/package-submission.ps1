@@ -10,7 +10,8 @@
 param(
   [string]$SourceRoot = "",
   [string]$OutputZip = "",
-  [switch]$VerifyExtract
+  [switch]$VerifyExtract,
+  [switch]$VerifyBuild
 )
 
 Set-StrictMode -Version Latest
@@ -28,6 +29,7 @@ if ([string]::IsNullOrWhiteSpace($SourceRoot)) {
 if ([string]::IsNullOrWhiteSpace($OutputZip)) {
   $OutputZip = Join-Path $SourceRoot "deliverables\submission-zip\FinShield_AI_MoMo_TechContest_2026.zip"
 }
+$OutputZip = [System.IO.Path]::GetFullPath($OutputZip)
 
 $outputDir = Split-Path -Parent $OutputZip
 if (-not (Test-Path $outputDir)) {
@@ -184,7 +186,7 @@ if ($violations.Count -gt 0) {
   exit 1
 }
 
-if ($VerifyExtract) {
+if ($VerifyExtract -or $VerifyBuild) {
   $extractDir = Join-Path ([System.IO.Path]::GetTempPath()) ("finshield-verify-" + [System.Guid]::NewGuid().ToString("N").Substring(0, 8))
   try {
     [System.IO.Compression.ZipFile]::ExtractToDirectory($OutputZip, $extractDir)
@@ -194,6 +196,29 @@ if ($VerifyExtract) {
       }
     }
     Write-Output "EXTRACT VERIFIED: Required project files present in extracted archive."
+
+    if ($VerifyBuild) {
+      Push-Location $extractDir
+      try {
+        Write-Output "BUILD VERIFY: Running npm ci (offline cache first) in extracted archive..."
+        & npm.cmd ci --offline --no-audit --no-fund
+        if ($LASTEXITCODE -ne 0) {
+          Write-Output "BUILD VERIFY: Offline cache miss, retrying npm ci online..."
+          & npm.cmd ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) {
+            throw "BUILD VERIFY FAILED: npm ci exited with code $LASTEXITCODE"
+          }
+        }
+        Write-Output "BUILD VERIFY: Running npm run build in extracted archive..."
+        & npm.cmd run build
+        if ($LASTEXITCODE -ne 0) {
+          throw "BUILD VERIFY FAILED: npm run build exited with code $LASTEXITCODE"
+        }
+        Write-Output "BUILD VERIFIED: Extracted submission ZIP passed clean npm ci + npm run build."
+      } finally {
+        Pop-Location
+      }
+    }
   } finally {
     if (Test-Path $extractDir) {
       Remove-Item -Path $extractDir -Recurse -Force

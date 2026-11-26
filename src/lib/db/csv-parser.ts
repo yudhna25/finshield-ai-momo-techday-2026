@@ -101,6 +101,8 @@ function parseCsvRecords(input: string): string[][] {
   let currentRow: string[] = [];
   let currentField = '';
   let inQuotes = false;
+  let lineNumber = 1;
+  let quoteStartLine = 1;
 
   for (let i = 0; i < text.length; i += 1) {
     const ch = text[i];
@@ -113,6 +115,9 @@ function parseCsvRecords(input: string): string[][] {
       } else if (ch === '"') {
         inQuotes = false;
       } else {
+        if (ch === '\n' || (ch === '\r' && next !== '\n')) {
+          lineNumber += 1;
+        }
         currentField += ch;
       }
       continue;
@@ -120,6 +125,7 @@ function parseCsvRecords(input: string): string[][] {
 
     if (ch === '"') {
       inQuotes = true;
+      quoteStartLine = lineNumber;
     } else if (ch === ',') {
       currentRow.push(currentField);
       currentField = '';
@@ -128,15 +134,23 @@ function parseCsvRecords(input: string): string[][] {
       records.push(currentRow);
       currentRow = [];
       currentField = '';
+      lineNumber += 1;
       i += 1;
     } else if (ch === '\n' || ch === '\r') {
       currentRow.push(currentField);
       records.push(currentRow);
       currentRow = [];
       currentField = '';
+      lineNumber += 1;
     } else {
       currentField += ch;
     }
+  }
+
+  if (inQuotes) {
+    throw new CsvValidationError(
+      `Lỗi cú pháp CSV tại dòng ${quoteStartLine}: thiếu dấu ngoặc kép đóng (").`,
+    );
   }
 
   if (currentField.length > 0 || currentRow.length > 0) {
@@ -147,33 +161,54 @@ function parseCsvRecords(input: string): string[][] {
   return records.filter((row) => row.some((cell) => cell.trim().length > 0));
 }
 
-function parseVndAmount(raw: string): number | undefined {
-  const cleaned = raw.trim().replace(/[đd₫\s]/gi, '');
-  if (!cleaned) return undefined;
+function parseVndAmount(raw: string, rowNumber: number): number {
+  const cleaned = raw
+    .trim()
+    .replace(/\s*(?:vn[dđ]|đ|₫|d)$/i, '')
+    .replace(/\s+/g, '');
   // Strip thousand separators (15.000.000 or 15,000,000 or 15_000_000)
   const digitsOnly = cleaned.replace(/[.,_]/g, '');
-  if (!/^\d+$/.test(digitsOnly)) return undefined;
+  if (!/^\d+$/.test(digitsOnly)) {
+    throw new CsvValidationError(
+      `Lỗi định dạng CSV tại dòng ${rowNumber}: giá trị số tiền "${raw}" không hợp lệ.`,
+    );
+  }
   const num = Number(digitsOnly);
-  return Number.isFinite(num) && num >= 0 ? num : undefined;
+  if (!Number.isFinite(num) || num < 0) {
+    throw new CsvValidationError(
+      `Lỗi định dạng CSV tại dòng ${rowNumber}: giá trị số tiền "${raw}" vượt phạm vi hợp lệ.`,
+    );
+  }
+  return num;
 }
 
-function parseIntNonNeg(raw: string): number | undefined {
+function parseIntNonNeg(raw: string, rowNumber: number, fieldLabel: string): number {
   const cleaned = raw.trim();
-  if (!/^\d+$/.test(cleaned)) return undefined;
+  if (!/^\d+$/.test(cleaned)) {
+    throw new CsvValidationError(
+      `Lỗi định dạng CSV tại dòng ${rowNumber}: giá trị ${fieldLabel} "${raw}" phải là số nguyên không âm.`,
+    );
+  }
   const num = Number.parseInt(cleaned, 10);
-  return Number.isFinite(num) && num >= 0 ? num : undefined;
+  if (!Number.isFinite(num) || num < 0) {
+    throw new CsvValidationError(
+      `Lỗi định dạng CSV tại dòng ${rowNumber}: giá trị ${fieldLabel} "${raw}" không hợp lệ.`,
+    );
+  }
+  return num;
 }
 
-function parseBooleanCell(raw: string): boolean | undefined {
+function parseBooleanCell(raw: string, rowNumber: number): boolean {
   const v = raw
     .trim()
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '');
-  if (!v) return undefined;
   if (['true', '1', 'yes', 'y', 'co', 'on'].includes(v)) return true;
   if (['false', '0', 'no', 'n', 'khong', 'off'].includes(v)) return false;
-  return undefined;
+  throw new CsvValidationError(
+    `Lỗi định dạng CSV tại dòng ${rowNumber}: giá trị boolean "${raw}" không hợp lệ (dùng true/false hoặc có/không).`,
+  );
 }
 
 export function parseAlertsCsv(csvText: string): ParsedCsvRow[] {
@@ -209,7 +244,9 @@ export function parseAlertsCsv(csvText: string): ParsedCsvRow[] {
   }
 
   const parsed: ParsedCsvRow[] = [];
-  for (const row of dataRows) {
+  for (let rowIdx = 0; rowIdx < dataRows.length; rowIdx += 1) {
+    const row = dataRows[rowIdx];
+    const csvLineNo = rowIdx + 2; // 1-based including header row
     const obj: ParsedCsvRow = {};
     for (let i = 0; i < columnMap.length; i += 1) {
       const key = columnMap[i];
@@ -234,13 +271,13 @@ export function parseAlertsCsv(csvText: string): ParsedCsvRow[] {
           obj.deviceId = cell.slice(0, 128);
           break;
         case 'amountVnd':
-          obj.amountVnd = parseVndAmount(cell);
+          obj.amountVnd = parseVndAmount(cell, csvLineNo);
           break;
         case 'accountAgeDays':
-          obj.accountAgeDays = parseIntNonNeg(cell);
+          obj.accountAgeDays = parseIntNonNeg(cell, csvLineNo, 'tuoi_tai_khoan');
           break;
         case 'isOnSuspiciousCall':
-          obj.isOnSuspiciousCall = parseBooleanCell(cell);
+          obj.isOnSuspiciousCall = parseBooleanCell(cell, csvLineNo);
           break;
       }
     }

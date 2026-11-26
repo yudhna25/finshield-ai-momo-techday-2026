@@ -17,7 +17,7 @@ interface PolicyApprovalPanelProps {
   draftPolicy: PolicyRuleAST | null;
   analystName: string | null;
   onRequireAnalyst: () => void;
-  onPolicyApproved: (policy: PolicyRuleAST) => void;
+  onPolicyApproved: (policy: PolicyRuleAST, containedAlertIds?: string[]) => void;
 }
 
 function formatCountdown(expiresAt?: string | null): string {
@@ -77,8 +77,9 @@ export function PolicyApprovalPanel({
   }
 
   const activePolicy = approvedPolicy ?? (draftPolicy.status === 'ACTIVE' ? draftPolicy : null);
-  const caughtScams = draftPolicy.estimatedImpact?.caughtScams ?? 12;
-  const falsePositives = draftPolicy.estimatedImpact?.falsePositives ?? 0;
+  const hasEvalImpact = Boolean(draftPolicy.estimatedImpact);
+  const caughtScams = draftPolicy.estimatedImpact?.caughtScams;
+  const falsePositives = draftPolicy.estimatedImpact?.falsePositives;
 
   const handleApprove = async () => {
     const signer = analystName?.trim();
@@ -116,7 +117,10 @@ export function PolicyApprovalPanel({
 
       if (data.policy) {
         setApprovedPolicy(data.policy);
-        onPolicyApproved(data.policy);
+        onPolicyApproved(
+          data.policy,
+          Array.isArray(data.containedAlertIds) ? data.containedAlertIds : [],
+        );
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lỗi kết nối khi duyệt luật.');
@@ -185,18 +189,18 @@ export function PolicyApprovalPanel({
           </p>
         </div>
 
-        {/* Impact Forecast */}
+        {/* Impact Forecast (Honest Provenance — P2 #7) */}
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-xl border border-slate-800 bg-[#090D16] p-2.5">
             <div className="text-[10px] text-slate-400">Dự kiến chặn thêm</div>
-            <div className="mt-0.5 font-mono text-base font-bold text-emerald-400">
-              +{caughtScams} ca
+            <div className="mt-0.5 font-mono text-sm font-bold text-emerald-400">
+              {hasEvalImpact ? `+${caughtScams} ca` : 'Chưa đo Eval'}
             </div>
           </div>
           <div className="rounded-xl border border-slate-800 bg-[#090D16] p-2.5">
             <div className="text-[10px] text-slate-400">Chặn nhầm ước tính</div>
-            <div className="mt-0.5 font-mono text-base font-bold text-cyan-300">
-              {falsePositives}%
+            <div className="mt-0.5 font-mono text-sm font-bold text-cyan-300">
+              {hasEvalImpact ? `${falsePositives}%` : 'Chưa đo Eval'}
             </div>
           </div>
         </div>

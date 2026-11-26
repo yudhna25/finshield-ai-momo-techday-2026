@@ -32,27 +32,18 @@ export function createPatternsRepo(client: SupabaseClient): PatternsRepo {
         return all.slice(0, limit);
       }
 
-      // Primary $0 Postgres Full-Text Search (simple config for Vietnamese text)
-      const ftsTokens = cleaned
-        .split(/\s+/)
-        .filter((t) => t.length >= 2)
-        .slice(0, 8);
+      // P2 #13: Primary Postgres RPC using indexed `to_tsvector('simple', title || ' ' || pattern_text)`
+      //         with in-DB `pg_trgm` similarity fallback (`idx_scam_patterns_fts` + `idx_scam_patterns_trgm`).
+      const { data: rpcData, error: rpcErr } = await client.rpc('search_scam_patterns_kb', {
+        p_query: cleaned,
+        p_limit: limit,
+      });
 
-      if (ftsTokens.length > 0) {
-        const { data, error } = await client
-          .from('scam_patterns_kb')
-          .select('id, typology, title, pattern_text, source_note')
-          .textSearch('pattern_text', ftsTokens.join(' | '), {
-            config: 'simple',
-          })
-          .limit(limit);
-
-        if (!error && Array.isArray(data) && data.length > 0) {
-          return (data as ScamPatternRow[]).map(mapPatternRow);
-        }
+      if (!rpcErr && Array.isArray(rpcData)) {
+        return (rpcData as ScamPatternRow[]).map(mapPatternRow);
       }
 
-      // Secondary fallback: substring / token overlap over lightweight KB table (~20-50 rows)
+      // Graceful secondary fallback if migration 002 RPC is not yet installed
       const all = await this.listAll();
       const tokens = cleaned
         .toLowerCase()

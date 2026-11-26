@@ -132,9 +132,15 @@ export function AgentTraceStream({
 
                   <div className="flex items-center gap-2 font-mono text-[11px]">
                     <span className="text-slate-500">{step.durationMs}ms</span>
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                        step.status === 'FALLBACK'
+                          ? 'bg-amber-500/15 text-amber-300'
+                          : 'bg-emerald-500/15 text-emerald-300'
+                      }`}
+                    >
                       <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                      {step.status}
+                      {step.status === 'FALLBACK' ? 'SIMULATED' : step.status}
                     </span>
                   </div>
                 </div>
@@ -166,21 +172,28 @@ export function AgentTraceStream({
           )}
 
           {investigation && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-3.5 py-2 text-[11px] text-slate-300">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
-                <span className="font-medium text-emerald-200">
-                  {investigation.campaignTitle}
-                </span>
+            <div className="space-y-1.5 rounded-xl border border-emerald-500/25 bg-emerald-500/5 px-3.5 py-2 text-[11px] text-slate-300">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-emerald-400" aria-hidden="true" />
+                  <span className="font-medium text-emerald-200">
+                    {investigation.campaignTitle}
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 font-mono text-[10px] text-slate-400">
+                  <span className="inline-flex items-center gap-1">
+                    <GitBranch className="h-3 w-3 text-cyan-400" aria-hidden="true" />
+                    {investigation.caseId}
+                  </span>
+                  <span>{investigation.telemetry.totalMs}ms</span>
+                  <span>{investigation.telemetry.estimatedCostVnd}đ</span>
+                </div>
               </div>
-              <div className="flex items-center gap-3 font-mono text-[10px] text-slate-400">
-                <span className="inline-flex items-center gap-1">
-                  <GitBranch className="h-3 w-3 text-cyan-400" aria-hidden="true" />
-                  {investigation.caseId}
-                </span>
-                <span>{investigation.telemetry.totalMs}ms</span>
-                <span>~{investigation.telemetry.estimatedCostVnd}đ</span>
-              </div>
+              {investigation.telemetry.fallbackUsed && (
+                <div className="font-mono text-[10px] text-amber-300">
+                  Chế độ tương quan cục bộ (Mô phỏng — chờ nối DeepSeek-V4.1-Flash từ Lane 1)
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -13,6 +13,7 @@ export interface PolicyDecisionOutcome {
   status: number;
   body: {
     policy?: PolicyRuleAST;
+    containedAlertIds?: string[];
     error?: string;
     message?: string;
   };
@@ -139,21 +140,25 @@ export async function handlePolicyDecision(
     }
 
     try {
-      // Production Supabase mode: single atomic Postgres transaction (policy update + audit_logs insert)
+      // Production Supabase mode: single atomic Postgres transaction (policy + containment + audit_logs)
       if (deps.supabaseClient) {
-        const updated = await decidePolicyAtomicOnSupabase(deps.supabaseClient, {
-          policyId,
-          action,
-          analystName,
-          sessionId: deps.sessionId,
-          overrideEffect,
-          overrideMinAmountVnd,
-        });
+        const { policy: updated, containedAlertIds } = await decidePolicyAtomicOnSupabase(
+          deps.supabaseClient,
+          {
+            policyId,
+            action,
+            analystName,
+            sessionId: deps.sessionId,
+            overrideEffect,
+            overrideMinAmountVnd,
+          },
+        );
 
         return {
           status: 200,
           body: {
             policy: updated,
+            containedAlertIds,
             message:
               action === 'APPROVE'
                 ? `Đã phê duyệt & phát trực tuyến luật ${updated.code} (hiệu lực 6 giờ).`
@@ -172,6 +177,30 @@ export async function handlePolicyDecision(
               minAmountVnd: overrideMinAmountVnd,
             });
 
+      // P2 #6: Persist CONTAINED strictly on alerts linked to this policy's investigation records
+      const priorAlertStatuses: Array<{ alertId: string; status: 'NEW' | 'INVESTIGATING' | 'CONTAINED' }> = [];
+      const containedAlertIds: string[] = [];
+
+      if (action === 'APPROVE') {
+        const recentInvs = await deps.repos.investigations.listRecent(100);
+        const linkedAlertIds = Array.from(
+          new Set(
+            recentInvs
+              .filter((inv) => inv.draftPolicy.id === updated.id)
+              .map((inv) => inv.alertId),
+          ),
+        );
+
+        for (const alertId of linkedAlertIds) {
+          const alertRow = await deps.repos.alerts.getById(alertId);
+          if (alertRow) {
+            priorAlertStatuses.push({ alertId: alertRow.id, status: alertRow.status });
+            await deps.repos.alerts.updateStatus(alertRow.id, 'CONTAINED');
+            containedAlertIds.push(alertRow.id);
+          }
+        }
+      }
+
       try {
         await deps.repos.audit.append({
           actor: 'HUMAN_ANALYST',
@@ -182,13 +211,20 @@ export async function handlePolicyDecision(
             analystName,
             ...(deps.sessionId ? { sessionId: deps.sessionId } : {}),
             ...(action === 'APPROVE'
-              ? { effect: updated.effect, expiresAt: updated.expiresAt ?? null }
+              ? {
+                  effect: updated.effect,
+                  expiresAt: updated.expiresAt ?? null,
+                  containedAlertIds,
+                }
               : {}),
           },
         });
       } catch (auditErr) {
-        // Atomic rollback: restore exact pre-transaction snapshot so policy never activates without audit
+        // Atomic rollback: restore exact pre-transaction policy & linked alert statuses
         await deps.repos.policies.saveDraft(beforeSnapshot);
+        for (const prior of priorAlertStatuses) {
+          await deps.repos.alerts.updateStatus(prior.alertId, prior.status);
+        }
         const detail = auditErr instanceof Error ? auditErr.message : 'audit_logs write error';
         return {
           status: 500,
@@ -203,6 +239,7 @@ export async function handlePolicyDecision(
         status: 200,
         body: {
           policy: updated,
+          containedAlertIds,
           message:
             action === 'APPROVE'
               ? `Đã phê duyệt & phát trực tuyến luật ${updated.code} (hiệu lực 6 giờ).`

@@ -169,10 +169,6 @@ export function buildDynamicInvestigation(
     isProtected: false,
     expiresAt: null,
     createdByAgent: true,
-    estimatedImpact: {
-      caughtScams: Math.max(linkedAlerts.length * 3, 4),
-      falsePositives: 0,
-    },
     createdAt: now,
   });
 
@@ -180,28 +176,28 @@ export function buildDynamicInvestigation(
     {
       stepOrder: 1,
       agentName: 'FORENSICS_AGENT',
-      status: 'DONE',
-      summary: `Bóc tách cảnh báo ${targetAlert.id} (${targetAlert.riskScore}/100 · ${SCAM_TYPOLOGY_LABELS_VI[targetAlert.typology]}). Khớp ${matchedPatterns.length} mẫu trong Threat KB${targetAlert.maskedAccount ? `, STK đích ${targetAlert.maskedAccount}` : ''}${domains.length ? `, domain ${domains.join(', ')}` : ''}.`,
+      status: 'FALLBACK',
+      summary: `[Tương quan cục bộ — chờ Lane 1 AI] Bóc tách cảnh báo ${targetAlert.id} (${targetAlert.riskScore}/100 · ${SCAM_TYPOLOGY_LABELS_VI[targetAlert.typology]}). Khớp ${matchedPatterns.length} mẫu trong Threat KB${targetAlert.maskedAccount ? `, STK đích ${targetAlert.maskedAccount}` : ''}${domains.length ? `, domain ${domains.join(', ')}` : ''}.`,
       toolCalls: ['extract_entities', 'search_scam_patterns_kb'],
       durationMs: 360,
     },
     {
       stepOrder: 2,
       agentName: 'MULE_GRAPH_AGENT',
-      status: 'DONE',
+      status: 'FALLBACK',
       summary:
         linkedAlerts.length > 1
-          ? `Truy vết 2-hop phát hiện ${linkedAlerts.length} cảnh báo liên đới cùng cụm thực thể; tổng giá trị nguy hiểm (Blast Radius) ${formatVnd(blastRadiusVnd)}.`
-          : `Truy vết 2-hop chưa ghi nhận tài khoản liên kết chéo khác (1 ca đơn lẻ · ${formatVnd(blastRadiusVnd)}). Đã cô lập thực thể mục tiêu.`,
+          ? `[Tương quan cục bộ] Truy vết 2-hop phát hiện ${linkedAlerts.length} cảnh báo liên đới cùng cụm thực thể; tổng giá trị nguy hiểm (Blast Radius) ${formatVnd(blastRadiusVnd)}.`
+          : `[Tương quan cục bộ] Truy vết 2-hop chưa ghi nhận tài khoản liên kết chéo khác (1 ca đơn lẻ · ${formatVnd(blastRadiusVnd)}). Đã cô lập thực thể mục tiêu.`,
       toolCalls: ['correlate_alerts_2hop', 'compute_blast_radius'],
       durationMs: 280,
     },
     {
       stepOrder: 3,
       agentName: 'POLICY_DRAFTER_AGENT',
-      status: 'DONE',
-      summary: `Đã soạn bản nháp luật ${draftPolicy.code} (${draftPolicy.effect}) đạt kiểm định AST an toàn (dự kiến chặn ${draftPolicy.estimatedImpact?.caughtScams ?? 4} ca, 0% chặn nhầm). Đang chờ con người phê duyệt.`,
-      toolCalls: ['draft_policy_ast', 'validate_policy_schema', 'estimate_eval_impact'],
+      status: 'FALLBACK',
+      summary: `[Tương quan cục bộ] Đã soạn bản nháp luật ${draftPolicy.code} (${draftPolicy.effect}) đạt kiểm định AST an toàn (chỉ số tác động Eval chưa đo — chờ nối bộ Eval Lane 1). Đang chờ con người phê duyệt.`,
+      toolCalls: ['draft_policy_ast', 'validate_policy_schema'],
       durationMs: 410,
     },
   ];
@@ -230,9 +226,9 @@ export function buildDynamicInvestigation(
     draftPolicy,
     telemetry: {
       totalMs: traces.reduce((s, t) => s + t.durationMs, 0),
-      modelUsed: 'deepseek-flash (ops-deterministic-correlator)',
-      estimatedCostVnd: 45,
-      fallbackUsed: false,
+      modelUsed: 'local-deterministic-correlator (mock-pending-lane-1)',
+      estimatedCostVnd: 0,
+      fallbackUsed: true,
     },
   };
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   Bar,
   BarChart,
@@ -12,6 +12,7 @@ import {
 } from 'recharts';
 import { Clock, Lock, Shield, Trash2, X } from 'lucide-react';
 import type { EvalRunSummary, PolicyRuleAST } from '@/shared/types';
+import { useDialogA11y } from './useDialogA11y';
 
 interface ActivePoliciesDrawerProps {
   open: boolean;
@@ -30,8 +31,11 @@ export function ActivePoliciesDrawer({
   onClose,
   onRevoked,
 }: ActivePoliciesDrawerProps) {
+  const drawerRef = useRef<HTMLDivElement | null>(null);
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useDialogA11y(open, onClose, drawerRef);
 
   if (!open) return null;
 
@@ -85,7 +89,11 @@ export function ActivePoliciesDrawer({
       aria-label="Danh sách Chính sách Phòng vệ & Eval"
       className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm"
     >
-      <div className="flex h-full w-full max-w-xl flex-col border-l border-slate-800 bg-[#090D16] shadow-2xl">
+      <div
+        ref={drawerRef}
+        tabIndex={-1}
+        className="flex h-full w-full max-w-xl flex-col border-l border-slate-800 bg-[#090D16] shadow-2xl focus:outline-none"
+      >
         <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
           <div className="flex items-center gap-2">
             <Shield className="h-5 w-5 text-emerald-400" aria-hidden="true" />

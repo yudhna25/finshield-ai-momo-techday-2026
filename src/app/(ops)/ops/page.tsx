@@ -302,7 +302,7 @@ export default function OpsWorkspacePage() {
     }
   };
 
-  const handlePolicyUpdated = (updated: PolicyRuleAST) => {
+  const handlePolicyUpdated = (updated: PolicyRuleAST, containedAlertIds: string[] = []) => {
     setPolicies((prev) => {
       const exists = prev.some((p) => p.id === updated.id);
       return exists ? prev.map((p) => (p.id === updated.id ? updated : p)) : [updated, ...prev];
@@ -310,9 +310,13 @@ export default function OpsWorkspacePage() {
     if (investigation?.draftPolicy.id === updated.id) {
       setInvestigation((prev) => (prev ? { ...prev, draftPolicy: updated } : prev));
     }
-    if (updated.status === 'ACTIVE' && selectedAlert) {
+    if (updated.status === 'ACTIVE' && containedAlertIds.length > 0) {
+      const containedSet = new Set(containedAlertIds);
       setAlerts((prev) =>
-        prev.map((a) => (a.id === selectedAlert.id ? { ...a, status: 'CONTAINED' } : a)),
+        prev.map((a) => (containedSet.has(a.id) ? { ...a, status: 'CONTAINED' } : a)),
+      );
+      setSelectedAlert((prev) =>
+        prev && containedSet.has(prev.id) ? { ...prev, status: 'CONTAINED' } : prev,
       );
     }
   };
@@ -450,41 +454,56 @@ export default function OpsWorkspacePage() {
           </section>
         ) : (
           <>
-            {/* Header Metrics Strip (Live Eval + Ops Stats) */}
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
-              <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-                <div className="text-[11px] text-slate-400">Cảnh báo trong hàng đợi</div>
-                <div className="mt-1 font-mono text-lg font-bold text-rose-400">{alerts.length}</div>
+            {/* Header Metrics Strip (Honest Eval Provenance — P2 #7) */}
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-[11px] text-slate-400">
+                <span>
+                  Nguồn chỉ số Benchmark:{' '}
+                  <strong className="font-mono text-slate-200">
+                    {latestEval ? latestEval.runName : 'Chưa có lượt chạy Eval'}
+                  </strong>
+                </span>
+                {latestEval?.runName.toLowerCase().includes('pre-run') && (
+                  <span className="rounded border border-amber-500/35 bg-amber-500/10 px-2 py-0.5 font-mono text-[10px] text-amber-300">
+                    SEED PRE-RUN (Chưa phải số đo cuối)
+                  </span>
+                )}
               </div>
-              <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-                <div className="text-[11px] text-slate-400">Luật đang hiệu lực</div>
-                <div className="mt-1 flex items-center gap-1.5 font-mono text-lg font-bold text-emerald-400">
-                  <Shield className="h-4 w-4" aria-hidden="true" />
-                  {activePoliciesCount}
+              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+                <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
+                  <div className="text-[11px] text-slate-400">Cảnh báo trong hàng đợi</div>
+                  <div className="mt-1 font-mono text-lg font-bold text-rose-400">{alerts.length}</div>
                 </div>
-              </div>
-              <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-                <div className="text-[11px] text-slate-400">Eval Recall (Critical)</div>
-                <div className="mt-1 font-mono text-lg font-bold text-cyan-300">
-                  {latestEval ? `${Math.round(latestEval.recallCritical * 100)}%` : '94%'}
+                <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
+                  <div className="text-[11px] text-slate-400">Luật đang hiệu lực</div>
+                  <div className="mt-1 flex items-center gap-1.5 font-mono text-lg font-bold text-emerald-400">
+                    <Shield className="h-4 w-4" aria-hidden="true" />
+                    {activePoliciesCount}
+                  </div>
                 </div>
-              </div>
-              <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-                <div className="text-[11px] text-slate-400">Tỷ lệ chặn nhầm (FPR)</div>
-                <div className="mt-1 font-mono text-lg font-bold text-emerald-300">
-                  {latestEval ? `${(latestEval.fprLegit * 100).toFixed(1)}%` : '3.0%'}
+                <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
+                  <div className="text-[11px] text-slate-400">Eval Recall (Critical)</div>
+                  <div className="mt-1 font-mono text-lg font-bold text-cyan-300">
+                    {latestEval ? `${Math.round(latestEval.recallCritical * 100)}%` : '—'}
+                  </div>
                 </div>
-              </div>
-              <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-                <div className="text-[11px] text-slate-400">Độ trễ tầng nhanh (p95)</div>
-                <div className="mt-1 font-mono text-lg font-bold text-amber-300">
-                  {latestEval ? `${latestEval.p95FastMs}ms` : '118ms'}
+                <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
+                  <div className="text-[11px] text-slate-400">Tỷ lệ chặn nhầm (FPR)</div>
+                  <div className="mt-1 font-mono text-lg font-bold text-emerald-300">
+                    {latestEval ? `${(latestEval.fprLegit * 100).toFixed(1)}%` : '—'}
+                  </div>
                 </div>
-              </div>
-              <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
-                <div className="text-[11px] text-slate-400">Chi phí TB / lượt AI</div>
-                <div className="mt-1 font-mono text-lg font-bold text-slate-100">
-                  {latestEval ? `~${latestEval.avgCostVnd}đ` : '~18đ'}
+                <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
+                  <div className="text-[11px] text-slate-400">Độ trễ tầng nhanh (p95)</div>
+                  <div className="mt-1 font-mono text-lg font-bold text-amber-300">
+                    {latestEval ? `${latestEval.p95FastMs}ms` : '—'}
+                  </div>
+                </div>
+                <div className="rounded-xl border border-slate-800/90 bg-[#0F172A]/75 px-3.5 py-2.5">
+                  <div className="text-[11px] text-slate-400">Chi phí TB / lượt AI</div>
+                  <div className="mt-1 font-mono text-lg font-bold text-slate-100">
+                    {latestEval ? `~${latestEval.avgCostVnd}đ` : '—'}
+                  </div>
                 </div>
               </div>
             </div>
