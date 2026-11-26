@@ -20,6 +20,9 @@ import {
   type CoolingOffOutcome,
 } from '@/components/shield/CognitiveCoolingOffModal';
 import { shouldOfferCoolingOff } from '@/components/shield/cooling-off';
+import { describeMatchedPolicies } from '@/components/shield/policy-names';
+import { useActivePolicies } from '@/components/shield/useActivePolicies';
+import { ShieldStatusChip } from '@/components/consumer/ShieldStatusChip';
 import type { DemoPreset } from '@/shared/types';
 
 /** Chờ chút cho thẻ kết quả hiện ra và cuộn tới trước khi mở phanh 15 giây. */
@@ -79,6 +82,21 @@ export default function ConsumerShieldPage() {
     return () => window.clearTimeout(timer);
   }, [verdict]);
 
+  // Kết quả khớp luật chưa biết tên (Ops vừa duyệt luật mới) -> tải lại danh sách 1 lần cho kết quả đó.
+  const policies = useActivePolicies();
+  const refreshPolicies = policies.refresh;
+  const policyRules = policies.rules;
+  const policiesReady = policies.status === 'ready';
+  const refreshedFor = useRef<string | null>(null);
+  useEffect(() => {
+    if (!verdict || !policiesReady || refreshedFor.current === verdict.verdictId) return;
+    const unknown = describeMatchedPolicies(verdict.matchedPolicyIds, policyRules).some((p) => !p.known);
+    if (unknown) {
+      refreshedFor.current = verdict.verdictId;
+      void refreshPolicies();
+    }
+  }, [verdict, policyRules, policiesReady, refreshPolicies]);
+
   const closeCoolingOff = (outcome: CoolingOffOutcome) =>
     setCoolingOff((c) => (c ? { ...c, open: false, outcome } : c));
 
@@ -97,6 +115,7 @@ export default function ConsumerShieldPage() {
         <p className="mt-2 text-[15px] text-slate-600 sm:text-base">
           Tải ảnh chat, bill chuyển khoản, mã QR hoặc dán link nghi ngờ — nhận cảnh báo kèm bằng chứng trong vài giây.
         </p>
+        <ShieldStatusChip status={policies.status} count={policies.count} />
       </header>
 
       <UniversalShieldBox
@@ -120,7 +139,7 @@ export default function ConsumerShieldPage() {
           />
         )}
         {verdict && (
-          <VerdictHeroCard verdict={verdict} onContinue={continueSafely}>
+          <VerdictHeroCard verdict={verdict} onContinue={continueSafely} policyRules={policyRules}>
             {coolingOff && (
               <CoolingOffStatus
                 outcome={coolingOff.outcome}

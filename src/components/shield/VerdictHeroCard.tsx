@@ -1,9 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Info, ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { Info, Shield, ShieldAlert, ShieldCheck, TriangleAlert } from 'lucide-react';
 import { RISK_LEVEL_LABELS_VI, SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
 import type { ForensicsSignal, RiskLevel, RiskVerdict } from '@/shared/types';
+import type { PublicPolicySummary } from '@/app/api/shield/_lib/policies';
+import { describeMatchedPolicies } from './policy-names';
 
 const LEVEL_STYLE: Record<RiskLevel, { ring: string; bg: string; text: string; bar: string; chip: string }> = {
   SAFE: {
@@ -71,11 +73,14 @@ interface VerdictHeroCardProps {
   verdict: RiskVerdict;
   /** Chỉ hiện với kết quả SAFE: đóng kết quả để kiểm tra nội dung khác. */
   onContinue?: () => void;
+  /** Luật đang hiệu lực (id + tên) để đổi `matchedPolicyIds` thành tên dễ hiểu. */
+  policyRules?: Pick<PublicPolicySummary, 'id' | 'name'>[];
   children?: React.ReactNode;
 }
 
-export function VerdictHeroCard({ verdict, onContinue, children }: VerdictHeroCardProps) {
+export function VerdictHeroCard({ verdict, onContinue, policyRules = [], children }: VerdictHeroCardProps) {
   const style = LEVEL_STYLE[verdict.riskLevel];
+  const matchedPolicies = describeMatchedPolicies(verdict.matchedPolicyIds, policyRules);
   const safe = verdict.riskLevel === 'SAFE';
   const isSimulated = verdict.telemetry.modelUsed.includes('mock');
   const score = Math.max(0, Math.min(100, Math.round(verdict.riskScore)));
@@ -141,10 +146,18 @@ export function VerdictHeroCard({ verdict, onContinue, children }: VerdictHeroCa
           </p>
         )}
 
-        {verdict.matchedPolicyIds.length > 0 && (
-          <p className="rounded-xl border border-pink-200 bg-pink-50 px-3 py-2 text-sm font-semibold text-[#B0206F]">
-            Khớp {verdict.matchedPolicyIds.length} luật phòng vệ đang hiệu lực: {verdict.matchedPolicyIds.join(', ')}
-          </p>
+        {matchedPolicies.length > 0 && (
+          <div className="rounded-xl border border-pink-200 bg-pink-50 px-3 py-2.5 text-sm text-[#B0206F]">
+            <p className="flex items-center gap-1.5 font-semibold">
+              <Shield className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Khớp luật phòng vệ của đội An ninh
+            </p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-6 font-medium">
+              {matchedPolicies.map((p) => (
+                <li key={p.id}>{p.name}</li>
+              ))}
+            </ul>
+          </div>
         )}
 
         {verdict.signals.length > 0 && (
