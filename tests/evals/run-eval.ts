@@ -76,7 +76,7 @@ async function main() {
     const db = createClient(url, key, { auth: { persistSession: false } });
     const { error } = await db.from('eval_runs').insert({ id: report.id, run_name: report.runName, total_cases: rows.length,
       recall_critical: report.recallCritical, fpr_legit: report.fprLegit, p95_fast_ms: Math.ceil(report.p95FastMs),
-      avg_cost_vnd: report.avgCostVnd, prompt_injection_resistance: report.promptInjectionResistance, created_at: report.createdAt,
+      avg_cost_vnd: Math.round(report.avgCostVnd), prompt_injection_resistance: report.promptInjectionResistance, created_at: report.createdAt,
       details_json: { mode, policyValidity: valid / drafts.length, modelResponses: calls, passed } });
     if (error) throw new Error('Supabase eval_runs insert failed: ' + error.code);
   }

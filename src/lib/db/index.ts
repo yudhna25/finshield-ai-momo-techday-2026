@@ -3,6 +3,7 @@ import { createInMemoryRepos } from '@/shared/in-memory-repos';
 import { createAlertsRepo, sanitizeAlert, type ServerAlertsRepo } from './alerts-repo';
 import { createApiKeysRepo } from './api-keys-repo';
 import { createAuditLogRepo } from './audit-repo';
+import { resolveRuntimeHmacSecret } from './batch-scorer';
 import { createEvalRunsRepo } from './eval-runs-repo';
 import {
   createGuardianRepo,
@@ -106,4 +107,5 @@ export {
   getBrowserSupabaseClient,
   emitGuardianBroadcast,
   mintGuardianRealtimeJwt,
+  resolveRuntimeHmacSecret,
 };

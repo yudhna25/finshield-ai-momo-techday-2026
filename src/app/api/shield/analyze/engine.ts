@@ -1,3 +1,5 @@
+import { analyzeShieldInput } from '@/lib/ai/consumer-agent';
+import { getServerRepos, resolveRuntimeHmacSecret } from '@/lib/db';
 import { RISK_AUTO_SIGNAL_THRESHOLD } from '@/shared/constants';
 import type { FinShieldRepos } from '@/shared/db-interfaces';
 import { getMockVerdict } from '@/shared/mocks';
@@ -6,13 +8,17 @@ import { encodeSseEvent } from '@/components/shield/sse';
 import { redactPii } from '../_lib/redact';
 
 /**
- * Hàm phân tích thật của Lane 1 (Khanh) sẽ có dạng này.
- * Khi `src/lib/ai` có `analyzeShieldInput`, chỉ cần gắn nó vào `resolveAnalyzer()` bên dưới.
+ * Hàm phân tích Consumer Shield:
+ * - Mặc định gọi `analyzeShieldInput` (Lane 1 AI Core: Layer 1 Deterministic + Threat KB + DeepSeek-V4.1-Flash + Policy Engine).
+ * - Khi `USE_MOCK_AI === 'true'`, quay về `createMockAnalyzer()` để chạy chế độ mô phỏng tĩnh.
  */
-export type ShieldAnalyzer = (
+export type ShieldAnalyzer = ((
   req: AnalyzeRequest,
   emit: (event: AnalyzeStreamEvent) => void,
-) => Promise<RiskVerdict>;
+) => Promise<RiskVerdict>) & {
+  /** True khi bộ phân tích đã tự ghi tín hiệu ẩn danh (đầy đủ accountHash & deviceHash) vào `scam_alerts`. */
+  handlesAutoSignal?: boolean;
+};
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -54,9 +60,42 @@ export function createMockAnalyzer(options: { simulateLatency?: boolean } = {}):
   };
 }
 
-export function resolveAnalyzer(): ShieldAnalyzer {
-  // TODO(lane-1): khi Khanh merge `analyzeShieldInput`, trả về nó ở đây nếu USE_MOCK_AI !== 'true'.
-  return createMockAnalyzer();
+export function resolveAnalyzer(repos?: FinShieldRepos): ShieldAnalyzer {
+  if (process.env.USE_MOCK_AI === 'true') {
+    return createMockAnalyzer();
+  }
+
+  const analyzer: ShieldAnalyzer = (req, emit) => {
+    const baseRepos = repos ?? getServerRepos();
+    const scopedRepos: FinShieldRepos = {
+      ...baseRepos,
+      alerts: {
+        ...baseRepos.alerts,
+        upsertAlert(input) {
+          // Lane 1 `pii-redactor` guarantees >=5 digits before emitting `***XXXX`; normalize to `••••XXXX` for Ops privacy sanitizer.
+          const normalizedMask =
+            input.maskedAccount && /^\*\*\*\d{4}$/.test(input.maskedAccount)
+              ? `••••${input.maskedAccount.slice(-4)}`
+              : input.maskedAccount;
+          return baseRepos.alerts.upsertAlert({ ...input, maskedAccount: normalizedMask });
+        },
+      },
+    };
+    return analyzeShieldInput(
+      req,
+      {
+        repos: scopedRepos,
+        hmacSecret: resolveRuntimeHmacSecret(),
+        persistAlert: Boolean(repos),
+      },
+      (event) => {
+        // `runShieldAnalysis` phát sự kiện `verdict` cuối cùng sau khi chuẩn hóa preview.
+        if (event.type !== 'verdict') emit(event);
+      },
+    );
+  };
+  analyzer.handlesAutoSignal = Boolean(repos);
+  return analyzer;
 }
 
 function maskAccount(account?: string): string | undefined {
@@ -91,7 +130,7 @@ export async function runShieldAnalysis(
     // Bản xem trước là thứ được gửi sang Ops, nên người dùng cũng thấy đúng bản đã che.
     const verdict: RiskVerdict = { ...raw, piiRedactedPreview: redactPii(raw.piiRedactedPreview) };
 
-    if (deps.repos && verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD) {
+    if (deps.repos && !deps.analyzer.handlesAutoSignal && verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD) {
       try {
         await deps.repos.alerts.upsertAlert({
           verdictId: verdict.verdictId,

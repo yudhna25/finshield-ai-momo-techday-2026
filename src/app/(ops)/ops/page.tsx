@@ -284,7 +284,15 @@ export default function OpsWorkspacePage() {
 
           const evt = JSON.parse(jsonStr) as OpsStreamEvent;
           if (evt.type === 'agent_step') {
-            setTraces((prev) => [...prev, evt.step]);
+            setTraces((prev) => {
+              const existingIdx = prev.findIndex((item) => item.agentName === evt.step.agentName);
+              if (existingIdx >= 0) {
+                const updated = [...prev];
+                updated[existingIdx] = evt.step;
+                return updated;
+              }
+              return [...prev, evt.step];
+            });
           } else if (evt.type === 'result') {
             setInvestigation(evt.result);
             setPolicies((prev) => [

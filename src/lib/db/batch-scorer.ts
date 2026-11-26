@@ -11,9 +11,24 @@ import { isSupabaseConfigured } from './supabase-server';
 
 const DEFAULT_HASH_SALT = 'finshield-momo-2026-demo-salt';
 const MAX_REDACTED_PREVIEW_CHARS = 140;
+let ephemeralRuntimeHmacSecret: string | null = null;
 
 function isConfiguredHashSecret(secret?: string): secret is string {
   return Boolean(secret && secret.length >= 16 && !secret.toLowerCase().startsWith('change-me'));
+}
+
+export function resolveRuntimeHmacSecret(): string {
+  const hmacSecret = process.env.FINSHIELD_HMAC_SECRET?.trim();
+  if (isConfiguredHashSecret(hmacSecret)) return hmacSecret;
+  const piiSalt = process.env.PII_HASH_SALT?.trim();
+  if (isConfiguredHashSecret(piiSalt)) return piiSalt;
+  if (!isSupabaseConfigured() && process.env.NODE_ENV !== 'production') {
+    return DEFAULT_HASH_SALT;
+  }
+  if (!ephemeralRuntimeHmacSecret) {
+    ephemeralRuntimeHmacSecret = crypto.randomBytes(32).toString('hex');
+  }
+  return ephemeralRuntimeHmacSecret;
 }
 
 export function hashSensitiveEntity(value?: string): string | undefined {
@@ -33,7 +48,7 @@ export function hashSensitiveEntity(value?: string): string | undefined {
 }
 
 export function hashAccountEntity(account?: string, bankCode?: string): string | undefined {
-  const cleanedAcc = account?.replace(/\s+/g, '');
+  const cleanedAcc = account?.replace(/[\s.-]+/g, '');
   if (!cleanedAcc) return undefined;
   const cleanedBank = bankCode?.trim();
   const payload = cleanedBank ? `${cleanedBank}:${cleanedAcc}` : cleanedAcc;

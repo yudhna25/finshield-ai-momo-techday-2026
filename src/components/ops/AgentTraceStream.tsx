@@ -151,13 +151,23 @@ export function AgentTraceStream({
                     <span className="text-[var(--fs-ink-muted)]">{step.durationMs}ms</span>
                     <span
                       className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                        step.status === 'FALLBACK'
-                          ? 'bg-[var(--fs-warn-soft)] text-[var(--fs-warn-ink)]'
-                          : 'bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]'
+                        step.status === 'RUNNING'
+                          ? 'bg-[var(--fs-brand-soft)] text-[var(--fs-brand-ink)]'
+                          : step.status === 'FALLBACK'
+                            ? 'bg-[var(--fs-warn-soft)] text-[var(--fs-warn-ink)]'
+                            : 'bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]'
                       }`}
                     >
-                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                      {step.status === 'FALLBACK' ? 'SIMULATED' : step.status}
+                      {step.status === 'RUNNING' ? (
+                        <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                      )}
+                      {step.status === 'RUNNING'
+                        ? 'ĐANG CHẠY'
+                        : step.status === 'FALLBACK'
+                          ? 'DỰ PHÒNG'
+                          : step.status}
                     </span>
                   </div>
                 </div>
@@ -210,7 +220,7 @@ export function AgentTraceStream({
               </div>
               {investigation.telemetry.fallbackUsed && (
                 <div className="font-mono text-[10.5px] text-[var(--fs-warn-ink)]">
-                  Chế độ tương quan cục bộ (Mô phỏng — chờ nối DeepSeek-V4.1-Flash từ Lane 1)
+                  Chế độ dự phòng xác định (Layer 1 + Mule Graph cục bộ — tự động kích hoạt khi DeepSeek API chưa cấu hình hoặc gián đoạn)
                 </div>
               )}
             </li>

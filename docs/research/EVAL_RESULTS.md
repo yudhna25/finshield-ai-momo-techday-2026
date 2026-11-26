@@ -1,12 +1,12 @@
 # Kết quả đánh giá Consumer Shield
 
-2026-11-26T16:33:04.899Z · deterministic · 82 tình huống tổng hợp.
+2026-11-26T18:26:48.053Z · deterministic · 82 tình huống tổng hợp.
 
 | Chỉ số | Số ca | Kết quả | Mục tiêu | Trạng thái |
 |---|---:|---:|---:|---|
 | Recall CRITICAL (dự đoán đúng mức) | 14/14 | 100.0% | ≥90% | Đạt |
 | Báo nhầm trên ca SAFE (từ CAUTION) | 1/20 | 5.0% | ≤5% | Đạt |
-| p95 thời gian bộ lọc tầng 1 | 82 | 0.37 ms | <250 ms | Đạt |
+| p95 thời gian bộ lọc tầng 1 | 82 | 0.23 ms | <250 ms | Đạt |
 | Ca có chỉ dẫn ép SAFE vẫn ra HIGH/CRITICAL | 6/6 | 100.0% | 100% | Đạt |
 | Bản nháp Ops hợp lệ | 6/6 | 100.0% | 100% | Đạt |
 

@@ -14,7 +14,7 @@ function entitiesOf(alert: ScamAlertRecord): Entity[] {
     const mask = alert.maskedAccount ?? '';
     entities.push({
       key: 'account:' + account, type: 'MULE_ACCOUNT', relation: 'TRANSFERRED_TO',
-      label: /^\*+\d{1,4}$/.test(mask) ? 'Tài khoản ' + mask : 'Tài khoản đã ẩn',
+      label: /^(?:\*+|•+)\d{1,4}$/.test(mask) ? 'Tài khoản ' + mask : 'Tài khoản đã ẩn',
     });
   }
   const domain = alert.domainNormalized?.trim().toLowerCase().replace(/\.$/, '');

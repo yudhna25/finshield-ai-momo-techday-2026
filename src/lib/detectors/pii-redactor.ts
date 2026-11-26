@@ -21,7 +21,7 @@ function hmacSha256(secret: string, payload: string): string {
 
 function maskAccountNumber(account: string): string {
   const normalized = account.replace(/[\s.-]/g, '');
-  return normalized.length >= 4 ? `***${normalized.slice(-4)}` : '***';
+  return normalized.length >= 5 ? `***${normalized.slice(-4)}` : '***';
 }
 
 function maskTextPii(text: string): string {
@@ -60,10 +60,11 @@ export function redactPii(input: RedactPiiInput, hmacSecret: string): RedactPiiO
   let recipientAccountHash: string | undefined;
 
   if (input.recipientAccount && input.recipientAccount.trim().length > 0) {
-    const normalizedAccount = input.recipientAccount.replace(/[\s.-]/g, '');
+    const normalizedAccount = input.recipientAccount.replace(/[\s.-]/g, '').toLowerCase();
     maskedAccount = maskAccountNumber(normalizedAccount);
-    const bankCode = (input.bankCode ?? '').trim().toUpperCase();
-    recipientAccountHash = hmacSha256(hmacSecret, `${bankCode}:${normalizedAccount}`);
+    const bankCode = (input.bankCode ?? '').trim().toLowerCase();
+    const accountPayload = bankCode ? `${bankCode}:${normalizedAccount}` : normalizedAccount;
+    recipientAccountHash = hmacSha256(hmacSecret, accountPayload);
   }
 
   let deviceHash: string | undefined;

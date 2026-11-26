@@ -102,11 +102,15 @@ export async function analyzeShieldInput(req: AnalyzeRequest,
     }
   }
   if (deps.persistAlert !== false && verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD) {
-    await deps.repos.alerts.upsertAlert({
-      verdictId: verdict.verdictId, typology: verdict.typology, riskScore: verdict.riskScore, riskLevel: verdict.riskLevel,
-      ...entities, deviceHash: layer.deviceHash,
-      piiRedactedPreview: verdict.piiRedactedPreview, signals: verdict.signals, source: 'AUTO_SIGNAL', userReported: false,
-    });
+    try {
+      await deps.repos.alerts.upsertAlert({
+        verdictId: verdict.verdictId, typology: verdict.typology, riskScore: verdict.riskScore, riskLevel: verdict.riskLevel,
+        ...entities, deviceHash: layer.deviceHash,
+        piiRedactedPreview: verdict.piiRedactedPreview, signals: verdict.signals, source: 'AUTO_SIGNAL', userReported: false,
+      });
+    } catch (err) {
+      console.error('[consumer-agent] auto-signal upsert failed', err);
+    }
   }
   verdict.telemetry.totalMs = Math.round(performance.now() - start);
   onEvent?.({ type: 'verdict', verdict });

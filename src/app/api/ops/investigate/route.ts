@@ -1,20 +1,17 @@
 import { NextResponse } from 'next/server';
 import { OpsInvestigateSchema } from '@/shared/schemas';
 import type { OpsStreamEvent } from '@/shared/types';
+import { runOpsInvestigation } from '@/lib/ai/ops-agents';
 import { getServerRepos } from '@/lib/db';
 import { emitOpsRealtimeEvent } from '@/lib/db/ops-events';
-import { buildDynamicInvestigation } from '@/lib/db/ops-investigation-service';
 import { requireOpsSession } from '@/lib/db/ops-session';
 
+export const runtime = 'nodejs';
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
 
 function encodeSseEvent(event: OpsStreamEvent): Uint8Array {
   return new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`);
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export async function POST(request: Request) {
@@ -56,12 +53,6 @@ export async function POST(request: Request) {
     const started = await repos.alerts.updateStatus(alert.id, 'INVESTIGATING', 'NEW');
     if (started) emitOpsRealtimeEvent('alerts_changed');
   }
-  const [allAlerts, patterns] = await Promise.all([
-    repos.alerts.listAlerts(100),
-    repos.patterns.listAll(),
-  ]);
-
-  const investigation = buildDynamicInvestigation(alert, allAlerts, patterns);
 
   let closed = false;
   const abortSignal = request.signal;
@@ -94,11 +85,25 @@ export async function POST(request: Request) {
       };
 
       try {
-        for (const step of investigation.traces) {
-          if (!safeEnqueue({ type: 'agent_step', step })) return;
-          await sleep(180);
-          if (closed || abortSignal?.aborted) return;
-        }
+        const deepseekCall =
+          process.env.USE_MOCK_AI === 'true'
+            ? async () => {
+                throw new Error('USE_MOCK_AI deterministic mode');
+              }
+            : undefined;
+
+        const investigation = await runOpsInvestigation(
+          alert,
+          { repos, deepseekCall },
+          (evt) => {
+            // Forward live RUNNING / DONE / FALLBACK agent traces; emit final `result` only after DB persist.
+            if (evt.type === 'agent_step') {
+              safeEnqueue(evt);
+            }
+          },
+        );
+
+        if (closed || abortSignal?.aborted) return;
 
         // Persist AI draft policy (status = DRAFT_BY_AI — NEVER auto-ACTIVE!) & dossier
         await repos.policies.saveDraft(investigation.draftPolicy);
@@ -112,6 +117,8 @@ export async function POST(request: Request) {
             draftPolicyId: investigation.draftPolicy.id,
             draftPolicyCode: investigation.draftPolicy.code,
             nodeCount: investigation.graph.nodes.length,
+            modelUsed: investigation.telemetry.modelUsed,
+            fallbackUsed: investigation.telemetry.fallbackUsed,
             triggeredBy: auth.session.analystName,
             sessionId: auth.session.sid,
           },

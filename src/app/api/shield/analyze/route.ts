@@ -26,9 +26,10 @@ export async function POST(request: Request) {
   }
   const req = parsed.data as AnalyzeRequest;
 
+  const repos = getShieldRepos();
   const { stream } = createAnalysisStream(req, {
-    analyzer: resolveAnalyzer(),
-    repos: getShieldRepos(),
+    analyzer: resolveAnalyzer(repos),
+    repos,
   });
 
   return new Response(stream, {
