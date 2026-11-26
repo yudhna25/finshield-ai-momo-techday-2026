@@ -22,6 +22,6 @@
 | `T-007A` | Chốt `src/shared/types.ts`, `src/shared/schemas.ts`, `src/shared/mocks.ts` (cùng M2 & M3) | P2 | `TODO` | Khóa hợp đồng API trước khi tách nhánh code |
 | `T-008` | Sinh `60–100` test cases tổng hợp (`data/eval_cases.json`) + 4 kịch bản demo chuẩn | P2 | `TODO` | Tuyệt đối không chứa PII thật; khai báo vào `README.md` |
 | `T-010A` | Layer 1 — VietQR, URL/APK, phân tích ảnh, tín hiệu tâm lý, che PII | P3 | `DONE` | Task 1 và 2 đã push (`8f92642`, `61dc3bb`). Bản sửa sau review nằm cùng thay đổi Task 3 tại máy. |
-| `T-010B` | Policy AST, đồ thị tài khoản và các luồng AI theo Plan 1 | P3 | `IN_PROGRESS` | Task 3 đã tích hợp evaluator và validator vào nhánh local, với override BLOCK/REQUIRE_GUARDIAN ở kết quả trước LLM. Task 4 tiếp theo. |
+| `T-010B` | Policy AST, đồ thị tài khoản và các luồng AI theo Plan 1 | P3 | `IN_PROGRESS` | Task 3 áp dụng BLOCK/REQUIRE_GUARDIAN trước LLM. Task 4 đã kiểm thử đồ thị liên kết tối đa hai bước và quy tắc phát hiện tài khoản trung chuyển. Tiếp theo là Task 5 (Consumer Shield). |
 | `T-013` | Fallback khi LLM timeout/rate-limit + graceful degradation | P3 | `TODO` | Bảo đảm demo không bao giờ chết khi BGK chấm |
 | `T-015` | Chạy Eval Benchmark (`tests/evals/`) xuất số liệu Precision/Recall/FPR/Latency | P4 | `TODO` | Số liệu thực tế đưa vào Slide & Video |
