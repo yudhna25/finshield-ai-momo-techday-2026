@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { PreparedImage } from '@/components/consumer/ImageCompressor';
 import { UniversalShieldBox } from '@/components/consumer/UniversalShieldBox';
 import { QuickSampleStrip } from '@/components/consumer/QuickSampleStrip';
+import { loadSampleImage } from '@/components/consumer/sample-image';
 import { useShieldAnalysis } from '@/components/consumer/useShieldAnalysis';
 import {
   EMPTY_FORM,
@@ -57,6 +58,8 @@ export default function ConsumerShieldPage() {
 
   /** Xóa ô nhập và kết quả cũ để bắt đầu kiểm tra nội dung khác. */
   const startOver = () => {
+    presetRun.current += 1; // bỏ tình huống mẫu đang tải ảnh dở (nếu có)
+    setLoadingPreset(false);
     analysis.reset();
     setForm(EMPTY_FORM);
     setFormKey((k) => k + 1);
@@ -104,10 +107,28 @@ export default function ConsumerShieldPage() {
   const closeCoolingOff = (outcome: CoolingOffOutcome) =>
     setCoolingOff((c) => (c ? { ...c, open: false, outcome } : c));
 
-  const runPreset = (preset: DemoPreset) => {
+  const [loadingPreset, setLoadingPreset] = useState(false);
+  const presetRun = useRef(0);
+
+  const runPreset = async (preset: DemoPreset) => {
+    const run = ++presetRun.current;
     setForm(presetToForm(preset.request));
     setFormKey((k) => k + 1); // mở lại khối "Sắp chuyển tiền?" nếu mẫu có thông tin giao dịch
-    void analysis.analyze({ ...preset.request, clientSessionId: getOrCreateClientSessionId() });
+
+    // Tình huống có ảnh mẫu: gửi kèm ảnh thật đã qua xử lý (EXIF, QR, SHA-256) như ảnh người dùng tải.
+    let image: PreparedImage | null = null;
+    if (preset.sampleImagePath) {
+      setLoadingPreset(true);
+      image = await loadSampleImage(preset.sampleImagePath);
+      setLoadingPreset(false);
+      if (run !== presetRun.current) return; // người dùng đã bấm mẫu khác
+      if (image) setImage(image);
+    }
+    void analysis.analyze({
+      ...preset.request,
+      ...(image ? { imageBase64: image.imageBase64, clientImageMeta: image.clientImageMeta } : {}),
+      clientSessionId: getOrCreateClientSessionId(),
+    });
   };
 
   return (
@@ -132,7 +153,7 @@ export default function ConsumerShieldPage() {
         onClear={startOver}
         isLoading={isRunning}
       />
-      <QuickSampleStrip onSelectPreset={runPreset} disabled={isRunning} />
+      <QuickSampleStrip onSelectPreset={(p) => void runPreset(p)} disabled={isRunning || loadingPreset} />
 
       <div ref={resultRef} className="mt-8 scroll-mt-20 space-y-4">
         {streamStatus && (

@@ -1,0 +1,206 @@
+/**
+ * Sinh 3 ảnh mẫu TỔNG HỢP (100% hư cấu, không dùng ảnh thật của ai) vào public/samples/:
+ *   - sample-chat-shipper-4m.png  : đoạn chat giả danh tổng đài giao hàng dọa trừ gói 4 triệu
+ *   - sample-bill-tampered.jpg    : biên lai DEMO Bank, JPEG đa thế hệ (nền Q85 -> dán số tiền -> Q98)
+ *                                   + EXIF Software "Adobe Photoshop 2026 (Synthetic Sample)"
+ *   - sample-quishing-qr.png      : tờ rơi "hoàn tiền / cập nhật định danh" có mã QR thật trỏ tới link .example
+ *
+ * Chạy: npx tsx tests/consumer/generate-samples.ts
+ * Mọi tên ngân hàng, cửa hàng, số tài khoản, tên miền đều là giả (.example, DEMO) và mỗi ảnh có nhãn
+ * "Ảnh mẫu tổng hợp" để không thể bị dùng như chứng từ thật.
+ */
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import sharp from 'sharp';
+import QRCode from 'qrcode';
+
+const OUT_DIR = join(process.cwd(), 'public', 'samples');
+const FONT = "Arial, 'Segoe UI', Helvetica, sans-serif";
+export const SYNTHETIC_SOFTWARE_TAG = 'Adobe Photoshop 2026 (Synthetic Sample)';
+export const QUISHING_URL = 'https://bcavneid-capnhat.example/download/vneid-v3.apk';
+
+/** Vùng số tiền trên bill, trùng `bboxZone` trong src/shared/mocks.ts (tỉ lệ 0–1). */
+export const BILL_AMOUNT_ZONE = { x: 0.18, y: 0.32, w: 0.64, h: 0.14 };
+const BILL_W = 720;
+const BILL_H = 1280;
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+function text(x: number, y: number, s: string, size: number, fill = '#0f172a', weight = 400, anchor = 'start') {
+  return `<text x="${x}" y="${y}" font-family="${FONT}" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${esc(s)}</text>`;
+}
+
+// ---------------------------------------------------------------------------
+// EXIF: ghi tay khối APP1 (sharp/libvips tự cắt phần "(...)" ở cuối chuỗi EXIF).
+// ---------------------------------------------------------------------------
+export function buildExifApp1(software: string): Buffer {
+  const value = Buffer.from(`${software}\0`, 'ascii');
+  const tiff = Buffer.alloc(8 + 2 + 12 + 4);
+  tiff.write('II', 0, 'ascii');
+  tiff.writeUInt16LE(42, 2);
+  tiff.writeUInt32LE(8, 4); // IFD0 ngay sau header
+  tiff.writeUInt16LE(1, 8); // 1 thẻ
+  tiff.writeUInt16LE(0x0131, 10); // Software
+  tiff.writeUInt16LE(2, 12); // ASCII
+  tiff.writeUInt32LE(value.length, 14);
+  tiff.writeUInt32LE(tiff.length, 18); // chuỗi nằm ngay sau IFD
+  tiff.writeUInt32LE(0, 22); // không có IFD tiếp theo
+  const payload = Buffer.concat([Buffer.from('Exif\0\0', 'binary'), tiff, value]);
+  const header = Buffer.from([0xff, 0xe1, 0, 0]);
+  header.writeUInt16BE(payload.length + 2, 2);
+  return Buffer.concat([header, payload]);
+}
+
+/** Chèn APP1 Exif ngay sau APP0/JFIF (hoặc sau SOI nếu không có JFIF). */
+export function insertExif(jpeg: Buffer, app1: Buffer): Buffer {
+  if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) throw new Error('not a JPEG');
+  let at = 2;
+  if (jpeg[2] === 0xff && jpeg[3] === 0xe0) at = 4 + jpeg.readUInt16BE(4);
+  return Buffer.concat([jpeg.subarray(0, at), app1, jpeg.subarray(at)]);
+}
+
+// ---------------------------------------------------------------------------
+// 1. Bill chuyển khoản DEMO Bank, số tiền bị "chỉnh" 850.000 -> 8.500.000
+// ---------------------------------------------------------------------------
+function billSvg(amount: string | null): string {
+  const zone = {
+    x: BILL_AMOUNT_ZONE.x * BILL_W,
+    y: BILL_AMOUNT_ZONE.y * BILL_H,
+    w: BILL_AMOUNT_ZONE.w * BILL_W,
+    h: BILL_AMOUNT_ZONE.h * BILL_H,
+  };
+  const rows: [string, string][] = [
+    ['Người nhận', 'SHOP AN TAM DEMO'],
+    ['Tài khoản nhận', '***9911 · DEMO Bank'],
+    ['Nội dung', 'TT don hang 2611'],
+    ['Thời gian', '14:32 · 26/11/2026'],
+    ['Mã giao dịch', 'DEMO0000123456'],
+  ];
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${BILL_W}" height="${BILL_H}">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs>
+    <rect width="100%" height="100%" fill="url(#g)"/>
+    <rect x="0" y="0" width="${BILL_W}" height="120" fill="#0e7490"/>
+    ${text(40, 76, 'DEMO Bank', 40, '#ffffff', 700)}
+    ${text(BILL_W - 40, 76, 'Ảnh mẫu tổng hợp', 20, '#cffafe', 400, 'end')}
+    <circle cx="${BILL_W / 2}" cy="250" r="56" fill="#10b981"/>
+    <path d="M ${BILL_W / 2 - 26} 250 l 18 18 l 34 -38" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    ${text(BILL_W / 2, 360, 'Chuyển tiền thành công', 34, '#0f172a', 700, 'middle')}
+    <rect x="${zone.x}" y="${zone.y}" width="${zone.w}" height="${zone.h}" rx="18" fill="#ffffff"/>
+    ${amount ? text(BILL_W / 2, zone.y + zone.h / 2 + 22, amount, 64, '#0f766e', 700, 'middle') : ''}
+    <rect x="40" y="640" width="${BILL_W - 80}" height="${rows.length * 74 + 30}" rx="18" fill="#ffffff"/>
+    ${rows
+      .map(([k, v], i) => `${text(70, 700 + i * 74, k, 24, '#64748b')}${text(BILL_W - 70, 700 + i * 74, v, 24, '#0f172a', 600, 'end')}`)
+      .join('')}
+    ${text(BILL_W / 2, BILL_H - 60, 'Ảnh mẫu tổng hợp cho FinShield AI — không phải biên lai thật', 20, '#94a3b8', 400, 'middle')}
+  </svg>`;
+}
+
+async function makeBill(): Promise<Buffer> {
+  // Thế hệ 1: biên lai "gốc" 850.000 đ, lưu JPEG Q85.
+  const gen1 = await sharp(Buffer.from(billSvg('850.000 đ'))).jpeg({ quality: 85, chromaSubsampling: '4:2:0' }).toBuffer();
+  // Vùng số tiền bị dán đè: vẽ mới hoàn toàn (chưa từng nén JPEG).
+  const zone = {
+    left: Math.round(BILL_AMOUNT_ZONE.x * BILL_W),
+    top: Math.round(BILL_AMOUNT_ZONE.y * BILL_H),
+    width: Math.round(BILL_AMOUNT_ZONE.w * BILL_W),
+    height: Math.round(BILL_AMOUNT_ZONE.h * BILL_H),
+  };
+  const patch = await sharp(Buffer.from(billSvg('8.500.000 đ')))
+    .extract(zone)
+    .png()
+    .toBuffer();
+  // Thế hệ 2: dán vùng số tiền mới rồi lưu lại Q98 -> nền nén 2 lần, vùng số tiền nén 1 lần (ELA thấy khác biệt).
+  const gen2 = await sharp(gen1).composite([{ input: patch, left: zone.left, top: zone.top }]).jpeg({ quality: 98 }).toBuffer();
+  return insertExif(gen2, buildExifApp1(SYNTHETIC_SOFTWARE_TAG));
+}
+
+// ---------------------------------------------------------------------------
+// 2. Ảnh chụp đoạn chat giả danh tổng đài giao hàng
+// ---------------------------------------------------------------------------
+function bubble(y: number, lines: string[], mine: boolean): { svg: string; bottom: number } {
+  const lineH = 34;
+  const h = lines.length * lineH + 28;
+  const w = 520;
+  const x = mine ? 720 - 24 - w : 24;
+  const fill = mine ? '#0e7490' : '#ffffff';
+  const color = mine ? '#ffffff' : '#0f172a';
+  const body = lines.map((l, i) => text(x + 20, y + 40 + i * lineH, l, 24, color)).join('');
+  return { svg: `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="22" fill="${fill}"/>${body}`, bottom: y + h + 18 };
+}
+
+function chatSvg(): string {
+  const messages: [string[], boolean][] = [
+    [['Chào anh, em gọi từ tổng đài', 'chăm sóc khách hàng giao hàng ạ.'], false],
+    [['Anh vừa bấm nhầm đăng ký gói', 'hội viên 4.000.000đ/tháng. Hệ thống', 'sẽ tự trừ tiền nếu không hủy', 'trong 15 phút.'], false],
+    [['Hủy thế nào em?'], true],
+    [['Anh vào link', 'tongdai-huygoi.example/xac-minh-huy', 'rồi chuyển 15.000.000đ vào tài khoản', 'xác minh, 30 phút sau hoàn lại ạ.'], false],
+    [['Tuyệt đối giữ bí mật, không nói', 'với ai kẻo lỗi hệ thống anh nhé.'], false],
+  ];
+  let y = 200;
+  const parts: string[] = [];
+  for (const [lines, mine] of messages) {
+    const b = bubble(y, lines, mine);
+    parts.push(b.svg);
+    y = b.bottom;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="720" height="1280">
+    <rect width="100%" height="100%" fill="#e2e8f0"/>
+    <rect width="720" height="150" fill="#ffffff"/>
+    <circle cx="80" cy="85" r="38" fill="#f97316"/>
+    ${text(80, 97, 'GH', 28, '#ffffff', 700, 'middle')}
+    ${text(140, 78, 'Tổng đài CSKH Giao Hàng', 30, '#0f172a', 700)}
+    ${text(140, 114, 'Đang gọi thoại · 03:42', 22, '#16a34a')}
+    ${parts.join('')}
+    <rect x="0" y="1180" width="720" height="100" fill="#ffffff"/>
+    ${text(40, 1240, 'Nhập tin nhắn…', 24, '#94a3b8')}
+    ${text(680, 1160, 'Ảnh mẫu tổng hợp — FinShield AI', 18, '#64748b', 400, 'end')}
+  </svg>`;
+}
+
+// ---------------------------------------------------------------------------
+// 3. Tờ rơi quishing có mã QR thật
+// ---------------------------------------------------------------------------
+async function makeQuishingFlyer(): Promise<Buffer> {
+  const W = 900;
+  const H = 1200;
+  const qrSize = 440;
+  const qr = await QRCode.toBuffer(QUISHING_URL, { margin: 2, width: qrSize, errorCorrectionLevel: 'M' });
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+    <rect width="100%" height="100%" fill="#fff7ed"/>
+    <rect x="0" y="0" width="${W}" height="190" fill="#b91c1c"/>
+    ${text(W / 2, 90, 'THÔNG BÁO HOÀN TIỀN', 52, '#ffffff', 700, 'middle')}
+    ${text(W / 2, 150, '& CẬP NHẬT ĐỊNH DANH MỨC 2', 36, '#fde68a', 700, 'middle')}
+    ${text(W / 2, 260, 'Quý khách được hoàn 2.500.000đ phí dịch vụ công.', 28, '#0f172a', 400, 'middle')}
+    ${text(W / 2, 305, 'Quét mã QR và cài ứng dụng VNeID bản mới nhất', 28, '#0f172a', 400, 'middle')}
+    ${text(W / 2, 350, 'trước 17:00 hôm nay để không bị khóa tài khoản.', 28, '#b91c1c', 700, 'middle')}
+    <rect x="${(W - qrSize) / 2 - 20}" y="400" width="${qrSize + 40}" height="${qrSize + 40}" rx="24" fill="#ffffff" stroke="#fdba74" stroke-width="4"/>
+    ${text(W / 2, 940, 'Quét mã để cài đặt ngay', 32, '#0f172a', 700, 'middle')}
+    ${text(W / 2, 990, 'Hotline hỗ trợ: 1900 0000 (giả)', 24, '#64748b', 400, 'middle')}
+    ${text(W / 2, H - 50, 'Ảnh mẫu tổng hợp — nội dung lừa đảo hư cấu dùng để thử FinShield AI', 20, '#94a3b8', 400, 'middle')}
+  </svg>`;
+  return sharp(Buffer.from(svg))
+    .composite([{ input: qr, left: (W - qrSize) / 2, top: 420 }])
+    .png()
+    .toBuffer();
+}
+
+async function main() {
+  mkdirSync(OUT_DIR, { recursive: true });
+  const bill = await makeBill();
+  writeFileSync(join(OUT_DIR, 'sample-bill-tampered.jpg'), bill);
+  const chat = await sharp(Buffer.from(chatSvg())).png({ compressionLevel: 9 }).toBuffer();
+  writeFileSync(join(OUT_DIR, 'sample-chat-shipper-4m.png'), chat);
+  const flyer = await makeQuishingFlyer();
+  writeFileSync(join(OUT_DIR, 'sample-quishing-qr.png'), flyer);
+  console.log(
+    `bill ${bill.length} B, chat ${chat.length} B, flyer ${flyer.length} B -> ${OUT_DIR}`,
+  );
+}
+
+// Chỉ chạy khi gọi trực tiếp bằng tsx (không chạy khi test import các hàm ở trên).
+if (process.argv[1]?.replace(/\\/g, '/').endsWith('tests/consumer/generate-samples.ts')) {
+  main().catch((err) => {
+    console.error(err);
+    process.exit(1);
+  });
+}
