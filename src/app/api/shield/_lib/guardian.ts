@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { GuardianCreateSchema, GuardianRespondSchema } from '@/shared/schemas';
 import { RISK_LEVEL_LABELS_VI, SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
 import type { FinShieldRepos } from '@/shared/db-interfaces';
@@ -18,6 +19,17 @@ export interface GuardianPublicView {
   status: GuardianDecisionStatus;
   expiresAt: string;
   respondedAt?: string;
+  /** Mã 4 số hiện ở CẢ màn hình người gửi lẫn trang người thân, đọc cho nhau qua điện thoại để chắc link là thật. */
+  verificationCode: string;
+}
+
+/**
+ * Mã đối chiếu suy ra từ token (không cần thêm cột DB). Ai có link đều thấy mã — đó là chủ ý:
+ * kẻ mạo danh gửi link của chính họ sẽ có mã khác với màn hình của người thân thật.
+ */
+export function guardianVerificationCode(token: string): string {
+  const n = createHash('sha256').update(`finshield-guardian:${token}`).digest().readUInt32BE(0);
+  return String(n % 10_000).padStart(4, '0');
 }
 
 export interface GuardianDeps {
@@ -48,6 +60,7 @@ export function toGuardianPublicView(req: GuardianApprovalRequest): GuardianPubl
     status: req.status,
     expiresAt: req.expiresAt,
     respondedAt: req.respondedAt,
+    verificationCode: guardianVerificationCode(req.shareToken),
   };
 }
 
@@ -116,7 +129,19 @@ export async function handleGuardianGet(token: string, deps: GuardianDeps): Prom
 }
 
 /**
- * POST /api/shield/guardian/[token] — người thân bấm Dừng / Duyệt, chỉ 1 lần.
+ * Ý nghĩa 2 lựa chọn (giữ giá trị enum của schema chung):
+ * - REJECTED_STOP_TRANSFER: người thân khuyên DỪNG giao dịch.
+ * - APPROVED: người thân "đã gọi nói chuyện với người gửi". KHÔNG có nghĩa giao dịch an toàn —
+ *   giao diện không bao giờ hiện chữ "an toàn" từ lựa chọn này, vì kẻ gian có thể tự bấm nếu
+ *   ép nạn nhân gửi link cho chúng.
+ */
+const AUDIT_ACTION: Record<GuardianDecision, string> = {
+  REJECTED_STOP_TRANSFER: 'GUARDIAN_ADVISED_STOP',
+  APPROVED: 'GUARDIAN_CALLED_SENDER',
+};
+
+/**
+ * POST /api/shield/guardian/[token] — người thân trả lời, chỉ 1 lần.
  * 409 nếu đã trả lời, 410 nếu quá 30 phút. Thành công thì phát Realtime Broadcast cho người gửi.
  */
 export async function handleGuardianRespond(
@@ -157,7 +182,7 @@ export async function handleGuardianRespond(
     // Người gửi vẫn nhận được nhờ cơ chế hỏi lại định kỳ; không làm hỏng câu trả lời của người thân.
     console.error('[shield/guardian] broadcast failed', err);
   }
-  await safeAudit(deps, { actor: 'GUARDIAN', action: `GUARDIAN_${parsed.data.decision}`, targetId: found.alertId });
+  await safeAudit(deps, { actor: 'GUARDIAN', action: AUDIT_ACTION[parsed.data.decision], targetId: found.alertId });
 
   return json(200, { request: toGuardianPublicView(updated) });
 }

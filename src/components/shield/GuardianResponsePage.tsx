@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Clock, LoaderCircle, OctagonX, PhoneCall, ShieldCheck, TriangleAlert } from 'lucide-react';
+import { Clock, LoaderCircle, LockKeyhole, OctagonX, PhoneCall, TriangleAlert } from 'lucide-react';
 import type { GuardianDecision, GuardianPublicView } from '@/app/api/shield/_lib/guardian';
 
 type PageState =
@@ -18,11 +18,15 @@ function formatVnd(amount: number) {
 
 /**
  * Trang người thân mở từ link: chữ to, tương phản cao, không cần đăng nhập.
- * Hai lựa chọn: DỪNG (nút chính, đỏ) hoặc "đã gọi xác minh, an toàn" (nút phụ, phải xác nhận lại).
+ *
+ * Một tin nhắn có link lạ rất giống chính trò lừa đảo, nên trang này:
+ * - nói rõ ngay đầu trang những gì nó KHÔNG BAO GIỜ đòi (mật khẩu, OTP, chuyển tiền, cài app);
+ * - đưa MÃ ĐỐI CHIẾU để người thân gọi điện kiểm tra với người gửi;
+ * - không có nút "an toàn": lựa chọn thứ hai chỉ là "đã gọi nói chuyện", vì nếu kẻ gian
+ *   ép nạn nhân gửi link cho chúng thì chúng có thể tự bấm.
  */
 export function GuardianResponsePage({ token }: { token: string }) {
   const [state, setState] = useState<PageState>({ kind: 'loading' });
-  const [confirmingApprove, setConfirmingApprove] = useState(false);
   const [sending, setSending] = useState<GuardianDecision | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
 
@@ -68,33 +72,35 @@ export function GuardianResponsePage({ token }: { token: string }) {
   };
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pb-40 pt-6 text-[18px] leading-relaxed text-slate-900 sm:pt-10">
-      <p className="text-sm font-semibold uppercase tracking-wide text-[#B0206F]">FinShield · Người thân đồng duyệt</p>
-      <GuardianBody
-        state={state}
-        confirmingApprove={confirmingApprove}
-        setConfirmingApprove={setConfirmingApprove}
-        sending={sending}
-        sendError={sendError}
-        onRespond={respond}
-        onReload={() => void load()}
-      />
+    <main className="mx-auto w-full max-w-xl px-4 pb-44 pt-6 text-[18px] leading-relaxed text-slate-900 sm:pt-10">
+      <p className="text-sm font-semibold uppercase tracking-wide text-[#B0206F]">FinShield · Người thân xem giúp</p>
+      <SafetyNotice />
+      <GuardianBody state={state} sending={sending} sendError={sendError} onRespond={respond} onReload={() => void load()} />
     </main>
+  );
+}
+
+/** Luôn hiện ở đầu trang, kể cả khi link sai hoặc hết hạn. */
+function SafetyNotice() {
+  return (
+    <p className="mt-3 flex items-start gap-2 rounded-xl border border-slate-300 bg-slate-50 p-3 text-base text-slate-800">
+      <LockKeyhole className="mt-1 h-5 w-5 shrink-0 text-slate-600" aria-hidden="true" />
+      <span>
+        Trang này <strong>KHÔNG BAO GIỜ</strong> hỏi mật khẩu, mã OTP, số tài khoản, và <strong>KHÔNG</strong> yêu cầu bạn
+        chuyển tiền hay cài ứng dụng. Nếu ai đó đòi những thứ này, đó là lừa đảo.
+      </span>
+    </p>
   );
 }
 
 function GuardianBody({
   state,
-  confirmingApprove,
-  setConfirmingApprove,
   sending,
   sendError,
   onRespond,
   onReload,
 }: {
   state: PageState;
-  confirmingApprove: boolean;
-  setConfirmingApprove: (v: boolean) => void;
   sending: GuardianDecision | null;
   sendError: string | null;
   onRespond: (d: GuardianDecision) => void;
@@ -109,7 +115,7 @@ function GuardianBody({
   }
   if (state.kind === 'missing' || state.kind === 'expired' || state.kind === 'error') {
     const copy = {
-      missing: ['Không tìm thấy yêu cầu này', 'Link có thể bị sai hoặc thiếu chữ. Hãy nhờ người gửi gửi lại link.'],
+      missing: ['Không tìm thấy yêu cầu này', 'Link có thể bị sai hoặc thiếu chữ. Hãy gọi điện hỏi trực tiếp người đã gửi.'],
       expired: ['Yêu cầu đã hết hạn', 'Link chỉ có hiệu lực 30 phút. Hãy gọi điện trực tiếp cho người gửi để hỏi thăm.'],
       error: ['Chưa mở được yêu cầu', 'Có thể do mạng yếu. Bấm "Thử lại" bên dưới.'],
     }[state.kind];
@@ -130,6 +136,7 @@ function GuardianBody({
   }
 
   const { request } = state;
+  const sender = request.senderAlias;
   const [riskLine, ...evidence] = request.riskSummary.split('\n').filter(Boolean);
 
   if (state.kind === 'answered') {
@@ -137,24 +144,21 @@ function GuardianBody({
     return (
       <section
         role="status"
-        className={`mt-6 rounded-2xl border-2 p-5 ${stopped ? 'border-rose-300 bg-rose-50' : 'border-emerald-300 bg-emerald-50'}`}
+        className={`mt-6 rounded-2xl border-2 p-5 ${stopped ? 'border-rose-300 bg-rose-50' : 'border-slate-300 bg-white'}`}
       >
         <h1 className="flex items-start gap-3 text-2xl font-bold leading-snug">
           {stopped ? (
             <OctagonX className="mt-1 h-7 w-7 shrink-0 text-rose-700" aria-hidden="true" />
           ) : (
-            <ShieldCheck className="mt-1 h-7 w-7 shrink-0 text-emerald-700" aria-hidden="true" />
+            <PhoneCall className="mt-1 h-7 w-7 shrink-0 text-slate-700" aria-hidden="true" />
           )}
           {state.byMe ? 'Cảm ơn bạn! Đã gửi câu trả lời.' : 'Yêu cầu này đã được trả lời.'}
         </h1>
         <p className="mt-3 text-slate-800">
-          {stopped
-            ? `${request.senderAlias} đã nhận lời khuyên DỪNG giao dịch.`
-            : `${request.senderAlias} đã nhận xác nhận giao dịch an toàn.`}
+          {stopped ? `${sender} đã nhận lời khuyên DỪNG giao dịch.` : `Đã báo cho ${sender} là bạn đã gọi nói chuyện.`}
         </p>
-        <p className="mt-3 flex items-start gap-2 text-slate-700">
-          <PhoneCall className="mt-1 h-5 w-5 shrink-0" aria-hidden="true" />
-          Nên gọi điện cho {request.senderAlias} để trấn an và dặn không làm theo người lạ.
+        <p className="mt-3 text-slate-700">
+          Nếu chưa gọi, hãy gọi cho {sender} để trấn an và dặn không làm theo bất kỳ người lạ nào.
         </p>
       </section>
     );
@@ -162,11 +166,31 @@ function GuardianBody({
 
   return (
     <>
-      <h1 className="mt-3 text-2xl font-bold leading-snug sm:text-[28px]">
-        {request.senderAlias} đang nhờ bạn kiểm tra giúp một giao dịch có nguy cơ lừa đảo!
+      <h1 className="mt-5 text-2xl font-bold leading-snug sm:text-[28px]">
+        {sender} nhờ bạn xem giúp một giao dịch có dấu hiệu lừa đảo
       </h1>
 
-      <section className="mt-5 rounded-2xl border-2 border-rose-200 bg-white p-5">
+      {/* Mã đối chiếu: cách để người thân tự kiểm chứng link này đúng là của người gửi. */}
+      <section className="mt-4 rounded-2xl border-2 border-teal-300 bg-teal-50 p-4">
+        <p className="flex items-center gap-2 font-bold text-teal-900">
+          <PhoneCall className="h-5 w-5 shrink-0" aria-hidden="true" /> Trước hết, hãy gọi điện cho {sender}
+        </p>
+        <p className="mt-1 text-base text-teal-900">
+          Gọi bằng số bạn đã lưu sẵn (không dùng số trong tin nhắn) và hỏi mã trên màn hình của {sender}:
+        </p>
+        <p className="mt-2 text-center">
+          <span className="sr-only">Mã đối chiếu: </span>
+          <span className="inline-block rounded-lg bg-white px-5 py-2 font-mono text-4xl font-bold tracking-[0.3em] text-slate-900 ring-1 ring-teal-300">
+            {request.verificationCode}
+          </span>
+        </p>
+        <p className="mt-2 text-base text-teal-900">
+          Nếu mã <strong>không khớp</strong> hoặc {sender} không biết gì về yêu cầu này: đây không phải tin từ {sender}, hãy
+          bỏ qua trang này.
+        </p>
+      </section>
+
+      <section className="mt-4 rounded-2xl border-2 border-rose-200 bg-white p-5">
         {request.amountVnd > 0 && (
           <p className="text-slate-700">
             Số tiền định chuyển: <strong className="text-[22px] text-slate-900">{formatVnd(request.amountVnd)}</strong>
@@ -175,7 +199,7 @@ function GuardianBody({
         {riskLine && (
           <p className="mt-2 flex items-start gap-2 text-[20px] font-bold text-rose-700">
             <TriangleAlert className="mt-1 h-6 w-6 shrink-0" aria-hidden="true" />
-            AI chấm: {riskLine}
+            FinShield đánh giá: {riskLine}
           </p>
         )}
         {evidence.length > 0 && (
@@ -190,10 +214,8 @@ function GuardianBody({
         )}
       </section>
 
-      <p className="mt-4 flex items-start gap-2 text-slate-700">
-        <PhoneCall className="mt-1 h-5 w-5 shrink-0" aria-hidden="true" />
-        Hãy gọi điện trực tiếp cho {request.senderAlias} bằng số bạn đã lưu trước khi quyết định. Kẻ gian thường dọa
-        nạt và đòi giữ bí mật.
+      <p className="mt-4 text-base text-slate-600">
+        Kẻ gian thường dọa nạt, giục làm ngay và đòi giữ bí mật. Link này có hiệu lực 30 phút.
       </p>
 
       {/* Nút cố định ở cuối màn hình để người lớn tuổi không phải cuộn tìm. */}
@@ -204,50 +226,22 @@ function GuardianBody({
               {sendError}
             </p>
           )}
-          {confirmingApprove ? (
-            <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-              <p className="text-base font-semibold">
-                Bạn chắc chắn đã gọi trực tiếp cho {request.senderAlias} và giao dịch này an toàn?
-              </p>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setConfirmingApprove(false)}
-                  disabled={sending !== null}
-                  className="rounded-xl px-3 py-3 text-base font-semibold ring-1 ring-slate-300"
-                >
-                  Quay lại
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onRespond('APPROVED')}
-                  disabled={sending !== null}
-                  className="rounded-xl bg-slate-900 px-3 py-3 text-base font-semibold text-white disabled:opacity-60"
-                >
-                  {sending === 'APPROVED' ? 'Đang gửi…' : 'Đúng, an toàn'}
-                </button>
-              </div>
-            </div>
-          ) : (
-            <>
-              <button
-                type="button"
-                onClick={() => onRespond('REJECTED_STOP_TRANSFER')}
-                disabled={sending !== null}
-                className="w-full rounded-2xl bg-rose-600 px-4 py-4 text-[20px] font-bold text-white shadow-sm hover:bg-rose-700 focus:outline-none focus:ring-4 focus:ring-rose-300 disabled:opacity-70"
-              >
-                {sending === 'REJECTED_STOP_TRANSFER' ? 'Đang gửi…' : '🛑 DỪNG NGAY — Có dấu hiệu lừa đảo!'}
-              </button>
-              <button
-                type="button"
-                onClick={() => setConfirmingApprove(true)}
-                disabled={sending !== null}
-                className="w-full rounded-xl px-4 py-2.5 text-base font-medium text-slate-600 underline-offset-2 hover:underline"
-              >
-                Tôi đã gọi xác minh, giao dịch này an toàn
-              </button>
-            </>
-          )}
+          <button
+            type="button"
+            onClick={() => onRespond('REJECTED_STOP_TRANSFER')}
+            disabled={sending !== null}
+            className="w-full rounded-2xl bg-rose-600 px-4 py-4 text-[20px] font-bold text-white shadow-sm hover:bg-rose-700 focus:outline-none focus:ring-4 focus:ring-rose-300 disabled:opacity-70"
+          >
+            {sending === 'REJECTED_STOP_TRANSFER' ? 'Đang gửi…' : `🛑 Khuyên ${sender} DỪNG giao dịch`}
+          </button>
+          <button
+            type="button"
+            onClick={() => onRespond('APPROVED')}
+            disabled={sending !== null}
+            className="w-full rounded-xl px-4 py-2.5 text-base font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-70"
+          >
+            {sending === 'APPROVED' ? 'Đang gửi…' : `Tôi đã gọi nói chuyện với ${sender}`}
+          </button>
         </div>
       </div>
     </>

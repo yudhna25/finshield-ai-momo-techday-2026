@@ -13,8 +13,8 @@ Trước khi tiền rời ví, bạn dán tin nhắn, đường link, chuỗi m�
 | :-- | :-- | :-- |
 | 0:00 | Mở link, bấm mẫu **"Combo Shipper / Tổng đài hủy gói 4 triệu"** | Tiến trình 4 tầng kèm thời gian từng tầng; điểm **95/100**, bằng chứng (ép giữ bí mật, đang nghe điện thoại lạ, link giả), tên luật phòng vệ đã khớp |
 | 0:30 | **Phanh nhận thức 15 giây** tự bật | Đếm ngược và 2 câu hỏi tự kiểm chứng. Giám khảo có thể bấm **"Bỏ qua"** sau 3 giây |
-| 0:50 | Bấm **"Nhờ người thân"**, nhập tên bạn và tên người thân → **"Tạo link"** | Link thật + mã QR. Bấm **"Mở thử góc nhìn Người thân ↗"** (hoặc quét QR bằng điện thoại thứ 2) |
-| 1:20 | Ở trang người thân (chữ to cho người lớn tuổi), bấm **"🛑 DỪNG NGAY"** | Trang đầu tiên hiện ngay **"… khuyên bạn DỪNG GIAO DỊCH NGAY!"** trong dưới 2 giây |
+| 0:50 | Bấm **"Nhờ người thân"**, nhập tên bạn và tên người thân → **"Tạo link"** | Hướng dẫn **gọi điện trước**, **mã đối chiếu 4 số**, tin nhắn + mã QR. Bấm **"Mở thử góc nhìn Người thân ↗"** (hoặc quét QR bằng điện thoại thứ 2) |
+| 1:20 | Ở trang người thân (chữ to cho người lớn tuổi): thấy cùng mã đối chiếu, bấm **"🛑 Khuyên … DỪNG giao dịch"** | Trang đầu tiên hiện ngay **"… khuyên bạn DỪNG GIAO DỊCH NGAY!"** trong dưới 2 giây |
 | 1:45 | Bấm mẫu **"Bill chuyển khoản 8,5 triệu bị chỉnh sửa"** | Phát hiện chữ ký phần mềm chỉnh ảnh (EXIF) và vùng số tiền nén khác thường (ELA); lời khuyên mở app ngân hàng kiểm tra số dư |
 | 2:10 | Bấm mẫu **"Giao dịch sạch 250.000đ ăn trưa"** | Kết quả **An toàn** chỉ qua tầng lọc nhanh, vài chục ms, **0đ chi phí AI**; nút "Tiếp tục an tâm" |
 | 2:30 | Thử dữ liệu của bạn: dán link lạ, chuỗi VietQR, hoặc **kéo thả / Ctrl+V** một ảnh chụp màn hình | Ảnh lớn được nén ngay trên máy (ảnh nhỏ gửi nguyên gốc để giữ dấu vết chỉnh sửa); mã QR trong ảnh được đọc sẵn |
@@ -23,7 +23,7 @@ Trước khi tiền rời ví, bạn dán tin nhắn, đường link, chuỗi m�
 ## Bảo vệ con người, không chỉ chấm điểm
 
 - **Phanh nhận thức 15 giây** — cắt cơn hoảng loạn khi bị hối thúc.
-- **Người thân đồng duyệt 1 chạm** — link riêng, hiệu lực 30 phút, chỉ trả lời được 1 lần; nội dung do máy chủ dựng từ kết quả đã lưu nên không ai giả mạo được lời nhắn.
+- **Người thân xem giúp** — gọi điện là chính, link chỉ để xem chi tiết; **mã đối chiếu** giúp người thân biết link đúng là của bạn; trang người thân nói rõ không bao giờ đòi mật khẩu, OTP hay chuyển tiền. Không có nút "an toàn" để kẻ gian không thể dùng nó trấn an nạn nhân. Link hiệu lực 30 phút, trả lời 1 lần, nội dung do máy chủ dựng từ kết quả đã lưu.
 - **Báo cáo ưu tiên cho đội An ninh** — 1 chạm, không tạo bản ghi trùng.
 
 ## Quyền riêng tư

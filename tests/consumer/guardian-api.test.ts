@@ -1,9 +1,11 @@
 import { describe, it, expect, vi } from 'vitest';
 import {
+  guardianVerificationCode,
   handleGuardianCreate,
   handleGuardianGet,
   handleGuardianRespond,
 } from '@/app/api/shield/_lib/guardian';
+import { buildGuardianMessage } from '@/components/shield/guardian-message';
 import { createInMemoryRepos } from '@/shared/in-memory-repos';
 
 async function seedAlert(repos = createInMemoryRepos(), verdictId = 'vrd-guard-1') {
@@ -44,6 +46,39 @@ describe('Guardian co-sign API (Review Focus #3)', () => {
     expect(request.riskSummary).not.toContain('AN TOÀN');
     expect(request.riskSummary).toContain('***5678'); // SĐT trong bằng chứng đã bị che
     expect(request).not.toHaveProperty('alertId');
+  });
+
+  it('shows the same 4-digit verification code to the sender and to the guardian page', async () => {
+    const repos = await seedAlert();
+    const created = await (await create(repos)).json();
+    expect(created.request.verificationCode).toMatch(/^\d{4}$/);
+    expect(created.request.verificationCode).toBe(guardianVerificationCode(created.shareToken));
+    const viewed = await (await handleGuardianGet(created.shareToken, { repos })).json();
+    expect(viewed.request.verificationCode).toBe(created.request.verificationCode);
+  });
+
+  it('builds a person-to-person message that puts calling first and carries the code', () => {
+    const msg = buildGuardianMessage({
+      guardianName: 'Anh Minh', senderAlias: 'Cô Hoa', amountVnd: 15_000_000, verificationCode: '0427',
+      url: 'http://localhost:3000/guardian/abc',
+    });
+    expect(msg).toBe(
+      'Anh Minh ơi, Cô Hoa sắp chuyển 15.000.000đ mà thấy nghi bị lừa, gọi cho Cô Hoa ngay nhé. ' +
+        'Mã đối chiếu: 0427. Chi tiết ở đây: http://localhost:3000/guardian/abc',
+    );
+    expect(msg).not.toMatch(/FinShield|duyệt|xác nhận giao dịch/i);
+    expect(buildGuardianMessage({ guardianName: 'A', senderAlias: 'B', amountVnd: 0, verificationCode: '1', url: 'u' })).toContain(
+      'sắp chuyển tiền',
+    );
+  });
+
+  it('logs "called the sender" rather than "approved" for the non-stop answer', async () => {
+    const repos = await seedAlert();
+    const { shareToken } = await (await create(repos)).json();
+    await handleGuardianRespond(shareToken, { decision: 'APPROVED' }, { repos, emitGuardianBroadcast: async () => undefined });
+    const actions = (await repos.audit.listRecent(10)).map((e) => e.action);
+    expect(actions).toContain('GUARDIAN_CALLED_SENDER');
+    expect(actions.some((a) => a.includes('APPROVED'))).toBe(false);
   });
 
   it('refuses unknown results and empty names with Vietnamese messages', async () => {
