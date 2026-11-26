@@ -41,7 +41,7 @@
 
 | Mốc sự kiện | Thời hạn | Trạng thái | Ghi chú |
 | :--- | :--- | :--- | :--- |
-| **Kiểm tra email xác nhận đăng ký từ BTC** | **`26/11/2026 (24h sau ĐK)`** | **URGENT WATCH** | Đã ĐK `25/11`; quá 24h chưa thấy mail từ `techday@mservice.com.vn` phải hỏi ngay trước `27/11`! |
+| **Kiểm tra email xác nhận đăng ký từ BTC** | **`26/11/2026 (24h sau ĐK)`** | **DONE** | Đã nhận email xác nhận từ BTC cho đội **HooCsGang** (`26/11/2026`) |
 | Duyệt 4 bản Spec & 4 bản Plan cho Khanh, Dương, Team Lead | `25/11` | **DONE** | Đã phê duyệt Spec + Plan; chọn Native cho Plan 0 |
 | Plan 0: Shared Foundation (`src/shared/`, `001_init.sql`, Dual-Surface Shell) | `26/11` | **DONE (Merged `main`)** | Merged & pushed to Private `origin/main` — 26/26 tests PASS, `tsc --noEmit` 0 errors |
 | Chạy song song 3 Lane (Plan 1 / Plan 2 / Plan 3) | `26/11 – 30/11` | **IN_PROGRESS / READY** | Khanh (`feat/lane-1-ai-core`), Dương (`feat/lane-2-consumer`), Team Lead (`feat/lane-3-ops-workspace`) |

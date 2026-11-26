@@ -18,7 +18,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
-| `T-003` | P0 | `Shared` | Theo dõi email xác nhận đăng ký từ `techday@mservice.com.vn` (quá 24h từ `25/11` phải chủ động email hỏi trước `27/11 23:59:59`) | Human *(Team Leader)* | `IN_PROGRESS` |
+| `T-003` | P0 | `Shared` | Theo dõi email xác nhận đăng ký từ `techday@mservice.com.vn` (đội **HooCsGang** đã nhận mail xác nhận `26/11/2026`) | Human *(Team Leader)* | **DONE** |
 | `T-004` | P0 | `L1-Core` | Nghiên cứu bối cảnh lừa đảo VN (`R01`): số liệu A05/NCA 2024–2026, 6 kịch bản scam, khoảng trống giải pháp, quy chuẩn synthetic data | Antigravity + M1/Hydrogen | **DONE** *(Baseline)* |
 | `T-005` | P0 | `L1-Core` | Đánh giá hạ tầng Vercel/Supabase Free + thiết kế AI Core 5 tầng + ngân sách Gemini 2.5 Flash/Flash-Lite (`R02`) | Antigravity + Codex/M1 | **DONE** *(Proposal)* |
 | `T-006` | P0 | `Shared` | Thiết lập quy trình 3 thành viên × 4 AI không đè file (`TEAM_WORKFLOW.md`), khóa **`ADR-001`..`ADR-005`**, viết 4 Specs & 4 Implementation Plans | Antigravity + Human Team | **DONE** |
