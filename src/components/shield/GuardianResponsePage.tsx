@@ -1,9 +1,20 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Clock, LoaderCircle, LockKeyhole, OctagonX, PhoneCall, PhoneOff, TriangleAlert } from 'lucide-react';
+import {
+  Check,
+  Clock,
+  LoaderCircle,
+  LockKeyhole,
+  MessageSquareWarning,
+  OctagonX,
+  PhoneCall,
+  PhoneOff,
+  TriangleAlert,
+} from 'lucide-react';
 import type { GuardianDecision, GuardianPublicView } from '@/app/api/shield/_lib/guardian';
-import { describeSentTime, ON_CALL_SUMMARY_LINE } from './guardian-message';
+import { describeAgo, describeSentTime, ON_CALL_SUMMARY_LINE } from './guardian-message';
+import { GUARDIAN_NUDGE_CODES, nudgeButtonLabel, type GuardianNudge, type GuardianNudgeCode } from './guardian-nudges';
 
 type PageState =
   | { kind: 'loading' }
@@ -56,6 +67,33 @@ export function GuardianResponsePage({ token }: { token: string }) {
     void load();
   }, [load]);
 
+  const [nudgeBusy, setNudgeBusy] = useState(false);
+  const [nudgeError, setNudgeError] = useState<string | null>(null);
+
+  const sendNudge = async (code: GuardianNudgeCode) => {
+    setNudgeBusy(true);
+    setNudgeError(null);
+    try {
+      const res = await fetch(`/api/shield/guardian/${encodeURIComponent(token)}/nudge`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nudge: code }),
+      });
+      const data = (await res.json().catch(() => null)) as { request?: GuardianPublicView; error?: string } | null;
+      if (res.ok && data?.request) {
+        const updated = data.request;
+        setState((s) => (s.kind === 'pending' || s.kind === 'answered' ? { ...s, request: { ...s.request, nudges: updated.nudges } } : s));
+        return;
+      }
+      if (res.status === 410) return setState({ kind: 'expired' });
+      setNudgeError(data?.error ?? 'Chưa gửi được lời nhắn. Vui lòng bấm lại.');
+    } catch {
+      setNudgeError('Mất kết nối mạng. Kiểm tra mạng rồi bấm lại.');
+    } finally {
+      setNudgeBusy(false);
+    }
+  };
+
   const respond = async (decision: GuardianDecision) => {
     setSending(decision);
     setSendError(null);
@@ -89,6 +127,7 @@ export function GuardianResponsePage({ token }: { token: string }) {
         sendError={sendError}
         onRespond={respond}
         onReload={() => void load()}
+        nudge={{ busy: nudgeBusy, error: nudgeError, send: (c) => void sendNudge(c) }}
       />
     </main>
   );
@@ -107,6 +146,50 @@ function SafetyNotice() {
   );
 }
 
+interface NudgeControls {
+  busy: boolean;
+  error: string | null;
+  send: (code: GuardianNudgeCode) => void;
+}
+
+/** 4 câu nhắn soạn sẵn, hiện to trên màn hình người gửi. Không có ô gõ tự do. */
+function NudgePanel({ sender, sent, controls, now }: { sender: string; sent: GuardianNudge[]; controls: NudgeControls; now: number }) {
+  const last = sent.at(-1);
+  return (
+    <div className="mt-3">
+      <p className="font-semibold text-slate-900">Gửi lời nhắn nhanh tới màn hình {sender}:</p>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        {GUARDIAN_NUDGE_CODES.map((code) => (
+          <button
+            key={code}
+            type="button"
+            disabled={controls.busy}
+            onClick={() => controls.send(code)}
+            className="rounded-xl border-2 border-slate-300 bg-white px-3 py-3 text-left text-base font-semibold text-slate-900 hover:border-slate-500 hover:bg-slate-50 disabled:opacity-60"
+          >
+            <span className="flex items-start gap-2">
+              <MessageSquareWarning className="mt-1 h-5 w-5 shrink-0 text-rose-600" aria-hidden="true" />
+              {nudgeButtonLabel(code)}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div aria-live="polite" className="mt-2 text-base">
+        {controls.error ? (
+          <p role="alert" className="text-rose-700">
+            {controls.error}
+          </p>
+        ) : last ? (
+          <p className="flex items-center gap-1.5 text-emerald-700">
+            <Check className="h-5 w-5" aria-hidden="true" /> Đã gửi {sent.length} lời nhắn · lần cuối{' '}
+            {describeAgo(last.sentAt, now)}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function GuardianBody({
   state,
   now,
@@ -114,6 +197,7 @@ function GuardianBody({
   sendError,
   onRespond,
   onReload,
+  nudge,
 }: {
   state: PageState;
   now: number;
@@ -121,6 +205,7 @@ function GuardianBody({
   sendError: string | null;
   onRespond: (d: GuardianDecision) => void;
   onReload: () => void;
+  nudge: NudgeControls;
 }) {
   if (state.kind === 'loading') {
     return (
@@ -178,6 +263,9 @@ function GuardianBody({
         <p className="mt-3 text-slate-700">
           Nếu chưa gọi, hãy gọi cho {sender} để trấn an và dặn không làm theo bất kỳ người lạ nào.
         </p>
+        {new Date(request.expiresAt).getTime() > now && (
+          <NudgePanel sender={sender} sent={request.nudges} controls={nudge} now={now} />
+        )}
       </section>
     );
   }
@@ -264,6 +352,7 @@ function GuardianBody({
             công an qua số <strong>113</strong>.
           </li>
         </ul>
+        <NudgePanel sender={sender} sent={request.nudges} controls={nudge} now={now} />
       </section>
 
       <p className="mt-4 text-base text-slate-600">

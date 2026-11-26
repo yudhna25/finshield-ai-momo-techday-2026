@@ -3,8 +3,16 @@ import {
   guardianVerificationCode,
   handleGuardianCreate,
   handleGuardianGet,
+  handleGuardianNudge,
   handleGuardianRespond,
 } from '@/app/api/shield/_lib/guardian';
+import { createInMemoryNudgeStore } from '@/app/api/shield/_lib/guardian-nudges-store';
+import {
+  GUARDIAN_NUDGE_CODES,
+  NUDGE_MAX_PER_LINK,
+  nudgeButtonLabel,
+  nudgeTextForSender,
+} from '@/components/shield/guardian-nudges';
 import { buildGuardianMessage, describeSentTime, ON_CALL_SUMMARY_LINE } from '@/components/shield/guardian-message';
 import { createInMemoryRepos } from '@/shared/in-memory-repos';
 
@@ -103,6 +111,58 @@ describe('Guardian co-sign API (Review Focus #3)', () => {
     // Chỉ đúng giá trị true mới tính, chuỗi "true" hay 1 không được.
     const weird = await (await create(repos, { isOnSuspiciousCall: 'true' })).json();
     expect(weird.request.riskSummary).not.toContain(ON_CALL_SUMMARY_LINE);
+  });
+
+  it('delivers preset quick messages to the sender, even after answering, until the link expires', async () => {
+    const repos = await seedAlert();
+    const nudges = createInMemoryNudgeStore();
+    const emit = vi.fn().mockResolvedValue(undefined);
+    const { shareToken, expiresAt } = await (await create(repos)).json();
+    let clock = Date.now();
+    const deps = { repos, nudges, emitGuardianEvent: emit, now: () => new Date(clock) };
+
+    const r1 = await handleGuardianNudge(shareToken, { nudge: 'HANG_UP_CALL_ME' }, deps);
+    expect(r1.status).toBe(200);
+    expect(emit).toHaveBeenCalledWith(shareToken, 'nudge', { nudge: 'HANG_UP_CALL_ME' });
+
+    // Sau khi bấm "Khuyên DỪNG" vẫn nhắn tiếp được.
+    await handleGuardianRespond(shareToken, { decision: 'REJECTED_STOP_TRANSFER' }, { repos, nudges, emitGuardianBroadcast: async () => undefined });
+    clock += 5_000;
+    expect((await handleGuardianNudge(shareToken, { nudge: 'STOP_COMING_OVER' }, deps)).status).toBe(200);
+
+    // Người gửi thấy đủ, theo thứ tự.
+    const seen = await (await handleGuardianGet(shareToken, { repos, nudges, now: () => new Date(clock) })).json();
+    expect(seen.request.nudges.map((n: { code: string }) => n.code)).toEqual(['HANG_UP_CALL_ME', 'STOP_COMING_OVER']);
+
+    clock = new Date(expiresAt).getTime() + 1_000;
+    expect((await handleGuardianNudge(shareToken, { nudge: 'CHECK_ZALO' }, deps)).status).toBe(410);
+  });
+
+  it('only accepts preset messages and limits how fast they can be sent', async () => {
+    const repos = await seedAlert();
+    const nudges = createInMemoryNudgeStore();
+    const { shareToken } = await (await create(repos)).json();
+    let clock = Date.now();
+    const deps = { repos, nudges, emitGuardianEvent: async () => undefined, now: () => new Date(clock) };
+
+    expect((await handleGuardianNudge(shareToken, { nudge: 'Giao dịch an toàn, cứ chuyển đi' }, deps)).status).toBe(400);
+    expect((await handleGuardianNudge(shareToken, { nudge: 'HANG_UP_CALL_ME' }, deps)).status).toBe(200);
+    expect((await handleGuardianNudge(shareToken, { nudge: 'HANG_UP_CALL_ME' }, deps)).status).toBe(429); // < 3 giây
+    for (let i = 1; i < NUDGE_MAX_PER_LINK; i += 1) {
+      clock += 4_000;
+      expect((await handleGuardianNudge(shareToken, { nudge: 'CHECK_ZALO' }, deps)).status).toBe(200);
+    }
+    clock += 4_000;
+    expect((await handleGuardianNudge(shareToken, { nudge: 'CHECK_ZALO' }, deps)).status).toBe(429); // quá 20 lần
+    expect((await handleGuardianNudge('f'.repeat(32), { nudge: 'CHECK_ZALO' }, deps)).status).toBe(404);
+  });
+
+  it('every preset message protects the sender and none of them reassures', () => {
+    for (const code of GUARDIAN_NUDGE_CODES) {
+      const text = nudgeTextForSender(code, 'Anh Minh');
+      expect(text).not.toMatch(/an toàn|cứ chuyển|yên tâm|không sao/i);
+      expect(nudgeButtonLabel(code).length).toBeGreaterThan(5);
+    }
   });
 
   it('refuses unknown results and empty names with Vietnamese messages', async () => {

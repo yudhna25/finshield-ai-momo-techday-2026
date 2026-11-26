@@ -1,11 +1,23 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, Copy, ExternalLink, LoaderCircle, OctagonX, PhoneCall, Send, Users, X } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  ExternalLink,
+  LoaderCircle,
+  MessageSquareWarning,
+  OctagonX,
+  PhoneCall,
+  Send,
+  Users,
+  X,
+} from 'lucide-react';
 import type { RiskVerdict } from '@/shared/types';
 import type { GuardianPublicView } from '@/app/api/shield/_lib/guardian';
 import { useGuardianStatus } from './useGuardianStatus';
-import { buildGuardianMessage } from './guardian-message';
+import { buildGuardianMessage, describeAgo } from './guardian-message';
+import { nudgeTextForSender, type GuardianNudge } from './guardian-nudges';
 
 const SENDER_KEY = 'finshield.senderAlias';
 
@@ -25,9 +37,61 @@ function saveSender(name: string) {
   }
 }
 
-function formatCountdown(ms: number) {
-  const total = Math.max(0, Math.ceil(ms / 1000));
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+/** Khung lớn cố định trên đầu màn hình khi người thân vừa gửi lời nhắn. Ở lại tới khi người gửi bấm đóng. */
+function GuardianNudgeAlert({
+  nudge,
+  guardianName,
+  onClose,
+}: {
+  nudge: GuardianNudge;
+  guardianName: string;
+  onClose: () => void;
+}) {
+  return (
+    <div role="alert" className="fixed inset-x-0 top-16 z-50 flex justify-center px-3">
+      <div className="w-full max-w-xl rounded-2xl border-2 border-rose-400 bg-rose-600 p-4 text-white shadow-2xl">
+        <div className="flex items-start gap-3">
+          <MessageSquareWarning className="mt-1 h-7 w-7 shrink-0" aria-hidden="true" />
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold uppercase tracking-wide text-rose-100">{guardianName} nhắn cho bạn</p>
+            <p className="mt-1 text-xl font-bold leading-snug">{nudgeTextForSender(nudge.code, guardianName)}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Đóng lời nhắn"
+            className="h-9 w-9 shrink-0 rounded-lg text-rose-100 hover:bg-rose-700 hover:text-white"
+          >
+            <X className="mx-auto h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Danh sách lời nhắn trong thẻ kết quả, mới nhất lên đầu. */
+function NudgeList({ nudges, guardianName }: { nudges: GuardianNudge[]; guardianName: string }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <div className="rounded-xl border-2 border-rose-200 bg-rose-50 p-3">
+      <p className="flex items-center gap-2 text-sm font-semibold text-rose-800">
+        <MessageSquareWarning className="h-4 w-4" aria-hidden="true" /> Lời nhắn từ {guardianName}
+      </p>
+      <ul className="mt-1 space-y-1">
+        {[...nudges].reverse().map((n, i) => (
+          <li key={`${n.sentAt}-${i}`} className={`text-sm ${i === 0 ? 'font-bold text-rose-900' : 'text-rose-800'}`}>
+            {nudgeTextForSender(n.code, guardianName)}{' '}
+            <span className="font-normal text-rose-600">· {describeAgo(n.sentAt, now)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 interface CreatedLink {
@@ -60,14 +124,37 @@ export function GuardianCoSign({ verdict, senderOnCall = false }: { verdict: Ris
   }, [open]);
 
   const answer = wait.phase === 'answered' ? wait.request : null;
+  const answerStatus = answer?.status;
+  const latestRequest = wait.phase === 'pending' || wait.phase === 'answered' ? wait.request : null;
+  const nudges = latestRequest?.nudges ?? [];
 
   // Người thân vừa trả lời -> đóng ngăn kéo để người gửi thấy ngay khối kết quả lớn trong thẻ.
+  // Phụ thuộc vào TRẠNG THÁI (không phải object, vì object mới sau mỗi lần hỏi lại 2 giây).
   useEffect(() => {
-    if (answer) setOpen(false);
-  }, [answer]);
+    if (answerStatus) setOpen(false);
+  }, [answerStatus]);
+
+  // Lời nhắn mới -> hiện khung lớn cố định trên đầu màn hình (kể cả khi đang mở ngăn kéo).
+  const seenNudges = useRef(0);
+  const [alertNudge, setAlertNudge] = useState<GuardianNudge | null>(null);
+  useEffect(() => {
+    if (nudges.length > seenNudges.current) {
+      seenNudges.current = nudges.length;
+      setAlertNudge(nudges[nudges.length - 1]);
+      setOpen(false);
+      try {
+        navigator.vibrate?.([300, 150, 300]);
+      } catch {
+        // trình duyệt không hỗ trợ rung
+      }
+    }
+  }, [nudges]);
 
   return (
     <>
+      {alertNudge && link && (
+        <GuardianNudgeAlert nudge={alertNudge} guardianName={link.guardianName} onClose={() => setAlertNudge(null)} />
+      )}
       <GuardianStatusBlock
         link={link}
         answer={answer}
@@ -75,9 +162,11 @@ export function GuardianCoSign({ verdict, senderOnCall = false }: { verdict: Ris
         onOpen={() => setOpen(true)}
         onNewLink={() => {
           setLink(null);
+          seenNudges.current = 0;
           setOpen(true);
         }}
       />
+      {link && nudges.length > 0 && <NudgeList nudges={nudges} guardianName={link.guardianName} />}
 
       <dialog
         ref={dialogRef}

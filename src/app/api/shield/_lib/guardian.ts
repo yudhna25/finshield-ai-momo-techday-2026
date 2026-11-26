@@ -4,6 +4,13 @@ import { RISK_LEVEL_LABELS_VI, SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constant
 import type { FinShieldRepos } from '@/shared/db-interfaces';
 import type { GuardianApprovalRequest, GuardianDecisionStatus, ScamAlertRecord } from '@/shared/types';
 import { ON_CALL_SUMMARY_LINE } from '@/components/shield/guardian-message';
+import {
+  isGuardianNudgeCode,
+  NUDGE_MAX_PER_LINK,
+  NUDGE_MIN_INTERVAL_MS,
+  type GuardianNudge,
+} from '@/components/shield/guardian-nudges';
+import type { GuardianNudgeStore } from './guardian-nudges-store';
 import { redactPii } from './redact';
 
 /** Token do repo sinh ra: 16 byte ngẫu nhiên dạng hex. Chặn sớm mọi chuỗi lạ. */
@@ -24,6 +31,8 @@ export interface GuardianPublicView {
   createdAt: string;
   /** Mã 4 số hiện ở CẢ màn hình người gửi lẫn trang người thân, đọc cho nhau qua điện thoại để chắc link là thật. */
   verificationCode: string;
+  /** Lời nhắn nhanh người thân đã gửi (câu soạn sẵn), cũ trước mới sau. */
+  nudges: GuardianNudge[];
 }
 
 /**
@@ -37,8 +46,17 @@ export function guardianVerificationCode(token: string): string {
 
 export interface GuardianDeps {
   repos: Pick<FinShieldRepos, 'alerts' | 'guardian'> & Partial<Pick<FinShieldRepos, 'audit'>>;
+  /** Kho lời nhắn nhanh; bỏ trống thì coi như chưa có lời nhắn nào. */
+  nudges?: GuardianNudgeStore;
   now?: () => Date;
 }
+
+/** Phát sự kiện realtime cho người gửi (Supabase Broadcast nếu đã cấu hình). */
+export type GuardianEventEmitter = (
+  token: string,
+  event: 'decision' | 'nudge',
+  payload: Record<string, unknown>,
+) => Promise<unknown>;
 
 const json = (status: number, body: unknown) =>
   Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
@@ -54,8 +72,9 @@ async function safeAudit(deps: GuardianDeps, entry: { actor: 'CONSUMER' | 'GUARD
 
 const cleanName = (value: string) => value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
 
-export function toGuardianPublicView(req: GuardianApprovalRequest): GuardianPublicView {
+export function toGuardianPublicView(req: GuardianApprovalRequest, nudges: GuardianNudge[] = []): GuardianPublicView {
   return {
+    nudges,
     senderAlias: req.senderAlias,
     guardianName: req.guardianName,
     amountVnd: req.amountVnd,
@@ -134,10 +153,49 @@ export async function handleGuardianGet(token: string, deps: GuardianDeps): Prom
   const found = await deps.repos.guardian.getByToken(token);
   if (!found) return json(404, { error: 'Link không tồn tại.' });
   const now = deps.now?.() ?? new Date();
+  const nudges = (await deps.nudges?.list(token)) ?? [];
   if (found.status === 'PENDING' && new Date(found.expiresAt) <= now) {
-    return json(410, { error: 'Link đã hết hạn sau 30 phút.', request: toGuardianPublicView(found) });
+    return json(410, { error: 'Link đã hết hạn sau 30 phút.', request: toGuardianPublicView(found, nudges) });
   }
-  return json(200, { request: toGuardianPublicView(found) });
+  return json(200, { request: toGuardianPublicView(found, nudges) });
+}
+
+/**
+ * POST /api/shield/guardian/[token]/nudge — người thân gửi 1 câu nhắn SOẠN SẴN tới màn hình người gửi.
+ * Gửi được nhiều lần (kể cả sau khi đã trả lời) cho tới khi link hết hạn.
+ * 400 mã câu lạ, 404 link sai, 410 hết hạn, 429 gửi quá nhanh / quá nhiều.
+ */
+export async function handleGuardianNudge(
+  token: string,
+  body: unknown,
+  deps: GuardianDeps & { nudges: GuardianNudgeStore; emitGuardianEvent: GuardianEventEmitter },
+): Promise<Response> {
+  if (!TOKEN_PATTERN.test(token)) return json(404, { error: 'Link không tồn tại.' });
+  const code = typeof body === 'object' && body !== null ? (body as { nudge?: unknown }).nudge : undefined;
+  if (!isGuardianNudgeCode(code)) return json(400, { error: 'Lời nhắn không hợp lệ.' });
+
+  const found = await deps.repos.guardian.getByToken(token);
+  if (!found) return json(404, { error: 'Link không tồn tại.' });
+  const now = deps.now?.() ?? new Date();
+  if (new Date(found.expiresAt) <= now) return json(410, { error: 'Link đã hết hạn sau 30 phút.' });
+
+  const existing = await deps.nudges.list(token);
+  const last = existing.at(-1);
+  if (existing.length >= NUDGE_MAX_PER_LINK) {
+    return json(429, { error: 'Đã gửi quá nhiều lời nhắn. Hãy thử gọi điện hoặc đến tận nơi.' });
+  }
+  if (last && now.getTime() - new Date(last.sentAt).getTime() < NUDGE_MIN_INTERVAL_MS) {
+    return json(429, { error: 'Vừa gửi xong, chờ vài giây rồi gửi tiếp.' });
+  }
+
+  const nudges = await deps.nudges.add(token, code, now);
+  try {
+    await deps.emitGuardianEvent(token, 'nudge', { nudge: code });
+  } catch (err) {
+    console.error('[shield/guardian] nudge broadcast failed', err); // người gửi vẫn nhận qua hỏi lại định kỳ
+  }
+  await safeAudit(deps, { actor: 'GUARDIAN', action: `GUARDIAN_NUDGE_${code}`, targetId: found.alertId });
+  return json(200, { request: toGuardianPublicView(found, nudges) });
 }
 
 /**
@@ -196,5 +254,5 @@ export async function handleGuardianRespond(
   }
   await safeAudit(deps, { actor: 'GUARDIAN', action: AUDIT_ACTION[parsed.data.decision], targetId: found.alertId });
 
-  return json(200, { request: toGuardianPublicView(updated) });
+  return json(200, { request: toGuardianPublicView(updated, (await deps.nudges?.list(token)) ?? []) });
 }

@@ -6,13 +6,16 @@
  */
 export const ON_CALL_SUMMARY_LINE = 'Người gửi đang nghe điện thoại với người lạ';
 
+/** "vừa xong" / "5 phút trước" / "2 giờ trước". */
+export function describeAgo(iso: string, now: number): string {
+  const minutes = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60_000));
+  return minutes < 1 ? 'vừa xong' : minutes < 60 ? `${minutes} phút trước` : `${Math.floor(minutes / 60)} giờ trước`;
+}
+
 /** "Gửi lúc 14:32 · 5 phút trước" — người thân cần biết tin này mới hay đã cũ. */
 export function describeSentTime(createdAt: string, now: number, timeZone?: string): string {
-  const sent = new Date(createdAt);
-  const clock = sent.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone });
-  const minutes = Math.max(0, Math.floor((now - sent.getTime()) / 60_000));
-  const ago = minutes < 1 ? 'vừa xong' : minutes < 60 ? `${minutes} phút trước` : `${Math.floor(minutes / 60)} giờ trước`;
-  return `Gửi lúc ${clock} · ${ago}`;
+  const clock = new Date(createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone });
+  return `Gửi lúc ${clock} · ${describeAgo(createdAt, now)}`;
 }
 
 export interface GuardianMessageInput {
