@@ -4,7 +4,11 @@ import { createAlertsRepo } from './alerts-repo';
 import { createApiKeysRepo } from './api-keys-repo';
 import { createAuditLogRepo } from './audit-repo';
 import { createEvalRunsRepo } from './eval-runs-repo';
-import { createGuardianRepo, emitGuardianBroadcast } from './guardian-repo';
+import {
+  createGuardianRepo,
+  emitGuardianBroadcast,
+  mintGuardianRealtimeJwt,
+} from './guardian-repo';
 import { createInvestigationsRepo } from './investigations-repo';
 import { createPatternsRepo } from './patterns-repo';
 import { createPoliciesRepo } from './policies-repo';
@@ -63,4 +67,5 @@ export {
   isBrowserSupabaseConfigured,
   getBrowserSupabaseClient,
   emitGuardianBroadcast,
+  mintGuardianRealtimeJwt,
 };

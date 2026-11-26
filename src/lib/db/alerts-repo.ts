@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AlertsRepo, UpsertAlertInput } from '@/shared/db-interfaces';
 import type { ForensicsSignal, ScamAlertRecord } from '@/shared/types';
+import { ensureMaskedAccount, redactPiiText } from './batch-scorer';
 
 interface ScamAlertRow {
   id: string;
@@ -32,12 +33,14 @@ export function mapAlertRow(row: ScamAlertRow): ScamAlertRecord {
     riskScore: Number(row.risk_score),
     riskLevel: row.risk_level,
     amountVnd: parsedAmount !== undefined && Number.isFinite(parsedAmount) ? parsedAmount : undefined,
-    maskedAccount: row.masked_account ?? undefined,
+    maskedAccount: ensureMaskedAccount(row.masked_account ?? undefined),
     recipientAccountHash: row.recipient_account_hash ?? undefined,
     domainNormalized: row.domain_normalized ?? undefined,
     deviceHash: row.device_hash ?? undefined,
     accountAgeDays: row.account_age_days ?? undefined,
-    piiRedactedPreview: row.pii_redacted_preview ?? undefined,
+    piiRedactedPreview: row.pii_redacted_preview
+      ? redactPiiText(row.pii_redacted_preview)
+      : undefined,
     signals: Array.isArray(row.signals_json) ? row.signals_json : [],
     status: row.status,
     source: row.source,
@@ -119,12 +122,14 @@ export function createAlertsRepo(client: SupabaseClient): AlertsRepo {
           risk_score: safeRiskScore,
           risk_level: input.riskLevel,
           amount_vnd: safeAmount,
-          masked_account: input.maskedAccount ?? null,
+          masked_account: ensureMaskedAccount(input.maskedAccount) ?? null,
           recipient_account_hash: input.recipientAccountHash ?? null,
           domain_normalized: input.domainNormalized ?? null,
           device_hash: input.deviceHash ?? null,
           account_age_days: safeAgeDays,
-          pii_redacted_preview: input.piiRedactedPreview ?? null,
+          pii_redacted_preview: input.piiRedactedPreview
+            ? redactPiiText(input.piiRedactedPreview)
+            : null,
           signals_json: input.signals,
           status: 'NEW',
           source: input.source,

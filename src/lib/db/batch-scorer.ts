@@ -8,7 +8,7 @@ import {
 } from './policy-ast-evaluator';
 
 const DEFAULT_HASH_SALT = 'finshield-momo-2026-demo-salt';
-const MAX_REDACTED_PREVIEW_CHARS = 180;
+const MAX_REDACTED_PREVIEW_CHARS = 140;
 
 export function hashSensitiveEntity(value?: string): string | undefined {
   const cleaned = value?.trim();
@@ -31,8 +31,16 @@ export function hashAccountEntity(account?: string, bankCode?: string): string |
 export function maskBankAccount(account?: string): string | undefined {
   const cleaned = account?.replace(/\s+/g, '');
   if (!cleaned) return undefined;
-  if (cleaned.length <= 4) return `***${cleaned}`;
+  if (cleaned.length <= 2) return `***${cleaned.slice(-1)}`;
+  if (cleaned.length <= 4) return `***${cleaned.slice(-2)}`;
   return `***${cleaned.slice(-4)}`;
+}
+
+export function ensureMaskedAccount(account?: string): string | undefined {
+  const cleaned = account?.trim();
+  if (!cleaned) return undefined;
+  if (/^\*{3}[A-Za-z0-9]{1,4}$/.test(cleaned)) return cleaned;
+  return maskBankAccount(cleaned);
 }
 
 export function normalizeDomain(rawUrl?: string): string | undefined {
@@ -72,8 +80,12 @@ export function redactPiiText(raw?: string, extraSensitiveValues?: Array<string 
     }
   }
 
-  // 3. Mask email addresses
+  // 3. Mask email addresses and labeled personal identity fields (Họ tên / Chủ TK / Địa chỉ / CCCD)
   out = out.replace(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-z]{2,}/gi, '***EMAIL***');
+  out = out.replace(
+    /(?:họ\s*tên|chủ\s*tk|tên\s*kh|địa\s*chỉ|cmnd|cccd)\s*[:\-]\s*[^,;\n]{2,60}/gi,
+    '[PII-ĐÃ-CHE]',
+  );
 
   // 4. Mask Vietnamese phone numbers (contiguous or grouped: +84 90 123 4567, 0912-345-678, 0912.345.678)
   out = out.replace(
@@ -247,16 +259,36 @@ export function scoreBatchRowDeterministic(
   });
 
   for (const policy of matchedPolicies) {
-    const delta = policy.effect === 'BLOCK' ? 35 : 22;
-    riskScore += delta;
+    const delta =
+      policy.effect === 'BLOCK'
+        ? 35
+        : policy.effect === 'REQUIRE_GUARDIAN'
+          ? 25
+          : policy.effect === 'COOLING_OFF'
+            ? 22
+            : 18;
+    const minScoreFloor =
+      policy.effect === 'BLOCK'
+        ? 90
+        : policy.effect === 'REQUIRE_GUARDIAN'
+          ? 85
+          : policy.effect === 'COOLING_OFF'
+            ? 65
+            : 45;
+    riskScore = Math.max(riskScore + delta, minScoreFloor);
     if (typology === 'LEGITIMATE') typology = 'MONEY_MULE_RING';
     signals.push({
       id: `pol-${policy.code}-${crypto.randomUUID().slice(0, 4)}`,
       layer: 'POLICY_ENGINE',
       category: 'POLICY_MATCH',
-      severity: policy.effect === 'BLOCK' ? 'CRITICAL' : 'HIGH',
+      severity:
+        policy.effect === 'BLOCK' || policy.effect === 'REQUIRE_GUARDIAN'
+          ? 'CRITICAL'
+          : policy.effect === 'COOLING_OFF'
+            ? 'HIGH'
+            : 'CAUTION',
       title: `Khớp luật đang hiệu lực [${policy.code}]: ${policy.name}`,
-      evidence: `Hiệu lực ${policy.effect} — khớp theo ngữ nghĩa AND/OR tại Layer 1.`,
+      evidence: `Hiệu lực ${policy.effect} — khớp theo ngữ nghĩa AND/OR tại Layer 1 (sàn rủi ro >= ${minScoreFloor}).`,
       scoreDelta: delta,
       latencyMs: 1,
     });

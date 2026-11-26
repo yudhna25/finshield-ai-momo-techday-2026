@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getServerRepos, getServerSupabaseClient } from '@/lib/db';
+import { emitOpsRealtimeEvent } from '@/lib/db/ops-events';
 import { handlePolicyDecision } from '@/lib/db/ops-policy-service';
 import { getOpsSessionFromRequest, requireOpsSession } from '@/lib/db/ops-session';
 
@@ -65,7 +66,14 @@ export async function POST(request: Request) {
       repos,
       supabaseClient: getServerSupabaseClient(),
       sessionId: auth.session.sid,
+      sessionMode: auth.session.mode,
     });
+    if (result.status === 200) {
+      emitOpsRealtimeEvent('policies_changed');
+      if (result.body.containedAlertIds?.length) {
+        emitOpsRealtimeEvent('alerts_changed');
+      }
+    }
     return NextResponse.json(result.body, { status: result.status });
   } catch (err) {
     const message = err instanceof Error ? err.message : 'Failed to process policy decision';

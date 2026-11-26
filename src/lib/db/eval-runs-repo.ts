@@ -45,7 +45,7 @@ export function createEvalRunsRepo(client: SupabaseClient): EvalRunsRepo {
             fpr_legit: run.fprLegit,
             p95_fast_ms: Math.max(0, Math.round(run.p95FastMs)),
             avg_cost_vnd: Math.max(0, Math.round(run.avgCostVnd)),
-            prompt_injection_resistance: run.promptInjectionResistance ?? 1.0,
+            prompt_injection_resistance: run.promptInjectionResistance ?? null,
             created_at: run.createdAt,
           },
           { onConflict: 'id' },

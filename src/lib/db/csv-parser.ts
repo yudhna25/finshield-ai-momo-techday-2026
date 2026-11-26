@@ -95,14 +95,31 @@ function normalizeHeaderKey(raw: string): string {
     .replace(/^_+|_+$/g, '');
 }
 
-function parseCsvRecords(input: string): string[][] {
+interface RawCsvRecord {
+  cells: string[];
+  lineNumber: number;
+}
+
+function parseCsvRecords(input: string): RawCsvRecord[] {
   const text = input.replace(/^\uFEFF/, '');
-  const records: string[][] = [];
+  const records: RawCsvRecord[] = [];
   let currentRow: string[] = [];
   let currentField = '';
   let inQuotes = false;
+  let fieldJustClosedQuote = false;
   let lineNumber = 1;
+  let recordStartLine = 1;
   let quoteStartLine = 1;
+
+  const pushRecordIfNonEmpty = () => {
+    currentRow.push(currentField);
+    if (currentRow.some((cell) => cell.trim().length > 0)) {
+      records.push({ cells: currentRow, lineNumber: recordStartLine });
+    }
+    currentRow = [];
+    currentField = '';
+    fieldJustClosedQuote = false;
+  };
 
   for (let i = 0; i < text.length; i += 1) {
     const ch = text[i];
@@ -114,6 +131,7 @@ function parseCsvRecords(input: string): string[][] {
         i += 1;
       } else if (ch === '"') {
         inQuotes = false;
+        fieldJustClosedQuote = true;
       } else {
         if (ch === '\n' || (ch === '\r' && next !== '\n')) {
           lineNumber += 1;
@@ -123,25 +141,55 @@ function parseCsvRecords(input: string): string[][] {
       continue;
     }
 
+    if (fieldJustClosedQuote) {
+      if (ch === ',') {
+        currentRow.push(currentField);
+        currentField = '';
+        fieldJustClosedQuote = false;
+        continue;
+      }
+      if (ch === '\r' && next === '\n') {
+        pushRecordIfNonEmpty();
+        lineNumber += 1;
+        recordStartLine = lineNumber;
+        i += 1;
+        continue;
+      }
+      if (ch === '\n' || ch === '\r') {
+        pushRecordIfNonEmpty();
+        lineNumber += 1;
+        recordStartLine = lineNumber;
+        continue;
+      }
+      if (ch === ' ' || ch === '\t') {
+        continue;
+      }
+      throw new CsvValidationError(
+        `Lỗi cú pháp CSV tại dòng ${lineNumber}: ký tự thừa "${ch}" sau dấu ngoặc kép đóng.`,
+      );
+    }
+
     if (ch === '"') {
+      if (currentField.trim().length > 0) {
+        throw new CsvValidationError(
+          `Lỗi cú pháp CSV tại dòng ${lineNumber}: dấu ngoặc kép (") xuất hiện sai vị trí giữa ô không bọc ngoặc.`,
+        );
+      }
+      currentField = '';
       inQuotes = true;
       quoteStartLine = lineNumber;
     } else if (ch === ',') {
       currentRow.push(currentField);
       currentField = '';
     } else if (ch === '\r' && next === '\n') {
-      currentRow.push(currentField);
-      records.push(currentRow);
-      currentRow = [];
-      currentField = '';
+      pushRecordIfNonEmpty();
       lineNumber += 1;
+      recordStartLine = lineNumber;
       i += 1;
     } else if (ch === '\n' || ch === '\r') {
-      currentRow.push(currentField);
-      records.push(currentRow);
-      currentRow = [];
-      currentField = '';
+      pushRecordIfNonEmpty();
       lineNumber += 1;
+      recordStartLine = lineNumber;
     } else {
       currentField += ch;
     }
@@ -154,11 +202,10 @@ function parseCsvRecords(input: string): string[][] {
   }
 
   if (currentField.length > 0 || currentRow.length > 0) {
-    currentRow.push(currentField);
-    records.push(currentRow);
+    pushRecordIfNonEmpty();
   }
 
-  return records.filter((row) => row.some((cell) => cell.trim().length > 0));
+  return records;
 }
 
 function parseVndAmount(raw: string, rowNumber: number): number {
@@ -166,15 +213,21 @@ function parseVndAmount(raw: string, rowNumber: number): number {
     .trim()
     .replace(/\s*(?:vn[dđ]|đ|₫|d)$/i, '')
     .replace(/\s+/g, '');
-  // Strip thousand separators (15.000.000 or 15,000,000 or 15_000_000)
-  const digitsOnly = cleaned.replace(/[.,_]/g, '');
-  if (!/^\d+$/.test(digitsOnly)) {
+
+  const validPlain = /^\d+$/.test(cleaned);
+  const validDotThousands = /^\d{1,3}(?:\.\d{3})+$/.test(cleaned);
+  const validCommaThousands = /^\d{1,3}(?:,\d{3})+$/.test(cleaned);
+  const validUnderscoreThousands = /^\d{1,3}(?:_\d{3})+$/.test(cleaned);
+
+  if (!validPlain && !validDotThousands && !validCommaThousands && !validUnderscoreThousands) {
     throw new CsvValidationError(
-      `Lỗi định dạng CSV tại dòng ${rowNumber}: giá trị số tiền "${raw}" không hợp lệ.`,
+      `Lỗi định dạng CSV tại dòng ${rowNumber}: giá trị số tiền "${raw}" không hợp lệ (chỉ chấp nhận số nguyên VNĐ hoặc phân tách hàng nghìn đúng chuẩn).`,
     );
   }
+
+  const digitsOnly = cleaned.replace(/[.,_]/g, '');
   const num = Number(digitsOnly);
-  if (!Number.isFinite(num) || num < 0) {
+  if (!Number.isSafeInteger(num) || num < 0) {
     throw new CsvValidationError(
       `Lỗi định dạng CSV tại dòng ${rowNumber}: giá trị số tiền "${raw}" vượt phạm vi hợp lệ.`,
     );
@@ -227,7 +280,7 @@ export function parseAlertsCsv(csvText: string): ParsedCsvRow[] {
     throw new CsvValidationError('File CSV cần có dòng tiêu đề và ít nhất 1 dòng giao dịch.');
   }
 
-  const headerCells = records[0];
+  const headerCells = records[0].cells;
   const columnMap = headerCells.map((h) => HEADER_ALIASES[normalizeHeaderKey(h)] ?? null);
 
   if (!columnMap.some((c) => c !== null)) {
@@ -244,9 +297,9 @@ export function parseAlertsCsv(csvText: string): ParsedCsvRow[] {
   }
 
   const parsed: ParsedCsvRow[] = [];
-  for (let rowIdx = 0; rowIdx < dataRows.length; rowIdx += 1) {
-    const row = dataRows[rowIdx];
-    const csvLineNo = rowIdx + 2; // 1-based including header row
+  for (const record of dataRows) {
+    const row = record.cells;
+    const csvLineNo = record.lineNumber;
     const obj: ParsedCsvRow = {};
     for (let i = 0; i < columnMap.length; i += 1) {
       const key = columnMap[i];

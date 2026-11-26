@@ -12,7 +12,6 @@ import {
   SlidersHorizontal,
   UserCheck,
 } from 'lucide-react';
-import { getBrowserSupabaseClient } from '@/lib/db/supabase-browser';
 import type {
   AgentTraceStep,
   EvalRunSummary,
@@ -130,39 +129,48 @@ export default function OpsWorkspacePage() {
     };
   }, [loadWorkspaceData]);
 
-  // Authenticated live sync + Supabase Realtime policy_rules subscription (never scrapes anon scam_alerts)
+  // Authenticated SSE sub-2s alert/policy stream + low-frequency fallback when disconnected
   useEffect(() => {
-    if (!analystName) return;
-
-    const interval = setInterval(() => {
-      if (typeof document !== 'undefined' && document.visibilityState === 'visible') {
-        void loadWorkspaceData();
-      }
-    }, 6000);
-
-    const supabase = getBrowserSupabaseClient();
-    if (!supabase) {
-      return () => clearInterval(interval);
+    if (!analystName) {
+      setRealtimeConnected(false);
+      return;
     }
 
-    const channel = supabase
-      .channel('ops-policies-live')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'policy_rules' },
-        () => {
-          void loadWorkspaceData();
-        },
-      )
-      .subscribe((status) => {
-        setRealtimeConnected(status === 'SUBSCRIBED');
+    let es: EventSource | null = null;
+    if (typeof EventSource !== 'undefined') {
+      es = new EventSource('/api/ops/alerts/stream');
+      es.addEventListener('connected', () => setRealtimeConnected(true));
+      es.addEventListener('alerts_changed', () => {
+        void loadWorkspaceData();
       });
+      es.addEventListener('policies_changed', () => {
+        void loadWorkspaceData();
+      });
+      es.onerror = () => {
+        setRealtimeConnected(false);
+      };
+    }
+
+    // Safety fallback poll (20s) only refreshes silently when SSE is unavailable
+    const fallbackTimer = setInterval(() => {
+      if (
+        typeof document !== 'undefined' &&
+        document.visibilityState === 'visible' &&
+        (!es || es.readyState !== EventSource.OPEN)
+      ) {
+        void loadWorkspaceData();
+      }
+    }, 20_000);
 
     return () => {
-      clearInterval(interval);
-      void supabase.removeChannel(channel);
+      clearInterval(fallbackTimer);
+      es?.close();
+      setRealtimeConnected(false);
     };
   }, [analystName, loadWorkspaceData]);
+
+  const handleCloseBatch = useCallback(() => setBatchOpen(false), []);
+  const handleCloseDrawer = useCallback(() => setDrawerOpen(false), []);
 
   const enterAnalystMode = async (): Promise<boolean> => {
     setAuthBusy(true);
@@ -171,10 +179,7 @@ export default function OpsWorkspacePage() {
       const res = await fetch('/api/ops/session', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          analystName: 'Analyst #01',
-          ...(passcodeRequired ? { passcode: passcodeInput } : {}),
-        }),
+        body: JSON.stringify(passcodeRequired ? { passcode: passcodeInput } : {}),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -271,7 +276,9 @@ export default function OpsWorkspacePage() {
             ]);
             setAlerts((prev) =>
               prev.map((a) =>
-                a.id === selectedAlert.id ? { ...a, status: 'INVESTIGATING' } : a,
+                a.id === selectedAlert.id && a.status === 'NEW'
+                  ? { ...a, status: 'INVESTIGATING' }
+                  : a,
               ),
             );
           } else if (evt.type === 'error') {
@@ -549,7 +556,7 @@ export default function OpsWorkspacePage() {
 
       <BatchUploadModal
         open={batchOpen}
-        onClose={() => setBatchOpen(false)}
+        onClose={handleCloseBatch}
         onImported={handleMergeNewAlerts}
       />
 
@@ -558,7 +565,7 @@ export default function OpsWorkspacePage() {
         policies={policies}
         latestEval={latestEval}
         analystName={analystName}
-        onClose={() => setDrawerOpen(false)}
+        onClose={handleCloseDrawer}
         onRevoked={handlePolicyUpdated}
       />
     </main>

@@ -42,14 +42,19 @@ export function ActivePoliciesDrawer({
   const evalChartData = latestEval
     ? [
         { name: 'Recall Critical', value: Math.round(latestEval.recallCritical * 100), color: '#10B981' },
-        {
-          name: 'Chống Injection',
-          value: Math.round((latestEval.promptInjectionResistance ?? 1) * 100),
-          color: '#06B6D4',
-        },
+        ...(latestEval.promptInjectionResistance !== undefined
+          ? [
+              {
+                name: 'Chống Injection',
+                value: Math.round(latestEval.promptInjectionResistance * 100),
+                color: '#06B6D4',
+              },
+            ]
+          : []),
         { name: 'FPR Chặn nhầm', value: Math.round(latestEval.fprLegit * 100), color: '#F43F5E' },
       ]
     : [];
+  const isPreRunSeed = Boolean(latestEval?.runName.toLowerCase().includes('pre-run'));
 
   const handleRevoke = async (policy: PolicyRuleAST) => {
     if (policy.isProtected) return;
@@ -123,13 +128,20 @@ export function ActivePoliciesDrawer({
             </div>
           )}
 
-          {/* Eval Chart Section */}
+          {/* Eval Chart Section (Honest Provenance — P2 #7) */}
           {latestEval && (
             <div className="rounded-2xl border border-slate-800 bg-[#0F172A]/80 p-4">
-              <div className="flex items-center justify-between gap-2">
-                <h4 className="text-xs font-semibold text-white">
-                  Benchmark Định lượng ({latestEval.totalCases} ca tổng hợp)
-                </h4>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h4 className="text-xs font-semibold text-white">
+                    {latestEval.runName} ({latestEval.totalCases} ca)
+                  </h4>
+                  {isPreRunSeed && (
+                    <span className="mt-1 inline-block rounded border border-amber-500/35 bg-amber-500/10 px-1.5 py-0.5 font-mono text-[10px] text-amber-300">
+                      SEED PRE-RUN (Chưa phải kết quả đo cuối)
+                    </span>
+                  )}
+                </div>
                 <span className="font-mono text-[10px] text-slate-400">
                   p95: {latestEval.p95FastMs}ms · ~{latestEval.avgCostVnd}đ/ca
                 </span>

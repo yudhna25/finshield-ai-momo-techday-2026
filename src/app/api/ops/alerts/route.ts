@@ -2,12 +2,17 @@ import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import { BatchAlertsSchema } from '@/shared/schemas';
 import { getDbMode, getServerRepos } from '@/lib/db';
-import { scoreBatchRowDeterministic } from '@/lib/db/batch-scorer';
+import {
+  ensureMaskedAccount,
+  redactPiiText,
+  scoreBatchRowDeterministic,
+} from '@/lib/db/batch-scorer';
 import {
   CsvValidationError,
   parseAlertsCsv,
   type ParsedCsvRow,
 } from '@/lib/db/csv-parser';
+import { emitOpsRealtimeEvent } from '@/lib/db/ops-events';
 import { requireOpsSession } from '@/lib/db/ops-session';
 
 export const dynamic = 'force-dynamic';
@@ -18,11 +23,17 @@ export async function GET(request: Request) {
 
   try {
     const repos = getServerRepos();
-    const [alerts, latestEval, activePolicies] = await Promise.all([
+    const [rawAlerts, latestEval, activePolicies] = await Promise.all([
       repos.alerts.listAlerts(60),
       repos.evalRuns.getLatest(),
       repos.policies.listActivePolicies(),
     ]);
+
+    const alerts = rawAlerts.map((a) => ({
+      ...a,
+      maskedAccount: ensureMaskedAccount(a.maskedAccount),
+      piiRedactedPreview: a.piiRedactedPreview ? redactPiiText(a.piiRedactedPreview) : undefined,
+    }));
 
     return NextResponse.json({
       alerts,
@@ -95,6 +106,10 @@ export async function POST(request: Request) {
         costVnd: 0,
       },
     });
+
+    if (importedAlerts.length > 0) {
+      emitOpsRealtimeEvent('alerts_changed');
+    }
 
     return NextResponse.json(
       {

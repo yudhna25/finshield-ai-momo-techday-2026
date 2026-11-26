@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 
 const FOCUSABLE_SELECTOR = [
   'a[href]',
@@ -38,6 +38,9 @@ export function useDialogA11y(
   onClose: () => void,
   containerRef: RefObject<HTMLElement | null>,
 ): void {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
   useEffect(() => {
     if (!open || typeof document === 'undefined') return;
 
@@ -52,7 +55,7 @@ export function useDialogA11y(
       );
     };
 
-    // Move initial focus inside dialog
+    // Move initial focus inside dialog once when opened
     const focusables = getFocusables();
     if (focusables.length > 0) {
       focusables[0].focus();
@@ -63,7 +66,7 @@ export function useDialogA11y(
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
         return;
       }
 
@@ -91,5 +94,5 @@ export function useDialogA11y(
         previouslyFocused.focus();
       }
     };
-  }, [open, onClose, containerRef]);
+  }, [open, containerRef]);
 }

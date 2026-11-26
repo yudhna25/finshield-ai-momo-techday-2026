@@ -1,21 +1,32 @@
 import { NextResponse } from 'next/server';
-import { getServerRepos } from '@/lib/db';
+import { getDbMode, getServerRepos } from '@/lib/db';
 import {
   buildClearOpsSessionCookieHeader,
   buildOpsSessionSetCookieHeader,
   getOpsSessionFromRequest,
+  isDemoSessionAllowedOnLiveDb,
   isOpsPasscodeRequired,
+  isSessionSigningConfigured,
   issueOpsSessionCookieValue,
+  OpsSessionConfigError,
+  resolveAuthoritativeAnalystName,
   verifyOpsPasscode,
+  verifyOpsSessionToken,
 } from '@/lib/db/ops-session';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   const session = getOpsSessionFromRequest(request);
+  const dbMode = getDbMode();
+  const passcodeRequired =
+    isOpsPasscodeRequired() || (dbMode === 'supabase' && !isDemoSessionAllowedOnLiveDb());
+
   return NextResponse.json({
     authenticated: Boolean(session),
-    passcodeRequired: isOpsPasscodeRequired(),
+    passcodeRequired,
+    signingConfigured: isSessionSigningConfigured(),
+    dbMode,
     session: session
       ? {
           sid: session.sid,
@@ -29,11 +40,11 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  let body: { analystName?: string; passcode?: string } = {};
+  let body: { passcode?: string } = {};
   try {
     const raw = await request.text();
     if (raw.trim()) {
-      body = JSON.parse(raw) as { analystName?: string; passcode?: string };
+      body = JSON.parse(raw) as { passcode?: string };
     }
   } catch {
     return NextResponse.json(
@@ -42,7 +53,22 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!verifyOpsPasscode(body.passcode)) {
+  const dbMode = getDbMode();
+  const hasPasscodeEnv = isOpsPasscodeRequired();
+
+  // On live Supabase DB, NEVER silently issue open DEMO sessions unless explicitly opted in
+  if (dbMode === 'supabase' && !hasPasscodeEnv && !isDemoSessionAllowedOnLiveDb()) {
+    return NextResponse.json(
+      {
+        error: 'OPS_AUTH_NOT_CONFIGURED',
+        message:
+          'Môi trường Supabase thật yêu cầu cấu hình OPS_DEMO_PASSCODE (hoặc OPS_ALLOW_DEMO_SESSION=true cho sandbox).',
+      },
+      { status: 503 },
+    );
+  }
+
+  if (hasPasscodeEnv && !verifyOpsPasscode(body.passcode)) {
     return NextResponse.json(
       {
         error: 'INVALID_PASSCODE',
@@ -52,14 +78,26 @@ export async function POST(request: Request) {
     );
   }
 
-  const mode = isOpsPasscodeRequired() ? 'VERIFIED' : 'DEMO';
-  const token = issueOpsSessionCookieValue({
-    analystName: body.analystName || 'Analyst #01',
-    mode,
-  });
+  const mode: 'DEMO' | 'VERIFIED' = hasPasscodeEnv ? 'VERIFIED' : 'DEMO';
+  // Server-authoritative analyst identity: NEVER accept client-supplied analystName
+  const authoritativeName = resolveAuthoritativeAnalystName(mode);
 
-  // Extract normalized session payload by reading back verified token
-  const { verifyOpsSessionToken } = await import('@/lib/db/ops-session');
+  let token: string;
+  try {
+    token = issueOpsSessionCookieValue({
+      analystName: authoritativeName,
+      mode,
+    });
+  } catch (err) {
+    if (err instanceof OpsSessionConfigError) {
+      return NextResponse.json(
+        { error: 'OPS_SESSION_MISCONFIGURED', message: err.message },
+        { status: 503 },
+      );
+    }
+    throw err;
+  }
+
   const verified = verifyOpsSessionToken(token)!;
 
   try {

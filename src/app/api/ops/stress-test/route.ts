@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
 import { getServerRepos } from '@/lib/db';
 import { hashSensitiveEntity } from '@/lib/db/batch-scorer';
+import { emitOpsRealtimeEvent } from '@/lib/db/ops-events';
 import { requireOpsSession } from '@/lib/db/ops-session';
 import type { UpsertAlertInput } from '@/shared/db-interfaces';
 
@@ -273,6 +274,8 @@ export async function POST(request: Request) {
         sessionId: auth.session.sid,
       },
     });
+
+    emitOpsRealtimeEvent('alerts_changed');
 
     return NextResponse.json(
       {

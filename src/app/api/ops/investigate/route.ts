@@ -50,7 +50,10 @@ export async function POST(request: Request) {
     );
   }
 
-  await repos.alerts.updateStatus(alert.id, 'INVESTIGATING');
+  // Original #6 fix: preserve CONTAINED status when re-investigating an already-contained alert
+  if (alert.status === 'NEW') {
+    await repos.alerts.updateStatus(alert.id, 'INVESTIGATING');
+  }
   const [allAlerts, patterns] = await Promise.all([
     repos.alerts.listAlerts(100),
     repos.patterns.listAll(),

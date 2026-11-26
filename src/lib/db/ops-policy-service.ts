@@ -56,6 +56,7 @@ export async function handlePolicyDecision(
     repos: FinShieldRepos;
     supabaseClient?: SupabaseClient | null;
     sessionId?: string;
+    sessionMode?: 'DEMO' | 'VERIFIED';
   },
 ): Promise<PolicyDecisionOutcome> {
   const parsed = PolicyDecisionSchema.safeParse(rawInput);
@@ -90,6 +91,23 @@ export async function handlePolicyDecision(
           error: 'PROTECTED_POLICY',
           message:
             'Luật nền bảo vệ hệ thống (is_protected = true) không thể bị sửa đổi hoặc thu hồi.',
+        },
+      };
+    }
+
+    // Separate DEMO vs VERIFIED scope: DEMO sessions cannot revoke rules approved by non-Demo (Verified) analysts
+    if (
+      deps.sessionMode === 'DEMO' &&
+      action === 'REVOKE' &&
+      Boolean(existing.approvedByHuman) &&
+      !existing.approvedByHuman!.startsWith('Demo ')
+    ) {
+      return {
+        status: 403,
+        body: {
+          error: 'DEMO_SCOPE_RESTRICTED',
+          message:
+            'Phiên DEMO không được phép thu hồi luật đã được Chuyên viên xác thực (Verified) ký duyệt.',
         },
       };
     }

@@ -73,6 +73,37 @@ export function verifyGuardianEventProof(
   return crypto.timingSafeEqual(a, b);
 }
 
+/**
+ * Mints a short-lived HS256 JWT scoped strictly to `guardian:<token>` for Supabase Private Realtime
+ * (`realtime.messages` RLS policy `guardian_private_broadcast_select`).
+ * Returns null if `SUPABASE_JWT_SECRET` is not configured (clients fall back to verified server polling).
+ */
+export function mintGuardianRealtimeJwt(token: string, ttlSeconds = 1800): string | null {
+  const jwtSecret = process.env.SUPABASE_JWT_SECRET?.trim();
+  if (!jwtSecret || !token.trim()) return null;
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const headerB64 = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' }), 'utf8').toString(
+    'base64url',
+  );
+  const payloadB64 = Buffer.from(
+    JSON.stringify({
+      role: 'authenticated',
+      aud: 'authenticated',
+      guardian_token: token.trim(),
+      iat: nowSec,
+      exp: nowSec + Math.max(60, Math.min(ttlSeconds, 3600)),
+    }),
+    'utf8',
+  ).toString('base64url');
+
+  const sig = crypto
+    .createHmac('sha256', jwtSecret)
+    .update(`${headerB64}.${payloadB64}`)
+    .digest('base64url');
+  return `${headerB64}.${payloadB64}.${sig}`;
+}
+
 function mapGuardianRow(row: GuardianRequestRow): GuardianApprovalRequest {
   return {
     requestId: row.id,

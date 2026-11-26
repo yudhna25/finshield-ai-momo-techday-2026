@@ -1,12 +1,16 @@
 -- FinShield AI — MoMo Tech Contest 2026
--- Migration 002: P1 Security Hardening, Atomic RPCs, Containment Persistence & FTS/pg_trgm KB Search
+-- Migration 002: P1/P2 Security Hardening, Strict RPC ACLs, Containment Persistence & FTS/pg_trgm KB Search
 -- Additive migration preserving 001_init.sql untouched.
 
 -- 1. P1 #2: Lock down direct anon SELECT on scam_alerts so operational alert queue
---    is strictly served via server-verified Ops Session routes (GET /api/ops/alerts).
+--    is strictly served via server-verified Ops Session routes (GET /api/ops/alerts & /api/ops/alerts/stream).
 DROP POLICY IF EXISTS anon_read_redacted_alerts ON scam_alerts;
 
--- 2. P1 #3 & P2 #6: Atomic transactional policy approval / revocation + immutable audit_logs insert
+-- 2. P2 #7: Allow unmeasured prompt_injection_resistance to be stored as NULL instead of fabricated 1.0
+ALTER TABLE eval_runs ALTER COLUMN prompt_injection_resistance DROP NOT NULL;
+ALTER TABLE eval_runs ALTER COLUMN prompt_injection_resistance DROP DEFAULT;
+
+-- 3. P1 #3 & P2 #6: Atomic transactional policy approval / revocation + immutable audit_logs insert
 --    + server-side CONTAINED status update strictly for alerts linked to that draft policy.
 CREATE OR REPLACE FUNCTION ops_decide_policy_tx(
   p_policy_id TEXT,
@@ -90,7 +94,6 @@ BEGIN
     WHERE id = v_row.id
     RETURNING * INTO v_updated;
 
-    -- P2 #6: Persist CONTAINED strictly on alerts linked to this policy's investigation cases
     WITH updated_alerts AS (
       UPDATE scam_alerts
       SET status = 'CONTAINED'
@@ -156,10 +159,7 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION ops_decide_policy_tx(TEXT, TEXT, TEXT, TEXT, TEXT, BIGINT, INTEGER) FROM PUBLIC;
-REVOKE ALL ON FUNCTION ops_decide_policy_tx(TEXT, TEXT, TEXT, TEXT, TEXT, BIGINT, INTEGER) FROM anon;
-
--- 3. P2 #9: Atomic sandbox API key usage increment (prevents lost updates under concurrency)
+-- 4. P2 #9: Atomic sandbox API key usage increment
 CREATE OR REPLACE FUNCTION increment_api_key_usage(p_api_key TEXT)
 RETURNS BOOLEAN
 LANGUAGE plpgsql
@@ -179,10 +179,9 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION increment_api_key_usage(TEXT) FROM PUBLIC;
-REVOKE ALL ON FUNCTION increment_api_key_usage(TEXT) FROM anon;
-
--- 4. P2 #13: Threat KB search using indexed expression (title || ' ' || pattern_text) + pg_trgm similarity fallback
+-- 5. P2 #13: Threat KB search using indexed expression (title || ' ' || pattern_text)
+--    with search_path = public, extensions so pg_trgm works on hosted Supabase (extensions schema)
+--    and uses idx_scam_patterns_trgm (pattern_text % p_query) without unindexed OR.
 CREATE OR REPLACE FUNCTION search_scam_patterns_kb(
   p_query TEXT,
   p_limit INTEGER DEFAULT 3
@@ -197,7 +196,7 @@ RETURNS TABLE (
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public
+SET search_path = public, extensions
 AS $$
 DECLARE
   v_limit INTEGER := GREATEST(1, LEAST(COALESCE(p_limit, 3), 20));
@@ -231,18 +230,42 @@ BEGIN
       k.pattern_text,
       k.source_note
     FROM scam_patterns_kb k
-    WHERE similarity(k.title || ' ' || k.pattern_text, p_query) > 0.08
-       OR k.pattern_text % p_query
-    ORDER BY similarity(k.title || ' ' || k.pattern_text, p_query) DESC
+    WHERE k.pattern_text % p_query
+    ORDER BY similarity(k.pattern_text, p_query) DESC
     LIMIT v_limit;
   END IF;
 END;
 $$;
 
+-- 6. New P1 #1: Lock down EXECUTE ACLs on ALL 3 SECURITY DEFINER RPCs.
+--    Revoke PUBLIC, anon, AND authenticated (handling Supabase default schema grants),
+--    and explicitly GRANT EXECUTE strictly to service_role.
+REVOKE ALL ON FUNCTION ops_decide_policy_tx(TEXT, TEXT, TEXT, TEXT, TEXT, BIGINT, INTEGER) FROM PUBLIC;
+REVOKE ALL ON FUNCTION increment_api_key_usage(TEXT) FROM PUBLIC;
 REVOKE ALL ON FUNCTION search_scam_patterns_kb(TEXT, INTEGER) FROM PUBLIC;
-REVOKE ALL ON FUNCTION search_scam_patterns_kb(TEXT, INTEGER) FROM anon;
 
--- 5. P1 #5: Private Realtime Broadcast authorization for `guardian:<token>` topics.
+DO $$
+BEGIN
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    REVOKE ALL ON FUNCTION ops_decide_policy_tx(TEXT, TEXT, TEXT, TEXT, TEXT, BIGINT, INTEGER) FROM anon;
+    REVOKE ALL ON FUNCTION increment_api_key_usage(TEXT) FROM anon;
+    REVOKE ALL ON FUNCTION search_scam_patterns_kb(TEXT, INTEGER) FROM anon;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    REVOKE ALL ON FUNCTION ops_decide_policy_tx(TEXT, TEXT, TEXT, TEXT, TEXT, BIGINT, INTEGER) FROM authenticated;
+    REVOKE ALL ON FUNCTION increment_api_key_usage(TEXT) FROM authenticated;
+    REVOKE ALL ON FUNCTION search_scam_patterns_kb(TEXT, INTEGER) FROM authenticated;
+  END IF;
+
+  IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'service_role') THEN
+    GRANT EXECUTE ON FUNCTION ops_decide_policy_tx(TEXT, TEXT, TEXT, TEXT, TEXT, BIGINT, INTEGER) TO service_role;
+    GRANT EXECUTE ON FUNCTION increment_api_key_usage(TEXT) TO service_role;
+    GRANT EXECUTE ON FUNCTION search_scam_patterns_kb(TEXT, INTEGER) TO service_role;
+  END IF;
+END $$;
+
+-- 7. P1 #5: Private Realtime Broadcast authorization for `guardian:<token>` topics.
 DO $$
 BEGIN
   IF EXISTS (

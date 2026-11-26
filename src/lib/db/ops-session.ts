@@ -5,6 +5,13 @@ export const OPS_SESSION_COOKIE = 'finshield_ops_session';
 const OPS_SESSION_TTL_SECONDS = 8 * 3600; // 8 hours
 const DEV_SESSION_FALLBACK_SECRET = 'finshield-ops-session-local-dev-secret-2026';
 
+export class OpsSessionConfigError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'OpsSessionConfigError';
+  }
+}
+
 export interface OpsSessionPayload {
   sid: string;
   analystName: string;
@@ -14,12 +21,33 @@ export interface OpsSessionPayload {
   exp: number;
 }
 
+function isPlaceholderSecret(val?: string): boolean {
+  if (!val) return true;
+  const trimmed = val.trim();
+  return trimmed.length < 16 || trimmed.toLowerCase().startsWith('change-me');
+}
+
+export function isSessionSigningConfigured(): boolean {
+  const dedicated = process.env.FINSHIELD_OPS_SESSION_SECRET?.trim();
+  const shared = process.env.FINSHIELD_HMAC_SECRET?.trim();
+  if (!isPlaceholderSecret(dedicated)) return true;
+  if (!isPlaceholderSecret(shared)) return true;
+  return process.env.NODE_ENV !== 'production';
+}
+
 function getSessionSecret(): string {
-  return (
-    process.env.FINSHIELD_OPS_SESSION_SECRET?.trim() ||
-    process.env.FINSHIELD_HMAC_SECRET?.trim() ||
-    DEV_SESSION_FALLBACK_SECRET
-  );
+  const dedicated = process.env.FINSHIELD_OPS_SESSION_SECRET?.trim();
+  if (!isPlaceholderSecret(dedicated)) return dedicated!;
+
+  const shared = process.env.FINSHIELD_HMAC_SECRET?.trim();
+  if (!isPlaceholderSecret(shared)) return shared!;
+
+  if (process.env.NODE_ENV === 'production') {
+    throw new OpsSessionConfigError(
+      'FINSHIELD_OPS_SESSION_SECRET hoặc FINSHIELD_HMAC_SECRET chưa được cấu hình an toàn (>= 16 ký tự) cho môi trường production.',
+    );
+  }
+  return DEV_SESSION_FALLBACK_SECRET;
 }
 
 function signPayloadB64(payloadB64: string): string {
@@ -38,8 +66,21 @@ function sanitizeAnalystName(raw?: string): string {
   return cleaned || 'Analyst #01';
 }
 
+export function resolveAuthoritativeAnalystName(mode: 'DEMO' | 'VERIFIED'): string {
+  if (mode === 'VERIFIED') {
+    const configured = process.env.OPS_VERIFIED_ANALYST_NAME?.trim();
+    const base = sanitizeAnalystName(configured || 'Analyst #01').replace(/^demo\s+/i, '');
+    return base.includes('(Verified)') ? base : `${base} (Verified)`;
+  }
+  return 'Demo Analyst #01';
+}
+
 export function isOpsPasscodeRequired(): boolean {
   return Boolean(process.env.OPS_DEMO_PASSCODE?.trim());
+}
+
+export function isDemoSessionAllowedOnLiveDb(): boolean {
+  return process.env.OPS_ALLOW_DEMO_SESSION?.trim().toLowerCase() === 'true';
 }
 
 export function verifyOpsPasscode(candidate?: string): boolean {
@@ -56,12 +97,15 @@ export function issueOpsSessionCookieValue(input?: {
   analystName?: string;
   mode?: 'DEMO' | 'VERIFIED';
 }): string {
+  const mode = input?.mode ?? (isOpsPasscodeRequired() ? 'VERIFIED' : 'DEMO');
   const nowSec = Math.floor(Date.now() / 1000);
   const payload: OpsSessionPayload = {
     sid: `ops-${crypto.randomBytes(8).toString('hex')}`,
-    analystName: sanitizeAnalystName(input?.analystName),
+    analystName: input?.analystName
+      ? sanitizeAnalystName(input.analystName)
+      : resolveAuthoritativeAnalystName(mode),
     role: 'OPS_ANALYST',
-    mode: input?.mode ?? (isOpsPasscodeRequired() ? 'VERIFIED' : 'DEMO'),
+    mode,
     iat: nowSec,
     exp: nowSec + OPS_SESSION_TTL_SECONDS,
   };
@@ -75,9 +119,15 @@ export function verifyOpsSessionToken(rawToken?: string | null): OpsSessionPaylo
   const dotIdx = rawToken.indexOf('.');
   if (dotIdx <= 0 || dotIdx === rawToken.length - 1) return null;
 
+  let expectedSig: string;
+  try {
+    expectedSig = signPayloadB64(rawToken.slice(0, dotIdx));
+  } catch {
+    return null;
+  }
+
   const payloadB64 = rawToken.slice(0, dotIdx);
   const providedSig = rawToken.slice(dotIdx + 1);
-  const expectedSig = signPayloadB64(payloadB64);
 
   const providedBuf = Buffer.from(providedSig, 'utf8');
   const expectedBuf = Buffer.from(expectedSig, 'utf8');

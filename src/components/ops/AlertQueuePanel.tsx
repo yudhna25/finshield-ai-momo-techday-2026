@@ -81,7 +81,13 @@ export function AlertQueuePanel({
               }`}
             >
               <Radio className="h-2.5 w-2.5 animate-pulse" aria-hidden="true" />
-              {realtimeConnected ? 'Supabase Realtime' : dbMode === 'supabase' ? 'Supabase Sync' : 'Live Local Sync'}
+              {realtimeConnected
+                ? dbMode === 'supabase'
+                  ? 'Live Stream (Supabase)'
+                  : 'Live Stream (<2s)'
+                : dbMode === 'supabase'
+                  ? 'Supabase Sync'
+                  : 'Live Local Sync'}
             </span>
             <span className="font-mono">{alerts.length} ca</span>
           </div>

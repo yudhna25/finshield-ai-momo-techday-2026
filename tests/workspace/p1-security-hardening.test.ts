@@ -480,7 +480,7 @@ describe('Codex Independent Review — All 5 P1 Security & Integrity Fixes', () 
       );
       const checkBody = await check.json();
       expect(checkBody.authenticated).toBe(true);
-      expect(checkBody.session.analystName).toBe('Judge #03');
+      expect(checkBody.session.analystName).toBe('Analyst #01 (Verified)');
       expect(checkBody.session.mode).toBe('VERIFIED');
 
       const logout = await deleteSession();
