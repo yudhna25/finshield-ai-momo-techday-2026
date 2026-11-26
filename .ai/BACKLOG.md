@@ -18,7 +18,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
-| `T-003` | P0 | `Shared` | Theo dõi email xác nhận đăng ký từ `techday@mservice.com.vn` (quá 24h từ `25/11` phải chủ động email hỏi trước `27/11 23:59:59`) | Human *(Team Leader)* | `IN_PROGRESS` |
+| `T-003` | P0 | `Shared` | Theo dõi email xác nhận đăng ký từ `techday@mservice.com.vn` (đội **HooCsGang** đã nhận mail xác nhận `26/11/2026`) | Human *(Team Leader)* | **DONE** |
 | `T-004` | P0 | `L1-Core` | Nghiên cứu bối cảnh lừa đảo VN (`R01`): số liệu A05/NCA 2024–2026, 6 kịch bản scam, khoảng trống giải pháp, quy chuẩn synthetic data | Antigravity + M1/Hydrogen | **DONE** *(Baseline)* |
 | `T-005` | P0 | `L1-Core` | Đánh giá hạ tầng Vercel/Supabase Free + thiết kế AI Core 5 tầng + ngân sách Gemini 2.5 Flash/Flash-Lite (`R02`) | Antigravity + Codex/M1 | **DONE** *(Proposal)* |
 | `T-006` | P0 | `Shared` | Thiết lập quy trình 3 thành viên × 4 AI không đè file (`TEAM_WORKFLOW.md`), khóa **`ADR-001`..`ADR-005`**, viết 4 Specs & 4 Implementation Plans | Antigravity + Human Team | **DONE** |
@@ -44,8 +44,13 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | `T-010B` | P0 | `L1-Core` | Code Layer 2–4 (Gemini 2.5 Flash/Flash-Lite streaming, `pgvector` RAG, Cedar-style Policy AST Engine, 3-Agent Ops Pipeline) | M1 + Codex | `TODO` |
 | `T-011A` | P0 | `L2-Consumer` | Code **1-Click Judge Demo Scenarios** + nhập tự do (ảnh bill, QR/URL, đoạn chat) | M2 + Antigravity | `TODO` |
 | `T-011B` | P0 | `L2-Consumer` | Code Streaming Explainability UI + **Cognitive Cooling-Off 15s** + **Family Guardian Co-Sign** + Realtime Policy Banner | M2 + Antigravity | `TODO` |
-| `T-011C` | P0 | `L3-Workspace` | Code Ops Dashboard Realtime + **Entity/Mule Graph** + **3-Agent Investigation Trace Viewer** | M3 + Antigravity | `TODO` |
-| `T-011D` | P0 | `L3-Workspace` | Code **Human-in-the-Loop Policy Approval** (duyệt luật -> phát Supabase Realtime về Consumer Shield) + **Attack Simulator** | M3 + Codex | `TODO` |
+| `T-011C` | P0 | `L3-Workspace` | Ops Dashboard, Batch CSV strict, PII redaction (lọc sạch legacy signals + không băm PII khi thiếu khóa live DB) & SSE upstream readiness + `watchOpsWorkspace`. **DONE (100% phạm vi Lane 3)**. | M3 + Antigravity | **DONE** *(Lane 3 scope)* |
+| `T-011D` | P0 | `L3-Workspace` | Duyệt luật, RPC ACLs (`service_role`), cô lập tuyệt đối `DEMO` khỏi live DB, conditional `UPDATE` chống race `CONTAINED`, ẩn seed eval `eval-seed-01`, Guardian TTL & JWT. **DONE (100% phạm vi Lane 3)**. | M3 + Antigravity | **DONE** *(Lane 3 scope)* |
+| `T-011R` | P0 | `L3-Workspace` | Review độc lập Plan 3 và kiểm thử snapshot `5471652`. [Kết quả và phát hiện](./reports/20261126-1453_workspace_plan3-independent-review.md) | Codex | **DONE** |
+| `T-011V` | P0 | `L3-Workspace` | Kiểm chứng bản sửa Gemini 4 Neon tại `6c0c797` bằng Vitest, PostgreSQL local, Chrome và ZIP build. [Kết quả kiểm chứng](./reports/20261126-1541_workspace_plan3-fixes-recheck.md) | Codex | **DONE** |
+| `T-011W` | P0 | `L3-Workspace` | Triển khai bản sửa cho 11 mục từ báo cáo `20261126-1541`. [Báo cáo triển khai](./reports/20261126-1607_workspace_plan3-recheck-resolved.md) | Antigravity | **DONE** |
+| `T-011X` | P0 | `L3-Workspace` | Kiểm chứng bản sửa tại `b03dca7` với Vitest, PostgreSQL, Chrome và ZIP. [Kết quả và phát hiện](./reports/20261126-1615_workspace_plan3-final-recheck.md) | Codex | **DONE** |
+| `T-011Y` | P0 | `L3-Workspace` | Tiếp quản failover Codex, đóng sạch 7/7 mục báo cáo `20261126-1615` (`130/130` test PASS, `-VerifyBuild` PASS) & chứng minh tích hợp Lane 2+3 (`195/195` test PASS trong sandbox `codex/finshield-lane-2-3`). [Báo cáo hoàn tất](./reports/20261126-1758_workspace_codex-failover-complete.md) | Antigravity *(Acting Lead Eng)* | **DONE** |
 | `T-012` | P0 | `L2+L3` | Tạo bộ ảnh demo tổng hợp sạch (bill giả, ảnh chat mẫu, QR mẫu) & kịch bản simulator | M2 + M3 + Hydrogen | `TODO` |
 | `T-013` | P1 | `L1-Core` | Fallback tự động khi LLM timeout/rate-limit + cache kịch bản demo để 0% downtime khi BGK chấm | M1 + Codex | `TODO` |
 

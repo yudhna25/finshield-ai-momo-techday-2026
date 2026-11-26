@@ -2,7 +2,7 @@
 
 > **Chủ đề:** *Imagine The Future Workspace (Human Centered. AI Powered)*  
 > **Chủ đề dự thi (`ADR-001`):** **Chống lừa đảo** × **Trợ lý AI (Thanh toán & Tài chính)** × **An ninh mạng**  
-> **Trạng thái hiện tại:** Phase 1 (Đã chốt hướng Hybrid A+B, hoàn tất nghiên cứu bối cảnh & đặc tả hợp đồng; chuẩn bị khóa tech stack `ADR-002` và dựng khung code).
+> **Trạng thái hiện tại:** Phase 3 (Đã khóa hợp đồng chia sẻ Plan 0 trên `main`; hoàn tất Lane 3 `/ops`, `/developers`, DB Supabase 8 repos, `/api/health` & bộ kiểm toán đóng gói `.zip`; song song triển khai Lane 1 & Lane 2).
 
 ---
 
@@ -80,6 +80,7 @@ npm run dev
 | `@xyflow/react` | `12.12.1` | MIT | Trực quan hóa Đồ thị Thực thể & Tài khoản Mule trên `/ops` |
 | `recharts` | `2.15.4` | MIT | Biểu đồ thống kê vận hành & kết quả Eval trên `/ops` |
 | `vitest` | `3.2.7` | MIT | Khung kiểm thử đơn vị (TDD) |
+| `@vitejs/plugin-react` | `4.7.0` | MIT | Hỗ trợ biên dịch JSX/TSX cho kiểm thử React trong Vitest |
 | `tsx` | `4.23.15` | MIT | Chạy script TypeScript cho Eval benchmark & sinh dữ liệu mẫu |
 
 ---
@@ -90,8 +91,9 @@ npm run dev
 | Công cụ / Mô hình AI | Vai trò trong quy trình phát triển | Ghi chú |
 | :--- | :--- | :--- |
 | Claude (`Opus 5.5`, `medium–xhigh`) | Orchestrator | Tạm nghỉ do hết usage từ `25/11/2026` |
-| Codex (`GPT Sol 6.2`, `xhigh`) | Lead Engineer | Thiết kế kiến trúc, AI core, security, evals |
+| Codex (`GPT Sol 6.2`, `xhigh`) | Lead Engineer & Independent Reviewer | Thiết kế kiến trúc, review độc lập Plan 3, security, evals |
 | Antigravity (`Gemini 4 Neon`, `xhigh`) | Lead Developer & Acting Orchestrator | Điều phối tạm thời, nghiên cứu, UI/UX & full-stack |
+| Gemini Pro (`Subagent Reviewer`) | Fresh-Context Branch Code Reviewer | Rà soát độc lập diff toàn nhánh cho Plan 0 và Plan 3 |
 | Gemini 4 Hydrogen (`xhigh`) | Code Worker & Researcher | Nghiên cứu dữ liệu, sinh synthetic test cases & viết module |
 
 ### 6.2. Mô hình / Dịch vụ AI lõi trong sản phẩm (Runtime Product AI)
@@ -105,4 +107,5 @@ npm run dev
 
 | Tên bộ dữ liệu | Nguồn gốc | Phạm vi sử dụng | Căn cứ được phép sử dụng |
 | :--- | :--- | :--- | :--- |
-| Dữ liệu tổng hợp kịch bản lừa đảo & giao dịch tài chính (`data/`, `src/shared/mocks.ts` — *sẽ tạo ở Phase 2*) | Đội thi tự tổng hợp dựa trên các hình thái lừa đảo do Bộ Công an (A05) & Hiệp hội An ninh mạng Quốc gia (NCA) công bố | Mô phỏng giao dịch, ảnh bill giả, QR/URL phishing & đánh giá benchmark trong cuộc thi | 100% dữ liệu hư cấu tự sinh, không chứa thông tin cá nhân (PII) hay dữ liệu giao dịch thật |
+| Dữ liệu tổng hợp kịch bản lừa đảo, 20 mẫu Threat KB & 6 cảnh báo lịch sử (`supabase/migrations/001_init.sql`, `src/shared/mocks.ts`, `src/shared/in-memory-repos.ts`) | Đội thi tự tổng hợp dựa trên các hình thái lừa đảo do Bộ Công an (A05) & Hiệp hội An ninh mạng Quốc gia (NCA) công bố | Mô phỏng giao dịch, ảnh bill giả, QR/URL phishing, tra cứu Threat KB & đồ thị Mule trong cuộc thi | 100% dữ liệu hư cấu tự sinh, không chứa thông tin cá nhân (PII) hay dữ liệu giao dịch thật |
+| File CSV mẫu tiếng Việt 5 dòng & 3 kịch bản diễn tập `SIMULATED_DRILL` (`src/components/ops/BatchUploadModal.tsx`, `src/app/api/ops/stress-test/route.ts`) | Đội thi tự biên soạn trong phiên Plan 3 | Kiểm thử tính năng tải lô CSV/JSON (`$0`) và diễn tập tải Đồ thị Mule (`MULE_RING`, `QUISHING_WAVE`, `ATO_BURST`) trên `/ops` | 100% dữ liệu hư cấu sử dụng tên miền `.example` chuẩn RFC 2606 và số tài khoản giả lập, không có PII thật |

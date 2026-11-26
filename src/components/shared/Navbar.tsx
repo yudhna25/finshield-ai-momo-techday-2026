@@ -27,12 +27,15 @@ export function Navbar() {
           : 'border-slate-200/80 bg-white/90 text-slate-900'
       }`}
     >
-      <div className="mx-auto flex h-15 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 py-2 sm:h-15 sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-0">
         <Link href="/" className="shrink-0 focus:outline-none">
           <BrandLogo dark={isDark} />
         </Link>
 
-        <nav aria-label="Điều hướng chính" className="flex items-center gap-1 sm:gap-2">
+        <nav
+          aria-label="Điều hướng chính"
+          className="flex w-full flex-wrap items-center gap-1 sm:w-auto sm:flex-nowrap sm:gap-2"
+        >
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active =
               href === '/'
