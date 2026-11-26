@@ -1,3 +1,4 @@
+import { mintGuardianRealtimeJwt } from '@/lib/db';
 import { getShieldRepos } from '../../_lib/repos';
 import { handleGuardianGet, handleGuardianRespond } from '../../_lib/guardian';
 import { getGuardianNudgeStore } from '../../_lib/guardian-nudges-store';
@@ -11,7 +12,11 @@ type Context = { params: Promise<{ token: string }> };
 /** GET — thông tin yêu cầu cho trang người thân và để người gửi theo dõi kết quả + lời nhắn. */
 export async function GET(_request: Request, { params }: Context) {
   const { token } = await params;
-  return handleGuardianGet(token, { repos: getShieldRepos(), nudges: getGuardianNudgeStore() });
+  return handleGuardianGet(token, {
+    repos: getShieldRepos(),
+    nudges: getGuardianNudgeStore(),
+    mintRealtimeJwt: mintGuardianRealtimeJwt,
+  });
 }
 
 /** POST — người thân trả lời (Dừng / Đã gọi nói chuyện), chỉ 1 lần. */

@@ -32,7 +32,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | `T-007` | P0 | `Shared` | **Plan 0:** Chốt & code `src/shared/{types,constants,schemas,db-interfaces,in-memory-repos,mocks}.ts`, `supabase/migrations/001_init.sql`, Dual-Surface Shell (`Navbar`, `layout.tsx`), scaffold Next.js 15 + `vercel.json` Cron `/api/health` | Antigravity *(Acting Orch)* | **DONE** *(Merged & pushed to `origin/main`, 26/26 tests PASS)* |
 | `T-007C` | P0 | `L3-Workspace` | Tạo Private GitHub Repo (**DONE**), lập Supabase Project (chạy `001_init.sql` 8 bảng + Realtime + `pg_trgm`) & nối Vercel Hobby | M3 + Antigravity | `IN_PROGRESS` *(Private Repo DONE; còn Supabase & Vercel)* |
 | `T-008` | P0 | `L1-Core` | Sinh `60–100` test cases tổng hợp (`data/eval_cases.json`) + 4 kịch bản demo chuẩn (100% synthetic, không PII thật) | M1 + Hydrogen | `TODO` |
-| `T-009` | P0 | `L2-Consumer` | Dựng khung UI Consumer Shield (`/`) + nén ảnh client `< 1.5 MB` + nối mock contract chạy Vertical Slice | M2 + Antigravity | `TODO` |
+| `T-009` | P0 | `L2-Consumer` | Dựng khung UI Consumer Shield (`/`) + nén ảnh client `< 1.5 MB` + nối mock contract chạy Vertical Slice | M2 + Antigravity | **DONE** *(Merged `main`)* |
 
 ---
 
@@ -40,10 +40,10 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
-| `T-010A` | P0 | `L1-Core` | Code Layer 1 Deterministic Forensics (VietQR EMVCo, URL homograph, Image ELA/EXIF, Cue scorer, PII Masker) | M1 + Codex | `TODO` |
-| `T-010B` | P0 | `L1-Core` | Code Layer 2–4 (Gemini 2.5 Flash/Flash-Lite streaming, `pgvector` RAG, Cedar-style Policy AST Engine, 3-Agent Ops Pipeline) | M1 + Codex | `TODO` |
-| `T-011A` | P0 | `L2-Consumer` | Code **1-Click Judge Demo Scenarios** + nhập tự do (ảnh bill, QR/URL, đoạn chat) | M2 + Antigravity | `TODO` |
-| `T-011B` | P0 | `L2-Consumer` | Code Streaming Explainability UI + **Cognitive Cooling-Off 15s** + **Family Guardian Co-Sign** + Realtime Policy Banner | M2 + Antigravity | `TODO` |
+| `T-010A` | P0 | `L1-Core` | Code Layer 1 Deterministic Forensics (VietQR EMVCo, URL homograph, Image ELA/EXIF, Cue scorer, PII Masker) | M1 + Codex | `IN_PROGRESS` *(`61dc3bb` pushed)* |
+| `T-010B` | P0 | `L1-Core` | Code Layer 2–4 (DeepSeek-V4.1-Flash streaming, FTS/`pg_trgm` RAG, Policy AST Engine, 3-Agent Ops Pipeline, `POST /api/v1/shield/check`) | M1 + Codex | `TODO` |
+| `T-011A` | P0 | `L2-Consumer` | Code **1-Click Judge Demo Scenarios** + nhập tự do (ảnh bill, QR/URL, đoạn chat) + `ReceiptForensicsOverlay` | M2 + Antigravity | **DONE** *(Merged `main`)* |
+| `T-011B` | P0 | `L2-Consumer` | Code Streaming Explainability UI + **Cognitive Cooling-Off 15s** + **Family Guardian Co-Sign & Quick Nudges** + Realtime Policy Banner + Private Broadcast JWT | M2 + Antigravity | **DONE** *(Merged `main`)* |
 | `T-011C` | P0 | `L3-Workspace` | Ops Dashboard, Batch CSV strict, PII redaction (lọc sạch legacy signals + không băm PII khi thiếu khóa live DB) & SSE upstream readiness + `watchOpsWorkspace`. **DONE (100% phạm vi Lane 3)**. | M3 + Antigravity | **DONE** *(Lane 3 scope)* |
 | `T-011D` | P0 | `L3-Workspace` | Duyệt luật, RPC ACLs (`service_role`), cô lập tuyệt đối `DEMO` khỏi live DB, conditional `UPDATE` chống race `CONTAINED`, ẩn seed eval `eval-seed-01`, Guardian TTL & JWT. **DONE (100% phạm vi Lane 3)**. | M3 + Antigravity | **DONE** *(Lane 3 scope)* |
 | `T-011R` | P0 | `L3-Workspace` | Review độc lập Plan 3 và kiểm thử snapshot `5471652`. [Kết quả và phát hiện](./reports/20261126-1453_workspace_plan3-independent-review.md) | Codex | **DONE** |
@@ -52,7 +52,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | `T-011X` | P0 | `L3-Workspace` | Kiểm chứng bản sửa tại `b03dca7` với Vitest, PostgreSQL, Chrome và ZIP. [Kết quả và phát hiện](./reports/20261126-1615_workspace_plan3-final-recheck.md) | Codex | **DONE** |
 | `T-011Y` | P0 | `L3-Workspace` | Tiếp quản failover Codex, đóng sạch 7/7 mục báo cáo `20261126-1615` (`130/130` test PASS, `-VerifyBuild` PASS) & chứng minh tích hợp Lane 2+3. [Báo cáo hoàn tất](./reports/20261126-1758_workspace_codex-failover-complete.md) | Antigravity *(Acting Lead Eng)* | **DONE** |
 | `T-011U` | P0 | `Shared` | **ADR-006 World-Class UI/UX Redesign (ZEN Kaiz Architecture):** Nâng cấp đồng bộ cả 4 bề mặt (`/`, `/guardian/[token]`, `/ops`, `/developers`) + `ReceiptForensicsOverlay` + Custom Graph Nodes + Split API Workbench + `design-system/finshield-ai/MASTER.md` | Antigravity *(Acting Orch + Lead Dev)* | **DONE** *(Merged `main`)* |
-| `T-012` | P0 | `L2+L3` | Tạo bộ ảnh demo tổng hợp sạch (bill giả, ảnh chat mẫu, QR mẫu) & kịch bản simulator | M2 + M3 + Hydrogen | `TODO` |
+| `T-012` | P0 | `L2+L3` | Tạo bộ ảnh demo tổng hợp sạch (`public/samples/*`: bill JPEG đa thế hệ + EXIF, chat mẫu, QR thật) & kịch bản simulator | M2 + M3 | **DONE** *(Merged `main`)* |
 | `T-013` | P1 | `L1-Core` | Fallback tự động khi LLM timeout/rate-limit + cache kịch bản demo để 0% downtime khi BGK chấm | M1 + Codex | `TODO` |
 
 ---
@@ -73,7 +73,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | :--- | :-: | :-: | :--- | :--- | :-: |
 | `T-017` | P0 | `L3-Workspace` | Biên soạn Slide PDF (`<= 10 trang`) trong `deliverables/pitch-deck/` — **Cố định cho Chung kết 11/12!** | M3 + Orchestrator | `TODO` |
 | `T-018` | P0 | `L3-Workspace` | Quay & dựng Video Demo MP4 (`<= 3 phút`) sản phẩm chạy thật tại `deliverables/demo-video/` | M3 + cả đội | `TODO` |
-| `T-019` | P0 | `L2-Consumer` | Soạn Hướng dẫn sử dụng (`PDF <= 1 trang A4`) tại `deliverables/product-guide/` | M2 + Antigravity | `TODO` |
+| `T-019` | P0 | `L2-Consumer` | Soạn Hướng dẫn sử dụng (`PDF <= 1 trang A4`) tại `deliverables/product-guide/` (đã xong bản thảo `.md` + `export-guide.mjs`; chờ điền link Vercel live & xuất PDF) | M2 + Antigravity | `IN_PROGRESS` |
 | `T-020` | P0 | `Shared` | Hoàn thiện `README.md` (cách chạy + 4 bảng khai báo compliance) & script đóng gói `.zip` sạch | M1 + Hydrogen | `TODO` |
 
 ---

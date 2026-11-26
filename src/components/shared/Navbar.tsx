@@ -30,37 +30,39 @@ export function Navbar() {
           <BrandLogo compact={isGuardian} />
         </Link>
 
-        {/* Center: ZEN Segmented Navigation Pill (keeps mobile wrapping & aria-label contract) */}
-        <nav
-          aria-label="Điều hướng chính"
-          className="order-3 flex w-full flex-wrap items-center gap-1 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-1 sm:order-2 sm:w-auto sm:flex-nowrap"
-        >
-          {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
-            const active =
-              href === '/'
-                ? pathname === '/' || pathname?.startsWith('/guardian')
-                : pathname === href || pathname?.startsWith(`${href}/`);
-            return (
-              <Link
-                key={href}
-                href={href}
-                aria-label={label}
-                aria-current={active ? 'page' : undefined}
-                className={`pressable zen-focus inline-flex flex-1 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] px-2.5 py-1.5 text-[11.5px] font-medium tracking-[-0.01em] sm:flex-initial sm:px-3.5 sm:text-[13px] ${
-                  active
-                    ? 'bg-[var(--fs-neutral-solid)] text-[var(--fs-on-neutral)] shadow-[var(--fs-shadow-1)]'
-                    : 'text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]'
-                }`}
-              >
-                <Icon
-                  className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[var(--fs-brand)]' : ''}`}
-                  aria-hidden="true"
-                />
-                <span className="whitespace-nowrap">{label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+        {/* Center: ZEN Segmented Navigation Pill (hidden on /guardian/* to keep elderly UX distraction-free) */}
+        {!isGuardian && (
+          <nav
+            aria-label="Điều hướng chính"
+            className="order-3 flex w-full flex-wrap items-center gap-1 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-1 sm:order-2 sm:w-auto sm:flex-nowrap"
+          >
+            {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+              const active =
+                href === '/'
+                  ? pathname === '/' || pathname?.startsWith('/guardian')
+                  : pathname === href || pathname?.startsWith(`${href}/`);
+              return (
+                <Link
+                  key={href}
+                  href={href}
+                  aria-label={label}
+                  aria-current={active ? 'page' : undefined}
+                  className={`pressable zen-focus inline-flex flex-1 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] px-2.5 py-1.5 text-[11.5px] font-medium tracking-[-0.01em] sm:flex-initial sm:px-3.5 sm:text-[13px] ${
+                    active
+                      ? 'bg-[var(--fs-neutral-solid)] text-[var(--fs-on-neutral)] shadow-[var(--fs-shadow-1)]'
+                      : 'text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]'
+                  }`}
+                >
+                  <Icon
+                    className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[var(--fs-brand)]' : ''}`}
+                    aria-hidden="true"
+                  />
+                  <span className="whitespace-nowrap">{label}</span>
+                </Link>
+              );
+            })}
+          </nav>
+        )}
 
         {/* Right: Live Shield Telemetry + 3-Min Judge Popover + ZEN Light/Dark Toggle */}
         <div className="order-2 flex items-center gap-2 sm:order-3">

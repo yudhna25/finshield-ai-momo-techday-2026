@@ -45,10 +45,17 @@ export function guardianVerificationCode(token: string): string {
 }
 
 export interface GuardianDeps {
-  repos: Pick<FinShieldRepos, 'alerts' | 'guardian'> & Partial<Pick<FinShieldRepos, 'audit'>>;
+  repos: Pick<FinShieldRepos, 'alerts' | 'guardian'> &
+    Partial<Pick<FinShieldRepos, 'audit'>> & {
+      alerts: FinShieldRepos['alerts'] & {
+        getByVerdictId?: (verdictId: string) => Promise<ScamAlertRecord | null>;
+      };
+    };
   /** Kho lời nhắn nhanh; bỏ trống thì coi như chưa có lời nhắn nào. */
   nudges?: GuardianNudgeStore;
   now?: () => Date;
+  /** Cấp JWT ngắn hạn gắn claim `guardian_token` cho kênh Supabase Private Broadcast. */
+  mintRealtimeJwt?: (token: string, ttlSeconds: number) => string | null;
 }
 
 /** Phát sự kiện realtime cho người gửi (Supabase Broadcast nếu đã cấu hình). */
@@ -104,7 +111,9 @@ export function buildRiskSummary(
 }
 
 async function findAlertByVerdictId(repos: GuardianDeps['repos'], verdictId: string) {
-  // TODO(lane-3): khi có Supabase repo, nên có `alerts.getByVerdictId` thay vì quét danh sách.
+  if (repos.alerts.getByVerdictId) {
+    return repos.alerts.getByVerdictId(verdictId);
+  }
   return (await repos.alerts.listAlerts(500)).find((a) => a.verdictId === verdictId) ?? null;
 }
 
@@ -154,10 +163,16 @@ export async function handleGuardianGet(token: string, deps: GuardianDeps): Prom
   if (!found) return json(404, { error: 'Link không tồn tại.' });
   const now = deps.now?.() ?? new Date();
   const nudges = (await deps.nudges?.list(token)) ?? [];
-  if (found.status === 'PENDING' && new Date(found.expiresAt) <= now) {
+  const remainingSeconds = Math.floor((Date.parse(found.expiresAt) - now.getTime()) / 1000);
+  if (found.status === 'PENDING' && Date.parse(found.expiresAt) <= now.getTime()) {
     return json(410, { error: 'Link đã hết hạn sau 30 phút.', request: toGuardianPublicView(found, nudges) });
   }
-  return json(200, { request: toGuardianPublicView(found, nudges) });
+  const realtimeAccessToken =
+    remainingSeconds >= 1 ? deps.mintRealtimeJwt?.(token, remainingSeconds) ?? undefined : undefined;
+  return json(200, {
+    request: toGuardianPublicView(found, nudges),
+    ...(realtimeAccessToken ? { realtimeAccessToken } : {}),
+  });
 }
 
 /**
