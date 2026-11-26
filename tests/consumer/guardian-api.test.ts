@@ -5,7 +5,7 @@ import {
   handleGuardianGet,
   handleGuardianRespond,
 } from '@/app/api/shield/_lib/guardian';
-import { buildGuardianMessage } from '@/components/shield/guardian-message';
+import { buildGuardianMessage, describeSentTime, ON_CALL_SUMMARY_LINE } from '@/components/shield/guardian-message';
 import { createInMemoryRepos } from '@/shared/in-memory-repos';
 
 async function seedAlert(repos = createInMemoryRepos(), verdictId = 'vrd-guard-1') {
@@ -79,6 +79,30 @@ describe('Guardian co-sign API (Review Focus #3)', () => {
     const actions = (await repos.audit.listRecent(10)).map((e) => e.action);
     expect(actions).toContain('GUARDIAN_CALLED_SENDER');
     expect(actions.some((a) => a.includes('APPROVED'))).toBe(false);
+  });
+
+  it('describes how long ago the request was sent', () => {
+    const sent = '2026-11-26T07:32:00.000Z'; // 14:32 giờ Việt Nam
+    const at = (min: number) => new Date(sent).getTime() + min * 60_000;
+    expect(describeSentTime(sent, at(0.5), 'Asia/Ho_Chi_Minh')).toBe('Gửi lúc 14:32 · vừa xong');
+    expect(describeSentTime(sent, at(5), 'Asia/Ho_Chi_Minh')).toBe('Gửi lúc 14:32 · 5 phút trước');
+    expect(describeSentTime(sent, at(125), 'Asia/Ho_Chi_Minh')).toBe('Gửi lúc 14:32 · 2 giờ trước');
+  });
+
+  it('tells the guardian when the request was sent and whether the sender is on a call with a stranger', async () => {
+    const repos = await seedAlert();
+    const before = Date.now();
+    const onCall = await (await create(repos, { isOnSuspiciousCall: true })).json();
+    expect(new Date(onCall.request.createdAt).getTime()).toBeGreaterThanOrEqual(before - 1000);
+    const lines = onCall.request.riskSummary.split('\n');
+    expect(lines[0]).toContain('95/100');
+    expect(lines[1]).toBe(ON_CALL_SUMMARY_LINE);
+
+    const notOnCall = await (await create(repos)).json();
+    expect(notOnCall.request.riskSummary).not.toContain(ON_CALL_SUMMARY_LINE);
+    // Chỉ đúng giá trị true mới tính, chuỗi "true" hay 1 không được.
+    const weird = await (await create(repos, { isOnSuspiciousCall: 'true' })).json();
+    expect(weird.request.riskSummary).not.toContain(ON_CALL_SUMMARY_LINE);
   });
 
   it('refuses unknown results and empty names with Vietnamese messages', async () => {

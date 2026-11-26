@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Clock, LoaderCircle, LockKeyhole, OctagonX, PhoneCall, TriangleAlert } from 'lucide-react';
+import { Clock, LoaderCircle, LockKeyhole, OctagonX, PhoneCall, PhoneOff, TriangleAlert } from 'lucide-react';
 import type { GuardianDecision, GuardianPublicView } from '@/app/api/shield/_lib/guardian';
+import { describeSentTime, ON_CALL_SUMMARY_LINE } from './guardian-message';
 
 type PageState =
   | { kind: 'loading' }
@@ -29,6 +30,12 @@ export function GuardianResponsePage({ token }: { token: string }) {
   const [state, setState] = useState<PageState>({ kind: 'loading' });
   const [sending, setSending] = useState<GuardianDecision | null>(null);
   const [sendError, setSendError] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => window.clearInterval(id);
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -72,10 +79,17 @@ export function GuardianResponsePage({ token }: { token: string }) {
   };
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pb-44 pt-6 text-[18px] leading-relaxed text-slate-900 sm:pt-10">
+    <main className="mx-auto w-full max-w-xl px-4 pb-52 pt-6 text-[18px] leading-relaxed text-slate-900 sm:pt-10">
       <p className="text-sm font-semibold uppercase tracking-wide text-[#B0206F]">FinShield · Người thân xem giúp</p>
       <SafetyNotice />
-      <GuardianBody state={state} sending={sending} sendError={sendError} onRespond={respond} onReload={() => void load()} />
+      <GuardianBody
+        state={state}
+        now={now}
+        sending={sending}
+        sendError={sendError}
+        onRespond={respond}
+        onReload={() => void load()}
+      />
     </main>
   );
 }
@@ -95,12 +109,14 @@ function SafetyNotice() {
 
 function GuardianBody({
   state,
+  now,
   sending,
   sendError,
   onRespond,
   onReload,
 }: {
   state: PageState;
+  now: number;
   sending: GuardianDecision | null;
   sendError: string | null;
   onRespond: (d: GuardianDecision) => void;
@@ -137,7 +153,9 @@ function GuardianBody({
 
   const { request } = state;
   const sender = request.senderAlias;
-  const [riskLine, ...evidence] = request.riskSummary.split('\n').filter(Boolean);
+  const [riskLine, ...rest] = request.riskSummary.split('\n').filter(Boolean);
+  const senderOnCall = rest.includes(ON_CALL_SUMMARY_LINE);
+  const evidence = rest.filter((line) => line !== ON_CALL_SUMMARY_LINE);
 
   if (state.kind === 'answered') {
     const stopped = request.status === 'REJECTED_STOP_TRANSFER';
@@ -169,11 +187,24 @@ function GuardianBody({
       <h1 className="mt-5 text-2xl font-bold leading-snug sm:text-[28px]">
         {sender} nhờ bạn xem giúp một giao dịch có dấu hiệu lừa đảo
       </h1>
+      <p className="mt-1 flex items-center gap-1.5 text-base text-slate-600">
+        <Clock className="h-4 w-4 shrink-0" aria-hidden="true" /> {describeSentTime(request.createdAt, now)}
+      </p>
+
+      {senderOnCall && (
+        <p className="mt-4 flex items-start gap-2 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 font-semibold text-amber-950">
+          <PhoneOff className="mt-1 h-6 w-6 shrink-0" aria-hidden="true" />
+          <span>
+            {sender} đang nghe điện thoại với người lạ. Kẻ gian thường giữ máy để không ai gọi chen vào được, nên bạn
+            gọi có thể bị báo máy bận.
+          </span>
+        </p>
+      )}
 
       {/* Mã đối chiếu: cách để người thân tự kiểm chứng link này đúng là của người gửi. */}
       <section className="mt-4 rounded-2xl border-2 border-teal-300 bg-teal-50 p-4">
         <p className="flex items-center gap-2 font-bold text-teal-900">
-          <PhoneCall className="h-5 w-5 shrink-0" aria-hidden="true" /> Trước hết, hãy gọi điện cho {sender}
+          <PhoneCall className="h-5 w-5 shrink-0" aria-hidden="true" /> Nếu gọi được cho {sender}
         </p>
         <p className="mt-1 text-base text-teal-900">
           Gọi bằng số bạn đã lưu sẵn (không dùng số trong tin nhắn) và hỏi mã trên màn hình của {sender}:
@@ -214,6 +245,27 @@ function GuardianBody({
         )}
       </section>
 
+      {/* Trường hợp hay gặp nhất lúc nguy hiểm: không gọi được vì kẻ gian đang giữ máy người gửi. */}
+      <section className="mt-4 rounded-2xl border-2 border-slate-200 bg-white p-5">
+        <h2 className="flex items-center gap-2 text-[20px] font-bold">
+          <PhoneOff className="h-6 w-6 shrink-0 text-slate-600" aria-hidden="true" /> Không gọi được hoặc máy bận?
+        </h2>
+        <ul className="mt-2 list-disc space-y-2 pl-6 text-slate-800">
+          <li>
+            Máy bận có thể là do {sender} đang bị kẻ gian giữ máy. <strong>Đó là dấu hiệu xấu</strong>, đừng chờ.
+          </li>
+          <li>
+            Bấm nút <strong>“Khuyên {sender} DỪNG giao dịch”</strong> ở dưới: lời khuyên hiện ngay trên màn hình
+            FinShield của {sender}, kể cả khi {sender} đang nghe điện thoại. Nút này chỉ gửi lời khuyên, không làm gì khác.
+          </li>
+          <li>Nhắn tin hoặc gọi qua Zalo/Messenger, nhờ người đang ở gần {sender}, hoặc đến tận nơi nếu được.</li>
+          <li>
+            Nếu {sender} đã lỡ chuyển tiền: gọi ngay tổng đài ngân hàng của {sender} để yêu cầu phong tỏa giao dịch, và báo
+            công an qua số <strong>113</strong>.
+          </li>
+        </ul>
+      </section>
+
       <p className="mt-4 text-base text-slate-600">
         Kẻ gian thường dọa nạt, giục làm ngay và đòi giữ bí mật. Link này có hiệu lực 30 phút.
       </p>
@@ -226,6 +278,9 @@ function GuardianBody({
               {sendError}
             </p>
           )}
+          <p className="text-center text-sm text-slate-600">
+            Hiện ngay trên màn hình của {sender}, kể cả khi đang nghe điện thoại.
+          </p>
           <button
             type="button"
             onClick={() => onRespond('REJECTED_STOP_TRANSFER')}

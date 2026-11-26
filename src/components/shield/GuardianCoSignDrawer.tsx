@@ -46,7 +46,7 @@ interface CreatedLink {
  * "Nhờ người thân đồng duyệt 1 chạm": khối trong thẻ kết quả + ngăn kéo tạo link thật
  * `/guardian/[token]`, mã QR quét bằng điện thoại thứ 2, nút sao chép / chia sẻ, và chờ câu trả lời.
  */
-export function GuardianCoSign({ verdict }: { verdict: RiskVerdict }) {
+export function GuardianCoSign({ verdict, senderOnCall = false }: { verdict: RiskVerdict; senderOnCall?: boolean }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState<CreatedLink | null>(null);
@@ -116,6 +116,7 @@ export function GuardianCoSign({ verdict }: { verdict: RiskVerdict }) {
           ) : (
             <CreateForm
               verdict={verdict}
+              senderOnCall={senderOnCall}
               onCreated={(created) => {
                 setLink(created);
               }}
@@ -188,7 +189,15 @@ function GuardianStatusBlock({
   );
 }
 
-function CreateForm({ verdict, onCreated }: { verdict: RiskVerdict; onCreated: (link: CreatedLink) => void }) {
+function CreateForm({
+  verdict,
+  senderOnCall,
+  onCreated,
+}: {
+  verdict: RiskVerdict;
+  senderOnCall: boolean;
+  onCreated: (link: CreatedLink) => void;
+}) {
   const [sender, setSender] = useState('');
   const [guardian, setGuardian] = useState('');
   const [busy, setBusy] = useState(false);
@@ -209,6 +218,8 @@ function CreateForm({ verdict, onCreated }: { verdict: RiskVerdict; onCreated: (
           guardianName: guardian.trim(),
           amountVnd: 0, // máy chủ lấy số tiền từ kết quả đã lưu
           riskSummary: verdict.headline.slice(0, 500),
+          // Để người thân hiểu vì sao gọi không được (máy đang bận với kẻ gian).
+          isOnSuspiciousCall: senderOnCall,
         }),
       });
       const data = (await res.json().catch(() => null)) as {

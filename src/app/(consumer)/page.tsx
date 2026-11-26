@@ -175,7 +175,11 @@ export default function ConsumerShieldPage() {
             {/* Chỉ khi máy chủ đã lưu cảnh báo (điểm >= 50) thì mới tạo được link người thân. */}
             {verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD && (
               <>
-                <GuardianCoSign key={verdict.verdictId} verdict={verdict} />
+                <GuardianCoSign
+                  key={verdict.verdictId}
+                  verdict={verdict}
+                  senderOnCall={Boolean(analysis.lastRequest?.isOnSuspiciousCall)}
+                />
                 <ReportToOpsButton key={`report-${verdict.verdictId}`} verdict={verdict} />
               </>
             )}

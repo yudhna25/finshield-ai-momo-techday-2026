@@ -3,6 +3,7 @@ import { GuardianCreateSchema, GuardianRespondSchema } from '@/shared/schemas';
 import { RISK_LEVEL_LABELS_VI, SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
 import type { FinShieldRepos } from '@/shared/db-interfaces';
 import type { GuardianApprovalRequest, GuardianDecisionStatus, ScamAlertRecord } from '@/shared/types';
+import { ON_CALL_SUMMARY_LINE } from '@/components/shield/guardian-message';
 import { redactPii } from './redact';
 
 /** Token do repo sinh ra: 16 byte ngẫu nhiên dạng hex. Chặn sớm mọi chuỗi lạ. */
@@ -19,6 +20,8 @@ export interface GuardianPublicView {
   status: GuardianDecisionStatus;
   expiresAt: string;
   respondedAt?: string;
+  /** Lúc tạo yêu cầu: người thân biết tin này mới hay đã cũ. */
+  createdAt: string;
   /** Mã 4 số hiện ở CẢ màn hình người gửi lẫn trang người thân, đọc cho nhau qua điện thoại để chắc link là thật. */
   verificationCode: string;
 }
@@ -60,21 +63,25 @@ export function toGuardianPublicView(req: GuardianApprovalRequest): GuardianPubl
     status: req.status,
     expiresAt: req.expiresAt,
     respondedAt: req.respondedAt,
+    createdAt: req.createdAt,
     verificationCode: guardianVerificationCode(req.shareToken),
   };
 }
 
 /**
  * Tóm tắt rủi ro cho người thân, dựng từ cảnh báo ĐÃ LƯU trên máy chủ (đã che PII):
- * dòng 1 là mức rủi ro, các dòng sau là tối đa 3 bằng chứng.
+ * dòng 1 là mức rủi ro, (nếu có) dòng "đang nghe điện thoại với người lạ", rồi tối đa 3 bằng chứng.
  */
-export function buildRiskSummary(alert: Pick<ScamAlertRecord, 'riskScore' | 'riskLevel' | 'typology' | 'signals'>): string {
+export function buildRiskSummary(
+  alert: Pick<ScamAlertRecord, 'riskScore' | 'riskLevel' | 'typology' | 'signals'>,
+  options: { senderOnCall?: boolean } = {},
+): string {
   const head = `${alert.riskScore}/100 — ${RISK_LEVEL_LABELS_VI[alert.riskLevel]} · ${SCAM_TYPOLOGY_LABELS_VI[alert.typology]}`;
   const evidence = alert.signals
     .filter((s) => s.severity !== 'SAFE')
     .slice(0, 3)
     .map((s) => redactPii(s.title));
-  return [head, ...evidence].join('\n').slice(0, 500);
+  return [head, ...(options.senderOnCall ? [ON_CALL_SUMMARY_LINE] : []), ...evidence].join('\n').slice(0, 500);
 }
 
 async function findAlertByVerdictId(repos: GuardianDeps['repos'], verdictId: string) {
@@ -104,12 +111,17 @@ export async function handleGuardianCreate(body: unknown, deps: GuardianDeps): P
     return json(404, { error: 'Không tìm thấy kết quả kiểm tra này. Hãy bấm "Kiểm tra ngay" lại rồi thử lần nữa.' });
   }
 
+  // Cờ "đang nghe điện thoại với người lạ" do người gửi tự đánh dấu (ngoài schema chung).
+  // Lấy từ trình duyệt là chấp nhận được: nó chỉ THÊM cảnh báo cho người thân, không thể dùng để trấn an.
+  const senderOnCall =
+    typeof body === 'object' && body !== null && (body as { isOnSuspiciousCall?: unknown }).isOnSuspiciousCall === true;
+
   const created = await deps.repos.guardian.createRequest({
     alertId: alert.id,
     senderAlias,
     guardianName,
     amountVnd: alert.amountVnd ?? 0,
-    riskSummary: buildRiskSummary(alert),
+    riskSummary: buildRiskSummary(alert, { senderOnCall }),
   });
   await safeAudit(deps, { actor: 'CONSUMER', action: 'GUARDIAN_REQUEST_CREATED', targetId: alert.id });
 
