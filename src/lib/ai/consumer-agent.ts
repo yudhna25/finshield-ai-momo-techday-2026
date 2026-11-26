@@ -30,7 +30,7 @@ function phrases(text: string) {
 }
 
 export async function analyzeShieldInput(req: AnalyzeRequest,
-  deps: { repos: FinShieldRepos; hmacSecret: string; deepseekCall?: typeof callDeepSeekJson },
+  deps: { repos: FinShieldRepos; hmacSecret: string; deepseekCall?: typeof callDeepSeekJson; persistAlert?: boolean },
   onEvent?: (ev: AnalyzeStreamEvent) => void) {
   const start = performance.now();
   function stage(stage: Extract<AnalyzeStreamEvent, { type: 'stage' }>['stage'], label: string) {
@@ -99,7 +99,7 @@ export async function analyzeShieldInput(req: AnalyzeRequest,
       }
     }
   }
-  if (verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD) {
+  if (deps.persistAlert !== false && verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD) {
     await deps.repos.alerts.upsertAlert({
       verdictId: verdict.verdictId, typology: verdict.typology, riskScore: verdict.riskScore, riskLevel: verdict.riskLevel,
       ...entities, deviceHash: layer.deviceHash,
