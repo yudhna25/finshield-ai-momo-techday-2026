@@ -38,6 +38,13 @@ describe('Consumer input -> AnalyzeRequest', () => {
     expect(req.text).toBeUndefined();
   });
 
+  it('keeps QR_SCAN as the channel when a QR string comes with transfer details', () => {
+    const qr = '000201010212385400';
+    const req = buildAnalyzeRequest({ ...EMPTY_FORM, content: qr, amountVnd: '250.000' });
+    expect(req.channel).toBe('QR_SCAN');
+    expect(req.amountVnd).toBe(250_000);
+  });
+
   it('builds a TRANSFER request that passes the shared schema', () => {
     const req = buildAnalyzeRequest(
       {

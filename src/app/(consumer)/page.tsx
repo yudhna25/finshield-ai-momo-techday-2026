@@ -65,6 +65,10 @@ export default function ConsumerShieldPage() {
         values={form}
         onChange={setForm}
         onSubmit={submit}
+        onClear={() => {
+          setForm(EMPTY_FORM);
+          setFormKey((k) => k + 1);
+        }}
         isLoading={isRunning}
       />
       <QuickSampleStrip onSelectPreset={runPreset} disabled={isRunning} />

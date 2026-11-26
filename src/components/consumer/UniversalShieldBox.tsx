@@ -8,15 +8,19 @@ interface UniversalShieldBoxProps {
   values: ShieldFormValues;
   onChange: (values: ShieldFormValues) => void;
   onSubmit: () => void;
+  onClear: () => void;
   isLoading: boolean;
 }
 
-export function UniversalShieldBox({ values, onChange, onSubmit, isLoading }: UniversalShieldBoxProps) {
+export function UniversalShieldBox({ values, onChange, onSubmit, onClear, isLoading }: UniversalShieldBoxProps) {
   const ids = useId();
   const [showTransfer, setShowTransfer] = useState(
     Boolean(values.amountVnd || values.recipientAccount || values.recipientName),
   );
   const canSubmit = hasAnalyzableInput(values) && !isLoading;
+  const hasAnyValue = Boolean(
+    values.content || values.amountVnd || values.recipientName || values.recipientAccount || values.isOnSuspiciousCall,
+  );
   const set = <K extends keyof ShieldFormValues>(key: K, value: ShieldFormValues[K]) =>
     onChange({ ...values, [key]: value });
 
@@ -28,9 +32,20 @@ export function UniversalShieldBox({ values, onChange, onSubmit, isLoading }: Un
       }}
       className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"
     >
-      <label htmlFor={`${ids}-content`} className="text-sm font-semibold text-slate-800">
-        Dán tin nhắn, đường link hoặc chuỗi mã QR nghi ngờ
-      </label>
+      <div className="flex items-baseline justify-between gap-3">
+        <label htmlFor={`${ids}-content`} className="text-sm font-semibold text-slate-800">
+          Dán tin nhắn, đường link hoặc chuỗi mã QR nghi ngờ
+        </label>
+        {hasAnyValue && !isLoading && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="shrink-0 text-xs font-semibold text-slate-500 underline-offset-2 hover:text-slate-800 hover:underline"
+          >
+            Xóa hết
+          </button>
+        )}
+      </div>
       <textarea
         id={`${ids}-content`}
         value={values.content}
@@ -72,10 +87,10 @@ export function UniversalShieldBox({ values, onChange, onSubmit, isLoading }: Un
         type="button"
         onClick={() => setShowTransfer((v) => !v)}
         aria-expanded={showTransfer}
-        className="mt-3 flex w-full items-center justify-between rounded-xl px-1 py-2 text-sm font-semibold text-slate-700 hover:text-slate-900"
+        className="mt-3 flex w-full items-center justify-between gap-3 rounded-xl px-1 py-2 text-left text-sm font-semibold text-slate-700 hover:text-slate-900"
       >
         Sắp chuyển tiền? Thêm thông tin giao dịch (không bắt buộc)
-        <ChevronDown className={`h-4 w-4 transition-transform ${showTransfer ? 'rotate-180' : ''}`} aria-hidden="true" />
+        <ChevronDown className={`h-4 w-4 shrink-0 transition-transform ${showTransfer ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
 
       {showTransfer && (

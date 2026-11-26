@@ -65,7 +65,8 @@ export function buildAnalyzeRequest(values: ShieldFormValues, clientSessionId?: 
   }
 
   if (amountVnd !== undefined || recipientAccount || recipientName) {
-    req.channel = 'TRANSFER';
+    // Chuỗi QR vẫn là kênh chính nếu có; còn lại coi là kiểm tra trước khi chuyển tiền.
+    if (!req.qrPayload) req.channel = 'TRANSFER';
     req.amountVnd = amountVnd;
     req.recipientAccount = recipientAccount;
     req.recipientName = recipientName;

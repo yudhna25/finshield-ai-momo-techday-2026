@@ -44,6 +44,7 @@ describe('Shield analyze engine (mock mode)', () => {
     const { events, verdict } = await collect('clean-lunch-250k', repos);
     expect(events.map((e) => e.type)).toEqual(['stage', 'verdict']);
     expect(verdict?.riskLevel).toBe('SAFE');
+    expect(verdict?.telemetry.modelUsed).toContain('mock');
     expect((await repos.alerts.listAlerts(100)).length).toBe(before);
   });
 

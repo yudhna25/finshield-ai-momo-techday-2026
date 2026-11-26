@@ -23,7 +23,11 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export function createMockAnalyzer(options: { simulateLatency?: boolean } = {}): ShieldAnalyzer {
   const simulate = options.simulateLatency ?? true;
   return async (req, emit) => {
-    const verdict = getMockVerdict(req);
+    const base = getMockVerdict(req);
+    // Luôn gắn nhãn "(mock)" để giao diện hiện "Dữ liệu mô phỏng", kể cả đường nhanh.
+    const verdict: RiskVerdict = base.telemetry.modelUsed.includes('mock')
+      ? base
+      : { ...base, telemetry: { ...base.telemetry, modelUsed: `${base.telemetry.modelUsed} (mock)` } };
     const { fastFilterMs, totalMs } = verdict.telemetry;
 
     if (simulate) await sleep(Math.min(fastFilterMs, 200));

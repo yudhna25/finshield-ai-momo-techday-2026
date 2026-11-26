@@ -3,6 +3,7 @@ import type { AnalyzeRequest } from '@/shared/types';
 import { encodeSseEvent } from '@/components/shield/sse';
 import { getShieldRepos } from '../_lib/repos';
 import { resolveAnalyzer, runShieldAnalysis } from './engine';
+import { describeValidationError } from './validation';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,10 +23,7 @@ export async function POST(request: Request) {
 
   const parsed = AnalyzeRequestSchema.safeParse(body);
   if (!parsed.success) {
-    return jsonError(
-      400,
-      'Vui lòng nhập ít nhất một nội dung: tin nhắn, đường link, mã QR, số tài khoản hoặc ảnh.',
-    );
+    return jsonError(400, describeValidationError(parsed.error.issues));
   }
   const req = parsed.data as AnalyzeRequest;
 

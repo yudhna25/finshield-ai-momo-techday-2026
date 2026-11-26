@@ -56,7 +56,7 @@ export function AnalysisStreamCard({ status, stages, error, onRetry }: AnalysisS
                 {done?.label ?? row.label}
               </span>
               {done && (
-                <span className="ml-auto font-mono text-xs text-slate-500">{formatMs(done.ms)}</span>
+                <span className="ml-auto shrink-0 whitespace-nowrap font-mono text-xs text-slate-500">{formatMs(done.ms)}</span>
               )}
             </li>
           );
