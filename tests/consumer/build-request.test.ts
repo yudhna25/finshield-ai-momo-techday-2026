@@ -15,6 +15,14 @@ describe('Consumer input -> AnalyzeRequest', () => {
     expect(parseAmountVnd('15,000,000đ')).toBe(15_000_000);
     expect(parseAmountVnd('15tr')).toBe(15_000_000);
     expect(parseAmountVnd('1,5 triệu')).toBe(1_500_000);
+    expect(parseAmountVnd('250k')).toBe(250_000);
+    expect(parseAmountVnd('250 nghìn')).toBe(250_000);
+    expect(parseAmountVnd('2tr5')).toBe(2_500_000);
+    expect(parseAmountVnd('2tr05')).toBe(2_050_000);
+    expect(parseAmountVnd('1k5')).toBe(1_500);
+    expect(parseAmountVnd('3 tỷ')).toBe(3_000_000_000);
+    expect(parseAmountVnd('15.000.000 đ')).toBe(15_000_000);
+    expect(parseAmountVnd('15 cái')).toBeUndefined();
     expect(parseAmountVnd('')).toBeUndefined();
     expect(parseAmountVnd('abc')).toBeUndefined();
   });

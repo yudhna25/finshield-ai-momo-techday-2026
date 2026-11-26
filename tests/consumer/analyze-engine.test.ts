@@ -1,8 +1,8 @@
-import { describe, it, expect } from 'vitest';
-import { createMockAnalyzer, runShieldAnalysis } from '@/app/api/shield/analyze/engine';
+import { describe, it, expect, vi } from 'vitest';
+import { createAnalysisStream, createMockAnalyzer, runShieldAnalysis } from '@/app/api/shield/analyze/engine';
 import { createInMemoryRepos } from '@/shared/in-memory-repos';
-import { DEMO_PRESETS } from '@/shared/mocks';
-import type { AnalyzeStreamEvent } from '@/shared/types';
+import { DEMO_PRESETS, getMockVerdict } from '@/shared/mocks';
+import type { AnalyzeStreamEvent, RiskVerdict } from '@/shared/types';
 
 const preset = (id: string) => {
   const found = DEMO_PRESETS.find((p) => p.id === id);
@@ -46,6 +46,47 @@ describe('Shield analyze engine (mock mode)', () => {
     expect(verdict?.riskLevel).toBe('SAFE');
     expect(verdict?.telemetry.modelUsed).toContain('mock');
     expect((await repos.alerts.listAlerts(100)).length).toBe(before);
+  });
+
+  it('masks phone numbers that the analyzer left in the preview or evidence before saving', async () => {
+    const repos = createInMemoryRepos();
+    const base = getMockVerdict(preset('shipper-4m-vneid'));
+    const leaky: RiskVerdict = {
+      ...base,
+      piiRedactedPreview: 'Gọi lại 0912 345 678 để hủy gói, chuyển 15.000.000đ',
+      signals: [{ ...base.signals[0], evidence: 'Số gọi đến 0912.345.678 giả tổng đài' }],
+    };
+    const events: AnalyzeStreamEvent[] = [];
+    const verdict = await runShieldAnalysis(preset('shipper-4m-vneid'), {
+      analyzer: async () => leaky,
+      repos,
+      emit: (e) => events.push(e),
+    });
+
+    expect(verdict?.piiRedactedPreview).toBe('Gọi lại ***5678 để hủy gói, chuyển 15.000.000đ');
+    const [alert] = (await repos.alerts.listAlerts(100)).filter((a) => a.verdictId === base.verdictId);
+    expect(alert.piiRedactedPreview).toBe(verdict?.piiRedactedPreview);
+    expect(JSON.stringify(alert)).not.toMatch(/0912[\s.]?345/);
+  });
+
+  it('keeps running and records the auto-signal when the browser disconnects mid-stream', async () => {
+    const repos = createInMemoryRepos();
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { stream, done } = createAnalysisStream(preset('shipper-4m-vneid'), {
+      analyzer: createMockAnalyzer({ simulateLatency: true }),
+      repos,
+    });
+
+    const reader = stream.getReader();
+    const first = await reader.read();
+    expect(new TextDecoder().decode(first.value)).toContain('"stage":"LAYER1"');
+    await reader.cancel(); // người dùng đóng tab / bấm mẫu khác
+
+    const verdict = await done;
+    expect(verdict?.riskScore).toBeGreaterThanOrEqual(50);
+    expect((await repos.alerts.listAlerts(100)).some((a) => a.verdictId === verdict?.verdictId)).toBe(true);
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
   });
 
   it('emits a Vietnamese error event instead of throwing when the analyzer fails', async () => {

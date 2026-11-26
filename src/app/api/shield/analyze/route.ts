@@ -1,8 +1,7 @@
 import { AnalyzeRequestSchema } from '@/shared/schemas';
 import type { AnalyzeRequest } from '@/shared/types';
-import { encodeSseEvent } from '@/components/shield/sse';
 import { getShieldRepos } from '../_lib/repos';
-import { resolveAnalyzer, runShieldAnalysis } from './engine';
+import { createAnalysisStream, resolveAnalyzer } from './engine';
 import { describeValidationError } from './validation';
 
 export const runtime = 'nodejs';
@@ -27,16 +26,9 @@ export async function POST(request: Request) {
   }
   const req = parsed.data as AnalyzeRequest;
 
-  const encoder = new TextEncoder();
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      await runShieldAnalysis(req, {
-        analyzer: resolveAnalyzer(),
-        repos: getShieldRepos(),
-        emit: (event) => controller.enqueue(encoder.encode(encodeSseEvent(event))),
-      });
-      controller.close();
-    },
+  const { stream } = createAnalysisStream(req, {
+    analyzer: resolveAnalyzer(),
+    repos: getShieldRepos(),
   });
 
   return new Response(stream, {

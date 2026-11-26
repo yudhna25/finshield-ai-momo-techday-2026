@@ -28,12 +28,47 @@ export function extractFirstUrl(value: string): string | undefined {
   return match?.[1]?.replace(/[.,;:!?)\]]+$/, '');
 }
 
-/** "15.000.000", "15,000,000đ", "15tr" -> 15000000 */
+const UNIT_MULTIPLIER: Record<string, number> = {
+  k: 1_000,
+  nghìn: 1_000,
+  ngàn: 1_000,
+  tr: 1_000_000,
+  triệu: 1_000_000,
+  m: 1_000_000,
+  tỷ: 1_000_000_000,
+  tỉ: 1_000_000_000,
+};
+const UNIT_PATTERN = 'k|nghìn|ngàn|triệu|tr|m|tỷ|tỉ';
+
+/**
+ * Đọc số tiền theo cách người Việt hay gõ:
+ * "15.000.000", "15,000,000đ", "15tr" -> 15000000; "1,5 triệu" -> 1500000;
+ * "250k", "250 nghìn" -> 250000; "2tr5" -> 2500000; "1k5" -> 1500; "3 tỷ" -> 3000000000.
+ */
 export function parseAmountVnd(value: string): number | undefined {
-  const raw = value.trim().toLowerCase();
+  const raw = value
+    .trim()
+    .toLowerCase()
+    .normalize('NFC')
+    .replace(/\s*(đồng|vnđ|vnd|đ)$/, '');
   if (!raw) return undefined;
-  const million = raw.match(/^(\d+(?:[.,]\d+)?)\s*(tr|triệu)$/);
-  if (million) return Math.round(Number(million[1].replace(',', '.')) * 1_000_000);
+
+  // "2tr5", "2tr500", "1k5": phần sau đơn vị là các chữ số tiếp theo (5 -> 500 nghìn khi là "tr").
+  const compound = raw.match(new RegExp(`^(\\d+)\\s*(${UNIT_PATTERN})\\s*(\\d{1,3})$`));
+  if (compound) {
+    const unit = UNIT_MULTIPLIER[compound[2]];
+    const tail = Number(compound[3].padEnd(3, '0')) * (unit / 1000);
+    return Number(compound[1]) * unit + tail;
+  }
+
+  // "15tr", "1,5 triệu", "250k", "3 tỷ"
+  const withUnit = raw.match(new RegExp(`^(\\d+(?:[.,]\\d+)?)\\s*(${UNIT_PATTERN})$`));
+  if (withUnit) {
+    const amount = Math.round(Number(withUnit[1].replace(',', '.')) * UNIT_MULTIPLIER[withUnit[2]]);
+    return amount > 0 ? amount : undefined;
+  }
+
+  if (/[a-zà-ỹ]/i.test(raw)) return undefined; // có chữ mà không phải đơn vị quen thuộc -> không đoán
   const digits = raw.replace(/[^\d]/g, '');
   if (!digits) return undefined;
   const amount = Number(digits);

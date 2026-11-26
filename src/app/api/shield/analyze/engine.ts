@@ -2,6 +2,8 @@ import { RISK_AUTO_SIGNAL_THRESHOLD } from '@/shared/constants';
 import type { FinShieldRepos } from '@/shared/db-interfaces';
 import { getMockVerdict } from '@/shared/mocks';
 import type { AnalyzeRequest, AnalyzeStreamEvent, RiskVerdict } from '@/shared/types';
+import { encodeSseEvent } from '@/components/shield/sse';
+import { redactPii } from '../_lib/redact';
 
 /**
  * Hàm phân tích thật của Lane 1 (Khanh) sẽ có dạng này.
@@ -85,7 +87,9 @@ export async function runShieldAnalysis(
   },
 ): Promise<RiskVerdict | null> {
   try {
-    const verdict = await deps.analyzer(req, deps.emit);
+    const raw = await deps.analyzer(req, deps.emit);
+    // Bản xem trước là thứ được gửi sang Ops, nên người dùng cũng thấy đúng bản đã che.
+    const verdict: RiskVerdict = { ...raw, piiRedactedPreview: redactPii(raw.piiRedactedPreview) };
 
     if (deps.repos && verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD) {
       try {
@@ -98,7 +102,11 @@ export async function runShieldAnalysis(
           maskedAccount: maskAccount(req.recipientAccount),
           domainNormalized: normalizeDomain(req.url ?? req.qrPayload),
           piiRedactedPreview: verdict.piiRedactedPreview,
-          signals: verdict.signals,
+          signals: verdict.signals.map((s) => ({
+            ...s,
+            title: redactPii(s.title),
+            evidence: redactPii(s.evidence),
+          })),
           source: 'AUTO_SIGNAL',
           userReported: false,
         });
@@ -118,4 +126,49 @@ export async function runShieldAnalysis(
     });
     return null;
   }
+}
+
+/**
+ * Bọc `runShieldAnalysis` thành luồng SSE cho route.
+ * Nếu người dùng đóng tab / bấm mẫu khác giữa chừng, các sự kiện còn lại bị bỏ qua
+ * một cách êm (không ném lỗi), còn phân tích vẫn chạy hết để kịp ghi tín hiệu ẩn danh.
+ */
+export function createAnalysisStream(
+  req: AnalyzeRequest,
+  deps: { analyzer: ShieldAnalyzer; repos?: Pick<FinShieldRepos, 'alerts'> },
+): { stream: ReadableStream<Uint8Array>; done: Promise<RiskVerdict | null> } {
+  const encoder = new TextEncoder();
+  let closed = false;
+  let resolveDone!: (verdict: RiskVerdict | null) => void;
+  const done = new Promise<RiskVerdict | null>((resolve) => {
+    resolveDone = resolve;
+  });
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      const emit = (event: AnalyzeStreamEvent) => {
+        if (closed) return;
+        try {
+          controller.enqueue(encoder.encode(encodeSseEvent(event)));
+        } catch {
+          closed = true; // phía trình duyệt đã ngắt kết nối
+        }
+      };
+      const verdict = await runShieldAnalysis(req, { ...deps, emit });
+      if (!closed) {
+        closed = true;
+        try {
+          controller.close();
+        } catch {
+          // đã bị hủy từ phía người dùng
+        }
+      }
+      resolveDone(verdict);
+    },
+    cancel() {
+      closed = true;
+    },
+  });
+
+  return { stream, done };
 }
