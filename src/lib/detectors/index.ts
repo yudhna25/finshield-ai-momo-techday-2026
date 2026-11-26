@@ -3,6 +3,7 @@ import { analyzeUrls } from './url-analyzer';
 import { analyzeImageForensics } from './image-forensics';
 import { analyzePsychologyCues } from './psychology-cues';
 import { redactDecodedQr, redactPii } from './pii-redactor';
+import { evaluatePolicies } from '@/lib/policy/evaluator';
 import type {
   AnalyzeRequest,
   DecodedVietQR,
@@ -27,6 +28,8 @@ export interface DeterministicResult {
   recipientAccountHash?: string;
   deviceHash?: string;
   matchedPolicyIds: string[];
+  policyOverride?: 'BLOCK' | 'REQUIRE_GUARDIAN';
+  imageUnreadable: boolean;
 }
 
 function toRiskLevel(score: number): RiskLevel {
@@ -36,52 +39,7 @@ function toRiskLevel(score: number): RiskLevel {
   return 'SAFE';
 }
 
-function globMatch(pattern: string, value: string): boolean {
-  const escaped = pattern.toLowerCase().replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*');
-  return new RegExp(`^${escaped}$`).test(value.toLowerCase());
-}
-
-function matchActivePolicies(
-  rules: PolicyRuleAST[],
-  ctx: {
-    text?: string;
-    normalizedDomains: string[];
-    recipientAccountHash?: string;
-    amountVnd?: number;
-    isOnSuspiciousCall?: boolean;
-    imageSha256?: string;
-    typology: ScamTypology;
-  },
-): string[] {
-  const now = new Date();
-  const textLower = (ctx.text ?? '').toLowerCase();
-  const matched: string[] = [];
-
-  for (const rule of rules) {
-    if (rule.status !== 'ACTIVE') continue;
-    if (rule.expiresAt && new Date(rule.expiresAt) <= now) continue;
-
-    const c = rule.conditions;
-    if (c.typologies?.length && !c.typologies.includes(ctx.typology)) continue;
-    if (c.minAmountVnd !== undefined && (ctx.amountVnd ?? 0) < c.minAmountVnd) continue;
-    if (c.requireOnCall && !ctx.isOnSuspiciousCall) continue;
-    if (c.accountHashes?.length && (!ctx.recipientAccountHash || !c.accountHashes.includes(ctx.recipientAccountHash))) {
-      continue;
-    }
-    if (c.imageHashes?.length && (!ctx.imageSha256 || !c.imageHashes.includes(ctx.imageSha256))) continue;
-    if (c.domainPatterns?.length) {
-      const hit = c.domainPatterns.some((pat) => ctx.normalizedDomains.some((dom) => globMatch(pat, dom)));
-      if (!hit) continue;
-    }
-    if (c.keywords?.length) {
-      const hit = c.keywords.some((kw) => textLower.includes(kw.toLowerCase()));
-      if (!hit) continue;
-    }
-    matched.push(rule.id);
-  }
-
-  return matched;
-}
+const severityFloor: Record<RiskLevel, number> = { SAFE: 0, CAUTION: 25, HIGH: 55, CRITICAL: 80 };
 
 /**
  * Runs all 5 Layer 1 deterministic detectors in parallel under 200ms ($0).
@@ -141,25 +99,35 @@ export async function runDeterministicFilter(
     preliminaryTypology = 'FAKE_RECEIPT';
   }
 
-  const matchedPolicyIds = matchActivePolicies(activePolicies, {
-    text: req.text,
-    normalizedDomains: urlResult.normalizedDomains,
-    recipientAccountHash: piiResult.recipientAccountHash,
-    amountVnd: req.amountVnd ?? qrResult?.decoded?.amountVnd,
-    isOnSuspiciousCall: req.isOnSuspiciousCall,
-    imageSha256: req.clientImageMeta?.imageSha256,
-    typology: preliminaryTypology,
-  });
+  const matchedPolicies = evaluatePolicies(
+    {
+      text: req.text,
+      normalizedDomains: urlResult.normalizedDomains,
+      hasApkDownload: urlResult.signals.some(signal => signal.id.startsWith('url-apk:')),
+      recipientAccountHash: piiResult.recipientAccountHash,
+      bankSuffix: req.bankCode ?? qrResult?.decoded?.bankBin,
+      amountVnd: req.amountVnd ?? qrResult?.decoded?.amountVnd,
+      isOnSuspiciousCall: req.isOnSuspiciousCall,
+      imageSha256: req.clientImageMeta?.imageSha256,
+      typology: preliminaryTypology,
+    },
+    activePolicies,
+  );
 
+  const policyOverride = (['BLOCK', 'REQUIRE_GUARDIAN'] as const).find(
+    effect => matchedPolicies.some(rule => rule.effect === effect),
+  );
+  if (policyOverride) {
+    signals.push({
+      id: 'policy-override', layer: 'POLICY_ENGINE', category: 'POLICY_MATCH', severity: 'CRITICAL',
+      title: policyOverride === 'BLOCK' ? 'Luật yêu cầu chặn giao dịch' : 'Luật yêu cầu người thân xác nhận',
+      evidence: matchedPolicies.filter(rule => rule.effect === policyOverride).map(rule => rule.code).join(', '),
+      scoreDelta: 0,
+    });
+  }
   const rawScore = signals.reduce((sum, s) => sum + s.scoreDelta, 0);
-  const hasCriticalSignal = signals.some((s) => s.severity === 'CRITICAL');
-  const hasHighSignal = signals.some((s) => s.severity === 'HIGH');
-  const flooredScore = hasCriticalSignal
-    ? Math.max(rawScore, 80)
-    : hasHighSignal
-      ? Math.max(rawScore, 55)
-      : rawScore;
-  const riskScore = Math.min(100, Math.max(0, flooredScore));
+  const floor = signals.reduce((max, s) => Math.max(max, severityFloor[s.severity]), policyOverride ? 85 : 0);
+  const riskScore = Math.min(100, Math.max(rawScore, floor));
   const fastFilterMs = Math.round((performance.now() - start) * 100) / 100;
 
   return {
@@ -176,6 +144,8 @@ export async function runDeterministicFilter(
     maskedAccount: piiResult.maskedAccount,
     recipientAccountHash: piiResult.recipientAccountHash,
     deviceHash: piiResult.deviceHash,
-    matchedPolicyIds,
+    matchedPolicyIds: matchedPolicies.map(rule => rule.id),
+    policyOverride,
+    imageUnreadable: imageForensics.signals.some(signal => signal.id === 'img-unreadable'),
   };
 }

@@ -3,14 +3,14 @@ import sharp from 'sharp';
 import bankNames from '../../../data/napas-bins.json';
 import type { DecodedVietQR, ForensicsSignal } from '@/shared/types';
 
-const MAX_IMAGE_BYTES = 1_500_000;
+import { MAX_CLIENT_IMAGE_BYTES } from '@/shared/constants';
 const MAX_IMAGE_PIXELS = 4_000_000;
 const MAX_PAYLOAD_BYTES = 4096;
 const banks: Readonly<Record<string, string>> = bankNames;
 
 export async function decodeQrFromImageBase64(imageBase64: string): Promise<string | null> {
   const base64 = imageBase64.replace(/^data:image\/[\w.+-]+;base64,/i, '');
-  if (!base64 || base64.length > Math.ceil(MAX_IMAGE_BYTES / 3) * 4) return null;
+  if (!base64 || base64.length > Math.ceil(MAX_CLIENT_IMAGE_BYTES / 3) * 4) return null;
 
   try {
     const { data, info } = await sharp(Buffer.from(base64, 'base64'), {

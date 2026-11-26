@@ -79,6 +79,7 @@ const PSYCHOLOGY_PHASES: CuePhaseRule[] = [
       'chia sẻ màn hình',
       'đọc mã otp',
       'cung cấp otp',
+      'cung cấp mã otp',
       'sinh trắc học hộ',
     ],
   },
@@ -108,13 +109,21 @@ export function analyzePsychologyCues(
   text?: string,
   isOnSuspiciousCall?: boolean,
 ): { cueScore: number; preliminaryTypology: ScamTypology; signals: ForensicsSignal[] } {
-  const normalized = (text ?? '').toLowerCase();
+  const normalized = (text ?? '').normalize('NFC').toLowerCase();
+  // Remove only the prohibited OTP action. Other requests in the same message still count.
+  const cueText = normalized.replace(
+    /(?<![\p{L}\p{N}])(?:không(?:\s+(?:bao giờ|nên|được))?|đừng|chớ)\s+(?:cung cấp|đọc)\s+(?:mã\s+)?otp\b/gu,
+    (phrase, offset: number) => {
+      const prefix = normalized.slice(Math.max(0, offset - 40), offset);
+      return /(?:nếu|nếu như|trường hợp)(?:\s+(?:bạn|anh|chị|em))?\s+$/u.test(prefix) ? phrase : ' ';
+    },
+  );
   const signals: ForensicsSignal[] = [];
   let totalScore = 0;
 
   if (normalized) {
     for (const rule of PSYCHOLOGY_PHASES) {
-      const hits = rule.keywords.filter((kw) => normalized.includes(kw));
+      const hits = rule.keywords.filter((kw) => cueText.includes(kw));
       if (hits.length === 0) continue;
       totalScore += rule.scoreDelta;
       signals.push({

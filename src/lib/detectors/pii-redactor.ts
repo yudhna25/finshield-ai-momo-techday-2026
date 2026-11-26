@@ -20,21 +20,19 @@ function hmacSha256(secret: string, payload: string): string {
 }
 
 function maskAccountNumber(account: string): string {
-  const normalized = account.replace(/[\s-]/g, '');
+  const normalized = account.replace(/[\s.-]/g, '');
   return normalized.length >= 4 ? `***${normalized.slice(-4)}` : '***';
 }
 
 function maskTextPii(text: string): string {
-  return text
-    // 12-digit CCCD
-    .replace(/\b(\d{3})\d{5}(\d{4})\b/g, '$1***$2')
-    // Vietnamese mobile numbers (0xxxxxxxxx or +84xxxxxxxxx)
-    .replace(/(?:\+84|0)(?:3|5|7|8|9)\d{8}\b/g, (match) => {
-      const prefix = match.startsWith('+84') ? '+84' : match.slice(0, 3);
-      return `${prefix}***${match.slice(-3)}`;
-    })
-    // Remaining 8-16 digit bank account numbers
-    .replace(/\b\d{8,16}\b/g, (match) => `***${match.slice(-4)}`);
+  return text.replace(/\+?\d(?:[ .-]?\d){7,}/g, (match) => {
+    const digits = match.replace(/[ .-]/g, '');
+    if (/^(?:\+84|0)[35789]\d{8}$/.test(digits)) {
+      return digits.slice(0, 3) + '***' + digits.slice(-3);
+    }
+    if (/^\d{12}$/.test(digits)) return digits.slice(0, 3) + '***' + digits.slice(-4);
+    return maskAccountNumber(digits);
+  });
 }
 
 /**
@@ -62,7 +60,7 @@ export function redactPii(input: RedactPiiInput, hmacSecret: string): RedactPiiO
   let recipientAccountHash: string | undefined;
 
   if (input.recipientAccount && input.recipientAccount.trim().length > 0) {
-    const normalizedAccount = input.recipientAccount.replace(/[\s-]/g, '');
+    const normalizedAccount = input.recipientAccount.replace(/[\s.-]/g, '');
     maskedAccount = maskAccountNumber(normalizedAccount);
     const bankCode = (input.bankCode ?? '').trim().toUpperCase();
     recipientAccountHash = hmacSha256(hmacSecret, `${bankCode}:${normalizedAccount}`);

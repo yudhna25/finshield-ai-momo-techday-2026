@@ -4,6 +4,12 @@ import type { BoundingZone, ClientImageMeta, ForensicsSignal } from '@/shared/ty
 
 const MAX_IMAGE_PIXELS = 4_000_000;
 const GRID_SIZE = 8;
+const unreadableImage: ForensicsSignal = {
+  id: 'img-unreadable', layer: 'DETERMINISTIC', category: 'IMAGE_FORENSICS', severity: 'CAUTION',
+  title: 'Chưa thể kiểm tra ảnh',
+  evidence: 'Ảnh không đọc được hoặc vượt giới hạn xử lý. Vui lòng tải lại ảnh rõ nét.',
+  scoreDelta: 0,
+};
 
 const EDITING_SOFTWARE_KEYWORDS = [
   'photoshop',
@@ -121,33 +127,30 @@ export async function analyzeImageForensics(
         layer: 'DETERMINISTIC',
         category: 'IMAGE_FORENSICS',
         severity: 'HIGH',
-        title: `Ảnh có dấu hiệu chỉnh sửa (${meta.softwareTag})`,
-        evidence: `Metadata EXIF softwareTag: ${meta.softwareTag}`,
+        title: 'Ảnh có dấu hiệu chỉnh sửa',
+        evidence: `Phần mềm chỉnh sửa trong metadata: ${matchedSoftware}`,
         scoreDelta: 35,
       });
     }
   }
 
-  if (meta?.wasReencoded) {
-    signals.push({
-      id: 'img-ela-reencoded',
-      layer: 'DETERMINISTIC',
-      category: 'IMAGE_FORENSICS',
-      severity: 'SAFE',
-      title: 'Ảnh đã nén lại tại trình duyệt (giảm trọng số ELA)',
-      evidence: 'wasReencoded=true; ưu tiên kiểm định EXIF & Vision AI.',
-      scoreDelta: 0,
-    });
-    return { elaScore: 0, signals };
-  }
-
   const cleanB64 = imageBase64.replace(/^data:image\/[\w.+-]+;base64,/i, '');
   if (!cleanB64 || cleanB64.length > Math.ceil(MAX_CLIENT_IMAGE_BYTES / 3) * 4) {
-    return { elaScore: 0, signals };
+    return { elaScore: 0, signals: [...signals, unreadableImage] };
   }
 
   try {
-    const ela = await computeGridEla(Buffer.from(cleanB64, 'base64'));
+    const buffer = Buffer.from(cleanB64, 'base64');
+    if (meta?.wasReencoded) {
+      // Decode the pixels even when ELA is skipped; headers alone can survive truncation.
+      await sharp(buffer, { limitInputPixels: MAX_IMAGE_PIXELS }).resize(1, 1).raw().toBuffer();
+      signals.push({
+        id: 'img-ela-reencoded', layer: 'DETERMINISTIC', category: 'IMAGE_FORENSICS', severity: 'SAFE',
+        title: 'Ảnh đã nén lại tại trình duyệt', evidence: 'Bỏ qua ELA trên ảnh đã nén lại.', scoreDelta: 0,
+      });
+      return { elaScore: 0, signals };
+    }
+    const ela = await computeGridEla(buffer);
     if (!ela) return { elaScore: 0, signals };
 
     if (ela.elaScore >= 65) {
@@ -176,6 +179,6 @@ export async function analyzeImageForensics(
 
     return { elaScore: ela.elaScore, signals };
   } catch {
-    return { elaScore: 0, signals };
+    return { elaScore: 0, signals: [...signals, unreadableImage] };
   }
 }
