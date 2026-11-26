@@ -106,3 +106,7 @@ npm run dev
 | Tên bộ dữ liệu | Nguồn gốc | Phạm vi sử dụng | Căn cứ được phép sử dụng |
 | :--- | :--- | :--- | :--- |
 | Dữ liệu tổng hợp kịch bản lừa đảo & giao dịch tài chính (`data/`, `src/shared/mocks.ts` — *sẽ tạo ở Phase 2*) | Đội thi tự tổng hợp dựa trên các hình thái lừa đảo do Bộ Công an (A05) & Hiệp hội An ninh mạng Quốc gia (NCA) công bố | Mô phỏng giao dịch, ảnh bill giả, QR/URL phishing & đánh giá benchmark trong cuộc thi | 100% dữ liệu hư cấu tự sinh, không chứa thông tin cá nhân (PII) hay dữ liệu giao dịch thật |
+
+### Dữ liệu mô phỏng của Lane 1
+
+Team tự biên soạn 82 tình huống hư cấu trong `data/eval-cases.json` và 6 mẫu tham khảo trong `data/scam-patterns-seed.json` để đánh giá tác động của luật. Các tình huống dùng tên miền .example, không lấy dữ liệu khách hàng hoặc giao dịch thật. Nhãn là đáp án kỳ vọng để đối chiếu kết quả.
