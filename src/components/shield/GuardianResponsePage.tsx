@@ -1,7 +1,16 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Clock, LoaderCircle, LockKeyhole, OctagonX, PhoneCall, PhoneOff, TriangleAlert } from 'lucide-react';
+import {
+  Clock,
+  LoaderCircle,
+  LockKeyhole,
+  OctagonX,
+  PhoneCall,
+  PhoneOff,
+  ShieldCheck,
+  TriangleAlert,
+} from 'lucide-react';
 import type { GuardianDecision, GuardianPublicView } from '@/app/api/shield/_lib/guardian';
 import { describeSentTime, ON_CALL_SUMMARY_LINE } from './guardian-message';
 
@@ -18,13 +27,10 @@ function formatVnd(amount: number) {
 }
 
 /**
- * Trang người thân mở từ link: chữ to, tương phản cao, không cần đăng nhập.
- *
- * Một tin nhắn có link lạ rất giống chính trò lừa đảo, nên trang này:
- * - nói rõ ngay đầu trang những gì nó KHÔNG BAO GIỜ đòi (mật khẩu, OTP, chuyển tiền, cài app);
- * - đưa MÃ ĐỐI CHIẾU để người thân gọi điện kiểm tra với người gửi;
- * - không có nút "an toàn": lựa chọn thứ hai chỉ là "đã gọi nói chuyện", vì nếu kẻ gian
- *   ép nạn nhân gửi link cho chúng thì chúng có thể tự bấm.
+ * Trang Người thân Đồng duyệt (`/guardian/[token]`):
+ * - Luôn khóa Light AAA tương phản cực cao cho người lớn tuổi.
+ * - Tuyệt đối không dùng raw emoji — 100% vector Lucide SVG rõ nét.
+ * - Nút hành động chính gắn cố định trên Frosted Glass Dock cuối màn hình.
  */
 export function GuardianResponsePage({ token }: { token: string }) {
   const [state, setState] = useState<PageState>({ kind: 'loading' });
@@ -79,9 +85,14 @@ export function GuardianResponsePage({ token }: { token: string }) {
   };
 
   return (
-    <main className="mx-auto w-full max-w-xl px-4 pb-52 pt-6 text-[18px] leading-relaxed text-slate-900 sm:pt-10">
-      <p className="text-sm font-semibold uppercase tracking-wide text-[#B0206F]">FinShield · Người thân xem giúp</p>
+    <main className="mx-auto w-full max-w-xl px-4 pb-56 pt-6 text-[18px] leading-relaxed text-[var(--fs-ink-strong)] sm:pt-10">
+      <div className="inline-flex items-center gap-2 rounded-full border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.05em] text-[var(--fs-brand-ink)]">
+        <ShieldCheck className="h-4 w-4 text-[var(--fs-brand)]" aria-hidden="true" />
+        FinShield · Người thân xem giúp
+      </div>
+
       <SafetyNotice />
+
       <GuardianBody
         state={state}
         now={now}
@@ -94,16 +105,17 @@ export function GuardianResponsePage({ token }: { token: string }) {
   );
 }
 
-/** Luôn hiện ở đầu trang, kể cả khi link sai hoặc hết hạn. */
 function SafetyNotice() {
   return (
-    <p className="mt-3 flex items-start gap-2 rounded-xl border border-slate-300 bg-slate-50 p-3 text-base text-slate-800">
-      <LockKeyhole className="mt-1 h-5 w-5 shrink-0 text-slate-600" aria-hidden="true" />
-      <span>
-        Trang này <strong>KHÔNG BAO GIỜ</strong> hỏi mật khẩu, mã OTP, số tài khoản, và <strong>KHÔNG</strong> yêu cầu bạn
-        chuyển tiền hay cài ứng dụng. Nếu ai đó đòi những thứ này, đó là lừa đảo.
+    <div className="zen-card mt-4 flex items-start gap-3 p-4 text-[16px] leading-relaxed text-[var(--fs-ink-strong)]">
+      <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--fs-safe-soft)] text-[var(--fs-safe)]">
+        <LockKeyhole className="h-5 w-5" aria-hidden="true" />
       </span>
-    </p>
+      <p>
+        Trang này <strong>KHÔNG BAO GIỜ</strong> hỏi mật khẩu, mã OTP, số tài khoản, và <strong>KHÔNG</strong> yêu cầu
+        bạn chuyển tiền hay cài ứng dụng. Nếu ai đó đòi những thứ này, đó là lừa đảo.
+      </p>
+    </div>
   );
 }
 
@@ -124,8 +136,9 @@ function GuardianBody({
 }) {
   if (state.kind === 'loading') {
     return (
-      <p className="mt-10 flex items-center gap-3 text-slate-600">
-        <LoaderCircle className="h-6 w-6 animate-spin" aria-hidden="true" /> Đang mở yêu cầu…
+      <p className="mt-10 flex items-center gap-3 text-[var(--fs-ink-muted)]">
+        <LoaderCircle className="h-6 w-6 animate-spin text-[var(--fs-brand)]" aria-hidden="true" />
+        Đang mở yêu cầu đồng duyệt…
       </p>
     );
   }
@@ -136,14 +149,18 @@ function GuardianBody({
       error: ['Chưa mở được yêu cầu', 'Có thể do mạng yếu. Bấm "Thử lại" bên dưới.'],
     }[state.kind];
     return (
-      <section className="mt-6 rounded-2xl border-2 border-slate-200 bg-white p-5">
-        <h1 className="flex items-start gap-3 text-2xl font-bold leading-snug">
-          <Clock className="mt-1 h-7 w-7 shrink-0 text-slate-500" aria-hidden="true" />
+      <section className="zen-card mt-6 p-6">
+        <h1 className="flex items-start gap-3 text-2xl font-semibold leading-snug tracking-[-0.02em]">
+          <Clock className="mt-1 h-7 w-7 shrink-0 text-[var(--fs-ink-muted)]" aria-hidden="true" />
           {copy[0]}
         </h1>
-        <p className="mt-3 text-slate-700">{copy[1]}</p>
+        <p className="mt-3 text-[var(--fs-ink-base)]">{copy[1]}</p>
         {state.kind === 'error' && (
-          <button type="button" onClick={onReload} className="mt-4 rounded-xl bg-slate-900 px-5 py-3 font-semibold text-white">
+          <button
+            type="button"
+            onClick={onReload}
+            className="pressable zen-focus mt-5 min-h-[48px] rounded-full bg-[var(--fs-neutral-solid)] px-6 py-3 text-base font-semibold text-[var(--fs-on-neutral)]"
+          >
             Thử lại
           </button>
         )}
@@ -162,21 +179,23 @@ function GuardianBody({
     return (
       <section
         role="status"
-        className={`mt-6 rounded-2xl border-2 p-5 ${stopped ? 'border-rose-300 bg-rose-50' : 'border-slate-300 bg-white'}`}
+        className={`zen-card animate-zen-pop mt-6 border-2 p-6 ${
+          stopped ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)]' : 'border-[var(--fs-border-subtle)]'
+        }`}
       >
-        <h1 className="flex items-start gap-3 text-2xl font-bold leading-snug">
+        <h1 className="flex items-start gap-3 text-2xl font-semibold leading-snug tracking-[-0.02em]">
           {stopped ? (
-            <OctagonX className="mt-1 h-7 w-7 shrink-0 text-rose-700" aria-hidden="true" />
+            <OctagonX className="mt-1 h-7 w-7 shrink-0 text-[var(--fs-danger)]" aria-hidden="true" />
           ) : (
-            <PhoneCall className="mt-1 h-7 w-7 shrink-0 text-slate-700" aria-hidden="true" />
+            <PhoneCall className="mt-1 h-7 w-7 shrink-0 text-[var(--fs-ink-strong)]" aria-hidden="true" />
           )}
-          {state.byMe ? 'Cảm ơn bạn! Đã gửi câu trả lời.' : 'Yêu cầu này đã được trả lời.'}
+          {state.byMe ? 'Cảm ơn bạn! Đã gửi lời khuyên tức thì.' : 'Yêu cầu này đã được phản hồi.'}
         </h1>
-        <p className="mt-3 text-slate-800">
-          {stopped ? `${sender} đã nhận lời khuyên DỪNG giao dịch.` : `Đã báo cho ${sender} là bạn đã gọi nói chuyện.`}
+        <p className="mt-3 text-[var(--fs-ink-strong)]">
+          {stopped ? `${sender} đã nhận cảnh báo DỪNG giao dịch ngay trên màn hình.` : `Đã báo cho ${sender} là bạn đã gọi nói chuyện.`}
         </p>
-        <p className="mt-3 text-slate-700">
-          Nếu chưa gọi, hãy gọi cho {sender} để trấn an và dặn không làm theo bất kỳ người lạ nào.
+        <p className="mt-3 text-[var(--fs-ink-base)]">
+          Nếu chưa gọi, hãy gọi ngay cho {sender} để trấn an và dặn không làm theo bất kỳ người lạ nào.
         </p>
       </section>
     );
@@ -184,59 +203,65 @@ function GuardianBody({
 
   return (
     <>
-      <h1 className="mt-5 text-2xl font-bold leading-snug sm:text-[28px]">
+      <h1 className="mt-6 text-[26px] font-semibold leading-tight tracking-[-0.025em] sm:text-[30px]">
         {sender} nhờ bạn xem giúp một giao dịch có dấu hiệu lừa đảo
       </h1>
-      <p className="mt-1 flex items-center gap-1.5 text-base text-slate-600">
-        <Clock className="h-4 w-4 shrink-0" aria-hidden="true" /> {describeSentTime(request.createdAt, now)}
+      <p className="mt-2 flex items-center gap-1.5 text-[15px] text-[var(--fs-ink-muted)]">
+        <Clock className="h-4 w-4 shrink-0" aria-hidden="true" />
+        {describeSentTime(request.createdAt, now)}
       </p>
 
       {senderOnCall && (
-        <p className="mt-4 flex items-start gap-2 rounded-2xl border-2 border-amber-400 bg-amber-50 p-4 font-semibold text-amber-950">
-          <PhoneOff className="mt-1 h-6 w-6 shrink-0" aria-hidden="true" />
+        <div className="mt-5 flex items-start gap-3 rounded-[22px] border-2 border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] p-4 text-[16.5px] font-semibold text-[var(--fs-warn-ink)]">
+          <PhoneOff className="mt-1 h-6 w-6 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
           <span>
             {sender} đang nghe điện thoại với người lạ. Kẻ gian thường giữ máy để không ai gọi chen vào được, nên bạn
             gọi có thể bị báo máy bận.
           </span>
-        </p>
+        </div>
       )}
 
-      {/* Mã đối chiếu: cách để người thân tự kiểm chứng link này đúng là của người gửi. */}
-      <section className="mt-4 rounded-2xl border-2 border-teal-300 bg-teal-50 p-4">
-        <p className="flex items-center gap-2 font-bold text-teal-900">
-          <PhoneCall className="h-5 w-5 shrink-0" aria-hidden="true" /> Nếu gọi được cho {sender}
+      {/* 4-Digit Verification Code Sanctuary Card */}
+      <section className="mt-5 rounded-[22px] border-2 border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] p-5">
+        <p className="flex items-center gap-2 text-[17px] font-semibold text-[var(--fs-safe-ink)]">
+          <PhoneCall className="h-5 w-5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
+          Nếu gọi được cho {sender}
         </p>
-        <p className="mt-1 text-base text-teal-900">
-          Gọi bằng số bạn đã lưu sẵn (không dùng số trong tin nhắn) và hỏi mã trên màn hình của {sender}:
+        <p className="mt-1.5 text-[16px] text-[var(--fs-safe-ink)]">
+          Gọi bằng số bạn đã lưu sẵn (không dùng số trong tin nhắn) và đối chiếu 4 số trên màn hình của {sender}:
         </p>
-        <p className="mt-2 text-center">
+        <div className="my-3.5 text-center">
           <span className="sr-only">Mã đối chiếu: </span>
-          <span className="inline-block rounded-lg bg-white px-5 py-2 font-mono text-4xl font-bold tracking-[0.3em] text-slate-900 ring-1 ring-teal-300">
+          <span className="inline-block rounded-2xl border border-[var(--fs-safe-border)] bg-white px-6 py-2.5 font-mono text-4xl font-semibold tracking-[0.32em] tabular-nums text-[#0D0D0D] shadow-[var(--fs-shadow-1)]">
             {request.verificationCode}
           </span>
-        </p>
-        <p className="mt-2 text-base text-teal-900">
-          Nếu mã <strong>không khớp</strong> hoặc {sender} không biết gì về yêu cầu này: đây không phải tin từ {sender}, hãy
-          bỏ qua trang này.
+        </div>
+        <p className="text-[15.5px] text-[var(--fs-safe-ink)]">
+          Nếu mã <strong>không khớp</strong> hoặc {sender} không biết gì về yêu cầu này: đây không phải tin từ {sender},
+          hãy bỏ qua trang này.
         </p>
       </section>
 
-      <section className="mt-4 rounded-2xl border-2 border-rose-200 bg-white p-5">
+      {/* Risk & Evidence Card */}
+      <section className="zen-card mt-5 border-2 border-[var(--fs-danger-border)] p-5">
         {request.amountVnd > 0 && (
-          <p className="text-slate-700">
-            Số tiền định chuyển: <strong className="text-[22px] text-slate-900">{formatVnd(request.amountVnd)}</strong>
+          <p className="text-[var(--fs-ink-base)]">
+            Số tiền định chuyển:{' '}
+            <strong className="font-mono text-[23px] font-semibold tabular-nums text-[var(--fs-ink-strong)]">
+              {formatVnd(request.amountVnd)}
+            </strong>
           </p>
         )}
         {riskLine && (
-          <p className="mt-2 flex items-start gap-2 text-[20px] font-bold text-rose-700">
-            <TriangleAlert className="mt-1 h-6 w-6 shrink-0" aria-hidden="true" />
+          <p className="mt-2.5 flex items-start gap-2.5 text-[19px] font-semibold text-[var(--fs-danger-ink)]">
+            <TriangleAlert className="mt-1 h-6 w-6 shrink-0 text-[var(--fs-danger)]" aria-hidden="true" />
             FinShield đánh giá: {riskLine}
           </p>
         )}
         {evidence.length > 0 && (
           <>
-            <p className="mt-4 font-semibold text-slate-800">Dấu hiệu phát hiện được:</p>
-            <ul className="mt-1 list-disc space-y-1 pl-6 text-slate-800">
+            <p className="mt-4 text-[16px] font-semibold text-[var(--fs-ink-strong)]">Dấu hiệu phát hiện được:</p>
+            <ul className="mt-2 list-disc space-y-1.5 pl-6 text-[16.5px] text-[var(--fs-ink-base)]">
               {evidence.map((line, i) => (
                 <li key={i}>{line}</li>
               ))}
@@ -245,57 +270,57 @@ function GuardianBody({
         )}
       </section>
 
-      {/* Trường hợp hay gặp nhất lúc nguy hiểm: không gọi được vì kẻ gian đang giữ máy người gửi. */}
-      <section className="mt-4 rounded-2xl border-2 border-slate-200 bg-white p-5">
-        <h2 className="flex items-center gap-2 text-[20px] font-bold">
-          <PhoneOff className="h-6 w-6 shrink-0 text-slate-600" aria-hidden="true" /> Không gọi được hoặc máy bận?
+      {/* Emergency Guidance if Busy Line */}
+      <section className="zen-card mt-5 p-5">
+        <h2 className="flex items-center gap-2 text-[19px] font-semibold tracking-[-0.015em]">
+          <PhoneOff className="h-5 w-5 shrink-0 text-[var(--fs-ink-muted)]" aria-hidden="true" />
+          Không gọi được hoặc máy bận?
         </h2>
-        <ul className="mt-2 list-disc space-y-2 pl-6 text-slate-800">
+        <ul className="mt-3 list-disc space-y-2 pl-6 text-[16.5px] text-[var(--fs-ink-base)]">
           <li>
-            Máy bận có thể là do {sender} đang bị kẻ gian giữ máy. <strong>Đó là dấu hiệu xấu</strong>, đừng chờ.
+            Máy bận có thể do {sender} đang bị kẻ gian giữ máy. <strong>Đó là dấu hiệu xấu</strong>, đừng chờ.
           </li>
           <li>
-            Bấm nút <strong>“Khuyên {sender} DỪNG giao dịch”</strong> ở dưới: lời khuyên hiện ngay trên màn hình
-            FinShield của {sender}, kể cả khi {sender} đang nghe điện thoại. Nút này chỉ gửi lời khuyên, không làm gì khác.
+            Bấm nút đỏ <strong>“Khuyên {sender} DỪNG giao dịch”</strong> ở cuối màn hình: cảnh báo bật ngay trên màn
+            hình của {sender}, kể cả khi đang nghe điện thoại.
           </li>
           <li>Nhắn tin hoặc gọi qua Zalo/Messenger, nhờ người đang ở gần {sender}, hoặc đến tận nơi nếu được.</li>
           <li>
-            Nếu {sender} đã lỡ chuyển tiền: gọi ngay tổng đài ngân hàng của {sender} để yêu cầu phong tỏa giao dịch, và báo
-            công an qua số <strong>113</strong>.
+            Nếu {sender} đã lỡ chuyển tiền: gọi ngay tổng đài ngân hàng của {sender} để phong tỏa giao dịch và báo công
+            an qua số <strong>113</strong>.
           </li>
         </ul>
       </section>
 
-      <p className="mt-4 text-base text-slate-600">
-        Kẻ gian thường dọa nạt, giục làm ngay và đòi giữ bí mật. Link này có hiệu lực 30 phút.
-      </p>
-
-      {/* Nút cố định ở cuối màn hình để người lớn tuổi không phải cuộn tìm. */}
-      <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white/95 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur">
-        <div className="mx-auto max-w-xl space-y-2">
+      {/* Fixed Glass Action Dock for Instant Thumb Access */}
+      <div className="zen-glass fixed inset-x-0 bottom-0 z-30 border-t border-[var(--fs-border-subtle)] px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3.5 shadow-[var(--fs-shadow-3)]">
+        <div className="mx-auto max-w-xl space-y-2.5">
           {sendError && (
-            <p role="alert" className="text-center text-base text-rose-700">
+            <p role="alert" className="text-center text-base font-semibold text-[var(--fs-danger-ink)]">
               {sendError}
             </p>
           )}
-          <p className="text-center text-sm text-slate-600">
-            Hiện ngay trên màn hình của {sender}, kể cả khi đang nghe điện thoại.
+          <p className="text-center text-[13.5px] font-medium text-[var(--fs-ink-muted)]">
+            Gửi cảnh báo tức thì lên màn hình FinShield của {sender}
           </p>
           <button
             type="button"
             onClick={() => onRespond('REJECTED_STOP_TRANSFER')}
             disabled={sending !== null}
-            className="w-full rounded-2xl bg-rose-600 px-4 py-4 text-[20px] font-bold text-white shadow-sm hover:bg-rose-700 focus:outline-none focus:ring-4 focus:ring-rose-300 disabled:opacity-70"
+            className="pressable zen-focus inline-flex min-h-[58px] w-full items-center justify-center gap-2.5 rounded-full bg-[var(--fs-danger)] px-5 py-4 text-[19px] font-semibold text-[var(--fs-on-danger)] shadow-[var(--fs-shadow-2)] hover:bg-[var(--fs-danger-hover)] disabled:opacity-65"
           >
-            {sending === 'REJECTED_STOP_TRANSFER' ? 'Đang gửi…' : `🛑 Khuyên ${sender} DỪNG giao dịch`}
+            <OctagonX className="h-6 w-6 shrink-0" aria-hidden="true" />
+            <span>
+              {sending === 'REJECTED_STOP_TRANSFER' ? 'Đang gửi cảnh báo…' : `Khuyên ${sender} DỪNG giao dịch`}
+            </span>
           </button>
           <button
             type="button"
             onClick={() => onRespond('APPROVED')}
             disabled={sending !== null}
-            className="w-full rounded-xl px-4 py-2.5 text-base font-semibold text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 disabled:opacity-70"
+            className="pressable zen-focus min-h-[46px] w-full rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-4 py-2.5 text-[15.5px] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)] disabled:opacity-65"
           >
-            {sending === 'APPROVED' ? 'Đang gửi…' : `Tôi đã gọi nói chuyện với ${sender}`}
+            {sending === 'APPROVED' ? 'Đang gửi…' : `Tôi đã gọi nói chuyện trực tiếp với ${sender}`}
           </button>
         </div>
       </div>

@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { CircleCheck, Hourglass } from 'lucide-react';
+import { CheckCircle2, Hourglass, ShieldAlert, ShieldCheck } from 'lucide-react';
 import type { RiskVerdict } from '@/shared/types';
 import {
   COOLING_OFF_SECONDS,
@@ -18,54 +18,59 @@ interface CognitiveCoolingOffModalProps {
   onClose: (outcome: CoolingOffOutcome) => void;
 }
 
-/** Khối nhỏ trong thẻ kết quả: mở lại phanh 15 giây và ghi nhận lựa chọn của người dùng. */
+/** Khối trong thẻ kết quả: mở lại phanh 15 giây & hiển thị lựa chọn của người dùng. */
 export function CoolingOffStatus({ outcome, onOpen }: { outcome?: CoolingOffOutcome; onOpen: () => void }) {
   if (outcome === 'stopped') {
     return (
-      <p className="flex gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm font-medium text-emerald-800">
-        <CircleCheck className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-        Bạn đã chọn dừng lại. Đó là quyết định đúng: kẻ gian không thể lấy tiền nếu bạn chưa chuyển.
-      </p>
+      <div className="flex items-start gap-2.5 rounded-2xl border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] p-3.5 text-[13.5px] font-medium text-[var(--fs-safe-ink)]">
+        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
+        <span>Bạn đã chọn dừng lại. Quyết định sáng suốt: kẻ gian không thể lấy tiền nếu bạn chưa chuyển.</span>
+      </div>
     );
   }
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-teal-200 bg-teal-50 p-3 sm:flex-row sm:items-center">
-      <p className="text-sm text-teal-900">
+    <div className="flex flex-col gap-3 rounded-2xl border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] p-3.5 sm:flex-row sm:items-center">
+      <div className="min-w-0 flex-1 text-[13.5px] leading-snug text-[var(--fs-info-ink)]">
         {outcome === 'continued'
-          ? 'Bạn đã tự kiểm tra. Nếu vẫn chuyển, hãy đối chiếu kỹ tên người nhận trong app ngân hàng trước khi bấm xác nhận.'
-          : 'Trước khi chuyển tiền, hãy dừng lại 15 giây và tự trả lời 2 câu hỏi kiểm chứng.'}
-      </p>
+          ? 'Bạn đã tự kiểm tra. Nếu vẫn chuyển, hãy đối chiếu kỹ tên người nhận trong app ngân hàng trước khi xác nhận.'
+          : 'Trước khi chuyển tiền, hãy dừng lại 15 giây và tự trả lời 2 câu hỏi tỉnh táo.'}
+      </div>
       {outcome !== 'continued' && (
         <button
           type="button"
           onClick={onOpen}
-          className="inline-flex shrink-0 items-center justify-center gap-1.5 rounded-lg bg-teal-700 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-800 sm:ml-auto"
+          className="pressable zen-focus inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-neutral-solid)] px-4 py-2 text-[13px] font-semibold text-[var(--fs-on-neutral)] hover:bg-[var(--fs-neutral-hover)] sm:ml-auto"
         >
-          <Hourglass className="h-4 w-4" aria-hidden="true" /> Dừng lại 15 giây
+          <Hourglass className="h-4 w-4" aria-hidden="true" />
+          Bật Phanh 15 giây
         </button>
       )}
     </div>
   );
 }
 
-const RADIUS = 44;
+const RADIUS = 42;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 /**
- * "Phanh nhận thức" 15 giây: đếm ngược êm dịu kèm 2 câu hỏi tự kiểm chứng.
- * Dùng <dialog> gốc của trình duyệt nên có sẵn khóa focus, nền mờ và phím Esc.
- * Nút "Bỏ qua" hiện sau 3 giây để giám khảo test nhiều lần không phải chờ.
+ * Monzo / Revolut Pattern-Break Cognitive Cooling-Off Sanctuary (15s):
+ * - Breathing SVG countdown ring (tabular-nums)
+ * - Interactive 2-question self-check (tap Có / Không pills dynamically elevates calm guidance!)
+ * - Asymmetric Safe Exit hierarchy (Stop prominently prioritized over Proceed).
  */
 export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCoolingOffModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [startedAt, setStartedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
+  const [answers, setAnswers] = useState<Record<number, 'yes' | 'no'>>({});
   const [first, second] = getCoolingOffQuestions(verdict);
 
   const left = secondsLeft(startedAt, now);
   const elapsed = COOLING_OFF_SECONDS - left;
   const done = left === 0;
   const canSkip = !done && elapsed >= COOLING_OFF_SKIP_AFTER_SECONDS;
+
+  const hasRedFlagAnswer = answers[0] === 'yes' || answers[1] === 'yes';
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -74,6 +79,7 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
       const t = Date.now();
       setStartedAt(t);
       setNow(t);
+      setAnswers({});
       dialog.showModal();
       document.documentElement.style.overflow = 'hidden';
     } else if (!open && dialog.open) {
@@ -96,34 +102,40 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
       ref={dialogRef}
       aria-labelledby="cooling-off-title"
       onCancel={(e) => {
-        // Esc chỉ đóng được khi đã cho phép bỏ qua hoặc đã đếm xong.
         e.preventDefault();
         if (done) onClose('continued');
         else if (canSkip) onClose('skipped');
       }}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-xl backdrop:bg-slate-900/50 backdrop:backdrop-blur-[2px]"
+      className="mx-auto mb-0 mt-auto w-full max-w-lg rounded-t-[28px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] p-0 text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-4)] backdrop:bg-[var(--fs-overlay)] backdrop:backdrop-blur-md sm:m-auto sm:rounded-[28px]"
     >
-      <div className="p-5 sm:p-6">
-        <div className="flex items-center gap-2 text-sm font-semibold text-teal-700">
-          <Hourglass className="h-4 w-4" aria-hidden="true" /> Phanh nhận thức
-        </div>
-        <h2 id="cooling-off-title" className="mt-1 text-xl font-bold leading-snug">
-          Dừng lại 15 giây trước khi chuyển tiền
-        </h2>
-        <p className="mt-1 text-[15px] leading-relaxed text-slate-600">
-          Kẻ gian thường hối thúc để bạn không kịp suy nghĩ. Hãy hít thở chậm và tự trả lời 2 câu hỏi dưới đây.
-        </p>
+      <div className="max-h-[90dvh] overflow-y-auto p-5 sm:p-6">
+        {/* Top Tag + Countdown Row */}
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-[var(--fs-info-soft)] px-2.5 py-1 text-[11.5px] font-semibold text-[var(--fs-info-ink)]">
+              <Hourglass className="h-3.5 w-3.5 text-[var(--fs-info)]" aria-hidden="true" />
+              Phanh nhận thức 15 giây
+            </p>
+            <h2
+              id="cooling-off-title"
+              className="mt-2 text-[20px] font-semibold leading-snug tracking-[-0.025em] text-[var(--fs-ink-strong)]"
+            >
+              Hít thở chậm trước khi chuyển tiền
+            </h2>
+            <p className="mt-1 text-[13.5px] leading-relaxed text-[var(--fs-ink-muted)]">
+              Kẻ gian luôn tạo áp lực gấp gáp để bạn không kịp kiểm chứng. Chạm tự kiểm tra 2 câu hỏi dưới đây:
+            </p>
+          </div>
 
-        <div className="mt-5 flex justify-center">
-          <div className="relative h-28 w-28">
+          <div className="relative h-20 w-20 shrink-0">
             <svg viewBox="0 0 100 100" className="h-full w-full -rotate-90" aria-hidden="true">
-              <circle cx="50" cy="50" r={RADIUS} fill="none" stroke="#e2e8f0" strokeWidth="6" />
+              <circle cx="50" cy="50" r={RADIUS} fill="none" stroke="var(--fs-border-pale)" strokeWidth="6" />
               <circle
                 cx="50"
                 cy="50"
                 r={RADIUS}
                 fill="none"
-                stroke={done ? '#059669' : '#0f766e'}
+                stroke={done ? 'var(--fs-safe)' : 'var(--fs-brand)'}
                 strokeWidth="6"
                 strokeLinecap="round"
                 strokeDasharray={CIRCUMFERENCE}
@@ -132,59 +144,126 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center" role="timer" aria-live="off">
-              <span className="font-mono text-3xl font-bold tabular-nums text-slate-900">{left}</span>
-              <span className="text-xs text-slate-500">{done ? 'xong' : 'giây'}</span>
+              <span className="font-mono text-2xl font-semibold leading-none tabular-nums text-[var(--fs-ink-strong)]">
+                {left}
+              </span>
+              <span className="mt-0.5 text-[10px] font-medium text-[var(--fs-ink-muted)]">
+                {done ? 'xong' : 'giây'}
+              </span>
             </div>
           </div>
         </div>
 
-        <ol className="mt-5 space-y-2.5">
-          {[first, second].map((question, i) => (
-            <li key={i} className="flex gap-3 rounded-xl bg-slate-50 p-3 text-[15px] leading-relaxed text-slate-800">
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-teal-700 text-xs font-bold text-white">
-                {i + 1}
-              </span>
-              {question}
-            </li>
-          ))}
+        {/* Interactive Monzo-Style 2-Question Interrogation */}
+        <ol className="mt-4 space-y-2.5">
+          {[first, second].map((question, i) => {
+            const val = answers[i];
+            return (
+              <li
+                key={i}
+                className={`rounded-2xl border p-3.5 transition-colors ${
+                  val === 'yes'
+                    ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)]'
+                    : val === 'no'
+                      ? 'border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)]'
+                      : 'border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)]'
+                }`}
+              >
+                <div className="flex items-start gap-2.5">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--fs-neutral-solid)] font-mono text-xs font-semibold text-[var(--fs-on-neutral)]">
+                    {i + 1}
+                  </span>
+                  <p className="text-[14px] font-medium leading-relaxed text-[var(--fs-ink-strong)]">{question}</p>
+                </div>
+
+                <div className="mt-2.5 flex items-center gap-2 pl-8">
+                  <button
+                    type="button"
+                    onClick={() => setAnswers((prev) => ({ ...prev, [i]: 'yes' }))}
+                    aria-pressed={val === 'yes'}
+                    className={`pressable zen-focus rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                      val === 'yes'
+                        ? 'bg-[var(--fs-danger)] text-[var(--fs-on-danger)]'
+                        : 'border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] text-[var(--fs-ink-base)] hover:border-[var(--fs-danger-border)]'
+                    }`}
+                  >
+                    Có, đúng như vậy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAnswers((prev) => ({ ...prev, [i]: 'no' }))}
+                    aria-pressed={val === 'no'}
+                    className={`pressable zen-focus rounded-full px-3.5 py-1.5 text-xs font-semibold ${
+                      val === 'no'
+                        ? 'bg-[var(--fs-safe)] text-[var(--fs-on-safe)]'
+                        : 'border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] text-[var(--fs-ink-base)] hover:border-[var(--fs-safe-border)]'
+                    }`}
+                  >
+                    Không
+                  </button>
+                </div>
+              </li>
+            );
+          })}
         </ol>
 
-        <p className="mt-3 text-sm text-slate-600">
-          Chưa chắc chắn? Hãy gọi lại cho người thân hoặc tổng đài chính thức bằng số bạn tự tra, không dùng số người lạ đưa.
-        </p>
+        {/* Dynamic Reassurance Callout triggered by user interaction */}
+        {hasRedFlagAnswer && (
+          <div
+            role="status"
+            className="animate-zen-fade-up mt-3.5 flex items-start gap-2.5 rounded-2xl border border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)] p-3.5 text-[13px] leading-relaxed text-[var(--fs-danger-ink)]"
+          >
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-danger)]" aria-hidden="true" />
+            <span>
+              <strong>Cảnh báo thao túng tâm lý rõ rệt:</strong> Đây là kịch bản lừa đảo cực phổ biến. Bạn hoàn toàn có
+              quyền cúp máy ngay và gọi lại cho người thân hoặc tổng đài chính thức bạn tự tra.
+            </span>
+          </div>
+        )}
 
-        <div className="mt-5 space-y-2">
+        {/* Asymmetric Safe Exit CTA Deck */}
+        <div className="mt-5 space-y-2.5">
           {done ? (
             <>
               <button
                 type="button"
                 autoFocus
                 onClick={() => onClose('stopped')}
-                className="w-full rounded-xl bg-slate-900 px-5 py-3 text-base font-semibold text-white hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-300"
+                className="pressable zen-focus inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-neutral-solid)] px-5 py-3 text-[15px] font-semibold text-[var(--fs-on-neutral)] shadow-[var(--fs-shadow-2)] hover:bg-[var(--fs-neutral-hover)]"
               >
+                <ShieldCheck className="h-5 w-5 text-[var(--fs-safe)]" aria-hidden="true" />
                 Tôi sẽ dừng lại, chưa chuyển tiền
               </button>
               <button
                 type="button"
                 onClick={() => onClose('continued')}
-                className="w-full rounded-xl px-5 py-2.5 text-sm font-semibold text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50"
+                className="pressable zen-focus min-h-[42px] w-full rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-5 py-2.5 text-[13.5px] font-medium text-[var(--fs-ink-muted)] hover:bg-[var(--fs-surface-subtle)] hover:text-[var(--fs-ink-strong)]"
               >
                 Tôi đã tự kiểm tra kỹ, vẫn tiếp tục
               </button>
             </>
           ) : (
             <>
-              <p className="rounded-xl bg-slate-100 px-5 py-3 text-center text-base font-semibold text-slate-500">
-                Hãy đọc kỹ 2 câu hỏi… còn {left} giây
-              </p>
-              <div className="h-9 text-center">
+              <div className="flex min-h-[48px] items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-5 py-3 text-center text-[14px] font-medium text-[var(--fs-ink-muted)]">
+                Đọc kỹ 2 câu hỏi tỉnh táo… còn{' '}
+                <span className="mx-1 font-mono font-semibold tabular-nums text-[var(--fs-ink-strong)]">{left}</span>{' '}
+                giây
+              </div>
+              <div className="flex h-9 items-center justify-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => onClose('stopped')}
+                  className="pressable text-xs font-semibold text-[var(--fs-safe-ink)] hover:underline"
+                >
+                  Dừng giao dịch ngay
+                </button>
                 {canSkip && (
                   <button
                     type="button"
                     onClick={() => onClose('skipped')}
-                    className="px-3 py-2 text-sm font-medium text-slate-500 underline-offset-2 hover:text-slate-800 hover:underline"
+                    className="pressable text-xs font-medium text-[var(--fs-ink-muted)] underline-offset-2 hover:text-[var(--fs-ink-strong)] hover:underline"
                   >
-                    Bỏ qua
+                    Bỏ qua đếm ngược
                   </button>
                 )}
               </div>

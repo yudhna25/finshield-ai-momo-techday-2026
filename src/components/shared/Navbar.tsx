@@ -3,38 +3,37 @@
 import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { ShieldCheck, Radar, Code2 } from 'lucide-react';
+import { Code2, Moon, Radar, ShieldCheck, Sun } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
+import { JudgeTourPopover } from './JudgeTourPopover';
 import { resolveSurfaceTheme } from './surface-theme';
+import { useFinShieldTheme } from './ThemeProvider';
 
 export { resolveSurfaceTheme };
 
 const NAV_ITEMS = [
   { href: '/', label: 'Kiểm tra An toàn', icon: ShieldCheck },
-  { href: '/ops', label: 'Cổng Vận hành Ops', icon: Radar },
+  { href: '/ops', label: 'Vận hành Ops', icon: Radar },
   { href: '/developers', label: 'API Mở', icon: Code2 },
 ] as const;
 
 export function Navbar() {
   const pathname = usePathname();
-  const isDark = resolveSurfaceTheme(pathname) === 'dark';
+  const { theme, config, toggleTheme, livePolicyCount } = useFinShieldTheme();
+  const isGuardian = config.role === 'guardian';
 
   return (
-    <header
-      className={`sticky top-0 z-40 border-b backdrop-blur-md transition-colors ${
-        isDark
-          ? 'border-slate-800/80 bg-[#090D16]/90 text-slate-100'
-          : 'border-slate-200/80 bg-white/90 text-slate-900'
-      }`}
-    >
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-3 gap-y-1.5 px-3 py-2 sm:h-15 sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-0">
-        <Link href="/" className="shrink-0 focus:outline-none">
-          <BrandLogo dark={isDark} />
+    <header className="zen-glass sticky top-0 z-40 border-b border-[var(--fs-border-pale)]">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5 sm:h-[62px] sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-0">
+        {/* Left: Architectural Shield-Pulse Brand Mark */}
+        <Link href="/" className="zen-focus shrink-0 rounded-xl">
+          <BrandLogo compact={isGuardian} />
         </Link>
 
+        {/* Center: ZEN Segmented Navigation Pill (keeps mobile wrapping & aria-label contract) */}
         <nav
           aria-label="Điều hướng chính"
-          className="flex w-full flex-wrap items-center gap-1 sm:w-auto sm:flex-nowrap sm:gap-2"
+          className="order-3 flex w-full flex-wrap items-center gap-1 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-1 sm:order-2 sm:w-auto sm:flex-nowrap"
         >
           {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
             const active =
@@ -46,32 +45,55 @@ export function Navbar() {
                 key={href}
                 href={href}
                 aria-label={label}
-                className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-colors sm:px-3 sm:text-sm ${
+                aria-current={active ? 'page' : undefined}
+                className={`pressable zen-focus inline-flex flex-1 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] px-2.5 py-1.5 text-[11.5px] font-medium tracking-[-0.01em] sm:flex-initial sm:px-3.5 sm:text-[13px] ${
                   active
-                    ? isDark
-                      ? 'bg-slate-800 text-white ring-1 ring-slate-700'
-                      : 'bg-slate-900 text-white'
-                    : isDark
-                      ? 'text-slate-300 hover:bg-slate-800/70 hover:text-white'
-                      : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                    ? 'bg-[var(--fs-neutral-solid)] text-[var(--fs-on-neutral)] shadow-[var(--fs-shadow-1)]'
+                    : 'text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
+                <Icon
+                  className={`h-3.5 w-3.5 shrink-0 ${active ? 'text-[var(--fs-brand)]' : ''}`}
+                  aria-hidden="true"
+                />
                 <span className="whitespace-nowrap">{label}</span>
               </Link>
             );
           })}
         </nav>
 
-        <div
-          className={`hidden items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium md:inline-flex ${
-            isDark
-              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-              : 'border-emerald-200 bg-emerald-50 text-emerald-700'
-          }`}
-        >
-          <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-          Lá chắn Trực tuyến
+        {/* Right: Live Shield Telemetry + 3-Min Judge Popover + ZEN Light/Dark Toggle */}
+        <div className="order-2 flex items-center gap-2 sm:order-3">
+          <div
+            className="hidden items-center gap-2 rounded-full border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3 py-1 text-[11.5px] font-medium text-[var(--fs-safe-ink)] md:inline-flex"
+            aria-live="polite"
+          >
+            <span className="relative flex h-2 w-2" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--fs-safe)] opacity-55 motion-reduce:hidden" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-[var(--fs-safe)]" />
+            </span>
+            <span className="whitespace-nowrap tabular-nums">
+              {livePolicyCount !== null ? `${livePolicyCount} luật đang bảo vệ` : 'Lá chắn trực tuyến'}
+            </span>
+          </div>
+
+          {!isGuardian && <JudgeTourPopover />}
+
+          {config.allowThemeToggle && (
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+              title={theme === 'dark' ? 'Giao diện sáng (ZEN Light)' : 'Giao diện tối (ZEN Carbon Dark)'}
+              className="pressable zen-focus flex h-9 w-9 items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] text-[var(--fs-ink-base)] hover:border-[var(--fs-border-subtle)] hover:text-[var(--fs-ink-strong)]"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+          )}
         </div>
       </div>
     </header>

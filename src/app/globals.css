@@ -1,24 +1,406 @@
 @import "tailwindcss";
 
-:root {
-  --fs-bg-light: #F8FAFC;
-  --fs-surface-light: #FFFFFF;
-  --fs-bg-obsidian: #090D16;
-  --fs-surface-obsidian: #0F172A;
+/* ============================================================================
+ * FinShield AI — ZEN Kaiz-Inspired Semantic Design System (ADR-006)
+ * Architectural Neutral-First + Surgical MoMo-ZEN Magenta & Emerald Shield
+ * Supports Dual-Surface Defaults + Seamless Light/Dark Switching + Adaptive Geometry
+ * ============================================================================ */
+
+:root,
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --fs-canvas: #f7f7f7;
+  --fs-canvas-alt: #ffffff;
+  --fs-surface: #ffffff;
+  --fs-surface-subtle: #f2f2f2;
+  --fs-surface-elevated: #ffffff;
+  --fs-popover: rgba(255, 255, 255, 0.96);
+  --fs-overlay: rgba(13, 13, 13, 0.44);
+
+  /* Content Ink (WCAG AA/AAA verified) */
+  --fs-ink-strong: #0d0d0d;
+  --fs-ink-base: rgba(13, 13, 13, 0.78);
+  --fs-ink-muted: rgba(13, 13, 13, 0.56);
+  --fs-ink-subtle: rgba(13, 13, 13, 0.42);
+  --fs-ink-inverse: #f5f5f5;
+
+  /* Hairline Borders */
+  --fs-border-pale: rgba(13, 13, 13, 0.08);
+  --fs-border-subtle: rgba(13, 13, 13, 0.14);
+  --fs-border-strong: rgba(13, 13, 13, 0.24);
+  --fs-border-active: #0d0d0d;
+
+  /* Neutral Interactive */
+  --fs-neutral-solid: #0d0d0d;
+  --fs-neutral-hover: #2c2c2c;
+  --fs-on-neutral: #ffffff;
+  --fs-neutral-soft: rgba(13, 13, 13, 0.05);
+  --fs-neutral-soft-hover: rgba(13, 13, 13, 0.09);
+
+  /* Surgical Brand Accent (MoMo × ZEN Kaiz Magenta) */
+  --fs-brand: #d82d8b;
+  --fs-brand-hover: #bd2277;
+  --fs-brand-soft: rgba(216, 45, 139, 0.09);
+  --fs-brand-border: rgba(216, 45, 139, 0.26);
+  --fs-brand-ink: #9e1862;
+  --fs-on-brand: #ffffff;
+
+  /* Semantic: Verified Safe / Shield Active */
+  --fs-safe: #059669;
+  --fs-safe-hover: #047857;
+  --fs-safe-soft: rgba(5, 150, 105, 0.09);
+  --fs-safe-border: rgba(5, 150, 105, 0.26);
+  --fs-safe-ink: #046c4e;
+  --fs-on-safe: #ffffff;
+
+  /* Semantic: Caution / HITL Pending */
+  --fs-warn: #c26d00;
+  --fs-warn-solid: #d97706;
+  --fs-warn-soft: rgba(217, 119, 6, 0.1);
+  --fs-warn-border: rgba(217, 119, 6, 0.28);
+  --fs-warn-ink: #8a4b00;
+
+  /* Semantic: Danger / Critical Scam */
+  --fs-danger: #d9381e;
+  --fs-danger-hover: #b82b14;
+  --fs-danger-soft: rgba(217, 56, 30, 0.09);
+  --fs-danger-border: rgba(217, 56, 30, 0.26);
+  --fs-danger-ink: #99200c;
+  --fs-on-danger: #ffffff;
+
+  /* Semantic: Info / Forensics / Telemetry */
+  --fs-info: #0066cc;
+  --fs-info-soft: rgba(0, 102, 204, 0.09);
+  --fs-info-border: rgba(0, 102, 204, 0.24);
+  --fs-info-ink: #004b99;
+
+  /* Semantic: Focus Ring */
+  --fs-focus-ring: rgba(216, 45, 139, 0.32);
+
+  /* Syntax Highlighting (Light) */
+  --fs-code-key: #0057b8;
+  --fs-code-string: #046c4e;
+  --fs-code-number: #b45309;
+  --fs-code-bool: #a61b69;
+  --fs-code-punct: rgba(13, 13, 13, 0.45);
+
+  /* ZEN Kaiz Elevation Shadows (Light) */
+  --fs-shadow-1: 0 4px 10px -4px rgba(0, 0, 0, 0.07), 0 1px 3px -1px rgba(0, 0, 0, 0.09), 0 0 1px 0 rgba(0, 0, 0, 0.05);
+  --fs-shadow-2: 0 12px 36px -14px rgba(0, 0, 0, 0.12), 0 4px 14px -6px rgba(0, 0, 0, 0.12), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+  --fs-shadow-3: 0 18px 56px -18px rgba(0, 0, 0, 0.16), 0 10px 24px -10px rgba(0, 0, 0, 0.13), 0 0 1px 0 rgba(0, 0, 0, 0.06);
+  --fs-shadow-4: 0 28px 72px -26px rgba(0, 0, 0, 0.2), 0 18px 36px -12px rgba(0, 0, 0, 0.16), 0 0 1px 0 rgba(0, 0, 0, 0.08);
+  --fs-shadow-input: inset 0 1px 2px rgba(0, 0, 0, 0.05);
+
+  /* Legacy alias safety */
+  --fs-bg-light: #f7f7f7;
+  --fs-surface-light: #ffffff;
+  --fs-bg-obsidian: #111111;
+  --fs-surface-obsidian: #191919;
   --fs-emerald: #059669;
-  --fs-magenta: #D82D8B;
-  --fs-rose: #E11D48;
-  --fs-amber: #D97706;
+  --fs-magenta: #d82d8b;
+  --fs-rose: #d9381e;
+  --fs-amber: #d97706;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ZEN Kaiz Carbon Obsidian Dark Surfaces */
+  --fs-canvas: #111111;
+  --fs-canvas-alt: #161616;
+  --fs-surface: #191919;
+  --fs-surface-subtle: #131313;
+  --fs-surface-elevated: #222222;
+  --fs-popover: rgba(24, 24, 24, 0.96);
+  --fs-overlay: rgba(0, 0, 0, 0.72);
+
+  /* Content Ink (Dark — high legibility, zero glare) */
+  --fs-ink-strong: #f5f5f5;
+  --fs-ink-base: rgba(255, 255, 255, 0.82);
+  --fs-ink-muted: rgba(255, 255, 255, 0.58);
+  --fs-ink-subtle: rgba(255, 255, 255, 0.38);
+  --fs-ink-inverse: #0d0d0d;
+
+  /* Hairline Borders */
+  --fs-border-pale: rgba(255, 255, 255, 0.08);
+  --fs-border-subtle: rgba(255, 255, 255, 0.14);
+  --fs-border-strong: rgba(255, 255, 255, 0.24);
+  --fs-border-active: #f5f5f5;
+
+  /* Neutral Interactive */
+  --fs-neutral-solid: #f5f5f5;
+  --fs-neutral-hover: #dcdcdc;
+  --fs-on-neutral: #0d0d0d;
+  --fs-neutral-soft: rgba(255, 255, 255, 0.06);
+  --fs-neutral-soft-hover: rgba(255, 255, 255, 0.11);
+
+  /* Surgical Brand Accent (Luminous ZEN Kaiz Pink-Magenta) */
+  --fs-brand: #f263ca;
+  --fs-brand-hover: #ff82dc;
+  --fs-brand-soft: rgba(242, 99, 202, 0.14);
+  --fs-brand-border: rgba(242, 99, 202, 0.34);
+  --fs-brand-ink: #ffc2ee;
+  --fs-on-brand: #111111;
+
+  /* Semantic: Verified Safe */
+  --fs-safe: #3fab53;
+  --fs-safe-hover: #52c468;
+  --fs-safe-soft: rgba(63, 171, 83, 0.14);
+  --fs-safe-border: rgba(63, 171, 83, 0.34);
+  --fs-safe-ink: #a6f8b1;
+  --fs-on-safe: #0a180d;
+
+  /* Semantic: Warning / HITL Pending */
+  --fs-warn: #ffc759;
+  --fs-warn-solid: #ffba1a;
+  --fs-warn-soft: rgba(255, 199, 89, 0.13);
+  --fs-warn-border: rgba(255, 199, 89, 0.32);
+  --fs-warn-ink: #ffdf9e;
+
+  /* Semantic: Danger / Critical Scam */
+  --fs-danger: #fb6743;
+  --fs-danger-hover: #ff7e5e;
+  --fs-danger-soft: rgba(251, 103, 67, 0.14);
+  --fs-danger-border: rgba(251, 103, 67, 0.34);
+  --fs-danger-ink: #ffc4b5;
+  --fs-on-danger: #1a0703;
+
+  /* Semantic: Info / Forensics / Telemetry */
+  --fs-info: #499bff;
+  --fs-info-soft: rgba(73, 155, 255, 0.14);
+  --fs-info-border: rgba(73, 155, 255, 0.32);
+  --fs-info-ink: #c2dfff;
+
+  /* Semantic: Focus Ring */
+  --fs-focus-ring: rgba(242, 99, 202, 0.38);
+
+  /* Syntax Highlighting (Dark) */
+  --fs-code-key: #7cc0ff;
+  --fs-code-string: #8ee89f;
+  --fs-code-number: #ffd37d;
+  --fs-code-bool: #ff9ae4;
+  --fs-code-punct: rgba(255, 255, 255, 0.42);
+
+  /* ZEN Kaiz Elevation Shadows (Deepened for Dark Canvas) */
+  --fs-shadow-1: 0 4px 12px -4px rgba(0, 0, 0, 0.45), 0 1px 4px -1px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.03);
+  --fs-shadow-2: 0 14px 40px -14px rgba(0, 0, 0, 0.62), 0 4px 16px -6px rgba(0, 0, 0, 0.55);
+  --fs-shadow-3: 0 20px 64px -18px rgba(0, 0, 0, 0.72), 0 10px 26px -10px rgba(0, 0, 0, 0.6);
+  --fs-shadow-4: 0 32px 84px -24px rgba(0, 0, 0, 0.8), 0 20px 44px -12px rgba(0, 0, 0, 0.7);
+  --fs-shadow-input: inset 0 1px 3px rgba(0, 0, 0, 0.42);
+}
+
+/* Adaptive Dual-Geometry Modes (ZEN Kaiz Architecture) */
+:root,
+[data-radius="rounded"] {
+  --fs-radius-card: 22px;
+  --fs-radius-card-sm: 16px;
+  --fs-radius-control: 9999px;
+  --fs-radius-input: 14px;
+  --fs-radius-modal: 28px;
+}
+
+[data-radius="standard"] {
+  --fs-radius-card: 16px;
+  --fs-radius-card-sm: 12px;
+  --fs-radius-control: 10px;
+  --fs-radius-input: 10px;
+  --fs-radius-modal: 18px;
+}
+
+/* Motion Tokens (ZEN Kaiz Spring Physics) */
+:root {
+  --fs-motion-instant: 120ms;
+  --fs-motion-fast: 200ms;
+  --fs-motion-base: 300ms;
+  --fs-motion-slow: 450ms;
+  --fs-ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --fs-ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --fs-ease-emphasized: linear(
+    0, 0.008, 0.033, 0.074, 0.129, 0.197, 0.275, 0.36, 0.449, 0.538,
+    0.625, 0.706, 0.78, 0.846, 0.901, 0.946, 0.98, 1.005, 1.022, 1.032,
+    1.037, 1.038, 1.035, 1.03, 1.024, 1.018, 1.012, 1.007, 1.004, 1.001, 1
+  );
+  --fs-ease-spring: linear(
+    0, 0.011, 0.044, 0.097, 0.168, 0.254, 0.352, 0.458, 0.567, 0.675,
+    0.778, 0.873, 0.955, 1.024, 1.078, 1.117, 1.143, 1.157, 1.163, 1.16,
+    1.151, 1.137, 1.12, 1.1, 1.08, 1.06, 1.041, 1.025, 1.012, 1.002,
+    0.996, 0.992, 0.991, 0.992, 0.994, 0.996, 0.998, 0.999, 1
+  );
 }
 
 @theme inline {
-  --font-sans: var(--font-be-vietnam-pro), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-html,
-body {
+html {
   min-height: 100%;
+  background-color: var(--fs-canvas);
+  color: var(--fs-ink-strong);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  min-height: 100dvh;
+  background-color: var(--fs-canvas);
+  color: var(--fs-ink-strong);
+  transition: background-color var(--fs-motion-fast) var(--fs-ease-standard),
+    color var(--fs-motion-fast) var(--fs-ease-standard);
+}
+
+/* ZEN Kaiz Architectural Primitives */
+.zen-glass {
+  background-color: var(--fs-popover);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+}
+
+.zen-card {
+  background-color: var(--fs-surface);
+  border: 1px solid var(--fs-border-pale);
+  border-radius: var(--fs-radius-card);
+  box-shadow: var(--fs-shadow-1);
+}
+
+.zen-card-interactive {
+  transition: transform var(--fs-motion-slow) var(--fs-ease-emphasized),
+    box-shadow var(--fs-motion-base) var(--fs-ease-standard),
+    border-color var(--fs-motion-fast) var(--fs-ease-standard),
+    background-color var(--fs-motion-fast) var(--fs-ease-standard);
+}
+
+.zen-card-interactive:hover {
+  border-color: var(--fs-border-subtle);
+  box-shadow: var(--fs-shadow-2);
+  transform: translateY(-2px);
+}
+
+.pressable {
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform var(--fs-motion-slow) var(--fs-ease-spring),
+    background-color var(--fs-motion-fast) var(--fs-ease-standard),
+    border-color var(--fs-motion-fast) var(--fs-ease-standard),
+    color var(--fs-motion-fast) var(--fs-ease-standard),
+    box-shadow var(--fs-motion-fast) var(--fs-ease-standard),
+    opacity var(--fs-motion-fast) var(--fs-ease-standard);
+}
+
+.pressable:active:not(:disabled) {
+  transform: scale(0.97, 0.94);
+  transition-duration: var(--fs-motion-instant);
+  transition-timing-function: var(--fs-ease-standard);
+}
+
+.pressable:disabled {
+  cursor: not-allowed;
+}
+
+.zen-focus {
+  outline: none;
+}
+
+.zen-focus:focus-visible {
+  box-shadow: 0 0 0 2px var(--fs-surface), 0 0 0 4px var(--fs-brand);
+}
+
+/* Keyframes */
+@keyframes zen-scan {
+  0% {
+    transform: translateY(-8%);
+    opacity: 0.25;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(104%);
+    opacity: 0.25;
+  }
+}
+
+@keyframes zen-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes zen-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.animate-zen-scan {
+  animation: zen-scan 2.1s var(--fs-ease-standard) infinite;
+}
+
+.animate-zen-fade-up {
+  animation: zen-fade-up var(--fs-motion-base) var(--fs-ease-emphasized) both;
+}
+
+.animate-zen-pop {
+  animation: zen-pop var(--fs-motion-slow) var(--fs-ease-spring) both;
+}
+
+/* ReactFlow Theme Harmony */
+.react-flow__controls {
+  border-radius: 10px !important;
+  overflow: hidden;
+  border: 1px solid var(--fs-border-subtle) !important;
+  background: var(--fs-surface) !important;
+  box-shadow: var(--fs-shadow-2) !important;
+}
+
+.react-flow__controls-button {
+  background: var(--fs-surface) !important;
+  color: var(--fs-ink-base) !important;
+  border-bottom: 1px solid var(--fs-border-pale) !important;
+}
+
+.react-flow__controls-button:hover {
+  background: var(--fs-neutral-soft-hover) !important;
+  color: var(--fs-ink-strong) !important;
+}
+
+.react-flow__minimap {
+  border-radius: 10px !important;
+  overflow: hidden;
+  border: 1px solid var(--fs-border-subtle) !important;
+  background: var(--fs-surface) !important;
+}
+
+/* Reduced Motion Guard (WCAG / ZEN Kaiz / UI-UX Pro Max) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .zen-card-interactive:hover,
+  .pressable:active:not(:disabled) {
+    transform: none !important;
+  }
 }

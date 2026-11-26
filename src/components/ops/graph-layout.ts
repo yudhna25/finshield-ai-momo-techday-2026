@@ -9,40 +9,12 @@ export interface EntityFlowNodeData extends Record<string, unknown> {
   rawNode: EntityGraphNode;
 }
 
-const NODE_STYLE_BY_TYPE: Record<
-  EntityGraphNode['type'],
-  { border: string; background: string; glow: string; tag: string }
-> = {
-  MULE_ACCOUNT: {
-    border: '#F43F5E',
-    background: '#1F101B',
-    glow: '0 0 24px rgba(244, 63, 94, 0.35)',
-    tag: 'TK MULE',
-  },
-  CAMPAIGN: {
-    border: '#D82D8B',
-    background: '#1E1021',
-    glow: '0 0 22px rgba(216, 45, 139, 0.35)',
-    tag: 'CHIẾN DỊCH',
-  },
-  PHISHING_DOMAIN: {
-    border: '#F59E0B',
-    background: '#1C160C',
-    glow: '0 0 18px rgba(245, 158, 11, 0.28)',
-    tag: 'DOMAIN PHISHING',
-  },
-  DEVICE_FP: {
-    border: '#A855F7',
-    background: '#181126',
-    glow: '0 0 18px rgba(168, 85, 247, 0.28)',
-    tag: 'THIẾT BỊ CHUNG',
-  },
-  VICTIM_SIM: {
-    border: '#38BDF8',
-    background: '#0D1B2A',
-    glow: '0 0 16px rgba(56, 189, 248, 0.24)',
-    tag: 'NẠN NHÂN',
-  },
+const NODE_TAGS: Record<EntityGraphNode['type'], string> = {
+  MULE_ACCOUNT: 'TK MULE',
+  CAMPAIGN: 'CHIẾN DỊCH',
+  PHISHING_DOMAIN: 'DOMAIN PHISHING',
+  DEVICE_FP: 'THIẾT BỊ CHUNG',
+  VICTIM_SIM: 'NẠN NHÂN',
 };
 
 function buildStyledNode(
@@ -50,31 +22,20 @@ function buildStyledNode(
   x: number,
   y: number,
 ): Node<EntityFlowNodeData> {
-  const palette = NODE_STYLE_BY_TYPE[node.type] ?? NODE_STYLE_BY_TYPE.CAMPAIGN;
+  const tag = NODE_TAGS[node.type] ?? NODE_TAGS.CAMPAIGN;
   const safeX = Number.isFinite(x) ? Math.round(x) : 280;
   const safeY = Number.isFinite(y) ? Math.round(y) : 140;
 
   return {
     id: node.id,
+    type: 'entityCard',
     position: { x: safeX, y: safeY },
     data: {
-      label: `[${palette.tag}] ${node.label} (${node.riskScore}/100)`,
+      label: `[${tag}] ${node.label} (${node.riskScore}/100)`,
       nodeType: node.type,
       riskScore: node.riskScore,
       meta: node.meta,
       rawNode: node,
-    },
-    style: {
-      background: palette.background,
-      color: '#F8FAFC',
-      border: `1.5px solid ${palette.border}`,
-      boxShadow: palette.glow,
-      borderRadius: '12px',
-      padding: '10px 12px',
-      fontSize: '12px',
-      fontWeight: 600,
-      width: 220,
-      fontFamily: 'var(--font-sans), system-ui, sans-serif',
     },
   };
 }
@@ -98,31 +59,30 @@ export function layoutEntityGraphNodes(
     (n) => n.type === 'PHISHING_DOMAIN' || n.type === 'DEVICE_FP',
   );
 
-  // Fallback if all nodes fall in one bucket
   const hasMultipleCols =
     [leftNodes.length > 0, centerNodes.length > 0, rightNodes.length > 0].filter(Boolean)
       .length > 1;
 
   if (!hasMultipleCols) {
     return rawNodes.map((n, idx) =>
-      buildStyledNode(n, 60 + (idx % 3) * 260, 40 + Math.floor(idx / 3) * 110),
+      buildStyledNode(n, 48 + (idx % 3) * 280, 40 + Math.floor(idx / 3) * 124),
     );
   }
 
   const positioned: Node<EntityFlowNodeData>[] = [];
-  const rowGap = 96;
+  const rowGap = 114;
 
   const placeColumn = (items: EntityGraphNode[], x: number) => {
     const totalHeight = Math.max(0, (items.length - 1) * rowGap);
-    const startY = Math.max(24, Math.round((300 - totalHeight) / 2));
+    const startY = Math.max(24, Math.round((320 - totalHeight) / 2));
     items.forEach((item, idx) => {
       positioned.push(buildStyledNode(item, x, startY + idx * rowGap));
     });
   };
 
-  placeColumn(leftNodes, 24);
-  placeColumn(centerNodes, 310);
-  placeColumn(rightNodes, 596);
+  placeColumn(leftNodes, 20);
+  placeColumn(centerNodes, 336);
+  placeColumn(rightNodes, 652);
 
   return positioned;
 }
@@ -157,20 +117,23 @@ export function buildEntityGraphEdges(graph: EntityGraphPayload): Edge[] {
       animated: isMoneyFlow,
       label: amountText,
       style: {
-        stroke: isMoneyFlow ? '#F43F5E' : '#F59E0B',
+        stroke: isMoneyFlow ? '#FB6743' : '#FFC759',
         strokeWidth: isMoneyFlow ? 2 : 1.5,
       },
       labelStyle: {
-        fill: '#E2E8F0',
-        fontSize: 10,
+        fill: '#F5F5F5',
+        fontSize: 10.5,
+        fontWeight: 600,
         fontFamily: 'var(--font-mono), monospace',
       },
       labelBgStyle: {
-        fill: '#0F172A',
-        fillOpacity: 0.92,
+        fill: '#191919',
+        fillOpacity: 0.94,
+        stroke: isMoneyFlow ? 'rgba(251, 103, 67, 0.45)' : 'rgba(255, 199, 89, 0.4)',
+        strokeWidth: 1,
       },
-      labelBgPadding: [6, 3] as [number, number],
-      labelBgBorderRadius: 6,
+      labelBgPadding: [8, 4] as [number, number],
+      labelBgBorderRadius: 999,
     };
   });
 }

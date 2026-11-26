@@ -6,9 +6,11 @@ import { ApiKeyCard } from '@/components/developers/ApiKeyCard';
 import { CodeSnippetsTabs } from '@/components/developers/CodeSnippetsTabs';
 import { LiveApiPlayground } from '@/components/developers/LiveApiPlayground';
 import { DEVELOPER_PLAYGROUND_PRESETS } from '@/components/developers/snippets';
+import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
 import { API_V1_RATE_LIMIT_PER_MIN } from '@/shared/constants';
 
 export default function DevelopersPortalPage() {
+  const { markTourStep } = useFinShieldTheme();
   const [payloadJson, setPayloadJson] = useState(
     DEVELOPER_PLAYGROUND_PRESETS[0].payloadJson,
   );
@@ -34,92 +36,122 @@ export default function DevelopersPortalPage() {
   }, [loadKeyStats]);
 
   return (
-    <main className="min-h-[calc(100vh-3.75rem)] bg-[#090D16] text-slate-100">
-      <div className="mx-auto max-w-6xl space-y-6 px-3 py-6 sm:px-6">
-        {/* Hero Header */}
-        <header className="rounded-2xl border border-slate-800/90 bg-gradient-to-br from-[#0F172A] via-[#101B30] to-[#090D16] p-6 shadow-xl">
+    <main className="min-h-[calc(100dvh-62px)] bg-[var(--fs-canvas)] text-[var(--fs-ink-strong)]">
+      <div className="mx-auto max-w-[1440px] space-y-5 px-3 py-6 sm:px-6">
+        {/* Precision Hero Header */}
+        <header className="zen-card p-5 sm:p-6">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 font-mono text-[11px] font-semibold text-emerald-300">
-              <Boxes className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--fs-safe-ink)]">
+              <Boxes className="h-3.5 w-3.5 text-[var(--fs-safe)]" aria-hidden="true" />
               FinShield Public Shield API v1
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 font-mono text-[11px] text-cyan-300">
-              <Zap className="h-3 w-3" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] px-3 py-1 font-mono text-[11px] font-medium text-[var(--fs-info-ink)]">
+              <Zap className="h-3 w-3 text-[var(--fs-info)]" aria-hidden="true" />
               Layer 1 Fast-Path &lt; 200ms
             </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-900 px-3 py-1 font-mono text-[11px] text-slate-300">
-              <Lock className="h-3 w-3 text-amber-400" aria-hidden="true" />
+            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3 py-1 font-mono text-[11px] text-[var(--fs-ink-muted)]">
+              <Lock className="h-3 w-3 text-[var(--fs-warn)]" aria-hidden="true" />
               Zero-PII Audit Trail
             </span>
           </div>
 
-          <h1 className="mt-3 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+          <h1 className="mt-3.5 text-2xl font-semibold tracking-[-0.03em] text-[var(--fs-ink-strong)] sm:text-[30px]">
             Nhúng Lá chắn Chống Lừa đảo vào Ví Điện tử &amp; Ngân hàng chỉ với 1 REST Call
           </h1>
-          <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-300">
-            Endpoint <code className="font-mono text-emerald-300">POST /api/v1/shield/check</code> chia
-            sẻ chung lõi 5 tầng với ứng dụng B2C <code className="font-mono text-cyan-300">/</code> và tự
-            động thực thi mọi chính sách vừa được chuyên viên phê duyệt trên{' '}
-            <code className="font-mono text-pink-300">/ops</code> mà không cần deploy lại hệ thống đối tác.
+          <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-[var(--fs-ink-muted)]">
+            Endpoint{' '}
+            <code className="rounded bg-[var(--fs-safe-soft)] px-1.5 py-0.5 font-mono text-xs text-[var(--fs-safe-ink)]">
+              POST /api/v1/shield/check
+            </code>{' '}
+            chia sẻ chung lõi 5 tầng với ứng dụng B2C <code className="font-mono text-[var(--fs-info-ink)]">/</code> và
+            tự động áp dụng mọi luật vừa được chuyên viên duyệt trên{' '}
+            <code className="font-mono text-[var(--fs-brand-ink)]">/ops</code> mà không cần deploy lại hệ thống đối tác.
           </p>
         </header>
 
-        {/* Sandbox API Key Card */}
+        {/* Inline Sandbox API Key Strip */}
         <ApiKeyCard requestCount={requestCount} rateLimitPerMin={rateLimitPerMin} />
 
-        {/* Interactive Live Playground */}
+        {/* Interactive Split Workbench (JSON Editor + Dual-Tab Live Response & Partner Preview) */}
         <LiveApiPlayground
           payloadJson={payloadJson}
           onPayloadChange={setPayloadJson}
-          onRequestCompleted={() => void loadKeyStats()}
+          onRequestCompleted={() => {
+            markTourStep('api_v1_test');
+            void loadKeyStats();
+          }}
         />
 
-        {/* Copy-paste Code Snippets */}
-        <CodeSnippetsTabs payloadJson={payloadJson} />
+        {/* Synchronized Copy-Ready Snippets + Contract Reference Side-by-Side on XL */}
+        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+          <div className="xl:col-span-6">
+            <CodeSnippetsTabs payloadJson={payloadJson} />
+          </div>
 
-        {/* Response Contract Reference */}
-        <section className="rounded-2xl border border-slate-800/90 bg-[#0F172A]/85 p-5 shadow-xl">
-          <h2 className="text-sm font-bold text-white">
-            Hợp đồng Dữ liệu Phản hồi (<code className="font-mono text-cyan-300">ApiCheckResponse</code>)
-          </h2>
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-800 font-mono text-[11px] uppercase text-slate-400">
-                <tr>
-                  <th className="py-2 pr-4">Trường</th>
-                  <th className="py-2 pr-4">Kiểu</th>
-                  <th className="py-2">Ý nghĩa vận hành cho đối tác</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/70 text-slate-300">
-                <tr>
-                  <td className="py-2.5 pr-4 font-mono text-cyan-300">riskScore / riskLevel</td>
-                  <td className="py-2.5 pr-4 font-mono text-slate-400">0..100 | SAFE..CRITICAL</td>
-                  <td className="py-2.5">Điểm rủi ro tổng hợp từ Layer 1 xác định, Threat KB &amp; Vision AI.</td>
-                </tr>
-                <tr>
-                  <td className="py-2.5 pr-4 font-mono text-cyan-300">recommendedAction</td>
-                  <td className="py-2.5 pr-4 font-mono text-slate-400">PROCEED | COOLING_OFF_15S | REQUIRE_GUARDIAN_COSIGN | BLOCK_RECOMMENDED</td>
-                  <td className="py-2.5">Hành động UI đề xuất ngay trước màn hình xác nhận OTP/sinh trắc học.</td>
-                </tr>
-                <tr>
-                  <td className="py-2.5 pr-4 font-mono text-cyan-300">matchedPolicyIds</td>
-                  <td className="py-2.5 pr-4 font-mono text-slate-400">string[]</td>
-                  <td className="py-2.5">Danh sách luật nền hoặc luật vừa được chuyên viên duyệt trên <code className="font-mono">/ops</code> khớp giao dịch.</td>
-                </tr>
-                <tr>
-                  <td className="py-2.5 pr-4 font-mono text-cyan-300">X-FinShield-Latency-Ms</td>
-                  <td className="py-2.5 pr-4 font-mono text-slate-400">HTTP Header (ms)</td>
-                  <td className="py-2.5">Độ trễ xử lý thực tế trên server để đo SLA tích hợp ví điện tử.</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <div className="mt-3 flex items-center gap-2 text-[11px] text-emerald-300">
-            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-            Mọi lượt gọi API v1 chỉ ghi log kiểm toán (audit_logs), không làm nhiễu hàng đợi cảnh báo B2C của /ops.
-          </div>
-        </section>
+          <section className="zen-card p-4 sm:p-5 xl:col-span-6">
+            <h2 className="text-[13.5px] font-semibold tracking-[-0.015em] text-[var(--fs-ink-strong)]">
+              Hợp đồng Dữ liệu Phản hồi (<code className="font-mono text-[var(--fs-info-ink)]">ApiCheckResponse</code>)
+            </h2>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[var(--fs-border-pale)] font-mono text-[10.5px] uppercase tracking-[0.04em] text-[var(--fs-ink-muted)]">
+                  <tr>
+                    <th className="py-2 pr-3">Trường</th>
+                    <th className="py-2 pr-3">Kiểu</th>
+                    <th className="py-2">Ý nghĩa vận hành cho đối tác</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--fs-border-pale)] text-[var(--fs-ink-base)]">
+                  <tr>
+                    <td className="py-2.5 pr-3 font-mono text-[11.5px] font-medium text-[var(--fs-info-ink)]">
+                      riskScore / riskLevel
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono text-[11px] text-[var(--fs-ink-muted)]">
+                      0..100 | SAFE..CRITICAL
+                    </td>
+                    <td className="py-2.5 leading-relaxed">
+                      Điểm rủi ro tổng hợp từ Layer 1 xác định, Threat KB &amp; Vision AI.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-3 font-mono text-[11.5px] font-medium text-[var(--fs-info-ink)]">
+                      recommendedAction
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono text-[11px] text-[var(--fs-ink-muted)]">
+                      PROCEED | COOLING_OFF_15S | REQUIRE_GUARDIAN_COSIGN | BLOCK_RECOMMENDED
+                    </td>
+                    <td className="py-2.5 leading-relaxed">
+                      Hành động UI đề xuất ngay trước màn hình xác nhận OTP / sinh trắc học.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-3 font-mono text-[11.5px] font-medium text-[var(--fs-info-ink)]">
+                      matchedPolicyIds
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono text-[11px] text-[var(--fs-ink-muted)]">string[]</td>
+                    <td className="py-2.5 leading-relaxed">
+                      Danh sách luật nền hoặc luật vừa được chuyên viên duyệt trên{' '}
+                      <code className="font-mono">/ops</code> khớp giao dịch.
+                    </td>
+                  </tr>
+                  <tr>
+                    <td className="py-2.5 pr-3 font-mono text-[11.5px] font-medium text-[var(--fs-info-ink)]">
+                      X-FinShield-Latency-Ms
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono text-[11px] text-[var(--fs-ink-muted)]">HTTP Header</td>
+                    <td className="py-2.5 leading-relaxed">
+                      Độ trễ xử lý thực tế trên server để giám sát SLA tích hợp ví điện tử.
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-3.5 flex items-center gap-2 rounded-xl border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3 py-2 text-[11.5px] text-[var(--fs-safe-ink)]">
+              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
+              Mọi lượt gọi API v1 chỉ ghi log kiểm toán (audit_logs), không làm nhiễu hàng đợi cảnh báo B2C của /ops.
+            </div>
+          </section>
+        </div>
       </div>
     </main>
   );
