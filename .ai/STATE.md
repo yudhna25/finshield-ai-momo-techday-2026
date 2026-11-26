@@ -1,6 +1,6 @@
 # Project Live State — MoMo Tech Contest 2026
 
-> **Cập nhật lần cuối:** `2026-11-26 16:07 +07:00` bởi `Antigravity (Gemini 4 Neon)` — *Acting Orchestrator + Lead Developer* (xử lý triệt để toàn bộ 11 mục trong báo cáo kiểm chứng Codex `20261126-1541`)
+> **Cập nhật lần cuối:** `2026-11-26 16:15 +07:00` bởi `Codex — Lead Engineer` (kiểm chứng snapshot `b03dca7`)
 
 ---
 
@@ -14,7 +14,7 @@
 - **Locked Identity (`ADR-001` & `ADR-002`):** **FinShield AI** — **Định vị 1** (B2C thật cho Người dùng & Gia đình VN tại `/` + `/guardian/[token]`, nối Realtime với `/ops`), triển khai theo **Phương án B** (có thêm Public API `POST /api/v1/shield/check` & `/developers`), dùng **Next.js 15 TS + Tailwind v4 + Vercel Hobby + Supabase Free + DeepSeek-V4.1-Flash (`deepseek-flash` chính chủ)**.
 - **Private GitHub Repo:** `https://github.com/yudhna25/finshield-ai-momo-techday-2026` (**Private**)
 - **Handoff toàn dự án gần nhất:** [Plan 0](./handoffs/20261126-0002_orchestrator_plan0-complete.md) và [báo cáo](./reports/20261126-0002_orchestrator_plan0-report.md).
-- **Lane 3, hoàn tất xử lý báo cáo recheck `20261126-1541` trên `feat/lane-3-ops-workspace`:** Đóng toàn bộ 11 mục trong phạm vi Lane 3 (RPC ACLs `PUBLIC`/`anon`/`authenticated` -> `service_role`, cô lập phiên `DEMO`/`VERIFIED` + cấm fallback secret trên production, làm sạch PII cả bản ghi cũ & tài khoản ngắn, sàn điểm AST `>= 85`, helper `mintGuardianRealtimeJwt`, giữ nguyên `CONTAINED` khi điều tra lại, `eval_runs` nullable + nhãn `SEED PRE-RUN`, CSV strict + số dòng vật lý, `useDialogA11y` ref fix, `search_path = public, extensions` + `pattern_text % p_query`, và luồng SSE xác thực `/api/ops/alerts/stream` dưới 2s). **85/85 test (`14/14` suite), `tsc --noEmit`, `next build` và `-VerifyBuild` (147 file sạch, 0 vi phạm) đều PASS.** Còn chờ tích hợp Lane 1/Lane 2 & triển khai Supabase/Vercel thật (`T-014`). [Handoff mới nhất](./handoffs/20261126-1607_workspace_plan3-recheck-resolved.md) · [Báo cáo mới nhất](./reports/20261126-1607_workspace_plan3-recheck-resolved.md)
+- **Lane 3, kiểm chứng snapshot `b03dca7`:** 85/85 test, typecheck, build và ZIP build đạt. PostgreSQL local xác nhận ACL/RPC và FTS/trigram. Chrome xác nhận SSE nội bộ 220 ms, focus ổn định và containment tuần tự. Cổng deploy còn demo scope, PII, SSE qua Supabase và kiểm tra dữ liệu. [Handoff mới nhất](./handoffs/20261126-1615_workspace_plan3-final-recheck.md) · [Báo cáo mới nhất](./reports/20261126-1615_workspace_plan3-final-recheck.md)
 
 ---
 
@@ -53,4 +53,4 @@
 ## 4. Active Task Locks
 - `src/shared/*`, `supabase/migrations/001_init.sql`, `src/components/shared/*`, `src/app/{layout.tsx,globals.css}`: **FROZEN on `main`** (chỉ sửa qua ADR mới).
 - 3 Swimlanes đã mở khóa chạy song song trên 3 nhánh riêng theo `docs/architecture/TEAM_WORKFLOW.md`.
-- Lane 3 đã đóng sạch toàn bộ phát hiện P1/P2 trong phạm vi nhánh `feat/lane-3-ops-workspace` (85/85 test + `-VerifyBuild` đạt). Bước tiếp theo là kiểm chứng lại trên Postgres/Supabase thật cùng tích hợp Lane 1 (`/api/v1/shield/check`, `evals`) và Lane 2 (`/guardian/[token]` dùng `mintGuardianRealtimeJwt`).
+- Review snapshot Lane 3 hoàn thành. Xử lý các phát hiện còn mở trong báo cáo trước khi bật Ops công khai và chạy `T-014` trên Supabase/Vercel cùng Lane 1/2.
