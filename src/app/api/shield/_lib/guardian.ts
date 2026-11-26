@@ -1,0 +1,200 @@
+import { createHash } from 'node:crypto';
+import { GuardianCreateSchema, GuardianRespondSchema } from '@/shared/schemas';
+import { RISK_LEVEL_LABELS_VI, SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
+import type { FinShieldRepos } from '@/shared/db-interfaces';
+import type { GuardianApprovalRequest, GuardianDecisionStatus, ScamAlertRecord } from '@/shared/types';
+import { ON_CALL_SUMMARY_LINE } from '@/components/shield/guardian-message';
+import { redactPii } from './redact';
+
+/** Token do repo sinh ra: 16 byte ngẫu nhiên dạng hex. Chặn sớm mọi chuỗi lạ. */
+const TOKEN_PATTERN = /^[a-f0-9]{32}$/;
+
+export type GuardianDecision = Exclude<GuardianDecisionStatus, 'PENDING'>;
+
+/** Phần được phép hiện cho người thân (không có alertId / requestId nội bộ). */
+export interface GuardianPublicView {
+  senderAlias: string;
+  guardianName: string;
+  amountVnd: number;
+  riskSummary: string;
+  status: GuardianDecisionStatus;
+  expiresAt: string;
+  respondedAt?: string;
+  /** Lúc tạo yêu cầu: người thân biết tin này mới hay đã cũ. */
+  createdAt: string;
+  /** Mã 4 số hiện ở CẢ màn hình người gửi lẫn trang người thân, đọc cho nhau qua điện thoại để chắc link là thật. */
+  verificationCode: string;
+}
+
+/**
+ * Mã đối chiếu suy ra từ token (không cần thêm cột DB). Ai có link đều thấy mã — đó là chủ ý:
+ * kẻ mạo danh gửi link của chính họ sẽ có mã khác với màn hình của người thân thật.
+ */
+export function guardianVerificationCode(token: string): string {
+  const n = createHash('sha256').update(`finshield-guardian:${token}`).digest().readUInt32BE(0);
+  return String(n % 10_000).padStart(4, '0');
+}
+
+export interface GuardianDeps {
+  repos: Pick<FinShieldRepos, 'alerts' | 'guardian'> & Partial<Pick<FinShieldRepos, 'audit'>>;
+  now?: () => Date;
+}
+
+const json = (status: number, body: unknown) =>
+  Response.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
+
+/** Ghi nhật ký không được làm hỏng thao tác chính (đã lưu xong) của người dùng. */
+async function safeAudit(deps: GuardianDeps, entry: { actor: 'CONSUMER' | 'GUARDIAN'; action: string; targetId?: string }) {
+  try {
+    await deps.repos.audit?.append(entry);
+  } catch (err) {
+    console.error('[shield/guardian] audit failed', err);
+  }
+}
+
+const cleanName = (value: string) => value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
+
+export function toGuardianPublicView(req: GuardianApprovalRequest): GuardianPublicView {
+  return {
+    senderAlias: req.senderAlias,
+    guardianName: req.guardianName,
+    amountVnd: req.amountVnd,
+    riskSummary: req.riskSummary,
+    status: req.status,
+    expiresAt: req.expiresAt,
+    respondedAt: req.respondedAt,
+    createdAt: req.createdAt,
+    verificationCode: guardianVerificationCode(req.shareToken),
+  };
+}
+
+/**
+ * Tóm tắt rủi ro cho người thân, dựng từ cảnh báo ĐÃ LƯU trên máy chủ (đã che PII):
+ * dòng 1 là mức rủi ro, (nếu có) dòng "đang nghe điện thoại với người lạ", rồi tối đa 3 bằng chứng.
+ */
+export function buildRiskSummary(
+  alert: Pick<ScamAlertRecord, 'riskScore' | 'riskLevel' | 'typology' | 'signals'>,
+  options: { senderOnCall?: boolean } = {},
+): string {
+  const head = `${alert.riskScore}/100 — ${RISK_LEVEL_LABELS_VI[alert.riskLevel]} · ${SCAM_TYPOLOGY_LABELS_VI[alert.typology]}`;
+  const evidence = alert.signals
+    .filter((s) => s.severity !== 'SAFE')
+    .slice(0, 3)
+    .map((s) => redactPii(s.title));
+  return [head, ...(options.senderOnCall ? [ON_CALL_SUMMARY_LINE] : []), ...evidence].join('\n').slice(0, 500);
+}
+
+async function findAlertByVerdictId(repos: GuardianDeps['repos'], verdictId: string) {
+  // TODO(lane-3): khi có Supabase repo, nên có `alerts.getByVerdictId` thay vì quét danh sách.
+  return (await repos.alerts.listAlerts(500)).find((a) => a.verdictId === verdictId) ?? null;
+}
+
+/**
+ * POST /api/shield/guardian — tạo link nhờ người thân đồng duyệt.
+ * `alertId` trong body là `verdictId` của kết quả. Số tiền và tóm tắt rủi ro lấy từ cảnh báo
+ * đã lưu, KHÔNG lấy theo body, để không ai dùng trang của FinShield gửi nội dung tự bịa cho người thân.
+ */
+export async function handleGuardianCreate(body: unknown, deps: GuardianDeps): Promise<Response> {
+  const parsed = GuardianCreateSchema.safeParse(body);
+  if (!parsed.success) {
+    const field = parsed.error.issues[0]?.path[0];
+    if (field === 'senderAlias') return json(400, { error: 'Hãy nhập tên của bạn (tối đa 80 ký tự).' });
+    if (field === 'guardianName') return json(400, { error: 'Hãy nhập tên người thân (tối đa 80 ký tự).' });
+    return json(400, { error: 'Thông tin gửi lên không hợp lệ.' });
+  }
+  const senderAlias = cleanName(parsed.data.senderAlias);
+  const guardianName = cleanName(parsed.data.guardianName);
+  if (!senderAlias || !guardianName) return json(400, { error: 'Hãy nhập đủ tên của bạn và tên người thân.' });
+
+  const alert = await findAlertByVerdictId(deps.repos, parsed.data.alertId);
+  if (!alert) {
+    return json(404, { error: 'Không tìm thấy kết quả kiểm tra này. Hãy bấm "Kiểm tra ngay" lại rồi thử lần nữa.' });
+  }
+
+  // Cờ "đang nghe điện thoại với người lạ" do người gửi tự đánh dấu (ngoài schema chung).
+  // Lấy từ trình duyệt là chấp nhận được: nó chỉ THÊM cảnh báo cho người thân, không thể dùng để trấn an.
+  const senderOnCall =
+    typeof body === 'object' && body !== null && (body as { isOnSuspiciousCall?: unknown }).isOnSuspiciousCall === true;
+
+  const created = await deps.repos.guardian.createRequest({
+    alertId: alert.id,
+    senderAlias,
+    guardianName,
+    amountVnd: alert.amountVnd ?? 0,
+    riskSummary: buildRiskSummary(alert, { senderOnCall }),
+  });
+  await safeAudit(deps, { actor: 'CONSUMER', action: 'GUARDIAN_REQUEST_CREATED', targetId: alert.id });
+
+  return json(201, { shareToken: created.shareToken, expiresAt: created.expiresAt, request: toGuardianPublicView(created) });
+}
+
+/** GET /api/shield/guardian/[token] — 404 không có, 410 hết hạn (khi chưa trả lời); đã trả lời vẫn trả 200 kèm kết quả. */
+export async function handleGuardianGet(token: string, deps: GuardianDeps): Promise<Response> {
+  if (!TOKEN_PATTERN.test(token)) return json(404, { error: 'Link không tồn tại.' });
+  const found = await deps.repos.guardian.getByToken(token);
+  if (!found) return json(404, { error: 'Link không tồn tại.' });
+  const now = deps.now?.() ?? new Date();
+  if (found.status === 'PENDING' && new Date(found.expiresAt) <= now) {
+    return json(410, { error: 'Link đã hết hạn sau 30 phút.', request: toGuardianPublicView(found) });
+  }
+  return json(200, { request: toGuardianPublicView(found) });
+}
+
+/**
+ * Ý nghĩa 2 lựa chọn (giữ giá trị enum của schema chung):
+ * - REJECTED_STOP_TRANSFER: người thân khuyên DỪNG giao dịch.
+ * - APPROVED: người thân "đã gọi nói chuyện với người gửi". KHÔNG có nghĩa giao dịch an toàn —
+ *   giao diện không bao giờ hiện chữ "an toàn" từ lựa chọn này, vì kẻ gian có thể tự bấm nếu
+ *   ép nạn nhân gửi link cho chúng.
+ */
+const AUDIT_ACTION: Record<GuardianDecision, string> = {
+  REJECTED_STOP_TRANSFER: 'GUARDIAN_ADVISED_STOP',
+  APPROVED: 'GUARDIAN_CALLED_SENDER',
+};
+
+/**
+ * POST /api/shield/guardian/[token] — người thân trả lời, chỉ 1 lần.
+ * 409 nếu đã trả lời, 410 nếu quá 30 phút. Thành công thì phát Realtime Broadcast cho người gửi.
+ */
+export async function handleGuardianRespond(
+  token: string,
+  body: unknown,
+  deps: GuardianDeps & { emitGuardianBroadcast: (token: string, decision: GuardianDecision) => Promise<unknown> },
+): Promise<Response> {
+  if (!TOKEN_PATTERN.test(token)) return json(404, { error: 'Link không tồn tại.' });
+  const parsed = GuardianRespondSchema.safeParse(body);
+  if (!parsed.success) return json(400, { error: 'Lựa chọn không hợp lệ.' });
+
+  const found = await deps.repos.guardian.getByToken(token);
+  if (!found) return json(404, { error: 'Link không tồn tại.' });
+  // Kiểm tra "đã trả lời" trước "hết hạn": người đã bấm rồi thì nên thấy câu trả lời của mình.
+  if (found.status !== 'PENDING') {
+    return json(409, { error: 'Link này đã được trả lời rồi.', request: toGuardianPublicView(found) });
+  }
+  const now = deps.now?.() ?? new Date();
+  if (new Date(found.expiresAt) <= now) {
+    return json(410, { error: 'Link đã hết hạn sau 30 phút.', request: toGuardianPublicView(found) });
+  }
+
+  let updated: GuardianApprovalRequest;
+  try {
+    updated = await deps.repos.guardian.respondByToken(token, parsed.data.decision);
+  } catch (err) {
+    // Hai người cùng bấm một lúc: repo là nơi quyết định cuối cùng.
+    const name = err instanceof Error ? err.name : '';
+    if (name === 'GuardianAlreadyRespondedError') return json(409, { error: 'Link này đã được trả lời rồi.' });
+    if (name === 'GuardianExpiredError') return json(410, { error: 'Link đã hết hạn sau 30 phút.' });
+    if (name === 'GuardianNotFoundError') return json(404, { error: 'Link không tồn tại.' });
+    throw err;
+  }
+
+  try {
+    await deps.emitGuardianBroadcast(token, parsed.data.decision);
+  } catch (err) {
+    // Người gửi vẫn nhận được nhờ cơ chế hỏi lại định kỳ; không làm hỏng câu trả lời của người thân.
+    console.error('[shield/guardian] broadcast failed', err);
+  }
+  await safeAudit(deps, { actor: 'GUARDIAN', action: AUDIT_ACTION[parsed.data.decision], targetId: found.alertId });
+
+  return json(200, { request: toGuardianPublicView(updated) });
+}
