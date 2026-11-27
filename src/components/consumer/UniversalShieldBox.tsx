@@ -57,6 +57,64 @@ export function UniversalShieldBox({
       }}
       className={`zen-card ${compact ? 'p-4' : 'p-5 sm:p-6'}`}
     >
+      {/* A2 (Revolut / BioCatch Benchmark): Ask the strongest signal FIRST at top of form */}
+      <label
+        htmlFor={`${ids}-call`}
+        className={`flex cursor-pointer items-start gap-3 rounded-[var(--fs-radius-input)] border transition-colors sm:items-center ${
+          compact ? 'mb-3.5 p-2.5' : 'mb-4 p-3.5'
+        } ${
+          values.isOnSuspiciousCall
+            ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)] shadow-[var(--fs-shadow-1)]'
+            : 'border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)]/55 hover:border-[var(--fs-border-subtle)]'
+        }`}
+      >
+        <span
+          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors sm:mt-0 ${
+            values.isOnSuspiciousCall
+              ? 'bg-[var(--fs-danger)] text-[var(--fs-on-danger)]'
+              : 'bg-[var(--fs-surface)] text-[var(--fs-warn-ink)] shadow-[var(--fs-shadow-1)]'
+          }`}
+          aria-hidden="true"
+        >
+          <PhoneCall className="h-4 w-4" />
+        </span>
+
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="text-[13.5px] font-semibold leading-snug text-[var(--fs-ink-strong)]">
+              Bạn đang nghe điện thoại hoặc chia sẻ màn hình với người lạ?
+            </span>
+            {values.isOnSuspiciousCall && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--fs-danger)] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[var(--fs-on-danger)]">
+                Đang bật
+              </span>
+            )}
+          </span>
+          <span
+            className={`mt-0.5 block text-xs leading-relaxed ${
+              values.isOnSuspiciousCall ? 'font-medium text-[var(--fs-danger-ink)]' : 'text-[var(--fs-ink-muted)]'
+            }`}
+          >
+            {values.isOnSuspiciousCall
+              ? 'Tín hiệu rủi ro rất cao: kẻ gian thường giữ máy liên tục để thúc ép và cô lập bạn. Hãy cúp máy trước khi chuyển tiền.'
+              : 'Bật nếu đang gọi điện / chia sẻ màn hình — tín hiệu quan trọng nhất giúp nhận diện thao túng tâm lý.'}
+          </span>
+        </span>
+
+        {/* Accessible ZEN Toggle Switch */}
+        <span className="relative mt-1 inline-flex shrink-0 items-center sm:mt-0">
+          <input
+            id={`${ids}-call`}
+            type="checkbox"
+            checked={values.isOnSuspiciousCall}
+            onChange={(e) => set('isOnSuspiciousCall', e.target.checked)}
+            className="peer sr-only"
+          />
+          <span className="h-6 w-11 rounded-full bg-[var(--fs-border-subtle)] transition-colors peer-checked:bg-[var(--fs-danger)] peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--fs-brand)] peer-focus-visible:ring-offset-2" />
+          <span className="pointer-events-none absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
+        </span>
+      </label>
+
       <div className="flex items-center justify-between gap-3">
         <label
           htmlFor={`${ids}-content`}
@@ -101,49 +159,6 @@ export function UniversalShieldBox({
       />
 
       <ImageDropzone image={values.image} upload={upload} disabled={isLoading} />
-
-      {/* Revolut-inspired Call-Guard Switch Card */}
-      <label
-        htmlFor={`${ids}-call`}
-        className={`mt-3 flex cursor-pointer items-center gap-3 rounded-[var(--fs-radius-input)] border p-3 transition-colors ${
-          values.isOnSuspiciousCall
-            ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)]'
-            : 'border-[var(--fs-border-pale)] bg-[var(--fs-surface)] hover:border-[var(--fs-border-subtle)]'
-        }`}
-      >
-        <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${
-            values.isOnSuspiciousCall
-              ? 'bg-[var(--fs-danger)] text-[var(--fs-on-danger)]'
-              : 'bg-[var(--fs-neutral-soft)] text-[var(--fs-ink-muted)]'
-          }`}
-          aria-hidden="true"
-        >
-          <PhoneCall className="h-4 w-4" />
-        </span>
-
-        <span className="min-w-0 flex-1">
-          <span className="block text-[13.5px] font-semibold leading-snug text-[var(--fs-ink-strong)]">
-            Tôi đang nghe điện thoại hoặc chia sẻ màn hình với người lạ
-          </span>
-          <span className="mt-0.5 block text-xs text-[var(--fs-ink-muted)]">
-            Kẻ gian thường giữ máy để hối thúc và cô lập nạn nhân.
-          </span>
-        </span>
-
-        {/* Accessible ZEN Toggle Switch */}
-        <span className="relative inline-flex shrink-0 items-center">
-          <input
-            id={`${ids}-call`}
-            type="checkbox"
-            checked={values.isOnSuspiciousCall}
-            onChange={(e) => set('isOnSuspiciousCall', e.target.checked)}
-            className="peer sr-only"
-          />
-          <span className="h-6 w-11 rounded-full bg-[var(--fs-border-subtle)] transition-colors peer-checked:bg-[var(--fs-danger)] peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--fs-brand)] peer-focus-visible:ring-offset-2" />
-          <span className="pointer-events-none absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
-        </span>
-      </label>
 
       {/* Collapsible Pre-Transfer Metadata */}
       <button

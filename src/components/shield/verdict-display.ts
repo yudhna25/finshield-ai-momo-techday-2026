@@ -45,6 +45,32 @@ export function getNonVisionSignals(verdict: Pick<RiskVerdict, 'signals'>): Fore
   return verdict.signals.filter((s) => s.layer !== 'VISION_AI');
 }
 
+export const COMMUNITY_CLUSTER_SIGNAL_ID = 'community-cluster';
+
+/**
+ * Trích xuất tín hiệu trí tuệ cộng đồng (`id === 'community-cluster'`) từ verdict (ADR-008 A1).
+ * Trả `null` khi không có khớp cụm cảnh báo hoặc backend chưa bật tính năng.
+ */
+export function getCommunityClusterSignal(
+  verdict: Pick<RiskVerdict, 'signals'> | null | undefined,
+): ForensicsSignal | null {
+  if (!verdict) return null;
+  return verdict.signals.find((s) => s.id === COMMUNITY_CLUSTER_SIGNAL_ID) ?? null;
+}
+
+/**
+ * Trích số lượng cảnh báo ẩn danh trong cụm từ chuỗi evidence (`cụm N cảnh báo`).
+ */
+export function extractCommunityClusterCount(
+  signal: Pick<ForensicsSignal, 'evidence'> | null | undefined,
+): number | null {
+  if (!signal?.evidence) return null;
+  const match = signal.evidence.match(/(\d+)\s+cảnh báo/i);
+  if (!match) return null;
+  const n = Number.parseInt(match[1], 10);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
 /**
  * Đúng khi verdict bị chặn ngay tại tầng luật phòng vệ xác định (không cần gọi LLM),
  * khớp contract T-030: có signal `policy-override` và `telemetry.modelUsed === 'deterministic'`.
