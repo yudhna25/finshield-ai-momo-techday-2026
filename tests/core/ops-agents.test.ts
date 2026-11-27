@@ -2,6 +2,12 @@ import { describe, it, expect, vi } from 'vitest';
 import { runOpsInvestigation } from '@/lib/ai/ops-agents';
 import { createInMemoryRepos } from '@/shared/in-memory-repos';
 import { validatePolicyRule } from '@/lib/policy/validator';
+import type { ForensicsSignal } from '@/shared/types';
+
+const suspiciousCall: ForensicsSignal = {
+  id: 'psych-active-call', layer: 'DETERMINISTIC', category: 'PSYCHOLOGY', severity: 'HIGH',
+  title: 'Cuộc gọi nghi vấn', evidence: '', scoreDelta: 30,
+};
 
 describe('3-Agent Ops Investigation Pipeline (Review Focus #4)', () => {
   it('continues to the remaining agents after a model call never settles', async () => {
@@ -84,6 +90,82 @@ describe('3-Agent Ops Investigation Pipeline (Review Focus #4)', () => {
     } finally {
       warning.mockRestore();
     }
+  });
+
+  it('accepts the guardian example at exactly 10 million and simulates call history from stored signals', async () => {
+    const repos = createInMemoryRepos();
+    const [seed] = await repos.alerts.listAlerts(1);
+    const alert = { ...seed, amountVnd: 10_000_000, signals: [suspiciousCall], riskLevel: 'HIGH' as const };
+    vi.spyOn(repos.alerts, 'listAlerts').mockResolvedValue([
+      alert, { ...alert, id: 'no-call', signals: [] }, { ...alert, id: 'below-threshold', amountVnd: 9_999_999 },
+    ]);
+    const summary = { data: { summaryVi: 'Chuyên viên cần rà soát.' }, estimatedCostVnd: 0 };
+    const model = vi.fn().mockResolvedValueOnce(summary).mockResolvedValueOnce(summary)
+      .mockResolvedValueOnce({ data: { effect: 'REQUIRE_GUARDIAN', status: 'ACTIVE',
+        conditions: { minAmountVnd: 10_000_000, requireOnCall: true } }, estimatedCostVnd: 0 });
+
+    const { draftPolicy, traces } = await runOpsInvestigation(alert, { repos, deepseekCall: model });
+
+    expect(JSON.parse(model.mock.calls[2][0].userPrompt).choices)
+      .toMatchObject({ minAmountVnd: 10_000_000, requireOnCall: true });
+    expect(model.mock.calls[2][0].systemPrompt).toContain('"effect":"REQUIRE_GUARDIAN"');
+    expect(traces[2].status).toBe('DONE');
+    expect(draftPolicy).toMatchObject({ effect: 'REQUIRE_GUARDIAN', status: 'DRAFT_BY_AI',
+      conditions: { accountHashes: [alert.recipientAccountHash], minAmountVnd: 10_000_000, requireOnCall: true },
+      estimatedImpact: { caughtScams: 1 } });
+    expect(draftPolicy.description).toContain('Ngưỡng tham chiếu QĐ 2345/QĐ-NHNN (> 10 triệu/lần)');
+    expect(draftPolicy.description).toContain('mô phỏng');
+    expect(await repos.policies.getById(draftPolicy.id)).toBeNull();
+  });
+
+  it.each([
+    { amountVnd: 9_999_999, signals: [], conditions: { minAmountVnd: 10_000_000, requireOnCall: true } },
+    { amountVnd: 10_000_000, signals: [], conditions: { minAmountVnd: 1, requireOnCall: true } },
+    { amountVnd: 10_000_000, signals: [suspiciousCall], conditions: { minAmountVnd: '10000000', requireOnCall: false } },
+  ])('filters invented or mistyped scalar conditions from the draft', async ({ amountVnd, signals, conditions }) => {
+    const repos = createInMemoryRepos();
+    const [seed] = await repos.alerts.listAlerts(1);
+    const domain = 'giao-dich.example';
+    const summary = { data: { summaryVi: 'Chuyên viên cần rà soát.' }, estimatedCostVnd: 0 };
+    const model = vi.fn().mockResolvedValueOnce(summary).mockResolvedValueOnce(summary)
+      .mockResolvedValueOnce({ data: { effect: 'WARN',
+        conditions: { ...conditions, domainPatterns: [domain] } }, estimatedCostVnd: 0 });
+
+    const { draftPolicy, traces } = await runOpsInvestigation({ ...seed, amountVnd, signals, domainNormalized: domain },
+      { repos, deepseekCall: model });
+
+    const { choices } = JSON.parse(model.mock.calls[2][0].userPrompt);
+    expect(choices.minAmountVnd).toBe(amountVnd >= 10_000_000 ? 10_000_000 : undefined);
+    expect(choices.requireOnCall).toBe(signals.length ? true : undefined);
+    expect(traces[2].status).toBe('DONE');
+    expect(draftPolicy.conditions).toEqual({ domainPatterns: [domain] });
+    expect(draftPolicy.description).not.toContain('QĐ 2345/QĐ-NHNN');
+  });
+
+  it('falls back to a scoped guardian draft when both the amount and call cues are present', async () => {
+    const repos = createInMemoryRepos();
+    const [seed] = await repos.alerts.listAlerts(1);
+    const account = 'a'.repeat(64);
+    const { draftPolicy, traces } = await runOpsInvestigation({
+      ...seed, amountVnd: 12_000_000, signals: [suspiciousCall], recipientAccountHash: account,
+    }, { repos, deepseekCall: vi.fn().mockRejectedValue(new Error('Live model disabled')) });
+
+    expect(traces[2].status).toBe('FALLBACK');
+    expect(draftPolicy).toMatchObject({ effect: 'REQUIRE_GUARDIAN', status: 'DRAFT_BY_AI',
+      conditions: { accountHashes: [account], minAmountVnd: 10_000_000, requireOnCall: true } });
+  });
+
+  it('avoids a guardian draft when no identifying matcher can scope the rule', async () => {
+    const repos = createInMemoryRepos();
+    const [seed] = await repos.alerts.listAlerts(1);
+    const { draftPolicy } = await runOpsInvestigation({
+      ...seed, typology: 'LEGITIMATE', amountVnd: 12_000_000, signals: [suspiciousCall],
+      recipientAccountHash: undefined, domainNormalized: undefined,
+    }, { repos, deepseekCall: vi.fn().mockRejectedValue(new Error('Live model disabled')) });
+
+    expect(draftPolicy).toMatchObject({ effect: 'WARN', status: 'DRAFT_BY_AI' });
+    expect(Object.keys(draftPolicy.conditions)).toEqual(['keywords']);
+    expect(validatePolicyRule(draftPolicy).valid).toBe(true);
   });
 
   it('rejects a rule for an unrelated domain and keeps the fallback draft scoped to the alert', async () => {

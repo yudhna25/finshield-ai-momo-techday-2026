@@ -13,6 +13,14 @@ import { AnalyzeRequestSchema, PolicyRuleASTSchema } from '@/shared/schemas';
 import type { AgentTraceStep, OpsInvestigationResult, OpsStreamEvent, PolicyRuleAST, ScamAlertRecord } from '@/shared/types';
 import { callDeepSeekJson, modelName } from './deepseek-client';
 
+const GUARDIAN_MIN_AMOUNT_VND = 10_000_000;
+const draftDescription = 'Đề xuất để chuyên viên đối chiếu bằng chứng và phê duyệt.';
+const amountReference = 'Ngưỡng tham chiếu QĐ 2345/QĐ-NHNN (> 10 triệu/lần). Luật mô phỏng của FinShield dùng ngưỡng từ 10 triệu đồng.';
+
+function hasSuspiciousCall(alert: ScamAlertRecord) {
+  return alert.signals.some(signal => signal.id === 'psych-active-call');
+}
+
 async function simulate(rule: PolicyRuleAST, recent: ScamAlertRecord[]) {
   const impact = { caughtScams: 0, falsePositives: 0 };
   // Only the in-memory copy is active. Ground truth is read after matching.
@@ -34,7 +42,8 @@ async function simulate(rule: PolicyRuleAST, recent: ScamAlertRecord[]) {
     if (seen.has(alert.id) || alert.typology === 'LEGITIMATE' || !['HIGH', 'CRITICAL'].includes(alert.riskLevel)) continue;
     seen.add(alert.id);
     const hits = evaluatePolicies({ normalizedDomains: alert.domainNormalized ? [alert.domainNormalized] : [],
-      typology: alert.typology, recipientAccountHash: alert.recipientAccountHash, amountVnd: alert.amountVnd }, [trial]);
+      typology: alert.typology, recipientAccountHash: alert.recipientAccountHash, amountVnd: alert.amountVnd,
+      isOnSuspiciousCall: hasSuspiciousCall(alert) }, [trial]);
     if (hits.length) impact.caughtScams++;
   }
   return impact;
@@ -139,31 +148,51 @@ export async function runOpsInvestigation(alert: ScamAlertRecord,
   }, graphSummary, text => text);
 
   const id = randomUUID();
-  const conditions: PolicyRuleAST['conditions'] = account ? { accountHashes: [account] } : domain ? { domainPatterns: [domain] }
-    : alert.typology !== 'LEGITIMATE' ? { typologies: [alert.typology] } : { keywords: ['case-' + id] };
+  const highAmount = (alert.amountVnd ?? 0) >= GUARDIAN_MIN_AMOUNT_VND;
+  const onCall = hasSuspiciousCall(alert);
+  const referenceConditions = {
+    ...(highAmount ? { minAmountVnd: GUARDIAN_MIN_AMOUNT_VND } : {}),
+    ...(onCall ? { requireOnCall: true } : {}),
+  };
+  const scope: PolicyRuleAST['conditions'] = account ? { accountHashes: [account] } : domain ? { domainPatterns: [domain] }
+    : alert.typology !== 'LEGITIMATE' ? { typologies: [alert.typology] } : {};
+  const hasScope = Object.keys(scope).length > 0;
+  const guardianFallback = hasScope && highAmount && onCall;
+  const conditions = guardianFallback ? { ...scope, ...referenceConditions }
+    : hasScope ? scope : { keywords: ['case-' + id] };
   const draft: PolicyRuleAST = { id: 'pol-' + id, code: 'OPS-' + id, name: 'Rà soát ' + title,
-    description: 'Đề xuất để chuyên viên đối chiếu bằng chứng và phê duyệt.', status: 'DRAFT_BY_AI',
+    description: guardianFallback ? amountReference : draftDescription, status: 'DRAFT_BY_AI',
     createdAt: new Date().toISOString(), expiresAt: new Date(Date.now() + DEMO_POLICY_TTL_HOURS * 3_600_000).toISOString(),
-    createdByAgent: true, effect: 'WARN', conditions };
+    createdByAgent: true, effect: guardianFallback ? 'REQUIRE_GUARDIAN' : 'WARN', conditions };
   const policy = await step('POLICY_DRAFTER_AGENT', ['deepseek', 'validatePolicyRule', 'evaluatePolicies'], async end => {
+    if (!hasScope) throw new AgentStepError('No observed policy conditions');
     // Keep internal hashes local. The model selects only observed conditions.
-    const choices = { ...(account ? { accountHashes: ['ACCOUNT'] } : {}), ...(domain ? { domainPatterns: [domain] } : {}),
+    const identifyingChoices = { ...(account ? { accountHashes: ['ACCOUNT'] } : {}), ...(domain ? { domainPatterns: [domain] } : {}),
       ...(alert.typology !== 'LEGITIMATE' ? { typologies: [alert.typology] } : {}) };
+    const choices = { ...identifyingChoices, ...referenceConditions };
     const allowed = Object.entries(choices);
-    if (!allowed.length) throw new AgentStepError('No observed policy conditions');
-    const example = JSON.stringify({ effect: 'WARN', conditions: Object.fromEntries(allowed.slice(0, 1)) });
-    const raw = await ask('Đề xuất effect (WARN, COOLING_OFF, REQUIRE_GUARDIAN, BLOCK) và conditions. Chọn ít nhất một điều kiện và chỉ dùng các giá trị trong choices. Ví dụ: ' + example,
+    const example = JSON.stringify({ effect: highAmount ? 'REQUIRE_GUARDIAN' : 'WARN',
+      conditions: { ...Object.fromEntries(Object.entries(identifyingChoices).slice(0, 1)), ...referenceConditions } });
+    const raw = await ask('Đề xuất effect (WARN, COOLING_OFF, REQUIRE_GUARDIAN, BLOCK) và conditions. Chọn ít nhất một điều kiện định danh và chỉ dùng các giá trị trong choices. Ví dụ: ' + example,
       { choices, forensic, graphReport }, end);
     const wire = suggestion.parse(raw);
     const observedConditions: PolicyRuleAST['conditions'] = {};
     for (const [key, values] of allowed) {
       const requested = wire.conditions[key];
+      if (!Array.isArray(values)) {
+        if (requested === values) Object.assign(observedConditions, { [key]: values });
+        continue;
+      }
       if (!Array.isArray(requested)) continue;
       const kept = values.filter(value => requested.includes(value));
       if (kept.length) Object.assign(observedConditions, { [key]: key === 'accountHashes' ? [account] : kept });
     }
     if (!Object.keys(observedConditions).length) throw new AgentStepError('No allowed policy conditions in model response');
-    const proposed = { ...draft, effect: wire.effect, conditions: observedConditions };
+    if (!observedConditions.accountHashes && !observedConditions.domainPatterns && !observedConditions.typologies) {
+      Object.assign(observedConditions, scope);
+    }
+    const proposed = { ...draft, effect: wire.effect, conditions: observedConditions,
+      description: observedConditions.minAmountVnd === GUARDIAN_MIN_AMOUNT_VND ? amountReference : draftDescription };
     if (!validatePolicyRule(proposed).valid) throw new AgentStepError('Filtered draft failed validation');
     proposed.estimatedImpact = await simulate(proposed, recent ?? []);
     return proposed;
