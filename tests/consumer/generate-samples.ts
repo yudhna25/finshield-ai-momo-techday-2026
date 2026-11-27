@@ -1,9 +1,10 @@
 /**
- * Sinh 3 ảnh mẫu TỔNG HỢP (100% hư cấu, không dùng ảnh thật của ai) vào public/samples/:
- *   - sample-chat-shipper-4m.png  : đoạn chat giả danh tổng đài giao hàng dọa trừ gói 4 triệu
- *   - sample-bill-tampered.jpg    : biên lai DEMO Bank, JPEG đa thế hệ (nền Q45 -> Q60 4:2:0 -> dán số tiền chưa nén -> Q94 4:4:4)
- *                                   + EXIF Software "Adobe Photoshop 2026 (Synthetic Sample)"
- *   - sample-quishing-qr.png      : tờ rơi "hoàn tiền / cập nhật định danh" có mã QR thật trỏ tới link .example
+ * Sinh 4 ảnh mẫu TỔNG HỢP (100% hư cấu, không dùng ảnh thật của ai) vào public/samples/:
+ *   - sample-chat-shipper-4m.png      : đoạn chat giả danh tổng đài giao hàng dọa trừ gói 4 triệu
+ *   - sample-bill-tampered.jpg        : biên lai DEMO Bank, JPEG đa thế hệ (nền Q45 -> Q60 4:2:0 -> dán số tiền chưa nén -> Q94 4:4:4)
+ *                                       + EXIF Software "Adobe Photoshop 2026 (Synthetic Sample)"
+ *   - sample-quishing-qr.png          : tờ rơi "hoàn tiền / cập nhật định danh" có mã QR thật trỏ tới link .example
+ *   - sample-marketplace-listing.png  : tin rao bán điện thoại giá rẻ bất thường, ép cọc trước, không COD (B2)
  *
  * Chạy: npx tsx tests/consumer/generate-samples.ts
  * Mọi tên ngân hàng, cửa hàng, số tài khoản, tên miền đều là giả (.example, DEMO) và mỗi ảnh có nhãn
@@ -18,6 +19,7 @@ const OUT_DIR = join(process.cwd(), 'public', 'samples');
 const FONT = "Arial, 'Segoe UI', Helvetica, sans-serif";
 export const SYNTHETIC_SOFTWARE_TAG = 'Adobe Photoshop 2026 (Synthetic Sample)';
 export const QUISHING_URL = 'https://bcavneid-capnhat.example/download/vneid-v3.apk';
+export const MARKETPLACE_SAMPLE_FILE = 'sample-marketplace-listing.png';
 
 /** Vùng số tiền trên bill (tỉ lệ 0–1), căn khớp hàng lưới ELA 8×8 để X-Ray khoanh trúng số tiền. */
 export const BILL_AMOUNT_ZONE = { x: 0.18, y: 0.34, w: 0.64, h: 0.15 };
@@ -209,6 +211,79 @@ async function makeQuishingFlyer(): Promise<Buffer> {
     .toBuffer();
 }
 
+// ---------------------------------------------------------------------------
+// 4. Ảnh chụp tin rao bán hàng giá rẻ bất thường, ép cọc trước, không COD (B2)
+// ---------------------------------------------------------------------------
+export function marketplaceListingSvg(): string {
+  const W = 720;
+  const H = 1280;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+    <defs>
+      <linearGradient id="phoneBg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#1e293b"/>
+        <stop offset="1" stop-color="#0f172a"/>
+      </linearGradient>
+    </defs>
+    <rect width="100%" height="100%" fill="#f1f5f9"/>
+
+    <!-- Top marketplace bar -->
+    <rect x="0" y="0" width="${W}" height="104" fill="#ffffff"/>
+    ${text(36, 64, 'Chợ Đồ Cũ 24h · Demo', 30, '#0f172a', 700)}
+    <rect x="${W - 220}" y="28" width="184" height="48" rx="24" fill="#fee2e2"/>
+    ${text(W - 128, 59, 'Tin rao mẫu', 20, '#b91c1c', 700, 'middle')}
+
+    <!-- Product hero photo mockup -->
+    <rect x="28" y="126" width="${W - 56}" height="340" rx="24" fill="url(#phoneBg)"/>
+    <!-- Stylized smartphone silhouette -->
+    <rect x="262" y="160" width="196" height="272" rx="28" fill="#334155" stroke="#94a3b8" stroke-width="4"/>
+    <rect x="278" y="182" width="164" height="228" rx="18" fill="#0f172a"/>
+    <circle cx="316" cy="216" r="14" fill="#475569"/>
+    <circle cx="352" cy="216" r="14" fill="#475569"/>
+    <circle cx="334" cy="248" r="14" fill="#475569"/>
+    ${text(360, 355, 'DEMO PHONE', 18, '#cbd5e1', 700, 'middle')}
+    ${text(360, 384, '256GB · Fullbox', 16, '#94a3b8', 400, 'middle')}
+
+    <!-- Urgency ribbon on photo -->
+    <rect x="48" y="148" width="212" height="44" rx="12" fill="#dc2626"/>
+    ${text(154, 177, 'GIẢM 75% · CHỈ CÒN 1', 18, '#ffffff', 700, 'middle')}
+    <rect x="48" y="406" width="268" height="40" rx="10" fill="rgba(15,23,42,0.84)"/>
+    ${text(64, 432, 'Ảnh sản phẩm tổng hợp (Demo)', 16, '#e2e8f0', 400)}
+
+    <!-- Listing title & abnormally cheap price -->
+    <rect x="28" y="486" width="${W - 56}" height="220" rx="22" fill="#ffffff"/>
+    ${text(54, 536, 'Thanh lý gấp Smartphone Pro Max 256GB', 28, '#0f172a', 700)}
+    ${text(54, 574, 'nguyên seal — xả kho giá sốc hôm nay!', 26, '#0f172a', 600)}
+    ${text(54, 640, '4.900.000 đ', 50, '#dc2626', 700)}
+    ${text(350, 636, 'Giá gốc ~24.000.000 đ', 22, '#94a3b8', 400)}
+    <line x1="348" y1="629" x2="578" y2="629" stroke="#94a3b8" stroke-width="2.5"/>
+    <rect x="54" y="658" width="214" height="32" rx="16" fill="#fef3c7"/>
+    ${text(161, 680, 'Chốt trong 15 phút', 18, '#b45309', 700, 'middle')}
+    <rect x="282" y="658" width="236" height="32" rx="16" fill="#fee2e2"/>
+    ${text(400, 680, 'Không COD · Không kiểm', 18, '#b91c1c', 700, 'middle')}
+
+    <!-- Seller message / red-flag terms -->
+    <rect x="28" y="726" width="${W - 56}" height="414" rx="22" fill="#ffffff"/>
+    <circle cx="84" cy="780" r="28" fill="#0284c7"/>
+    ${text(84, 789, 'BH', 22, '#ffffff', 700, 'middle')}
+    ${text(128, 774, 'Kho Thanh Lý Giá Sốc (Tài khoản mới 2 ngày)', 22, '#0f172a', 700)}
+    ${text(128, 804, 'Đang hoạt động · Yêu cầu nhắn Zalo riêng', 18, '#dc2626', 600)}
+    <line x1="54" y1="828" x2="${W - 54}" y2="828" stroke="#e2e8f0" stroke-width="2"/>
+
+    ${text(54, 868, 'Mô tả & điều kiện giao dịch:', 22, '#334155', 700)}
+    ${text(54, 908, '• Hàng chính hãng xả kho, CHỈ CÒN ĐÚNG 1 MÁY.', 22, '#0f172a', 400)}
+    ${text(54, 946, '• KHÔNG giao dịch qua sàn, KHÔNG ship COD.', 22, '#b91c1c', 600)}
+    ${text(54, 984, '• Không kiểm hàng trước khi thanh toán.', 22, '#0f172a', 400)}
+    ${text(54, 1022, '• Ai chốt nhanh chuyển cọc trước 2.000.000đ', 22, '#b91c1c', 700)}
+    ${text(54, 1058, '  trong 15 phút để giữ hàng, nhắn Zalo riêng', 22, '#0f172a', 400)}
+    ${text(54, 1094, '  0900-XXX-XXX (giả lập) nhận STK chuyển khoản.', 22, '#0f172a', 400)}
+
+    <!-- Bottom simulated disclosure -->
+    <rect x="28" y="1162" width="${W - 56}" height="82" rx="18" fill="#e2e8f0"/>
+    ${text(W / 2, 1198, 'Ảnh mẫu tổng hợp cho FinShield AI — tin rao hư cấu', 20, '#475569', 600, 'middle')}
+    ${text(W / 2, 1226, 'Không chứa dữ liệu cá nhân hay thương hiệu thật', 18, '#64748b', 400, 'middle')}
+  </svg>`;
+}
+
 async function main() {
   mkdirSync(OUT_DIR, { recursive: true });
   const bill = await makeBill();
@@ -217,8 +292,10 @@ async function main() {
   writeFileSync(join(OUT_DIR, 'sample-chat-shipper-4m.png'), chat);
   const flyer = await makeQuishingFlyer();
   writeFileSync(join(OUT_DIR, 'sample-quishing-qr.png'), flyer);
+  const listing = await sharp(Buffer.from(marketplaceListingSvg())).png({ compressionLevel: 9 }).toBuffer();
+  writeFileSync(join(OUT_DIR, MARKETPLACE_SAMPLE_FILE), listing);
   console.log(
-    `bill ${bill.length} B, chat ${chat.length} B, flyer ${flyer.length} B -> ${OUT_DIR}`,
+    `bill ${bill.length} B, chat ${chat.length} B, flyer ${flyer.length} B, listing ${listing.length} B -> ${OUT_DIR}`,
   );
 }
 
