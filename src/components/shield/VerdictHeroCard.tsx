@@ -1,24 +1,14 @@
 'use client';
 
-import React from 'react';
-import {
-  Bot,
-  CheckCircle2,
-  Info,
-  Lock,
-  QrCode,
-  Shield,
-  ShieldAlert,
-  ShieldCheck,
-  Sparkles,
-  TriangleAlert,
-  Users,
-} from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
+import { gsap } from 'gsap';
+import { animate } from 'animejs';
+import { Info, Lock, QrCode, ShieldCheck } from 'lucide-react';
 import { RISK_LEVEL_LABELS_VI } from '@/shared/constants';
 import { adviceVi, typologyLabelVi } from '@/lib/typology-display';
 import type { ForensicsSignal, RiskLevel, RiskVerdict, ScanChannel } from '@/shared/types';
 import type { PublicPolicySummary } from '@/app/api/shield/_lib/policies';
-import { RiskRadialGauge } from '@/components/shared/ZenPrimitives';
+import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
 import { describeMatchedPolicies } from './policy-names';
 import { ScamKillChainBar } from './ScamKillChainBar';
 import {
@@ -33,34 +23,26 @@ import {
   isReceiptCheckVerdict,
 } from './verdict-display';
 
-const LEVEL_TOKENS: Record<
-  RiskLevel,
-  { border: string; headerBg: string; badge: string; actionInk: string }
-> = {
-  SAFE: {
-    border: 'border-[var(--fs-safe-border)]',
-    headerBg: 'bg-[var(--fs-safe-soft)]',
-    badge: 'bg-[var(--fs-safe)] text-[var(--fs-on-safe)]',
-    actionInk: 'text-[var(--fs-safe-ink)]',
-  },
-  CAUTION: {
-    border: 'border-[var(--fs-warn-border)]',
-    headerBg: 'bg-[var(--fs-warn-soft)]',
-    badge: 'bg-[var(--fs-warn-solid)] text-[#111111]',
-    actionInk: 'text-[var(--fs-warn-ink)]',
-  },
-  HIGH: {
-    border: 'border-[var(--fs-danger-border)]',
-    headerBg: 'bg-[var(--fs-danger-soft)]',
-    badge: 'bg-[var(--fs-danger)] text-[var(--fs-on-danger)]',
-    actionInk: 'text-[var(--fs-danger-ink)]',
-  },
-  CRITICAL: {
-    border: 'border-[var(--fs-danger-border)]',
-    headerBg: 'bg-[var(--fs-danger-soft)]',
-    badge: 'bg-[var(--fs-danger)] text-[var(--fs-on-danger)]',
-    actionInk: 'text-[var(--fs-danger-ink)]',
-  },
+/** Chữ lớn mở đầu phán quyết — câu hành động, không phải nhãn. */
+const LEVEL_WORD: Record<RiskLevel, string> = {
+  SAFE: 'Chưa thấy dấu hiệu lừa.',
+  CAUTION: 'Cẩn thận.',
+  HIGH: 'Rủi ro cao.',
+  CRITICAL: 'Dừng lại.',
+};
+
+const LEVEL_INK: Record<RiskLevel, string> = {
+  SAFE: 'text-[var(--fs-safe)]',
+  CAUTION: 'text-[var(--fs-warn)]',
+  HIGH: 'text-[var(--fs-danger)]',
+  CRITICAL: 'text-[var(--fs-danger)]',
+};
+
+const LEVEL_CHIP: Record<RiskLevel, string> = {
+  SAFE: 'bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]',
+  CAUTION: 'bg-[var(--fs-warn-soft)] text-[var(--fs-warn-ink)]',
+  HIGH: 'bg-[var(--fs-danger-soft)] text-[var(--fs-danger-ink)]',
+  CRITICAL: 'bg-[var(--fs-danger-soft)] text-[var(--fs-danger-ink)]',
 };
 
 const ACTION_LABEL_VI: Record<RiskVerdict['recommendedAction'], string> = {
@@ -70,54 +52,97 @@ const ACTION_LABEL_VI: Record<RiskVerdict['recommendedAction'], string> = {
   BLOCK_RECOMMENDED: 'Tuyệt đối KHÔNG chuyển tiền',
 };
 
-const LAYER_LABELS: Record<ForensicsSignal['layer'], string> = {
-  DETERMINISTIC: 'Lọc nhanh L1',
-  THREAT_KB: 'Kho thủ đoạn',
-  VISION_AI: 'Vision AI',
-  POLICY_ENGINE: 'Luật Ops',
+const LAYER_TAG: Record<ForensicsSignal['layer'], { tag: string; name: string }> = {
+  DETERMINISTIC: { tag: 'L1', name: 'Lọc nhanh' },
+  THREAT_KB: { tag: 'L2', name: 'Kho thủ đoạn' },
+  VISION_AI: { tag: 'L3', name: 'Vision AI' },
+  POLICY_ENGINE: { tag: 'L4', name: 'Luật Ops' },
 };
+
+/** Thang chồng khối cùng dải màu với bàn soi (tối/sáng). */
+const STACK_RAMP = {
+  dark: [[0, '#3b2f9e'], [20, '#7b5cff'], [40, '#c6ff3d'], [70, '#e6ff8c'], [85, '#ff4040']],
+  light: [[0, '#b9aef3'], [20, '#7b67e8'], [40, '#7fb800'], [70, '#a6d400'], [85, '#d11f1f']],
+} as const;
 
 function formatVnd(amount: number) {
   return `${amount.toLocaleString('vi-VN')}đ`;
 }
 
-function SignalItem({ signal }: { signal: ForensicsSignal }) {
-  const safe = signal.severity === 'SAFE';
-  const warn = signal.severity === 'CAUTION';
+function RiskStack({ score, level, typology }: { score: number; level: RiskLevel; typology: string | null }) {
+  const { theme } = useFinShieldTheme();
+  const numRef = useRef<HTMLSpanElement>(null);
+  const ramp = STACK_RAMP[theme === 'light' ? 'light' : 'dark'];
+
+  useEffect(() => {
+    const el = numRef.current;
+    if (!el) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      el.textContent = String(score);
+      return;
+    }
+    const counter = { v: 0 };
+    const anim = animate(counter, {
+      v: score,
+      duration: 1100,
+      ease: 'outExpo',
+      onUpdate: () => {
+        el.textContent = String(Math.round(counter.v));
+      },
+    });
+    return () => {
+      anim.pause();
+    };
+  }, [score]);
 
   return (
-    <li className="flex items-start gap-3 rounded-2xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-3.5 transition-colors hover:border-[var(--fs-border-subtle)]">
-      <span
-        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl ${
-          safe
-            ? 'bg-[var(--fs-safe-soft)] text-[var(--fs-safe)]'
-            : warn
-              ? 'bg-[var(--fs-warn-soft)] text-[var(--fs-warn)]'
-              : 'bg-[var(--fs-danger-soft)] text-[var(--fs-danger)]'
-        }`}
-        aria-hidden="true"
-      >
-        {safe ? <CheckCircle2 className="h-4 w-4" /> : <TriangleAlert className="h-4 w-4" />}
-      </span>
-
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-[13.5px] font-semibold leading-snug text-[var(--fs-ink-strong)]">
-            {signal.title}
-          </p>
-          <div className="flex items-center gap-1.5 font-mono text-[10px]">
-            <span className="rounded-full bg-[var(--fs-surface-subtle)] px-2 py-0.5 text-[var(--fs-ink-muted)]">
-              {LAYER_LABELS[signal.layer]}
-            </span>
-            {typeof signal.latencyMs === 'number' && signal.latencyMs > 0 && (
-              <span className="tabular-nums text-[var(--fs-ink-subtle)]">{signal.latencyMs}ms</span>
-            )}
-          </div>
-        </div>
-        <p className="mt-1 break-words text-[13px] leading-relaxed text-[var(--fs-ink-muted)]">
-          {signal.evidence}
-        </p>
+    <div className="flex flex-col gap-3 lg:items-end" aria-label={`Độ nổi rủi ro ${score} trên 100`}>
+      <div className="flex w-full gap-[3px] lg:h-[200px] lg:w-[44px] lg:flex-col-reverse" aria-hidden="true">
+        {Array.from({ length: 20 }, (_, k) => {
+          const v = k * 5 + 5;
+          let color: string = 'var(--fs-surface-elevated)';
+          if (v <= score) for (const [t, c] of ramp) if (v >= t) color = c;
+          return (
+            <span
+              key={k}
+              className="h-[14px] flex-1 rounded-[2px] lg:h-auto"
+              style={{ background: color, transition: 'background 400ms', transitionDelay: `${k * 35}ms` }}
+            />
+          );
+        })}
       </div>
+      <div className="lg:text-right">
+        <span className="fs-measure">Độ nổi rủi ro</span>
+        <p className="fs-num mt-1 text-[clamp(56px,6vw,96px)] font-bold leading-[0.9] text-[var(--fs-ink-strong)]">
+          <span ref={numRef}>{score}</span>
+          <span className="text-[24px] text-[var(--fs-ink-muted)]">/100</span>
+        </p>
+        <span className={`mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-bold ${LEVEL_CHIP[level]}`}>
+          {RISK_LEVEL_LABELS_VI[level]}
+          {typology ? ` · ${typology}` : ''}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+function EvidenceRow({ signal }: { signal: ForensicsSignal }) {
+  const layer = LAYER_TAG[signal.layer];
+  return (
+    <li className="grid grid-cols-[44px_1fr_auto] gap-3 border-t border-[var(--fs-border-pale)] py-3.5">
+      <span
+        className="fs-num flex h-7 items-center justify-center rounded-md border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-elevated)] text-[12px] font-bold text-[var(--fs-ink-base)]"
+        title={layer.name}
+      >
+        {layer.tag}
+      </span>
+      <div className="min-w-0">
+        <p className="text-[15.5px] font-semibold leading-snug text-[var(--fs-ink-strong)]">{signal.title}</p>
+        <p className="mt-1 break-words text-[14.5px] leading-relaxed text-[var(--fs-ink-muted)]">{signal.evidence}</p>
+      </div>
+      <span className="fs-num whitespace-nowrap pt-0.5 text-[12px] text-[var(--fs-ink-muted)]">
+        {typeof signal.latencyMs === 'number' && signal.latencyMs > 0 ? `${signal.latencyMs} ms` : layer.name}
+      </span>
     </li>
   );
 }
@@ -127,19 +152,21 @@ interface VerdictHeroCardProps {
   channel?: ScanChannel;
   onContinue?: () => void;
   policyRules?: Pick<PublicPolicySummary, 'id' | 'name'>[];
+  /** Bàn soi nổi khối (và lớp ELA nếu có ảnh) hiển thị ở cột trái. */
+  stage?: React.ReactNode;
   children?: React.ReactNode;
 }
 
 /**
- * Verdict-First + ZEN Kaiz `AIInsightCard` Anatomy:
- * - Animated RiskRadialGauge (0..100)
- * - Recessed "Vì sao FinShield đánh giá như vậy?" reasoning panel
- * - Matched Realtime Ops Policy Banner + Human-Centered Action Deck slot
+ * Màn phán quyết (ADR-009): chữ lớn theo mức rủi ro + thang chồng khối; cột trái là bàn soi
+ * và chuỗi thao túng 4 pha; cột phải là bằng chứng theo tầng và các hành động có con người.
+ * GSAP dàn nhịp lộ dần (tôn trọng reduced-motion); anime.js đếm điểm.
  */
-export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = [], children }: VerdictHeroCardProps) {
-  const tone = LEVEL_TOKENS[verdict.riskLevel];
+export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = [], stage, children }: VerdictHeroCardProps) {
+  const rootRef = useRef<HTMLElement>(null);
+  const level = verdict.riskLevel;
+  const safe = level === 'SAFE';
   const matchedPolicies = describeMatchedPolicies(verdict.matchedPolicyIds, policyRules);
-  const safe = verdict.riskLevel === 'SAFE';
   const isSimulated = verdict.telemetry.modelUsed.includes('mock');
   const visionSignals = getVisionAiSignals(verdict);
   const communitySignal = getCommunityClusterSignal(verdict);
@@ -147,264 +174,188 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
   const evidenceSignals = getNonVisionSignals(verdict).filter((s) => s.id !== communitySignal?.id);
   const policyFastBlocked = isPolicyFastBlocked(verdict);
   const receiptCheck = isReceiptCheckVerdict(verdict, channel);
+  const communityHot = communitySignal?.severity === 'HIGH' || communitySignal?.severity === 'CRITICAL';
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const ctx = gsap.context(() => {
+      gsap.from('[data-reveal]', { opacity: 0, y: 18, duration: 0.7, ease: 'expo.out', stagger: 0.08 });
+    }, root);
+    return () => ctx.revert();
+  }, [verdict.verdictId]);
 
   return (
-    <section
-      aria-live="polite"
-      className={`zen-card animate-zen-fade-up overflow-hidden border ${tone.border}`}
-    >
-      {/* Top Verdict Band */}
-      <div className={`p-5 sm:p-6 ${tone.headerBg}`}>
-        <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-          <RiskRadialGauge score={verdict.riskScore} riskLevel={verdict.riskLevel} />
+    <section ref={rootRef} aria-live="polite" className="space-y-6">
+      <header
+        data-reveal
+        className="grid gap-6 border-b border-[var(--fs-border-pale)] pb-7 lg:grid-cols-[1fr_auto] lg:items-end"
+      >
+        <div className="min-w-0">
+          <h2 className={`fs-display text-[clamp(48px,7vw,108px)] ${LEVEL_INK[level]}`}>{LEVEL_WORD[level]}</h2>
+          <p className="mt-4 max-w-[46ch] text-[clamp(18px,1.6vw,22px)] font-semibold leading-snug text-[var(--fs-ink-strong)]">
+            {verdict.headline}
+          </p>
+          <p className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-[var(--fs-ink-muted)]">{adviceVi(verdict)}</p>
+          <p className="mt-3 text-[15px]">
+            <span className="text-[var(--fs-ink-muted)]">Khuyến nghị: </span>
+            <b className={LEVEL_INK[level]}>
+              {receiptCheck ? RECEIPT_CHECK_PRIMARY_ACTION_VI : ACTION_LABEL_VI[verdict.recommendedAction]}
+            </b>
+          </p>
+        </div>
+        <RiskStack score={verdict.riskScore} level={level} typology={safe ? null : typologyLabelVi(verdict)} />
+      </header>
 
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone.badge}`}>
-                {safe ? (
-                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                {RISK_LEVEL_LABELS_VI[verdict.riskLevel]}
-              </span>
-              {!safe && (
-                <span className="rounded-full border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] px-2.5 py-0.5 text-[11.5px] font-medium text-[var(--fs-ink-base)]">
-                  {typologyLabelVi(verdict)}
-                </span>
-              )}
-            </div>
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+        <div data-reveal className="space-y-4 lg:col-span-7">
+          {stage}
+          <ScamKillChainBar verdict={verdict} />
+        </div>
 
-            <h2 className="mt-2.5 text-[19px] font-semibold leading-snug tracking-[-0.025em] text-[var(--fs-ink-strong)] sm:text-[22px]">
-              {verdict.headline}
-            </h2>
-
-            {safe && (
-              <p className="mt-1.5 text-[13.5px] font-medium text-[var(--fs-safe-ink)]">
-                {verdict.headline.toLowerCase().includes('chưa phát hiện') ? '' : 'Chưa phát hiện dấu hiệu lừa đảo · '}
-                Hoàn tất trong{' '}
-                <span className="font-mono tabular-nums">{verdict.telemetry.totalMs} ms</span> (
-                {verdict.telemetry.estimatedCostVnd <= 0
-                  ? '0đ chi phí AI'
-                  : formatAiCostVnd(verdict.telemetry.estimatedCostVnd)}
-                )
+        <div data-reveal className="space-y-4 lg:col-span-5">
+          {visionSignals.length > 0 && (
+            <div className="zen-card p-5">
+              <p className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--fs-ink-strong)]">
+                <span className="h-[9px] w-[9px] rounded-[2px] bg-[var(--fs-uv)]" aria-hidden="true" />
+                AI giải thích
               </p>
+              <div className="mt-2.5 space-y-2">
+                {visionSignals.map((signal) => (
+                  <div key={signal.id}>
+                    {signal.title && signal.title !== 'AI giải thích' && (
+                      <p className="text-[15px] font-semibold leading-snug text-[var(--fs-ink-strong)]">{signal.title}</p>
+                    )}
+                    <p className="break-words text-[15.5px] leading-relaxed text-[var(--fs-ink-base)]">{signal.evidence}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {communitySignal && (
+            <div
+              role="status"
+              className={`rounded-[var(--fs-radius-card)] border p-5 ${
+                communityHot
+                  ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)]'
+                  : 'border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)]'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[15px] font-bold text-[var(--fs-ink-strong)]">Trí tuệ cộng đồng (ẩn danh)</p>
+                <span className="fs-num inline-flex items-center gap-1.5 text-[12px] text-[var(--fs-ink-muted)]">
+                  <Lock className="h-3.5 w-3.5 text-[var(--fs-safe)]" aria-hidden="true" />
+                  HMAC · không lộ STK
+                </span>
+              </div>
+              <p className="mt-2 text-[15.5px] font-semibold leading-snug text-[var(--fs-ink-strong)]">
+                {communitySignal.title}
+                {communityClusterCount !== null && (
+                  <span className="fs-num ml-2 text-[14px] font-bold">· cụm {communityClusterCount} cảnh báo</span>
+                )}
+              </p>
+              <p className="mt-1 break-words text-[14.5px] leading-relaxed text-[var(--fs-ink-base)]">{communitySignal.evidence}</p>
+            </div>
+          )}
+
+          {verdict.typology === 'FAKE_RECEIPT' && (
+            <p className="flex items-start gap-2.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] p-4 text-[14.5px] leading-relaxed text-[var(--fs-ink-base)]">
+              <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-info)]" aria-hidden="true" />
+              <span>
+                Ảnh chụp biên lai không bao giờ đủ để xác nhận tiền đã vào tài khoản. Cách chắc chắn duy nhất là mở trực tiếp
+                ứng dụng ngân hàng/ví của bạn để kiểm tra biến động số dư thật.
+              </span>
+            </p>
+          )}
+
+          {matchedPolicies.length > 0 && (
+            <div className="rounded-[var(--fs-radius-card)] border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] p-4 text-[14.5px] text-[var(--fs-ink-base)]">
+              <p className="font-bold text-[var(--fs-ink-strong)]">Đã khớp luật phòng vệ do chuyên viên Ops duyệt</p>
+              <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
+                {matchedPolicies.map((p) => (
+                  <li key={p.id}>{p.name}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {evidenceSignals.length > 0 && (
+            <div className="zen-card px-5 pb-2 pt-4">
+              <h3 className="pb-2 text-[15px] font-bold text-[var(--fs-ink-strong)]">
+                {safe ? 'Tín hiệu đã kiểm định' : `Bằng chứng theo tầng (${evidenceSignals.length})`}
+              </h3>
+              <ul>
+                {evidenceSignals.map((signal) => (
+                  <EvidenceRow key={signal.id} signal={signal} />
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {verdict.decodedQr && (
+            <div className="zen-card p-5 text-[14.5px]">
+              <p className="flex items-center gap-2 font-bold text-[var(--fs-ink-strong)]">
+                <QrCode className="h-4 w-4 text-[var(--fs-info)]" aria-hidden="true" />
+                Thông tin VietQR giải mã được (EMVCo)
+              </p>
+              <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[var(--fs-ink-base)]">
+                {verdict.decodedQr.bankName && (
+                  <>
+                    <dt className="text-[var(--fs-ink-muted)]">Ngân hàng</dt>
+                    <dd className="font-medium text-[var(--fs-ink-strong)]">{verdict.decodedQr.bankName}</dd>
+                  </>
+                )}
+                {verdict.decodedQr.accountNumber && (
+                  <>
+                    <dt className="text-[var(--fs-ink-muted)]">Tài khoản</dt>
+                    <dd className="fs-num font-medium text-[var(--fs-ink-strong)]">{verdict.decodedQr.accountNumber}</dd>
+                  </>
+                )}
+                {verdict.decodedQr.merchantName && (
+                  <>
+                    <dt className="text-[var(--fs-ink-muted)]">Người thụ hưởng</dt>
+                    <dd className="font-medium text-[var(--fs-ink-strong)]">{verdict.decodedQr.merchantName}</dd>
+                  </>
+                )}
+                {verdict.decodedQr.amountVnd !== undefined && (
+                  <>
+                    <dt className="text-[var(--fs-ink-muted)]">Số tiền</dt>
+                    <dd className="fs-num font-semibold text-[var(--fs-ink-strong)]">{formatVnd(verdict.decodedQr.amountVnd)}</dd>
+                  </>
+                )}
+              </dl>
+            </div>
+          )}
+
+          {children}
+
+          {safe && onContinue && (
+            <button
+              type="button"
+              onClick={onContinue}
+              className="pressable zen-focus inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-[16px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
+            >
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+              Tiếp tục an tâm · Kiểm tra giao dịch khác
+            </button>
+          )}
+
+          <div className="fs-num flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--fs-border-pale)] pt-3 text-[12.5px] text-[var(--fs-ink-muted)]">
+            {policyFastBlocked ? (
+              <span className="font-sans font-semibold text-[var(--fs-safe-ink)]">{POLICY_FAST_BLOCK_LABEL}</span>
+            ) : (
+              <>
+                <span>Tổng {verdict.telemetry.totalMs} ms</span>
+                <span>Lọc nhanh {verdict.telemetry.fastFilterMs} ms</span>
+                <span>Chi phí AI {formatAiCostVnd(verdict.telemetry.estimatedCostVnd)}</span>
+              </>
+            )}
+            {verdict.telemetry.fallbackUsed && <span className="text-[var(--fs-warn-ink)]">Chế độ dự phòng</span>}
+            {isSimulated && (
+              <span className="font-sans font-semibold text-[var(--fs-warn-ink)]">Dữ liệu mô phỏng (chờ nối AI thật)</span>
             )}
           </div>
-        </div>
-      </div>
-
-      {/* Body: ZEN AIInsightCard Transparency Panel + Evidence + Actions */}
-      <div className="space-y-4 p-5 sm:p-6">
-        {/* ZEN AIInsightCard Reasoning Box */}
-        <div className="rounded-2xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-4">
-          <div className="flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--fs-brand-ink)]">
-            <Sparkles className="h-3.5 w-3.5 text-[var(--fs-brand)]" aria-hidden="true" />
-            Vì sao FinShield đánh giá như vậy?
-          </div>
-          <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--fs-ink-strong)]">
-            {adviceVi(verdict)}
-          </p>
-          <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--fs-border-pale)] pt-2.5 text-[13px]">
-            <span className="font-medium text-[var(--fs-ink-muted)]">Khuyến nghị:</span>
-            <span className={`font-semibold ${tone.actionInk}`}>
-              {receiptCheck ? RECEIPT_CHECK_PRIMARY_ACTION_VI : ACTION_LABEL_VI[verdict.recommendedAction]}
-            </span>
-          </div>
-        </div>
-
-        {visionSignals.length > 0 && (
-          <div className="rounded-2xl border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] p-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.04em] text-[var(--fs-info-ink)]">
-                <Bot className="h-4 w-4 shrink-0 text-[var(--fs-info)]" aria-hidden="true" />
-                AI giải thích
-              </div>
-              <span className="rounded-full bg-[var(--fs-surface)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--fs-info-ink)]">
-                Vision AI
-              </span>
-            </div>
-            <div className="mt-2 space-y-2">
-              {visionSignals.map((signal) => (
-                <div key={signal.id} className="space-y-0.5">
-                  {signal.title && signal.title !== 'AI giải thích' && (
-                    <p className="text-[13px] font-semibold leading-snug text-[var(--fs-ink-strong)]">
-                      {signal.title}
-                    </p>
-                  )}
-                  <p className="break-words text-[14px] leading-relaxed text-[var(--fs-ink-strong)]">
-                    {signal.evidence}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* A1 — Privacy-Preserving Community Intelligence Block (`community-cluster`) */}
-        {communitySignal && (
-          <div
-            role="status"
-            className={`rounded-2xl border p-4 shadow-[var(--fs-shadow-1)] ${
-              communitySignal.severity === 'HIGH' || communitySignal.severity === 'CRITICAL'
-                ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)]'
-                : 'border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)]'
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div
-                className={`flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.04em] ${
-                  communitySignal.severity === 'HIGH' || communitySignal.severity === 'CRITICAL'
-                    ? 'text-[var(--fs-danger-ink)]'
-                    : 'text-[var(--fs-warn-ink)]'
-                }`}
-              >
-                <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
-                Trí tuệ cộng đồng (Ẩn danh)
-              </div>
-              <div className="flex flex-wrap items-center gap-1.5">
-                {communityClusterCount !== null && (
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
-                      communitySignal.severity === 'HIGH' || communitySignal.severity === 'CRITICAL'
-                        ? 'bg-[var(--fs-danger)] text-[var(--fs-on-danger)]'
-                        : 'bg-[var(--fs-warn-solid)] text-[#111111]'
-                    }`}
-                  >
-                    Cụm {communityClusterCount} cảnh báo
-                  </span>
-                )}
-                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--fs-ink-muted)]">
-                  <Lock className="h-3 w-3 text-[var(--fs-safe)]" aria-hidden="true" />
-                  HMAC · Không lộ STK
-                </span>
-              </div>
-            </div>
-            <p className="mt-2 text-[14.5px] font-semibold leading-snug text-[var(--fs-ink-strong)]">
-              {communitySignal.title}
-            </p>
-            <p className="mt-1 break-words text-[13.5px] leading-relaxed text-[var(--fs-ink-base)]">
-              {communitySignal.evidence}
-            </p>
-          </div>
-        )}
-
-        {/* A2 — 4-Phase Scam Kill-Chain Progress Indicator (mapped from `psych-*` signals) */}
-        <ScamKillChainBar verdict={verdict} />
-
-        {verdict.typology === 'FAKE_RECEIPT' && (
-          <p className="flex items-start gap-2.5 rounded-2xl border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] p-3.5 text-[13px] leading-relaxed text-[var(--fs-info-ink)]">
-            <Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-            <span>
-              Ảnh chụp biên lai không bao giờ đủ để xác nhận tiền đã vào tài khoản. Cách chắc chắn duy nhất là mở trực
-              tiếp ứng dụng ngân hàng/ví của bạn để kiểm tra biến động số dư thật.
-            </span>
-          </p>
-        )}
-
-        {matchedPolicies.length > 0 && (
-          <div className="rounded-2xl border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] px-4 py-3 text-[13px] text-[var(--fs-brand-ink)]">
-            <p className="flex items-center gap-1.5 font-semibold">
-              <Shield className="h-4 w-4 shrink-0 text-[var(--fs-brand)]" aria-hidden="true" />
-              Đã khớp Luật Phòng vệ Realtime từ Đội An ninh Ops
-            </p>
-            <ul className="mt-1.5 list-disc space-y-0.5 pl-5 font-medium">
-              {matchedPolicies.map((p) => (
-                <li key={p.id}>{p.name}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {evidenceSignals.length > 0 && (
-          <div>
-            <h3 className="text-[12.5px] font-semibold uppercase tracking-[0.04em] text-[var(--fs-ink-muted)]">
-              {safe ? 'Tín hiệu đã kiểm định' : `Bằng chứng phát hiện (${evidenceSignals.length})`}
-            </h3>
-            <ul className="mt-2.5 space-y-2">
-              {evidenceSignals.map((signal) => (
-                <SignalItem key={signal.id} signal={signal} />
-              ))}
-            </ul>
-          </div>
-        )}
-
-        {verdict.decodedQr && (
-          <div className="rounded-2xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-4 text-[13px]">
-            <p className="flex items-center gap-1.5 font-semibold text-[var(--fs-ink-strong)]">
-              <QrCode className="h-4 w-4 text-[var(--fs-info)]" aria-hidden="true" />
-              Thông tin VietQR giải mã được (EMVCo)
-            </p>
-            <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-[var(--fs-ink-base)]">
-              {verdict.decodedQr.bankName && (
-                <>
-                  <dt className="text-[var(--fs-ink-muted)]">Ngân hàng</dt>
-                  <dd className="font-medium text-[var(--fs-ink-strong)]">{verdict.decodedQr.bankName}</dd>
-                </>
-              )}
-              {verdict.decodedQr.accountNumber && (
-                <>
-                  <dt className="text-[var(--fs-ink-muted)]">Tài khoản</dt>
-                  <dd className="font-mono font-medium tabular-nums text-[var(--fs-ink-strong)]">
-                    {verdict.decodedQr.accountNumber}
-                  </dd>
-                </>
-              )}
-              {verdict.decodedQr.merchantName && (
-                <>
-                  <dt className="text-[var(--fs-ink-muted)]">Người thụ hưởng</dt>
-                  <dd className="font-medium text-[var(--fs-ink-strong)]">{verdict.decodedQr.merchantName}</dd>
-                </>
-              )}
-              {verdict.decodedQr.amountVnd !== undefined && (
-                <>
-                  <dt className="text-[var(--fs-ink-muted)]">Số tiền</dt>
-                  <dd className="font-mono font-semibold tabular-nums text-[var(--fs-ink-strong)]">
-                    {formatVnd(verdict.decodedQr.amountVnd)}
-                  </dd>
-                </>
-              )}
-            </dl>
-          </div>
-        )}
-
-        {/* Human-Centered Actions Slot (Cooling-Off, Guardian Co-Sign, Report to Ops) */}
-        {children}
-
-        {safe && onContinue && (
-          <button
-            type="button"
-            onClick={onContinue}
-            className="pressable zen-focus inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-safe)] px-5 py-3 text-[15px] font-semibold text-[var(--fs-on-safe)] shadow-[var(--fs-shadow-1)] hover:bg-[var(--fs-safe-hover)]"
-          >
-            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            Tiếp tục an tâm · Kiểm tra giao dịch khác
-          </button>
-        )}
-
-        {/* Transparent Telemetry Strip */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-[var(--fs-border-pale)] pt-3 font-mono text-[11px] tabular-nums text-[var(--fs-ink-muted)]">
-          {policyFastBlocked ? (
-            <span className="rounded-full bg-[var(--fs-safe-soft)] px-2.5 py-0.5 font-sans font-semibold text-[var(--fs-safe-ink)]">
-              {POLICY_FAST_BLOCK_LABEL}
-            </span>
-          ) : (
-            <>
-              <span>Tổng {verdict.telemetry.totalMs} ms</span>
-              <span>Lọc nhanh {verdict.telemetry.fastFilterMs} ms</span>
-              <span>Chi phí AI {formatAiCostVnd(verdict.telemetry.estimatedCostVnd)}</span>
-            </>
-          )}
-          {verdict.telemetry.fallbackUsed && (
-            <span className="rounded bg-[var(--fs-warn-soft)] px-1.5 py-0.5 text-[var(--fs-warn-ink)]">
-              Chế độ dự phòng
-            </span>
-          )}
-          {isSimulated && (
-            <span className="rounded bg-[var(--fs-warn-soft)] px-1.5 py-0.5 font-sans font-semibold text-[var(--fs-warn-ink)]">
-              Dữ liệu mô phỏng (chờ nối AI thật)
-            </span>
-          )}
         </div>
       </div>
     </section>

@@ -212,17 +212,17 @@ export function UniversalShieldBox({
       <button
         type="submit"
         disabled={!canSubmit}
-        className="pressable zen-focus mt-4 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-6 py-3 text-[15px] font-semibold tracking-[-0.01em] text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-2)] hover:bg-[var(--fs-brand-hover)] disabled:border disabled:border-[var(--fs-border-pale)] disabled:bg-[var(--fs-surface-subtle)] disabled:text-[var(--fs-ink-muted)] disabled:shadow-none"
+        className="pressable zen-focus mt-4 inline-flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-6 py-3 text-[17px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-55"
       >
         {isLoading ? (
           <>
             <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" />
-            <span>Đang phân tích 4 tầng bảo vệ…</span>
+            <span>Đang soi qua 4 tầng…</span>
           </>
         ) : (
           <>
-            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            <span>Kiểm tra an toàn ngay</span>
+            <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--fs-on-brand)]" aria-hidden="true" />
+            <span>Soi nổi khối</span>
           </>
         )}
       </button>

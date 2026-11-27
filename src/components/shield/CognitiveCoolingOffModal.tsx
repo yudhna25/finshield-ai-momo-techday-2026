@@ -126,9 +126,9 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
         if (done) onClose('continued');
         else if (canSkip) onClose('skipped');
       }}
-      className="mx-auto mb-0 mt-auto w-full max-w-lg rounded-t-[28px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] p-0 text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-4)] backdrop:bg-[var(--fs-overlay)] backdrop:backdrop-blur-md sm:m-auto sm:rounded-[28px]"
+      className="mx-auto mb-0 mt-auto w-full max-w-lg rounded-t-[20px] border border-[var(--fs-border-strong)] bg-[var(--fs-surface)] p-0 text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-4)] backdrop:bg-[rgba(5,5,7,0.35)] lg:my-0 lg:ml-auto lg:mr-0 lg:h-dvh lg:max-h-dvh lg:w-[460px] lg:max-w-[460px] lg:rounded-none lg:rounded-l-[20px] lg:border-y-0 lg:border-r-0"
     >
-      <div className="max-h-[90dvh] overflow-y-auto p-5 sm:p-6">
+      <div className="max-h-[90dvh] overflow-y-auto p-5 sm:p-7 lg:h-full lg:max-h-none">
         {/* Top Tag + Countdown Row */}
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
