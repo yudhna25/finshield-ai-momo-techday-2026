@@ -129,3 +129,23 @@ Team Lead tạm giữ cả 3 Lane và yêu cầu chạy song song bước 1–5 
   - Antigravity: định dạng chi phí (`T-032`).
   - Chi tiết ở dispatch §6.
 
+## 8. Bổ sung — Deploy production Vercel (`T-014`, `27/11 ~11:35`)
+
+- **Qua Vercel MCP** (Team Lead duyệt quyền truy cập scope):
+  - Tạo project `finshield-ai` (Next.js, region `sin1`, liên kết repo GitHub private).
+  - Claude nạp 7 biến **không bí mật**. Team Lead tự dán **7 khoá bí mật** trên dashboard (Sensitive; Claude không nhập secret).
+- **Deploy production:** `dpl_B54NnVCBagWtSrNws6isaEWCbpAY` từ `main @ 50cc3ed`, READY sau khoảng 65 s.
+  - Domain production: **https://finshield-ai-phi.vercel.app**.
+- **Truy cập ẩn danh (curl không đăng nhập):**
+  - `finshield-ai-phi.vercel.app/` → 200; `/api/health` → 200 `{"status":"ok","dbMode":"supabase","warnings":[]}`.
+  - URL theo scope (`*-duys-projects-*.vercel.app`) → 302 tới Vercel SSO: **không đổi cài đặt bảo vệ**, vì domain production chính đã public.
+- **E2E trên production: 17/17 OK** (lần chạy đầu 16/17):
+  - Lần đầu, bước API v1 dùng request "sạch". Luật do LLM soạn có điều kiện `typologies + accountHashes` ghép AND, nên không khớp. Đây là **đúng thiết kế**.
+  - Chạy lại với request mẫu shipper (giống `/developers`) → `CRITICAL`, khớp luật vừa duyệt.
+  - Ops 3-Agent: `DONE` cả 3 agent, khoảng 7,6 s, `deepseek-flash` không fallback.
+  - DeepSeek consumer khoảng 4–6 s, ~20–25 VND/lần.
+- **Dữ liệu thử trên DB production:** thêm khoảng 6 alert, 2 yêu cầu Guardian, 2 hồ sơ điều tra, 2 luật (đã **REVOKED**), audit log.
+- **Còn lại:**
+  - Kiểm tra Vercel Cron (`/api/health` 01:00 UTC) xuất hiện trong Settings → Cron Jobs.
+  - Freeze-mode sau khi nộp (`T-023`): mỗi push lên `main` đều tự redeploy production.
+

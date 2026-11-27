@@ -13,7 +13,7 @@
   1. **Consumer Pre-Transfer Shield (Hướng A):** Bảo vệ người dùng ngay *trước thời điểm chuyển tiền* bằng phân tích đa phương thức (ảnh chụp đoạn chat/cuộc gọi thao túng tâm lý, bill chuyển khoản giả, mã VietQR/link phishing), kích hoạt **Cognitive Cooling-Off 15s** và **1-Tap Family Guardian Co-Sign** (đồng kiểm duyệt từ người thân tin cậy).
   2. **Agentic Fintech Fraud & SecOps Investigation Workspace (Hướng B):** Nhận tín hiệu cảnh báo ẩn danh theo thời gian thực; đội ngũ **3 AI Agents** tự động truy vết đồ thị tài khoản mule (Entity Graph) và đề xuất chính sách phòng vệ; **Chuyên viên Fintech duyệt 1-click (Human-in-the-Loop)** để đẩy luật bảo vệ mới trực tiếp ngược về Consumer Shield qua Realtime channel.
 - **Đối tượng người dùng mục tiêu:** Người dùng ví điện tử / thanh toán số tại Việt Nam (đặc biệt nhóm dễ tổn thương) **và** Đội ngũ Vận hành An ninh mạng / Chống gian lận (Fraud & SecOps) tại các tổ chức fintech.
-- **Link sản phẩm trực tuyến (Live URL):** `[Sẽ deploy lên Vercel HTTPS trước 02/12/2026]`
+- **Link sản phẩm trực tuyến (Live URL):** **https://finshield-ai-phi.vercel.app** (Vercel Hobby, region `sin1`, Supabase Singapore). Trang Chuyên viên `/ops` dùng mã truy cập ghi trong Hướng dẫn sử dụng (PDF) nộp kèm.
 - **Chế độ dùng thử cho BGK:** Hỗ trợ **1-Click Demo Sandbox** (không cần đăng ký tài khoản phức tạp) + cho phép nhập/tải lên dữ liệu thực tế bất kỳ.
 
 ---

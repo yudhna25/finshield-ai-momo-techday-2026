@@ -112,4 +112,8 @@ Sau mỗi lần merge: chạy lại `npm test`, `typecheck`, `build`, `eval --sp
 - **Codex — xác nhận lại trong `T-030`:** thời gian từng tầng trên UI đang là mốc cộng dồn (ví dụ "Đối chiếu luật sau phân tích 3.7s" thực ra là thời gian gọi LLM). Cần phát thời lượng thực của từng tầng.
 - **Antigravity — thêm vào `T-032` (P2):** dòng "Chi phí AI ~23,666đ" dễ đọc nhầm thành 23 nghìn đồng (thực tế khoảng 23,7 VND). Làm tròn hiển thị theo đồng nguyên (`~24đ`) hoặc `< 1đ`. Phạm vi: `src/components/shield/VerdictHeroCard.tsx`.
 - **Thông tin hữu ích:** `deepseek-flash` **đọc được ảnh** (smoke Vision OK). Preset bill giả lên **CRITICAL 97** nhờ Vision dù ELA vẫn 2/100, nên `T-026` vẫn cần để overlay có ô khoanh.
+- **Cập nhật `11:35` (production):**
+  - Trên production, Policy Drafter chạy `DONE` cả 2 lần (LLM chọn `typologies + accountHashes`, effect `BLOCK`). Lỗi `FALLBACK` lúc trước nhiều khả năng do độ trễ của local dev, chỉ thỉnh thoảng xảy ra. Vẫn giữ việc (a) log lý do fallback; (b), (c) làm nếu còn thời gian.
+  - **Lưu ý cho demo/test:** điều kiện luật ghép theo **AND**. Luật `typologies + accountHashes` chỉ khớp request có **cả** đúng loại lừa đảo **và** đúng tài khoản. Request mẫu shipper ở `/developers` thoả cả hai.
+- **Live URL:** https://finshield-ai-phi.vercel.app (Antigravity dùng để kiểm tra UI trên production).
 
