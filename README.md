@@ -26,7 +26,7 @@
   3. *Multi-Agent Streaming Orchestrator:* **DeepSeek-V4.1-Flash (`deepseek-flash`)** qua **DeepSeek API chính chủ** (native multimodal Vision + reasoning + tool calling + JSON mode + Prompt Caching) kết hợp Layer 1 Deterministic Fast-Filter (`< 200ms`, `$0`).
   4. *Deterministic Policy AST Engine & Human-in-the-Loop Gatekeeper:* Kiểm soát chặt chẽ, AI không tự khóa tài khoản hay phát hành rule khi chưa có con người phê duyệt.
   5. *Closed-Loop Realtime Propagation:* Supabase Realtime phát luật mới về Consumer Shield tức thì.
-- **Hạ tầng dự kiến:** Next.js (App Router, TypeScript, Tailwind CSS) trên **Vercel Hobby** + **Supabase Free** (Postgres + `pgvector` + Realtime + Daily Cron keep-alive).
+- **Hạ tầng:** Next.js (App Router, TypeScript, Tailwind CSS) trên **Vercel Hobby** (region `sin1`) + **Supabase Free** (Postgres + `pg_trgm` + Realtime + Daily Cron keep-alive). Không dùng vector embedding (`$0` Embedding-Free Threat KB).
 - **Tài liệu phối hợp & nghiên cứu:**
   - [TEAM_WORKFLOW.md](./docs/architecture/TEAM_WORKFLOW.md) — Chia việc 3 thành viên × 4 AI Agents không đè file
   - [R01_domain_vietnam_scam_and_ops.md](./docs/research/R01_domain_vietnam_scam_and_ops.md) — Nghiên cứu bối cảnh lừa đảo tại Việt Nam
@@ -37,20 +37,54 @@
 
 ## 3. Hướng dẫn cài đặt & chạy cục bộ (How to Run)
 
+Yêu cầu: **Node.js ≥ 20.6** (khuyến nghị 22 LTS) và npm. Sản phẩm có 2 chế độ chạy; chế độ A không cần tài khoản hay khoá nào.
+
+### 3.A. Chế độ demo in-memory (không cần Supabase / DeepSeek) — khuyến nghị để BGK chạy lại mã nguồn
+
 ```bash
-# 1. Cài đặt thư viện
-npm install
-
-# 2. Tạo biến môi trường cục bộ (tuyệt đối không commit .env.local)
-cp .env.example .env.local
-
-# 3. Chạy kiểm thử tự động & kiểm tra kiểu TypeScript
-npm test
-npm run typecheck
-
-# 4. Khởi chạy môi trường phát triển
-npm run dev
+npm ci
+npm run dev          # mở http://localhost:3000
 ```
+
+- Dữ liệu mẫu tổng hợp (4 luật nền, 20 mẫu Threat KB, 6 cảnh báo lịch sử, API key sandbox) được nạp sẵn trong bộ nhớ; dữ liệu mới mất khi tắt server.
+- Không có `DEEPSEEK_API_KEY` thì AI chạy **chế độ dự phòng deterministic** (Layer 1 + Policy AST, nhãn "Chế độ dự phòng" trên giao diện).
+- `/ops` vào ngay bằng phiên **Demo Analyst** (không cần mã) khi `.env.local` chưa có `OPS_DEMO_PASSCODE`.
+- Chạy bản build production cục bộ (`npm run build && npm start`) cần thêm khoá ký phiên Ops: chạy `npm run env:init` (tạo `.env.local` với khoá ngẫu nhiên) trước khi build; khi đó `/ops` hỏi mã `OPS_DEMO_PASSCODE` ghi trong `.env.local`.
+
+### 3.B. Chế độ đầy đủ (Supabase + DeepSeek, giống bản online)
+
+1. **Tạo `.env.local`:** `npm run env:init` → sinh sẵn `FINSHIELD_HMAC_SECRET`, `FINSHIELD_OPS_SESSION_SECRET`, `OPS_DEMO_PASSCODE`; tự dán các khoá còn lại theo bảng dưới. **Không commit `.env.local`.**
+2. **Supabase:** tạo project (region Singapore), mở SQL Editor và chạy **theo đúng thứ tự** `supabase/migrations/001_init.sql` → `002_ops_security_and_tx.sql` → `003_guardian_nudges.sql`; sau đó chạy `supabase/verify/post-migration-checks.sql` — mọi dòng phải `ok = true`.
+3. **Kiểm tra DeepSeek:** `npm run smoke:deepseek` (2 lời gọi: JSON văn bản → Vision). Nếu báo Vision không dùng được, đặt `DEEPSEEK_VISION_ENABLED=false` (`ADR-007`).
+4. **Chạy:** `npm run dev` → `http://localhost:3000/api/health` phải trả `"dbMode":"supabase"`. Vào `/ops` bằng `OPS_DEMO_PASSCODE`.
+
+| Biến môi trường | Bắt buộc ở 3.B | Ý nghĩa |
+| :--- | :-: | :--- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Có | Kết nối Supabase (anon chỉ đọc luật ACTIVE qua RLS) |
+| `SUPABASE_SERVICE_ROLE_KEY` | Có | Chỉ dùng phía server; thiếu thì app tự về in-memory (production trả `503` ở `/api/health`) |
+| `SUPABASE_JWT_SECRET` | Nên có | Legacy JWT secret để ký kênh Realtime riêng của Người thân; thiếu thì trang Người thân dùng polling |
+| `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `DEEPSEEK_MODEL` | Có (cho AI live) | DeepSeek API chính chủ (`ADR-002`) |
+| `DEEPSEEK_VISION_ENABLED` | Không | `false` để chỉ gửi văn bản cho LLM; ảnh vẫn soi EXIF/ELA/QR tại server |
+| `DEEPSEEK_DAILY_CALL_CAP` | Không | Trần lượt gọi AI mỗi ngày UTC (mặc định `400`), giữ trong `audit_logs` |
+| `FINSHIELD_HMAC_SECRET` | Có | Khoá HMAC băm số tài khoản/thiết bị (≥ 16 ký tự) cho Mule Graph & Policy |
+| `FINSHIELD_OPS_SESSION_SECRET` | Có | Khoá ký cookie phiên `/ops` |
+| `OPS_DEMO_PASSCODE` | Có | Mã vào `/ops` khi dùng Supabase (in trong Hướng dẫn sử dụng cho BGK) |
+| `OPS_VERIFIED_ANALYST_NAME` | Không | Tên chuyên viên hiển thị trong nhật ký duyệt luật |
+| `USE_MOCK_AI` | Không | `true` để chạy bộ phân tích mô phỏng tĩnh |
+
+### 3.C. Kiểm thử & đánh giá
+
+```bash
+npm test                                   # Vitest — toàn bộ unit/integration test
+npm run typecheck                          # tsc --noEmit
+npm run build                              # next build
+npm run eval -- --mode=deterministic       # Eval $0 trên data/eval-cases.json, ghi docs/research/EVAL_RESULTS.md
+npx tsx --env-file=.env.local tests/evals/run-eval.ts --mode=live   # Eval live (cần DeepSeek + Supabase)
+```
+
+### 3.D. Triển khai Vercel (bản online)
+
+Import repo vào Vercel (Framework Next.js; region `sin1` đã khai báo trong `vercel.json`), nạp các biến ở bảng 3.B cho môi trường **Production**, deploy, rồi mở `/api/health` bằng tab ẩn danh để xác nhận `dbMode: "supabase"`. Vercel Cron gọi `/api/health` hằng ngày để giữ Supabase hoạt động và dọn luật thử nghiệm hết hạn.
 
 ---
 
@@ -78,6 +112,7 @@ npm run dev
 | `jsqr` | `1.4.0` | Apache-2.0 | Giải mã chuỗi QR từ pixel ảnh ở client & server |
 | `qrcode` | `1.5.4` | MIT | Sinh mã QR quét thật cho link Người thân & ảnh mẫu tổng hợp |
 | `lucide-react` | `0.511.0` | ISC | Bộ icon giao diện |
+| Font **Inter** & **JetBrains Mono** (qua `next/font/google`) | Google Fonts | SIL OFL-1.1 | Kiểu chữ giao diện (tự host khi build, không gọi Google lúc chạy) |
 | `@xyflow/react` | `12.12.1` | MIT | Trực quan hóa Đồ thị Thực thể & Tài khoản Mule trên `/ops` |
 | `recharts` | `2.15.4` | MIT | Biểu đồ thống kê vận hành & kết quả Eval trên `/ops` |
 | `vitest` | `3.2.7` | MIT | Khung kiểm thử đơn vị (TDD) |
@@ -111,3 +146,4 @@ npm run dev
 | Dữ liệu tổng hợp kịch bản lừa đảo, 20 mẫu Threat KB & 6 cảnh báo lịch sử (`supabase/migrations/001_init.sql`, `src/shared/mocks.ts`, `src/shared/in-memory-repos.ts`) | Đội thi tự tổng hợp dựa trên các hình thái lừa đảo do Bộ Công an (A05) & Hiệp hội An ninh mạng Quốc gia (NCA) công bố | Mô phỏng giao dịch, ảnh bill giả, QR/URL phishing, tra cứu Threat KB & đồ thị Mule trong cuộc thi | 100% dữ liệu hư cấu tự sinh, không chứa thông tin cá nhân (PII) hay dữ liệu giao dịch thật |
 | File CSV mẫu tiếng Việt 5 dòng & 3 kịch bản diễn tập `SIMULATED_DRILL` (`src/components/ops/BatchUploadModal.tsx`, `src/app/api/ops/stress-test/route.ts`) | Đội thi tự biên soạn trong phiên Plan 3 | Kiểm thử tính năng tải lô CSV/JSON (`$0`) và diễn tập tải Đồ thị Mule (`MULE_RING`, `QUISHING_WAVE`, `ATO_BURST`) trên `/ops` | 100% dữ liệu hư cấu sử dụng tên miền `.example` chuẩn RFC 2606 và số tài khoản giả lập, không có PII thật |
 | Bộ dữ liệu kiểm chuẩn AI 82 tình huống & 6 mẫu tham khảo (`data/eval-cases.json`, `data/scam-patterns-seed.json`) | Đội thi tự biên soạn trong phiên Plan 1 (Lane 1) | Đánh giá Recall, FPR, độ trễ Layer 1, khả năng chống prompt injection và mô phỏng tác động luật Policy AST | 100% tình huống hư cấu sử dụng tên miền `.example`, không lấy dữ liệu khách hàng hoặc giao dịch thật |
+| 3 ảnh mẫu tổng hợp cho 1-Click Demo (`public/samples/sample-bill-tampered.jpg`, `sample-chat-shipper-4m.png`, `sample-quishing-qr.png`) | Đội thi tự sinh bằng mã (`tests/consumer/generate-samples.ts`, dùng `sharp` + `qrcode`) | Kiểm thử soi EXIF/ELA, đọc QR và trải nghiệm demo 3 phút của BGK | 100% hình ảnh hư cấu (ngân hàng "DEMO Bank", tên/STK giả, domain `.example`), không chụp từ ứng dụng hay giao dịch thật |

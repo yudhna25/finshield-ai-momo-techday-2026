@@ -8,7 +8,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "eval": "tsx tests/evals/run-eval.ts"
+    "eval": "tsx tests/evals/run-eval.ts",
+    "env:init": "node scripts/init-env-local.mjs",
+    "smoke:deepseek": "tsx --env-file=.env.local tests/evals/smoke-deepseek.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",

@@ -11,7 +11,8 @@ import { isSupabaseConfigured } from './supabase-server';
 
 const DEFAULT_HASH_SALT = 'finshield-momo-2026-demo-salt';
 const MAX_REDACTED_PREVIEW_CHARS = 140;
-let ephemeralRuntimeHmacSecret: string | null = null;
+// Shared across route bundles (see T-027 in ./index.ts) so all routes hash entities identically.
+const globalForHmac = globalThis as unknown as { __finshieldEphemeralHmacSecret?: string };
 
 function isConfiguredHashSecret(secret?: string): secret is string {
   return Boolean(secret && secret.length >= 16 && !secret.toLowerCase().startsWith('change-me'));
@@ -25,10 +26,8 @@ export function resolveRuntimeHmacSecret(): string {
   if (!isSupabaseConfigured() && process.env.NODE_ENV !== 'production') {
     return DEFAULT_HASH_SALT;
   }
-  if (!ephemeralRuntimeHmacSecret) {
-    ephemeralRuntimeHmacSecret = crypto.randomBytes(32).toString('hex');
-  }
-  return ephemeralRuntimeHmacSecret;
+  globalForHmac.__finshieldEphemeralHmacSecret ??= crypto.randomBytes(32).toString('hex');
+  return globalForHmac.__finshieldEphemeralHmacSecret;
 }
 
 export function hashSensitiveEntity(value?: string): string | undefined {

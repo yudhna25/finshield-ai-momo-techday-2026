@@ -34,3 +34,69 @@ it('reserves the last daily slot once across concurrent callers and prices cache
   expect(successes[0].value.data).toEqual({ ok: true });
   expect(successes[0].value.estimatedCostVnd).toBeCloseTo((15 + 0.3 + 12) * 0.0255);
 });
+
+// ADR-007 §2 — DeepSeek text-only fallback when the provider refuses image input.
+function stubProvider(modelResponses: Array<() => Response>) {
+  vi.stubEnv('DEEPSEEK_API_KEY', 'test-only');
+  vi.stubEnv('USE_MOCK_AI', 'false');
+  vi.stubEnv('DEEPSEEK_BASE_URL', 'https://model.example/v1');
+  vi.stubEnv('DEEPSEEK_DAILY_CALL_CAP', '10');
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://quota.example');
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-only');
+  const bodies: Array<{ messages: Array<{ content: unknown }> }> = [];
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    if (String(input).includes('quota.example')) {
+      if (init?.method === 'HEAD') return new Response(null, { headers: { 'Content-Range': '*/0' } });
+      return new Response(null, { status: 201 });
+    }
+    bodies.push(JSON.parse(String(init?.body)));
+    const next = modelResponses.shift();
+    if (!next) throw new Error('unexpected model call');
+    return next();
+  }));
+  return bodies;
+}
+const ok = () => Response.json({ choices: [{ message: { content: '{"ok":true}' } }],
+  usage: { prompt_tokens: 10, completion_tokens: 2 } });
+const refused = (status: number) => () => Response.json({ error: { message: 'image_url is not supported' } }, { status });
+const image = 'data:image/png;base64,iVBORw0KGgo=';
+const userContent = (body: { messages: Array<{ content: unknown }> }) => body.messages[1].content;
+
+it('retries text-only once when the provider rejects the image part', async () => {
+  const bodies = stubProvider([refused(400), ok]);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const result = await callDeepSeekJson({ systemPrompt: 'Return JSON', userPrompt: 'check', imageBase64: image });
+  expect(result.data).toEqual({ ok: true });
+  expect(result.imageUsed).toBe(false);
+  expect(bodies).toHaveLength(2);
+  expect(Array.isArray(userContent(bodies[0]))).toBe(true);
+  expect(userContent(bodies[1])).toBe('check');
+  expect(warn).toHaveBeenCalledOnce();
+  warn.mockRestore();
+});
+
+it('never sends the image when DEEPSEEK_VISION_ENABLED=false', async () => {
+  const bodies = stubProvider([ok]);
+  vi.stubEnv('DEEPSEEK_VISION_ENABLED', 'false');
+  const result = await callDeepSeekJson({ systemPrompt: 'Return JSON', userPrompt: 'check', imageBase64: image });
+  expect(result.imageUsed).toBe(false);
+  expect(bodies).toHaveLength(1);
+  expect(userContent(bodies[0])).toBe('check');
+});
+
+it('reports imageUsed when the provider accepts the image', async () => {
+  const bodies = stubProvider([ok]);
+  const result = await callDeepSeekJson({ systemPrompt: 'Return JSON', userPrompt: 'check', imageBase64: image });
+  expect(result.imageUsed).toBe(true);
+  expect(bodies).toHaveLength(1);
+});
+
+it('does not retry on key, balance or rate errors', async () => {
+  for (const status of [401, 402, 429]) {
+    const bodies = stubProvider([refused(status), ok]);
+    await expect(callDeepSeekJson({ systemPrompt: 'Return JSON', userPrompt: 'check', imageBase64: image }))
+      .rejects.toThrow();
+    expect(bodies).toHaveLength(1);
+    vi.unstubAllGlobals();
+  }
+});

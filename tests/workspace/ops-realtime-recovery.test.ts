@@ -251,4 +251,50 @@ describe('Ops workspace realtime refresh', () => {
       watcher.close();
     }
   });
+
+  it('closes the stream while the tab is hidden and reopens it with a catch-up refresh (T-029)', async () => {
+    const { watchOpsWorkspace } = await import('@/app/(ops)/ops/workspace-realtime');
+    const { eventSource, document } = fakeBrowser();
+    vi.useFakeTimers();
+    const refresh = vi.fn(async () => {});
+    const onConnectionChange = vi.fn();
+    const watcher = watchOpsWorkspace(refresh, onConnectionChange);
+    try {
+      await vi.advanceTimersByTimeAsync(500);
+      eventSource.dispatchEvent(new Event('connected'));
+      await vi.advanceTimersByTimeAsync(500);
+      expect(EventSource).toHaveBeenCalledTimes(1);
+      const before = refresh.mock.calls.length;
+
+      document.visibilityState = 'hidden';
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(eventSource.close).toHaveBeenCalledTimes(1);
+      expect(onConnectionChange).toHaveBeenLastCalledWith(false);
+      // Hidden: no stream events are handled and no fallback polling happens.
+      eventSource.dispatchEvent(new Event('alerts_changed'));
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(refresh).toHaveBeenCalledTimes(before);
+
+      document.visibilityState = 'visible';
+      document.dispatchEvent(new Event('visibilitychange'));
+      expect(EventSource).toHaveBeenCalledTimes(2);
+      await vi.advanceTimersByTimeAsync(500);
+      expect(refresh).toHaveBeenCalledTimes(before + 1);
+    } finally {
+      watcher.close();
+    }
+  });
+
+  it('does not open a stream for a tab that starts hidden', async () => {
+    const { watchOpsWorkspace } = await import('@/app/(ops)/ops/workspace-realtime');
+    const { document } = fakeBrowser();
+    document.visibilityState = 'hidden';
+    vi.useFakeTimers();
+    const watcher = watchOpsWorkspace(vi.fn(async () => {}), vi.fn());
+    try {
+      expect(EventSource).not.toHaveBeenCalled();
+    } finally {
+      watcher.close();
+    }
+  });
 });

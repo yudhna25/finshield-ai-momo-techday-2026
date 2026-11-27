@@ -25,8 +25,13 @@ export type DbMode = 'supabase' | 'in-memory';
 
 type ServerRepos = Omit<FinShieldRepos, 'alerts'> & { alerts: ServerAlertsRepo };
 
-let cachedRepos: ServerRepos | null = null;
-let cachedMode: DbMode | null = null;
+// T-027 / P1-4: `next dev` compiles each route on demand and can give every route bundle its own
+// copy of this module. Module-level variables would then hold separate in-memory stores, so an alert
+// written by /api/shield/analyze was invisible to /api/shield/guardian (404). Keep the cache on
+// globalThis so every bundle in the same Node process shares one store (standard Next.js pattern).
+const globalForRepos = globalThis as unknown as {
+  __finshieldServerRepos?: { repos: ServerRepos; mode: DbMode };
+};
 
 export function getDbMode(): DbMode {
   return isSupabaseConfigured() ? 'supabase' : 'in-memory';
@@ -34,13 +39,14 @@ export function getDbMode(): DbMode {
 
 export function getServerRepos(): ServerRepos {
   const mode = getDbMode();
-  if (cachedRepos && cachedMode === mode) {
-    return cachedRepos;
+  const cached = globalForRepos.__finshieldServerRepos;
+  if (cached && cached.mode === mode) {
+    return cached.repos;
   }
 
   const client = getServerSupabaseClient();
   if (client) {
-    cachedRepos = {
+    const repos: ServerRepos = {
       alerts: createAlertsRepo(client),
       policies: createPoliciesRepo(client),
       patterns: createPatternsRepo(client),
@@ -50,13 +56,13 @@ export function getServerRepos(): ServerRepos {
       apiKeys: createApiKeysRepo(client),
       audit: createAuditLogRepo(client),
     };
-    cachedMode = 'supabase';
-    return cachedRepos;
+    globalForRepos.__finshieldServerRepos = { repos, mode: 'supabase' };
+    return repos;
   }
 
   const memoryRepos = createInMemoryRepos();
   const rawAlerts = memoryRepos.alerts;
-  cachedRepos = {
+  const repos: ServerRepos = {
     ...memoryRepos,
     alerts: {
       async upsertAlert(input) {
@@ -90,13 +96,12 @@ export function getServerRepos(): ServerRepos {
       },
     },
   };
-  cachedMode = 'in-memory';
-  return cachedRepos;
+  globalForRepos.__finshieldServerRepos = { repos, mode: 'in-memory' };
+  return repos;
 }
 
 export function resetServerReposCache(): void {
-  cachedRepos = null;
-  cachedMode = null;
+  delete globalForRepos.__finshieldServerRepos;
   resetServerSupabaseClient();
 }
 

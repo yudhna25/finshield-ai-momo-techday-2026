@@ -116,29 +116,37 @@ describe('Codex Independent Review — P2 #6-#14 Quality & Integrity Fixes', () 
   });
 
   it('P2 #10 & #13 & #14: verifies VerifyBuild switch in packager, FTS+trgm RPC in patterns repo + SQL 002, and README disclosures', async () => {
-    // P2 #13: patterns-repo calls search_scam_patterns_kb RPC first
-    const rpcCalls: Array<{ fn: string; params: Record<string, unknown> }> = [];
+    // T-025 supersedes P2 #13: the 20-row KB is ranked in TypeScript exactly like the in-memory
+    // repo used by the eval, because the RPC's AND-tsquery missed real multi-word messages.
+    const tables: string[] = [];
     const fakeSupabase = {
-      async rpc(fn: string, params: Record<string, unknown>) {
-        rpcCalls.push({ fn, params });
+      from(table: string) {
+        tables.push(table);
         return {
-          data: [
-            {
-              id: 'pat-01',
-              typology: 'URGENCY_IMPERSONATION',
-              title: 'Combo Shipper',
-              pattern_text: 'shipper 4 triệu',
-              source_note: 'Synthetic',
-            },
-          ],
-          error: null,
+          select: () => ({
+            order: async () => ({
+              data: [
+                {
+                  id: 'pat-01',
+                  typology: 'URGENCY_IMPERSONATION',
+                  title: 'Combo Shipper',
+                  pattern_text: 'shipper 4 triệu',
+                  source_note: 'Synthetic',
+                },
+              ],
+              error: null,
+            }),
+          }),
         };
+      },
+      async rpc() {
+        throw new Error('search_scam_patterns_kb RPC must not be called');
       },
     };
     const patternsRepo = createPatternsRepo(fakeSupabase as never);
-    const hits = await patternsRepo.searchPatterns('shipper 4 triệu', 3);
+    const hits = await patternsRepo.searchPatterns('anh shipper vừa gọi đòi 4 triệu', 3);
     expect(hits).toHaveLength(1);
-    expect(rpcCalls[0].fn).toBe('search_scam_patterns_kb');
+    expect(tables).toEqual(['scam_patterns_kb']);
 
     // SQL 002 defines increment_api_key_usage, search_scam_patterns_kb (title || pattern_text + pg_trgm), and CONTAINED update
     const sql002 = fs.readFileSync(
