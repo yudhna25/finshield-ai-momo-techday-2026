@@ -3,7 +3,7 @@
 - **From:** Claude (Opus 5.5), Orchestrator.
 - **To:** Team Lead + Codex + Antigravity.
 - **main:** `b405e0f`. Merge Codex `242f5ca` → merge Antigravity `eaa6557` → sửa của Orchestrator `b4f281e`, `3247155`, `b405e0f`.
-- **Production:** https://finshield-ai-phi.vercel.app @ `b405e0f` (`dpl_56FMGJzqDicMwUN5hBrzEQJrbjCT`, READY, `sin1`). Report: [tier-b-closeout](../reports/20261127-1410_orchestrator_tier-b-closeout.md).
+- **Production:** https://finshield-ai-phi.vercel.app @ `f16fb51` (`dpl_2gdLqJvYJfxdfPeamiGMMrTEUnL9`, READY, `sin1`; nhãn + lời khuyên mua bán đã kiểm tra trên production). Report: [tier-b-closeout](../reports/20261127-1410_orchestrator_tier-b-closeout.md).
 
 ## Đã xong
 
