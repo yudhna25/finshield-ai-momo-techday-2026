@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinShield AI — Người thân xem giúp (mockup)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+body { --fg-3: #4A4C46; }
+.top { border-bottom: 1px solid var(--line); }
+.top .wrap { height: 60px; display: flex; align-items: center; justify-content: space-between; max-width: 760px; }
+.top .who { font-size: 15px; color: var(--fg-2); font-weight: 500; }
+main { max-width: 760px; margin: 0 auto; padding: 28px var(--gutter) 64px; display: grid; gap: 22px; }
+.greet { font: 700 clamp(30px, 6vw, 46px)/1.12 var(--font-display); letter-spacing: -.015em; font-stretch: 94%; }
+.greet .amt { color: var(--danger); white-space: nowrap; }
+.band { display: grid; gap: 10px; padding: 18px 20px; border-radius: var(--r-lg); background: var(--danger-dim); border: 2px solid var(--danger); }
+.band .row1 { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.band b { font-size: 21px; color: var(--danger); }
+.band .call { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+.band .call svg { width: 22px; height: 22px; color: var(--danger); flex: none; }
+.code { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 16px 20px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line-strong); }
+.code span { color: var(--fg-2); }
+.code b { font: 700 34px var(--font-mono); letter-spacing: .08em; }
+.decide { display: grid; gap: 12px; }
+.decide .btn { width: 100%; min-height: 72px; font-size: 21px; white-space: normal; text-align: center; line-height: 1.25; padding: 12px 20px; }
+.btn-stop { background: var(--danger); color: #fff; }
+.btn-stop:hover { background: #A81616; }
+.btn-ok { background: var(--surface); color: var(--fg); border: 2px solid var(--fg); }
+.tel { display: flex; justify-content: center; gap: 10px; align-items: center; font-weight: 700; font-size: 19px; color: var(--uv-text); text-decoration: underline; text-underline-offset: .25em; }
+.why { padding: 22px; }
+.why h2 { font: 700 22px var(--font-display); }
+.why ul { list-style: none; margin-top: 14px; display: grid; gap: 12px; }
+.why li { display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start; font-size: 19px; }
+.why li i { width: 30px; height: 30px; border-radius: 8px; background: var(--danger-dim); color: var(--danger); display: grid; place-items: center; font: 700 14px var(--font-mono); font-style: normal; }
+.stage-g { height: 240px; margin-top: 16px; }
+.nudges h2 { font: 700 20px var(--font-display); margin-bottom: 12px; }
+.nudges .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.nudges button { min-height: 60px; border-radius: var(--r-md); border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); font: 600 17px/1.3 var(--font-body); padding: 10px 14px; text-align: left; cursor: pointer; }
+.nudges button:hover { border-color: var(--uv); }
+.after { font-size: 17px; color: var(--fg-2); border-top: 1px solid var(--line); padding-top: 18px; }
+.after b { color: var(--fg); }
+@media (max-width: 560px) { .nudges .chips { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="theme-light fs-easy-read">
+<header class="top"><div class="wrap"><span class="brand"><span class="brand-mark"><i></i><i class="on" style="background:#5FA300"></i><i></i><i class="on" style="background:#5FA300"></i><i class="on" style="background:#5FA300"></i><i></i><i></i><i class="on" style="background:#5FA300"></i><i></i></span>FinShield AI</span><span class="who">Trang dành cho người thân</span></div></header>
+<main>
+  <h1 class="greet">Cô Hạnh ơi, Minh đang định chuyển <span class="amt">15.000.000đ</span> mà thấy nghi bị lừa.</h1>
+
+  <div class="band" role="alert">
+    <div class="row1"><b>Nguy hiểm · 95/100</b><span class="small" style="font-size:15px">Gửi lúc 19:02 · 3 phút trước</span></div>
+    <div class="call"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>Người gửi đang nghe điện thoại với người lạ</div>
+  </div>
+
+  <div class="code"><span>Mã đối chiếu — hỏi Minh đọc đúng mã này</span><b>4821</b></div>
+
+  <div class="decide">
+    <button class="btn btn-stop">Khuyên Minh DỪNG giao dịch</button>
+    <button class="btn btn-ok">Tôi đã gọi nói chuyện trực tiếp với Minh</button>
+    <a class="tel" href="tel:0000000000">Gọi cho Minh ngay</a>
+  </div>
+
+  <section class="panel why" aria-labelledby="why-h">
+    <h2 id="why-h">Vì sao FinShield thấy nguy hiểm</h2>
+    <ul>
+      <li><i>1</i><span>Có người giả làm <b>tổng đài</b>, dọa trừ 4 triệu mỗi tháng.</span></li>
+      <li><i>2</i><span>Họ bắt Minh <b>giữ máy liên tục</b>, không cho hỏi ai.</span></li>
+      <li><i>3</i><span>Họ <b>giục chuyển ngay</b> trong 15 phút vào “tài khoản xác minh”.</span></li>
+    </ul>
+    <div class="stage stage-g"><canvas id="g"></canvas><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span></div>
+    <p class="small" style="margin-top:8px;font-size:15px">Các cụm từ nguy hiểm nổi lên trong tin nhắn Minh nhận được (đã che số điện thoại, số tài khoản).</p>
+  </section>
+
+  <section class="nudges" aria-labelledby="n-h">
+    <h2 id="n-h">Gửi nhanh cho Minh</h2>
+    <div class="chips">
+      <button>“Cúp máy ngay, gọi lại cho tôi”</button>
+      <button>“Đừng chuyển, tôi đang tới”</button>
+      <button>“Mở Zalo, tôi đang nhắn”</button>
+      <button>“Lỡ chuyển rồi thì gọi ngân hàng phong toả”</button>
+    </div>
+  </section>
+
+  <p class="after"><b>Nếu đã lỡ chuyển:</b> gọi ngay tổng đài ngân hàng của Minh để yêu cầu phong toả.</p>
+</main>
+<script src="relief.js"></script>
+<script>Relief(document.getElementById('g'), { kind: 'chat', theme: 'light', loop: true, hold: 3000, labels: false });</script>
+</body>
+</html>

@@ -28,7 +28,7 @@ FinShield AI kiểm tra nội dung **trước khi tiền rời ví**: tin nhắn
 
 - Người dùng thường đang cầm điện thoại, có khi đang nghe cuộc gọi; màn hình nhỏ, ánh sáng bất kỳ.
 - BGK xem trên laptop hoặc màn chiếu khi demo, đồng thời Slide/Video chụp lại giao diện.
-- Ảnh người dùng không rời trình duyệt (che PII trước khi gửi tín hiệu ẩn danh; heatmap ELA tính phía client).
+- Ảnh tải lên chỉ dùng cho lượt phân tích đó (soi EXIF/ELA/QR tại server và gửi tới mô hình AI); FinShield không lưu ảnh. Heatmap ELA hiển thị phía client; che PII trước khi gửi tín hiệu ẩn danh. Không hứa "ảnh không rời máy".
 
 ## Capabilities and Constraints
 
