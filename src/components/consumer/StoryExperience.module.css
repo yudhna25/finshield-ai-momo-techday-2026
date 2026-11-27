@@ -1,0 +1,27 @@
+.chapterCard {
+  opacity: 0.72;
+  transform: translateY(14px);
+  transition:
+    opacity 420ms cubic-bezier(0.2, 0, 0, 1),
+    transform 480ms cubic-bezier(0.2, 0, 0, 1),
+    border-color 240ms ease,
+    box-shadow 240ms ease;
+}
+
+.chapterCardVisible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.chapterCardActive {
+  border-color: var(--fs-border-strong);
+  box-shadow: var(--fs-shadow-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chapterCard {
+    opacity: 1;
+    transform: none;
+    transition: none !important;
+  }
+}

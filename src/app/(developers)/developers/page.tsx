@@ -5,6 +5,7 @@ import { Boxes, CheckCircle2, Lock, Zap } from 'lucide-react';
 import { ApiKeyCard } from '@/components/developers/ApiKeyCard';
 import { CodeSnippetsTabs } from '@/components/developers/CodeSnippetsTabs';
 import { LiveApiPlayground } from '@/components/developers/LiveApiPlayground';
+import { SimoInterbankCard } from '@/components/developers/SimoInterbankCard';
 import { DEVELOPER_PLAYGROUND_PRESETS } from '@/components/developers/snippets';
 import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
 import { API_V1_RATE_LIMIT_PER_MIN } from '@/shared/constants';
@@ -159,6 +160,9 @@ export default function DevelopersPortalPage() {
             </div>
           </section>
         </div>
+
+        {/* SIMO-ready Proposed Interbank Signal Format (ADR-008 Tier B) */}
+        <SimoInterbankCard />
       </div>
     </main>
   );

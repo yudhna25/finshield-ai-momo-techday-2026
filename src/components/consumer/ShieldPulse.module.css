@@ -1,0 +1,80 @@
+@keyframes fsPulseExpand {
+  0% {
+    transform: scale(0.84);
+    opacity: 0.72;
+  }
+  70% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.42);
+    opacity: 0;
+  }
+}
+
+@keyframes fsCoreBreath {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.9;
+  }
+}
+
+@keyframes fsWaveDash {
+  0% {
+    stroke-dashoffset: 180;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.pulseRing {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: fsPulseExpand var(--pulse-duration, 3.4s) cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.pulseRingDelay1 {
+  animation-delay: calc(var(--pulse-duration, 3.4s) * 0.33);
+}
+
+.pulseRingDelay2 {
+  animation-delay: calc(var(--pulse-duration, 3.4s) * 0.66);
+}
+
+.pulseCore {
+  transform-origin: center;
+  transform-box: fill-box;
+  animation: fsCoreBreath var(--pulse-duration, 3.4s) ease-in-out infinite;
+}
+
+.pulseWave {
+  stroke-dasharray: 180;
+  animation: fsWaveDash var(--pulse-duration, 3.4s) linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulseRing,
+  .pulseRingDelay1,
+  .pulseRingDelay2,
+  .pulseCore,
+  .pulseWave {
+    animation: none !important;
+  }
+
+  .pulseRing {
+    opacity: 0.24;
+    transform: scale(1.06);
+  }
+
+  .pulseWave {
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+}

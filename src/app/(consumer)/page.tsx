@@ -1,10 +1,12 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { CheckCircle2, RotateCcw, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import { BookOpen, CheckCircle2, RotateCcw, ShieldCheck } from 'lucide-react';
 import type { PreparedImage } from '@/components/consumer/ImageCompressor';
 import { UniversalShieldBox } from '@/components/consumer/UniversalShieldBox';
 import { QuickSampleStrip } from '@/components/consumer/QuickSampleStrip';
+import { ShieldPulseHero } from '@/components/consumer/ShieldPulseHero';
 import { loadSampleImage } from '@/components/consumer/sample-image';
 import { useShieldAnalysis } from '@/components/consumer/useShieldAnalysis';
 import {
@@ -23,6 +25,8 @@ import {
   type CoolingOffOutcome,
 } from '@/components/shield/CognitiveCoolingOffModal';
 import { shouldOfferCoolingOff } from '@/components/shield/cooling-off';
+import { ActiveSafetyLockBanner, SafetyLockCard, useSafetyLock } from '@/components/shield/SafetyLockCard';
+import { shouldOfferSafetyLock } from '@/components/shield/safety-lock';
 import { reportShieldDecision, type ConsumerDecision } from '@/components/shield/shield-decision';
 import { RECEIPT_CHECK_PRIMARY_ACTION_VI, isReceiptCheckVerdict } from '@/components/shield/verdict-display';
 import { describeMatchedPolicies } from '@/components/shield/policy-names';
@@ -40,6 +44,7 @@ export default function ConsumerShieldPage() {
   const [formKey, setFormKey] = useState(0);
   const [inspectedImage, setInspectedImage] = useState<PreparedImage | null>(null);
   const analysis = useShieldAnalysis();
+  const safetyLock = useSafetyLock();
   const { markTourStep } = useFinShieldTheme();
   const resultRef = useRef<HTMLDivElement>(null);
   const isRunning = analysis.status === 'running';
@@ -173,11 +178,23 @@ export default function ConsumerShieldPage() {
       }`}
     >
       <RealtimePolicyBanner status={policies.status} rules={policyRules} />
+      {!(verdict && shouldOfferSafetyLock(verdict, Boolean(analysis.lastRequest?.isOnSuspiciousCall))) && (
+        <ActiveSafetyLockBanner lock={safetyLock} />
+      )}
 
-      {/* Editorial Hero Header */}
+      {/* Editorial Hero Header + B4 Shield Pulse + B1 /story link */}
       <header className={isActiveStage ? 'mb-6 flex flex-wrap items-end justify-between gap-4' : 'mb-7 text-left'}>
-        <div>
-          <ShieldStatusChip status={policies.status} count={policies.count} />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <ShieldStatusChip status={policies.status} count={policies.count} />
+            <Link
+              href="/story"
+              className="pressable zen-focus inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] px-3 py-1.5 text-xs font-semibold text-[var(--fs-brand-ink)] hover:border-[var(--fs-brand)]"
+            >
+              <BookOpen className="h-3.5 w-3.5 text-[var(--fs-brand)]" aria-hidden="true" />
+              Câu chuyện 60s →
+            </Link>
+          </div>
           <h1
             className={`mt-3 font-semibold tracking-[-0.035em] text-[var(--fs-ink-strong)] ${
               isActiveStage ? 'text-2xl sm:text-[28px]' : 'text-[30px] leading-[1.14] sm:text-[42px]'
@@ -191,6 +208,16 @@ export default function ConsumerShieldPage() {
               tầng và Phanh nhận thức chỉ trong vài giây.
             </p>
           )}
+          <div className="mt-3.5">
+            <ShieldPulseHero
+              isRunning={isRunning}
+              riskLevel={verdict?.riskLevel ?? null}
+              isOnSuspiciousCall={
+                isActiveStage ? Boolean(analysis.lastRequest?.isOnSuspiciousCall) : form.isOnSuspiciousCall
+              }
+              compact={isActiveStage}
+            />
+          </div>
         </div>
 
         {isActiveStage && (
@@ -331,6 +358,15 @@ export default function ConsumerShieldPage() {
                 )}
                 {verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD && (
                   <>
+                    <SafetyLockCard
+                      verdict={verdict}
+                      isOnSuspiciousCall={Boolean(analysis.lastRequest?.isOnSuspiciousCall)}
+                      lock={safetyLock}
+                      onActivated={() => {
+                        markTourStep('guardian_or_brake');
+                        recordConsumerDecision('STOPPED');
+                      }}
+                    />
                     {!isReceiptCheck && (
                       <GuardianCoSign
                         key={verdict.verdictId}
