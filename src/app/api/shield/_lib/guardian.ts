@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { GuardianCreateSchema, GuardianRespondSchema } from '@/shared/schemas';
-import { RISK_LEVEL_LABELS_VI, SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
+import { RISK_LEVEL_LABELS_VI } from '@/shared/constants';
+import { typologyLabelVi } from '@/lib/typology-display';
 import type { FinShieldRepos } from '@/shared/db-interfaces';
 import type { GuardianApprovalRequest, GuardianDecisionStatus, ScamAlertRecord } from '@/shared/types';
 import { ON_CALL_SUMMARY_LINE } from '@/components/shield/guardian-message';
@@ -102,7 +103,7 @@ export function buildRiskSummary(
   alert: Pick<ScamAlertRecord, 'riskScore' | 'riskLevel' | 'typology' | 'signals'>,
   options: { senderOnCall?: boolean } = {},
 ): string {
-  const head = `${alert.riskScore}/100 — ${RISK_LEVEL_LABELS_VI[alert.riskLevel]} · ${SCAM_TYPOLOGY_LABELS_VI[alert.typology]}`;
+  const head = `${alert.riskScore}/100 — ${RISK_LEVEL_LABELS_VI[alert.riskLevel]} · ${typologyLabelVi(alert)}`;
   const evidence = alert.signals
     .filter((s) => s.severity !== 'SAFE')
     .slice(0, 3)

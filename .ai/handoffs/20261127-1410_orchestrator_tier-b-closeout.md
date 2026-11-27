@@ -32,9 +32,7 @@
 
 ## Lưu ý / P2
 
-- Nhãn loại lừa đảo của preset #5 hiện "Giả danh Shipper / Tổng đài / Người quen hối chuyển gấp" (vì tin rao dùng typology `URGENCY_IMPERSONATION`, chưa có typology mua bán riêng trong `src/shared`). Có thể đổi nhãn ở tầng UI khi có tín hiệu `psych-marketplace-*`.
+- ~~Nhãn loại lừa đảo của preset #5 là "Giả danh Shipper…"~~ và ~~lời khuyên CRITICAL chung chung~~ → **đã sửa** bằng `src/lib/typology-display.ts`: khi có `psych-marketplace-*` (typology `URGENCY_IMPERSONATION`, không SAFE) hiển thị "Lừa đảo mua bán online · Ép cọc, chuyển khoản trước" và lời khuyên riêng (không cọc trước, mua qua sàn/COD kiểm hàng, không sang Zalo/Telegram). Áp dụng cho `VerdictHeroCard` và tóm tắt gửi người thân (`buildRiskSummary`). `typology` trong verdict/API giữ nguyên.
 
-- Đọc chữ từ ảnh tin rao mới thử bằng phản hồi Vision giả lập; cần xem trên production với DeepSeek thật.
-- Lời khuyên CRITICAL mặc định ("Liên hệ trực tiếp tổ chức qua kênh chính thức") chưa sát ngữ cảnh mua bán; có thể thêm lời khuyên theo typology ở đợt sau.
 - `docs/research/EVAL_RESULTS.md` vẫn là bản deterministic cũ (82 ca, 26/11); số chính thức nằm ở `/trust` và báo cáo này.
 - Worktree `.worktrees/{codex,antigravity}` còn giữ (nhánh `feat/tierb-*` đã merge).

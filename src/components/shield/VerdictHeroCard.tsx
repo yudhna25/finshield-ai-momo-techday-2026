@@ -14,7 +14,8 @@ import {
   TriangleAlert,
   Users,
 } from 'lucide-react';
-import { RISK_LEVEL_LABELS_VI, SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
+import { RISK_LEVEL_LABELS_VI } from '@/shared/constants';
+import { adviceVi, typologyLabelVi } from '@/lib/typology-display';
 import type { ForensicsSignal, RiskLevel, RiskVerdict, ScanChannel } from '@/shared/types';
 import type { PublicPolicySummary } from '@/app/api/shield/_lib/policies';
 import { RiskRadialGauge } from '@/components/shared/ZenPrimitives';
@@ -169,7 +170,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
               </span>
               {!safe && (
                 <span className="rounded-full border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] px-2.5 py-0.5 text-[11.5px] font-medium text-[var(--fs-ink-base)]">
-                  {SCAM_TYPOLOGY_LABELS_VI[verdict.typology]}
+                  {typologyLabelVi(verdict)}
                 </span>
               )}
             </div>
@@ -202,7 +203,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
             Vì sao FinShield đánh giá như vậy?
           </div>
           <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--fs-ink-strong)]">
-            {verdict.plainAdviceVi}
+            {adviceVi(verdict)}
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--fs-border-pale)] pt-2.5 text-[13px]">
             <span className="font-medium text-[var(--fs-ink-muted)]">Khuyến nghị:</span>
