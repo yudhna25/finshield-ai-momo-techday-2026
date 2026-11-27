@@ -400,7 +400,7 @@ export default function OpsWorkspacePage() {
               <Activity className="h-4.5 w-4.5" aria-hidden="true" />
             </span>
             <div>
-              <h1 className="text-[15.5px] font-semibold tracking-[-0.02em] text-[var(--fs-ink-strong)]">
+              <h1 className="fs-heading text-[19px] text-[var(--fs-ink-strong)]">
                 Trung tâm Điều tra &amp; Phòng vệ Agentic (Fraud / SecOps)
               </h1>
               <p className="text-xs text-[var(--fs-ink-muted)]">
@@ -430,7 +430,7 @@ export default function OpsWorkspacePage() {
                 type="button"
                 disabled={!sessionChecked || authBusy}
                 onClick={() => void enterAnalystMode()}
-                className="pressable zen-focus inline-flex h-8 items-center gap-1.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-safe)] px-3.5 text-xs font-semibold text-[var(--fs-on-safe)] hover:bg-[var(--fs-safe-hover)] disabled:opacity-50"
+                className="pressable zen-focus inline-flex h-9 items-center gap-1.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-3.5 text-[13px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-50"
               >
                 {authBusy ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -466,20 +466,30 @@ export default function OpsWorkspacePage() {
 
         {/* Verified Ops Session Gate */}
         {sessionChecked && !analystName ? (
-          <section className="zen-card animate-zen-pop mx-auto my-8 max-w-lg p-7 text-center shadow-[var(--fs-shadow-3)]">
-            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] text-[var(--fs-safe)]">
-              <KeyRound className="h-6 w-6" aria-hidden="true" />
-            </span>
-            <h2 className="mt-4 text-lg font-semibold tracking-[-0.02em] text-[var(--fs-ink-strong)]">
-              Xác thực Phiên Chuyên viên An ninh (/ops)
-            </h2>
-            <p className="mt-2 text-[13px] leading-relaxed text-[var(--fs-ink-muted)]">
-              Mọi thao tác đọc hàng đợi cảnh báo, tải lô CSV, chạy 3 AI Agents và ký duyệt luật đều được bảo vệ bằng{' '}
-              <code className="rounded bg-[var(--fs-info-soft)] px-1.5 py-0.5 font-mono text-[11.5px] text-[var(--fs-info-ink)]">
-                HttpOnly HMAC Cookie
-              </code>{' '}
-              do server cấp phát &amp; kiểm chứng.
-            </p>
+          <section className="grid items-center gap-10 py-10 lg:grid-cols-[1.1fr_1fr] lg:py-16">
+            <div>
+              <h2 className="fs-display text-[clamp(36px,4.6vw,68px)] text-[var(--fs-ink-strong)]">Phòng điều tra Fraud Ops.</h2>
+              <p className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-[var(--fs-ink-muted)]">
+                Hàng đợi cảnh báo, 3 AI agent điều tra và quyền ký duyệt luật — chỉ mở với phiên chuyên viên do server cấp.
+              </p>
+              <ul className="mt-6 space-y-3 text-[15.5px] text-[var(--fs-ink-base)]">
+                {[
+                  <>Phiên ký số lưu trong <code className="fs-num text-[var(--fs-info-ink)]">HttpOnly HMAC Cookie</code>, xác thực phía server.</>,
+                  'AI chỉ soạn bản nháp luật; con người là người duy nhất được ký duyệt.',
+                  'Mọi thao tác đọc hàng đợi, tải lô CSV, chạy agent đều ghi nhật ký kiểm toán.',
+                ].map((line, k) => (
+                  <li key={k} className="grid grid-cols-[18px_1fr] gap-3">
+                    <span className="mt-[9px] h-2.5 w-2.5 rounded-[2px] bg-[var(--fs-uv)]" aria-hidden="true" />
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="zen-card p-7">
+              <p className="flex items-center gap-2.5 text-[16px] font-bold text-[var(--fs-ink-strong)]">
+                <KeyRound className="h-5 w-5 text-[var(--fs-brand-ink)]" aria-hidden="true" />
+                Xác thực phiên chuyên viên
+              </p>
 
             {passcodeRequired && (
               <div className="mt-4 text-left">
@@ -510,15 +520,17 @@ export default function OpsWorkspacePage() {
               type="button"
               disabled={authBusy}
               onClick={() => void enterAnalystMode()}
-              className="pressable zen-focus mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-safe)] px-5 text-[13px] font-semibold text-[var(--fs-on-safe)] shadow-[var(--fs-shadow-2)] hover:bg-[var(--fs-safe-hover)] disabled:opacity-50"
+              className="pressable zen-focus mt-5 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 text-[16px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-50"
             >
               {authBusy ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
               ) : (
                 <UserCheck className="h-4 w-4" aria-hidden="true" />
               )}
-              Vào chế độ Chuyên viên An ninh (Analyst #01) — Cấp phiên Server
+              Vào phiên chuyên viên (Analyst #01)
             </button>
+            <p className="mt-3 text-[13px] text-[var(--fs-ink-muted)]">Phiên do server cấp và kiểm chứng; không lưu mã trên máy.</p>
+            </div>
           </section>
         ) : (
           <>
