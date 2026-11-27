@@ -100,3 +100,16 @@ Sau mỗi lần merge: chạy lại `npm test`, `typecheck`, `build`, `eval --sp
 
 - **`main` chưa push** (Team Lead đã chọn). Agent chạy **cùng máy** tạo worktree từ `main` local là được. Agent chạy **trên cloud** cần Team Lead push `main` (`960fd5e`) trước.
 - **Hạ tầng thật** (Supabase Free + Vercel Hobby + DeepSeek key) do Team Lead tạo theo handoff `20261127-0931` §4.1. Live eval (`T-015`) và smoke DeepSeek (`T-015A`) chỉ chạy được sau bước này.
+
+## 6. Bổ sung sau kiểm tra live (`27/11 ~10:45`, Supabase + DeepSeek thật trên máy Team Lead)
+
+- **Codex — thêm vào `T-030` (P1):** `POLICY_DRAFTER_AGENT` luôn rơi `FALLBACK` khi chạy live (Forensics & Mule `DONE`, tổng 13,3 s), dù LLM trả JSON đúng dạng (`{"effect":"BLOCK","conditions":{...},"reason":...}`). Lý do fallback bị nuốt im lặng.
+  - **Hướng sửa:**
+    - (a) `console.warn` lý do fallback (chỉ message, không dữ liệu).
+    - (b) Lọc bỏ các khoá/giá trị ngoài `choices` thay vì loại cả bản đề xuất; chỉ fallback khi không còn điều kiện hợp lệ.
+    - (c) Thêm ví dụ JSON đầu ra vào prompt.
+  - **Phạm vi mở rộng:** `src/lib/ai/ops-agents.ts`, `tests/core/ops-agents.test.ts`.
+- **Codex — xác nhận lại trong `T-030`:** thời gian từng tầng trên UI đang là mốc cộng dồn (ví dụ "Đối chiếu luật sau phân tích 3.7s" thực ra là thời gian gọi LLM). Cần phát thời lượng thực của từng tầng.
+- **Antigravity — thêm vào `T-032` (P2):** dòng "Chi phí AI ~23,666đ" dễ đọc nhầm thành 23 nghìn đồng (thực tế khoảng 23,7 VND). Làm tròn hiển thị theo đồng nguyên (`~24đ`) hoặc `< 1đ`. Phạm vi: `src/components/shield/VerdictHeroCard.tsx`.
+- **Thông tin hữu ích:** `deepseek-flash` **đọc được ảnh** (smoke Vision OK). Preset bill giả lên **CRITICAL 97** nhờ Vision dù ELA vẫn 2/100, nên `T-026` vẫn cần để overlay có ô khoanh.
+

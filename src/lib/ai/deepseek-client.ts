@@ -35,6 +35,17 @@ async function reserveCall(signal: AbortSignal) {
   throw new Error('Daily quota reached');
 }
 
+/** ADR-007 §2: set `DEEPSEEK_VISION_ENABLED=false` when the provider cannot read images. */
+export const visionEnabled = () => process.env.DEEPSEEK_VISION_ENABLED !== 'false';
+
+// Statuses where the request shape (the image part) was refused; a text-only retry can still succeed.
+// 401/402/404/429 mean key, balance, model or rate problems, so retrying without the image cannot help.
+const IMAGE_REJECTED_STATUSES = new Set([400, 413, 415, 422]);
+
+function imageRejected(err: unknown) {
+  return err instanceof OpenAI.APIError && typeof err.status === 'number' && IMAGE_REJECTED_STATUSES.has(err.status);
+}
+
 export async function callDeepSeekJson<T>(opts: JsonOptions) {
   if (process.env.USE_MOCK_AI === 'true' || !process.env.DEEPSEEK_API_KEY) {
     throw new Error('Live model disabled');
@@ -45,13 +56,25 @@ export async function callDeepSeekJson<T>(opts: JsonOptions) {
     baseURL: process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com/v1', timeout, maxRetries: 0,
     fetch: globalThis.fetch });
   await reserveCall(signal);
-  const result = await client.chat.completions.create({
+  const request = (image?: string) => client.chat.completions.create({
     model: modelName(), response_format: { type: 'json_object' },
     max_tokens: Math.min(opts.maxTokens ?? 900, 900),
-    messages: [{ role: 'system', content: opts.systemPrompt }, { role: 'user', content: opts.imageBase64
-      ? [{ type: 'text', text: opts.userPrompt }, { type: 'image_url', image_url: { url: opts.imageBase64 } }]
+    messages: [{ role: 'system', content: opts.systemPrompt }, { role: 'user', content: image
+      ? [{ type: 'text', text: opts.userPrompt }, { type: 'image_url', image_url: { url: image } }]
       : opts.userPrompt }],
   }, { signal });
+  let imageUsed = Boolean(opts.imageBase64) && visionEnabled();
+  let result;
+  try {
+    result = await request(imageUsed ? opts.imageBase64 : undefined);
+  } catch (err) {
+    if (!imageUsed || !imageRejected(err)) throw err;
+    // The image stays analysed by Layer 1 (EXIF/ELA/QR); only the model call falls back to text.
+    console.warn('[deepseek] image input rejected with status ' + (err as InstanceType<typeof OpenAI.APIError>).status
+      + '; retried text-only. Set DEEPSEEK_VISION_ENABLED=false to skip the image attempt.');
+    imageUsed = false;
+    result = await request();
+  }
   const content = result.choices[0]?.message.content?.trim() || '';
   const json = content.replace(/^`{3}(?:json)?\s*/i, '').replace(/\s*`{3}$/, '');
   const usageData = result.usage as (typeof result.usage & { prompt_cache_hit_tokens?: number });
@@ -60,5 +83,5 @@ export async function callDeepSeekJson<T>(opts: JsonOptions) {
   const cachedTokens = Math.min(inputTokens, usageData?.prompt_cache_hit_tokens ?? usageData?.prompt_tokens_details?.cached_tokens ?? 0);
   // Estimate conservatively at Flash peak rates (USD per million tokens).
   const estimatedCostVnd = ((inputTokens - cachedTokens) * 0.30 + cachedTokens * 0.006 + outputTokens * 1.20) * 25_500 / 1_000_000;
-  return { data: JSON.parse(json) as T, usage: { inputTokens, outputTokens, cachedTokens }, estimatedCostVnd };
+  return { data: JSON.parse(json) as T, usage: { inputTokens, outputTokens, cachedTokens }, estimatedCostVnd, imageUsed };
 }

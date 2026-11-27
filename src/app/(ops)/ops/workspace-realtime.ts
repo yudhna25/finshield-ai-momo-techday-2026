@@ -42,19 +42,46 @@ export function watchOpsWorkspace(
     if (connected) refresh();
   };
 
-  const source = typeof EventSource === 'undefined'
-    ? null
-    : new EventSource('/api/ops/alerts/stream');
-  source?.addEventListener('connected', () => setConnected(true), { signal });
-  source?.addEventListener('unavailable', () => setConnected(false), { signal });
-  source?.addEventListener('error', () => setConnected(false), { signal });
-  source?.addEventListener('alerts_changed', refresh, { signal });
-  source?.addEventListener('policies_changed', refresh, { signal });
+  // T-029 / P1-7: each open stream keeps a Vercel function and a Supabase Realtime socket alive and
+  // reconnects every ~55s. Close it while the tab is hidden so a forgotten /ops tab cannot burn the
+  // Hobby quota before the final on 11/12; reopen and catch up when the tab is visible again.
+  let source: EventSource | null = null;
+  let sourceListeners: AbortController | null = null;
+
+  const openSource = () => {
+    if (signal.aborted || source || typeof EventSource === 'undefined') return;
+    const listeners = new AbortController();
+    const options = { signal: listeners.signal };
+    const next = new EventSource('/api/ops/alerts/stream');
+    next.addEventListener('connected', () => setConnected(true), options);
+    next.addEventListener('unavailable', () => setConnected(false), options);
+    next.addEventListener('error', () => setConnected(false), options);
+    next.addEventListener('alerts_changed', refresh, options);
+    next.addEventListener('policies_changed', refresh, options);
+    source = next;
+    sourceListeners = listeners;
+  };
+
+  const closeSource = () => {
+    sourceListeners?.abort();
+    source?.close();
+    source = null;
+    sourceListeners = null;
+  };
 
   const refreshIfVisible = () => {
     if (document.visibilityState === 'visible') refresh();
   };
-  document.addEventListener('visibilitychange', refreshIfVisible, { signal });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') {
+      closeSource();
+      setConnected(false);
+      return;
+    }
+    openSource();
+    refresh();
+  }, { signal });
+  if (document.visibilityState !== 'hidden') openSource();
   const fallbackTimer = setInterval(() => {
     if (!connected) refreshIfVisible();
   }, FALLBACK_INTERVAL_MS);
@@ -66,7 +93,7 @@ export function watchOpsWorkspace(
     close() {
       if (signal.aborted) return;
       lifecycle.abort();
-      source?.close();
+      closeSource();
       clearInterval(fallbackTimer);
       clearTimeout(refreshTimer);
     },
