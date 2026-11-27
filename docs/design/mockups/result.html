@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinShield AI — Kết quả soi (mockup)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+.case { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; justify-content: space-between; padding: 18px 0; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--fg-3); }
+.case a { color: var(--fg-2); text-decoration: none; font-weight: 500; }
+.verdict { display: grid; grid-template-columns: 1fr auto; gap: 32px; padding: 32px 0 28px; align-items: end; }
+.verdict .display { color: var(--danger); font-size: clamp(56px, 8vw, 120px); }
+.verdict .head { font: 600 clamp(19px, 1.6vw, 23px)/1.35 var(--font-body); margin-top: 16px; max-width: 46ch; }
+.verdict .advice { margin-top: 12px; color: var(--fg-2); max-width: 60ch; }
+.meter { display: grid; grid-template-columns: auto auto; gap: 18px; align-items: end; }
+.stack { display: flex; flex-direction: column-reverse; gap: 3px; width: 44px; }
+.stack i { height: 7px; border-radius: 2px; background: var(--surface-3); }
+.meter .ticks { height: 197px; display: flex; flex-direction: column; justify-content: space-between; font: 500 11px var(--font-mono); color: var(--fg-3); }
+.meter b { display: block; font: 700 clamp(64px, 7vw, 104px)/.9 var(--font-mono); color: var(--fg); }
+.meter b u { text-decoration: none; font-size: .3em; color: var(--fg-3); }
+.grid { display: grid; grid-template-columns: 7fr 5fr; gap: 24px; align-items: start; }
+.stage-r { height: 460px; }
+.stage-r .hud.top { left: 20px; right: 20px; top: 18px; justify-content: space-between; }
+.chain { margin-top: 16px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.phase { padding: 14px 14px 16px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); }
+.phase .s { display: flex; justify-content: space-between; align-items: center; font: 600 12px var(--font-mono); color: var(--fg-3); }
+.phase .bar { height: 6px; border-radius: 3px; background: var(--surface-3); margin: 10px 0 12px; }
+.phase b { display: block; font-size: 17px; }
+.phase p { font-size: 13.5px; color: var(--fg-3); margin-top: 4px; line-height: 1.45; }
+.phase.on { border-color: color-mix(in oklab, var(--danger) 45%, transparent); }
+.phase.on .bar { background: var(--danger); }
+.phase.on .s { color: var(--danger); }
+.ai { padding: 22px; }
+.ai .who { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+.ai .who i { width: 9px; height: 9px; border-radius: 2px; background: var(--uv); }
+.ai p { margin-top: 10px; color: var(--fg-2); }
+.ev { margin-top: 14px; }
+.ev h2 { font-size: 15px; font-weight: 700; color: var(--fg-2); padding: 0 4px 10px; }
+.sig { display: grid; grid-template-columns: 42px 1fr auto; gap: 14px; padding: 14px 4px; border-top: 1px solid var(--line); }
+.sig .l { height: 26px; border-radius: 6px; display: grid; place-items: center; font: 700 12px var(--font-mono); background: var(--surface-2); color: var(--fg-2); border: 1px solid var(--line); }
+.sig b { font-size: 16px; line-height: 1.35; display: block; }
+.sig p { font-size: 14.5px; color: var(--fg-3); margin-top: 3px; }
+.sig .ms { font: 500 12px var(--font-mono); color: var(--fg-3); white-space: nowrap; }
+.lock { margin-top: 14px; padding: 18px 20px; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; border-color: color-mix(in oklab, var(--caution) 40%, transparent); }
+.lock b { font-size: 16px; } .lock p { font-size: 14px; color: var(--fg-3); margin-top: 2px; }
+.lock .t { font: 700 28px var(--font-mono); color: var(--caution); }
+.tag-sim { font: 700 11px var(--font-mono); letter-spacing: .08em; color: var(--caution); border: 1px solid currentColor; border-radius: 6px; padding: 3px 7px; margin-left: 8px; vertical-align: 2px; }
+.actions { position: sticky; bottom: 0; z-index: 10; margin-top: 28px; padding: 14px 0 18px; background: linear-gradient(0deg, var(--bg) 70%, transparent); }
+.actions .wrap2 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.text-btn { margin-left: auto; background: none; border: 0; color: var(--fg-3); font: 600 15px var(--font-body); text-decoration: underline; text-underline-offset: .25em; cursor: pointer; padding: 12px 6px; }
+.text-btn:hover { color: var(--fg); }
+
+/* Phanh 15 giây: ngăn kéo bên phải, không che bàn soi */
+.brake { position: fixed; inset: 0; z-index: 50; display: none; }
+.brake.open { display: block; }
+.brake .veil { position: absolute; inset: 0; background: rgba(5, 5, 7, .35); }
+.brake .sheet { position: absolute; top: 0; right: 0; bottom: 0; width: min(460px, 100%); background: var(--surface); border-left: 1px solid var(--line-strong); padding: 32px 28px; display: flex; flex-direction: column; gap: 18px; box-shadow: var(--shadow); animation: slide .5s var(--ease-out); }
+@keyframes slide { from { transform: translateX(40px); opacity: 0; } }
+.brake .count { font: 700 112px/.9 var(--font-mono); color: var(--uv-text); }
+.brake .count small { font-size: 18px; color: var(--fg-3); margin-left: 6px; }
+.q { padding: 16px; border-radius: var(--r-md); background: var(--surface-2); border: 1px solid var(--line); }
+.q p { font-weight: 600; } .q .yn { display: flex; gap: 8px; margin-top: 12px; }
+.q .yn button { flex: 1; min-height: 44px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--fg); font: 600 15px var(--font-body); cursor: pointer; }
+.brake .btn[disabled] { opacity: .45; cursor: not-allowed; }
+@media (max-width: 1000px) {
+  .verdict { grid-template-columns: 1fr; gap: 20px; }
+  .meter { grid-template-columns: 1fr; gap: 8px; }
+  .meter .ticks { display: none; }
+  .stack { flex-direction: row; width: 100%; height: 14px; }
+  .stack i { height: 14px; flex: 1; }
+  .actions .wrap2 { display: grid; grid-template-columns: 1fr 1fr; }
+  .actions .wrap2 .btn { min-height: 52px; font-size: 15px; padding: 0 10px; white-space: normal; text-align: center; line-height: 1.2; }
+  .actions .wrap2 .m-hide { display: none; }
+  .m-more { display: grid !important; }
+  .grid { grid-template-columns: 1fr; }
+  .stage-r { height: 320px; }
+  .chain { grid-template-columns: 1fr 1fr; }
+  .brake .sheet { top: auto; left: 0; width: 100%; max-height: 82vh; overflow: auto; border-left: 0; border-top: 1px solid var(--line-strong); border-radius: 20px 20px 0 0; }
+  .brake .count { font-size: 72px; }
+}
+</style>
+</head>
+<body>
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="home.html"><span class="brand-mark"><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i></span>FinShield AI</a>
+    <nav class="nav-links" aria-label="Chính"><a href="home.html" aria-current="page">Kiểm tra</a><a href="story.html">Câu chuyện</a><a href="ops.html">Vận hành Ops</a><a href="developers.html">API đối tác</a></nav>
+    <div class="nav-right">
+      <button class="nav-pill rules" type="button"><span class="dot"></span><span class="num">4</span> luật đang bảo vệ</button>
+      <button class="nav-pill easy" type="button">Aa Dễ đọc</button>
+      <button class="nav-pill" type="button">Tour <span class="num">1/4</span></button>
+      <button class="icon-btn menu-btn" type="button" aria-label="Mở menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="case"><a href="home.html">← Soi nội dung khác</a><span class="num">Hồ sơ ẩn danh · 27/11 19:02 · L1 26 ms · tổng 0,98 s · AI ~22đ</span></div>
+
+  <section class="verdict" aria-labelledby="v-h">
+    <div>
+      <span class="risk critical">Nguy hiểm · luật base-pol-shipper</span>
+      <h1 id="v-h" class="display" style="margin-top:14px">Dừng lại.</h1>
+      <p class="head">Dấu hiệu lừa đảo thao túng tâm lý rõ rệt: giả danh tổng đài, dọa trừ tiền và ép giữ máy.</p>
+      <p class="advice">Hãy cúp máy ngay, <b>không</b> bấm link lạ hay chuyển tiền. Không tổng đài hay cơ quan nhà nước nào yêu cầu chuyển tiền để huỷ gói cước hay chứng minh trong sạch.</p>
+    </div>
+    <div class="meter" aria-label="Độ nổi rủi ro 95 trên 100">
+      <div class="ticks"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
+      <div class="stack" id="stack" data-score="95"></div>
+      <div style="grid-column:1/-1"><span class="measure">Độ nổi rủi ro</span><b>95<u>/100</u></b></div>
+    </div>
+  </section>
+
+  <div class="grid">
+    <div>
+      <div class="stage stage-r" aria-label="Bàn soi tin nhắn: cụm từ bị gắn cờ nổi khối">
+        <canvas id="relief"></canvas>
+        <span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span>
+        <div class="hud top"><span class="measure">Bàn soi · tin nhắn đã che PII</span><span class="measure uv" id="heat-label">Nhiệt bằng chứng 100%</span></div>
+        <div class="ruler"><span>L1 26 ms</span><span>Kho mối đe doạ</span><span>Vision AI</span><span>Luật · base-pol-shipper</span></div>
+      </div>
+      <div class="chain" aria-label="Chuỗi thao túng 4 pha">
+        <div class="phase on"><span class="s"><span>PHA 1</span><span>khớp 2</span></span><div class="bar"></div><b>Mồi nhử</b><p>Giả danh, đe doạ phạt hoặc dụ nộp phí / hoàn tiền</p></div>
+        <div class="phase on"><span class="s"><span>PHA 2</span><span>khớp 1</span></span><div class="bar"></div><b>Cô lập</b><p>Giữ cuộc gọi liên tục, ép giữ bí mật</p></div>
+        <div class="phase on"><span class="s"><span>PHA 3</span><span>khớp 1</span></span><div class="bar"></div><b>Hối thúc</b><p>Áp lực thời gian để không kịp kiểm chứng</p></div>
+        <div class="phase"><span class="s"><span>PHA 4</span><span>chưa thấy</span></span><div class="bar"></div><b>Chiếm quyền</b><p>Đòi OTP, cài APK hoặc chia sẻ màn hình</p></div>
+      </div>
+    </div>
+
+    <aside>
+      <div class="panel ai"><div class="who"><i></i>AI giải thích</div><p>Tin nhắn giả danh tổng đài, báo bạn “đăng ký nhầm gói 4 triệu/tháng” rồi yêu cầu chuyển 15 triệu vào “tài khoản xác minh”. Kẻ gian giữ bạn trên điện thoại để bạn không kịp hỏi ai. Đây là kịch bản đã gặp nhiều lần.</p></div>
+      <div class="panel ev">
+        <h2 style="padding:16px 18px 6px">Bằng chứng theo tầng</h2>
+        <div style="padding:0 14px 6px">
+          <div class="sig"><span class="l">L1</span><div><b>Thao túng tâm lý: đe doạ mất tiền + ép giữ bí mật</b><p>Cụm từ dọa trừ tiền định kỳ, giả danh, kèm trạng thái đang nghe máy lạ.</p></div><span class="ms">14 ms</span></div>
+          <div class="sig"><span class="l">L1</span><div><b>Đường dẫn chứa dấu hiệu giả mạo</b><p>Tên miền đáng ngờ <span class="num">tongdai-huygoi.example</span>.</p></div><span class="ms">9 ms</span></div>
+          <div class="sig"><span class="l">L2</span><div><b>Trùng cụm cảnh báo ẩn danh từ cộng đồng</b><p>Cụm 12 cảnh báo trong 7 ngày · tài khoản nhận đã băm HMAC, hiện <span class="num">••••8821</span>. <span class="small">(minh hoạ)</span></p></div><span class="ms">31 ms</span></div>
+          <div class="sig"><span class="l">L4</span><div><b>Khớp luật “Shipper / tổng đài huỷ gói”</b><p>Luật do chuyên viên Ops duyệt, áp dụng ngay.</p></div><span class="ms">2 ms</span></div>
+        </div>
+      </div>
+      <div class="panel lock"><div><b>Khoá chuyển tiền 30 phút<span class="tag-sim">MÔ PHỎNG</span></b><p>Bật vì rủi ro nghiêm trọng và bạn đang nghe máy lạ.</p></div><span class="t">29:58</span></div>
+    </aside>
+  </div>
+
+  <div class="actions" id="brake">
+    <div class="wrap2">
+      <button class="btn btn-primary btn-lg"><span class="k"></span>Dừng chuyển · cúp máy</button>
+      <a class="btn btn-ghost btn-lg" href="guardian.html">Nhờ người thân xem giúp</a>
+      <button class="btn btn-ghost btn-lg m-hide">Báo cho chuyên viên Ops</button>
+      <button class="text-btn m-hide" type="button" onclick="openBrake()">Vẫn tiếp tục chuyển</button>
+    </div>
+  </div>
+  <div class="m-more" style="display:none;gap:10px;padding:4px 0 40px">
+    <button class="btn btn-ghost">Báo cho chuyên viên Ops</button>
+    <button class="text-btn" type="button" onclick="openBrake()" style="margin:0 auto">Vẫn tiếp tục chuyển</button>
+  </div>
+</main>
+
+<div class="brake" id="brake-dlg" role="dialog" aria-modal="true" aria-labelledby="b-h">
+  <div class="veil" onclick="closeBrake()"></div>
+  <div class="sheet">
+    <h2 id="b-h" class="h3">Khoan đã. 15 giây để nguội đầu.</h2>
+    <p class="small" style="font-size:15px">Bằng chứng vẫn ở bên trái. Trong lúc đếm, các khối sẽ nguội dần — hãy trả lời thật lòng hai câu dưới.</p>
+    <div class="count" id="count">15<small>giây</small></div>
+    <div class="q"><p>Có ai đang gọi điện giục bạn chuyển tiền ngay hoặc dọa trừ phí hội viên / phạt nguội không?</p><div class="yn"><button>Có</button><button>Không</button></div></div>
+    <div class="q"><p>Bạn đã cúp máy và gọi trực tiếp cho người thân hoặc tổng đài chính thức để kiểm chứng chưa?</p><div class="yn"><button>Rồi</button><button>Chưa</button></div></div>
+    <button class="btn btn-primary btn-lg" onclick="closeBrake()"><span class="k"></span>Dừng chuyển</button>
+    <button class="btn btn-ghost" id="go-anyway" disabled>Tôi vẫn muốn chuyển</button>
+  </div>
+</div>
+
+<script src="relief.js"></script>
+<script>
+const R = Relief(document.getElementById('relief'), { kind: 'chat', delay: 200 });
+(function stack() {
+  const el = document.getElementById('stack'), score = +el.dataset.score, ramp = [[0, '#3B2F9E'], [20, '#7B5CFF'], [40, '#C6FF3D'], [70, '#E6FF8C'], [85, '#FF4040']];
+  for (let k = 0; k < 20; k++) { const v = k * 5 + 5, i = document.createElement('i'); if (v <= score) { let c = ramp[0][1]; for (const [t, col] of ramp) if (v >= t) c = col; i.style.background = c; } el.appendChild(i); }
+})();
+let timer = null;
+function openBrake() {
+  const d = document.getElementById('brake-dlg'); d.classList.add('open'); d.querySelector('button').focus();
+  let n = 15; const c = document.getElementById('count'), g = document.getElementById('go-anyway'), hl = document.getElementById('heat-label');
+  R.cool(15000); g.disabled = true; c.firstChild.nodeValue = '15';
+  clearInterval(timer); timer = setInterval(() => { n--; c.firstChild.nodeValue = String(n); hl.textContent = 'Nhiệt bằng chứng ' + Math.round(12 + 88 * n / 15) + '%'; if (n <= 0) { clearInterval(timer); g.disabled = false; } }, 1000);
+}
+function closeBrake() { document.getElementById('brake-dlg').classList.remove('open'); clearInterval(timer); R.warm(); document.getElementById('heat-label').textContent = 'Nhiệt bằng chứng 100%'; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBrake(); });
+if (location.hash === '#brake') setTimeout(openBrake, 2800);
+</script>
+</body>
+</html>
