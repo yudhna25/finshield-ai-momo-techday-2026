@@ -16,6 +16,11 @@ interface CognitiveCoolingOffModalProps {
   verdict: RiskVerdict;
   open: boolean;
   onClose: (outcome: CoolingOffOutcome) => void;
+  /**
+   * true khi kết quả đến từ "Thử nhanh dữ liệu mẫu": cho tua nhanh sau 3 giây để giám khảo test nhiều lần.
+   * Với nội dung người dùng tự nhập thì KHÔNG có nút tua: kẻ gian đang hướng dẫn từng chạm sẽ bảo bấm ngay.
+   */
+  fastForward?: boolean;
 }
 
 /** Khối trong thẻ kết quả: mở lại phanh 15 giây & hiển thị lựa chọn của người dùng. */
@@ -52,25 +57,35 @@ export function CoolingOffStatus({ outcome, onOpen }: { outcome?: CoolingOffOutc
 const RADIUS = 42;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
+/** Bằng chứng nặng nhất, để màn hình phanh không "trống trơn" khiến người dùng tưởng trang bị treo. */
+function pickTopEvidence(verdict: RiskVerdict) {
+  const rank = { CRITICAL: 3, HIGH: 2, CAUTION: 1, SAFE: 0 } as const;
+  return [...verdict.signals].filter((s) => s.severity !== 'SAFE').sort((a, b) => rank[b.severity] - rank[a.severity])[0];
+}
+
 /**
  * Monzo / Revolut Pattern-Break Cognitive Cooling-Off Sanctuary (15s):
  * - Breathing SVG countdown ring (tabular-nums)
  * - Interactive 2-question self-check (tap Có / Không pills dynamically elevates calm guidance!)
  * - Asymmetric Safe Exit hierarchy (Stop prominently prioritized over Proceed).
  */
-export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCoolingOffModalProps) {
+export function CognitiveCoolingOffModal({ verdict, open, onClose, fastForward = false }: CognitiveCoolingOffModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [startedAt, setStartedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
   const [answers, setAnswers] = useState<Record<number, 'yes' | 'no'>>({});
   const [first, second] = getCoolingOffQuestions(verdict);
+  const topEvidence = pickTopEvidence(verdict);
 
   const left = secondsLeft(startedAt, now);
   const elapsed = COOLING_OFF_SECONDS - left;
   const done = left === 0;
-  const canSkip = !done && elapsed >= COOLING_OFF_SKIP_AFTER_SECONDS;
 
   const hasRedFlagAnswer = answers[0] === 'yes' || answers[1] === 'yes';
+  const answeredBothNo = answers[0] === 'no' && answers[1] === 'no';
+  // Mẫu thử: tua sau 3 giây. Tự nhập: chỉ được đi tiếp sớm khi đã tự trả lời "Không" cả 2 câu;
+  // có câu "Có" (dấu hiệu bị thao túng) thì phải chờ đủ 15 giây.
+  const canSkip = !done && (fastForward ? elapsed >= COOLING_OFF_SKIP_AFTER_SECONDS : answeredBothNo);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -153,6 +168,16 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
             </div>
           </div>
         </div>
+
+        {topEvidence && (
+          <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)] p-3.5 text-[13.5px] leading-relaxed text-[var(--fs-danger-ink)]">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-danger)]" aria-hidden="true" />
+            <span>
+              <strong>Vì sao FinShield nhắc bạn dừng lại:</strong> {topEvidence.title}.{' '}
+              <span className="opacity-90">{topEvidence.evidence}</span>
+            </span>
+          </div>
+        )}
 
         {/* Interactive Monzo-Style 2-Question Interrogation */}
         <ol className="mt-4 space-y-2.5">
@@ -263,7 +288,7 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
                     onClick={() => onClose('skipped')}
                     className="pressable text-xs font-medium text-[var(--fs-ink-muted)] underline-offset-2 hover:text-[var(--fs-ink-strong)] hover:underline"
                   >
-                    Bỏ qua đếm ngược
+                    {fastForward ? 'Tua nhanh (dành cho giám khảo)' : 'Tôi đã tự trả lời, tiếp tục'}
                   </button>
                 )}
               </div>

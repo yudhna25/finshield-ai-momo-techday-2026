@@ -187,6 +187,30 @@ export function decodeQrFromPixels(data: Uint8ClampedArray, width: number, heigh
 
 // ---------------------------------------------------------------------------
 // Phần dưới đây cần trình duyệt (canvas, createImageBitmap, FileReader).
+
+/** Kiểu tối thiểu của BarcodeDetector (chưa có trong lib DOM của TypeScript). */
+interface NativeBarcodeDetector {
+  detect(source: ImageBitmap): Promise<{ rawValue: string }[]>;
+}
+type NativeBarcodeDetectorCtor = {
+  new (options: { formats: string[] }): NativeBarcodeDetector;
+  getSupportedFormats?: () => Promise<string[]>;
+};
+
+/** Đọc QR bằng BarcodeDetector của trình duyệt nếu có; mọi lỗi đều trả undefined để rơi về jsqr. */
+async function detectQrNative(bitmap: ImageBitmap): Promise<string | undefined> {
+  const Ctor = (globalThis as unknown as { BarcodeDetector?: NativeBarcodeDetectorCtor }).BarcodeDetector;
+  if (!Ctor) return undefined;
+  try {
+    const formats = (await Ctor.getSupportedFormats?.()) ?? ['qr_code'];
+    if (!formats.includes('qr_code')) return undefined;
+    const codes = await new Ctor({ formats: ['qr_code'] }).detect(bitmap);
+    const text = codes.find((c) => c.rawValue?.trim())?.rawValue.trim();
+    return text ? text.slice(0, 2048) : undefined;
+  } catch {
+    return undefined;
+  }
+}
 // ---------------------------------------------------------------------------
 
 function readAsDataUri(blob: Blob, mime: AcceptedImageMime): Promise<string> {
@@ -244,13 +268,18 @@ export async function processUploadedImage(file: File): Promise<PreparedImage> {
   try {
     const { width, height } = bitmap;
 
-    // Nhường 1 khung hình để dòng "Đang đọc ảnh…" kịp hiện trước khi jsqr chiếm luồng chính.
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    const scan = fitWithin(width, height, QR_SCAN_MAX_DIMENSION);
-    const scanCanvas = makeCanvas(scan.width, scan.height);
-    scanCanvas.ctx.drawImage(bitmap, 0, 0, scan.width, scan.height);
-    const pixels = scanCanvas.ctx.getImageData(0, 0, scan.width, scan.height);
-    const decodedQrPayload = decodeQrFromPixels(pixels.data, scan.width, scan.height);
+    // Ưu tiên bộ đọc mã vạch có sẵn của trình duyệt (Chrome Android/macOS): đọc trên ảnh gốc, nhanh
+    // và tốt hơn jsqr với ảnh chụp nhiều hạt. Không có / không đọc được thì mới dùng jsqr.
+    let decodedQrPayload = await detectQrNative(bitmap);
+    if (!decodedQrPayload) {
+      // Nhường 1 khung hình để dòng "Đang đọc ảnh…" kịp hiện trước khi jsqr chiếm luồng chính.
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const scan = fitWithin(width, height, QR_SCAN_MAX_DIMENSION);
+      const scanCanvas = makeCanvas(scan.width, scan.height);
+      scanCanvas.ctx.drawImage(bitmap, 0, 0, scan.width, scan.height);
+      const pixels = scanCanvas.ctx.getImageData(0, 0, scan.width, scan.height);
+      decodedQrPayload = decodeQrFromPixels(pixels.data, scan.width, scan.height);
+    }
 
     const meta: ClientImageMeta = {
       originalBytes: file.size,

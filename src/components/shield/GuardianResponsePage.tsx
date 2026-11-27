@@ -142,11 +142,35 @@ function SafetyNotice() {
       <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--fs-safe-soft)] text-[var(--fs-safe)]">
         <LockKeyhole className="h-5 w-5" aria-hidden="true" />
       </span>
-      <p>
-        Trang này <strong>KHÔNG BAO GIỜ</strong> hỏi mật khẩu, mã OTP, số tài khoản, và <strong>KHÔNG</strong> yêu cầu
-        bạn chuyển tiền hay cài ứng dụng. Nếu ai đó đòi những thứ này, đó là lừa đảo.
-      </p>
+      <div className="space-y-1.5">
+        <p>
+          Trang này <strong>KHÔNG BAO GIỜ</strong> hỏi mật khẩu, mã OTP, số tài khoản, và <strong>KHÔNG</strong> yêu cầu
+          bạn chuyển tiền hay cài ứng dụng. Nếu ai đó đòi những thứ này, đó là lừa đảo.
+        </p>
+        <p className="text-[15px] text-[var(--fs-ink-base)]">
+          Chỉ xử lý nếu bạn <strong>vừa nhận link này trực tiếp từ người quen</strong> (qua Zalo, tin nhắn). Nhận từ người
+          lạ thì bỏ qua.
+        </p>
+      </div>
     </div>
+  );
+}
+
+/** Thu gọn: chỉ cần khi tiền đã đi. Tránh bày "113 / phong tỏa" lên đầu khi tiền chưa mất (gây hoảng ngược). */
+function MoneyAlreadySent({ sender }: { sender: string }) {
+  return (
+    <details className="mt-4 rounded-2xl border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] px-4 py-3 text-[16px]">
+      <summary className="cursor-pointer select-none font-semibold text-[var(--fs-ink-strong)]">
+        Nếu {sender} đã lỡ chuyển tiền rồi
+      </summary>
+      <ol className="mt-2 list-decimal space-y-1.5 pl-6 text-[var(--fs-ink-base)]">
+        <li>Gọi ngay tổng đài ngân hàng hoặc ví của {sender} để yêu cầu phong tỏa giao dịch.</li>
+        <li>
+          Báo công an qua số <strong>113</strong> hoặc công an phường gần nhất.
+        </li>
+        <li>Giữ lại tin nhắn, số điện thoại, ảnh chụp màn hình làm bằng chứng. Không chuyển thêm tiền để "lấy lại".</li>
+      </ol>
+    </details>
   );
 }
 
@@ -253,6 +277,37 @@ function GuardianBody({
 
   if (state.kind === 'answered') {
     const stopped = request.status === 'REJECTED_STOP_TRANSFER';
+    const stillOpen = new Date(request.expiresAt).getTime() > now;
+    // Ai đó (có thể là kẻ gian cầm link) đã bấm "đã gọi nói chuyện": người thân thật vẫn nâng lên DỪNG được.
+    if (!stopped && !state.byMe && stillOpen) {
+      return (
+        <section role="status" className="zen-card animate-zen-pop mt-6 border-2 border-[var(--fs-warn-border)] p-6">
+          <h1 className="flex items-start gap-3 text-2xl font-semibold leading-snug tracking-[-0.02em]">
+            <PhoneCall className="mt-1 h-7 w-7 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
+            Đã có người báo là đã gọi nói chuyện với {sender}
+          </h1>
+          <p className="mt-3 text-[var(--fs-ink-strong)]">
+            Nếu <strong>không phải bạn</strong> bấm, hoặc bạn vẫn thấy có gì bất thường, hãy khuyên {sender} dừng lại:
+          </p>
+          {sendError && (
+            <p role="alert" className="mt-3 text-base font-semibold text-[var(--fs-danger-ink)]">
+              {sendError}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => onRespond('REJECTED_STOP_TRANSFER')}
+            disabled={sending !== null}
+            className="pressable zen-focus mt-4 inline-flex min-h-[58px] w-full items-center justify-center gap-2.5 rounded-full bg-[var(--fs-danger)] px-5 py-4 text-[19px] font-semibold text-[var(--fs-on-danger)] shadow-[var(--fs-shadow-2)] hover:bg-[var(--fs-danger-hover)] disabled:opacity-65"
+          >
+            <OctagonX className="h-6 w-6 shrink-0" aria-hidden="true" />
+            <span>{sending === 'REJECTED_STOP_TRANSFER' ? 'Đang gửi cảnh báo…' : `Khuyên ${sender} DỪNG giao dịch`}</span>
+          </button>
+          <NudgePanel sender={sender} sent={request.nudges} controls={nudge} now={now} />
+          <MoneyAlreadySent sender={sender} />
+        </section>
+      );
+    }
     return (
       <section
         role="status"
@@ -274,9 +329,22 @@ function GuardianBody({
         <p className="mt-3 text-[var(--fs-ink-base)]">
           Nếu chưa gọi, hãy gọi ngay cho {sender} để trấn an và dặn không làm theo bất kỳ người lạ nào.
         </p>
-        {new Date(request.expiresAt).getTime() > now && (
-          <NudgePanel sender={sender} sent={request.nudges} controls={nudge} now={now} />
+        {!stopped && stillOpen && (
+          <>
+            <p className="mt-3 text-[var(--fs-ink-base)]">Nếu đổi ý, bạn vẫn khuyên {sender} dừng lại được:</p>
+            <button
+              type="button"
+              onClick={() => onRespond('REJECTED_STOP_TRANSFER')}
+              disabled={sending !== null}
+              className="pressable zen-focus mt-3 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-full bg-[var(--fs-danger)] px-5 py-3 text-[17px] font-semibold text-[var(--fs-on-danger)] hover:bg-[var(--fs-danger-hover)] disabled:opacity-65"
+            >
+              <OctagonX className="h-5 w-5 shrink-0" aria-hidden="true" />
+              {sending === 'REJECTED_STOP_TRANSFER' ? 'Đang gửi cảnh báo…' : `Khuyên ${sender} DỪNG giao dịch`}
+            </button>
+          </>
         )}
+        {stillOpen && <NudgePanel sender={sender} sent={request.nudges} controls={nudge} now={now} />}
+        {stillOpen && <MoneyAlreadySent sender={sender} />}
       </section>
     );
   }
@@ -301,24 +369,24 @@ function GuardianBody({
         </div>
       )}
 
-      {/* 4-Digit Verification Code Sanctuary Card */}
+      {/* Cặp từ đối chiếu: dùng chữ, không dùng số, để không bao giờ giống mã OTP. */}
       <section className="mt-5 rounded-[22px] border-2 border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] p-5">
         <p className="flex items-center gap-2 text-[17px] font-semibold text-[var(--fs-safe-ink)]">
           <PhoneCall className="h-5 w-5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
           Nếu gọi được cho {sender}
         </p>
         <p className="mt-1.5 text-[16px] text-[var(--fs-safe-ink)]">
-          Gọi bằng số bạn đã lưu sẵn (không dùng số trong tin nhắn) và đối chiếu 4 số trên màn hình của {sender}:
+          Gọi bằng số bạn đã lưu sẵn (không dùng số trong tin nhắn) và hỏi {sender} cặp từ đang hiện trên màn hình:
         </p>
         <div className="my-3.5 text-center">
-          <span className="sr-only">Mã đối chiếu: </span>
-          <span className="inline-block rounded-2xl border border-[var(--fs-safe-border)] bg-white px-6 py-2.5 font-mono text-4xl font-semibold tracking-[0.32em] tabular-nums text-[#0D0D0D] shadow-[var(--fs-shadow-1)]">
+          <span className="sr-only">Cặp từ đối chiếu: </span>
+          <span className="inline-block rounded-2xl border border-[var(--fs-safe-border)] bg-white px-6 py-2.5 text-3xl font-bold text-[#0D0D0D] shadow-[var(--fs-shadow-1)]">
             {request.verificationCode}
           </span>
         </div>
         <p className="text-[15.5px] text-[var(--fs-safe-ink)]">
-          Nếu mã <strong>không khớp</strong> hoặc {sender} không biết gì về yêu cầu này: đây không phải tin từ {sender},
-          hãy bỏ qua trang này.
+          Nếu cặp từ <strong>không khớp</strong> hoặc {sender} không biết gì về yêu cầu này: đây không phải tin từ{' '}
+          {sender}, hãy bỏ qua trang này.
         </p>
       </section>
 
@@ -365,12 +433,9 @@ function GuardianBody({
             hình của {sender}, kể cả khi đang nghe điện thoại.
           </li>
           <li>Nhắn tin hoặc gọi qua Zalo/Messenger, nhờ người đang ở gần {sender}, hoặc đến tận nơi nếu được.</li>
-          <li>
-            Nếu {sender} đã lỡ chuyển tiền: gọi ngay tổng đài ngân hàng của {sender} để phong tỏa giao dịch và báo công
-            an qua số <strong>113</strong>.
-          </li>
         </ul>
         <NudgePanel sender={sender} sent={request.nudges} controls={nudge} now={now} />
+        <MoneyAlreadySent sender={sender} />
       </section>
 
       {/* Fixed Glass Action Dock for Instant Thumb Access */}

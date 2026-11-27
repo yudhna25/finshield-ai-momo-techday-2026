@@ -37,6 +37,9 @@ function saveSender(name: string) {
   }
 }
 
+/** Không cho đóng khung lời nhắn trong mấy giây đầu: kẻ gian đang giữ máy sẽ bảo nạn nhân "bấm X đi". */
+const NUDGE_ALERT_LOCK_MS = 5_000;
+
 /** Khung lớn cố định trên đầu màn hình khi người thân vừa gửi lời nhắn. Ở lại tới khi người gửi bấm đóng. */
 function GuardianNudgeAlert({
   nudge,
@@ -47,6 +50,14 @@ function GuardianNudgeAlert({
   guardianName: string;
   onClose: () => void;
 }) {
+  const [secondsLocked, setSecondsLocked] = useState(Math.ceil(NUDGE_ALERT_LOCK_MS / 1000));
+  useEffect(() => {
+    // Mỗi lời nhắn mới khóa lại từ đầu.
+    setSecondsLocked(Math.ceil(NUDGE_ALERT_LOCK_MS / 1000));
+    const id = window.setInterval(() => setSecondsLocked((s) => (s > 0 ? s - 1 : 0)), 1000);
+    return () => window.clearInterval(id);
+  }, [nudge.sentAt, nudge.code]);
+
   return (
     <div role="alert" className="fixed inset-x-0 top-16 z-50 flex justify-center px-3">
       <div className="animate-zen-pop w-full max-w-xl rounded-2xl border-2 border-[var(--fs-danger-border)] bg-[var(--fs-danger)] p-4 text-[var(--fs-on-danger)] shadow-[var(--fs-shadow-4)]">
@@ -56,14 +67,20 @@ function GuardianNudgeAlert({
             <p className="text-xs font-semibold uppercase tracking-wide opacity-90">{guardianName} nhắn cho bạn</p>
             <p className="mt-1 text-xl font-semibold leading-snug">{nudgeTextForSender(nudge.code, guardianName)}</p>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Đóng lời nhắn"
-            className="pressable zen-focus flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/15 text-[var(--fs-on-danger)] hover:bg-black/25"
-          >
-            <X className="h-5 w-5" aria-hidden="true" />
-          </button>
+          {secondsLocked > 0 ? (
+            <span className="shrink-0 rounded-full bg-black/15 px-2.5 py-1 text-xs font-semibold tabular-nums" aria-hidden="true">
+              {secondsLocked}s
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Đóng lời nhắn"
+              className="pressable zen-focus flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/15 text-[var(--fs-on-danger)] hover:bg-black/25"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
     </div>
@@ -279,7 +296,7 @@ function GuardianStatusBlock({
           ? 'Link nhờ người thân đã hết hạn. Tạo link mới nếu bạn vẫn cần tham khảo.'
           : link
             ? `Đang chờ ${link.guardianName} phản hồi Realtime…`
-            : '89% nạn nhân chỉ kể với người thân sau khi đã mất tiền. Tạo link + mã đối chiếu gửi người thân kiểm chứng ngay.'}
+            : '89% nạn nhân chỉ kể với người thân sau khi đã mất tiền. Gọi điện cho người thân, FinShield gửi kèm chi tiết và cặp từ đối chiếu.'}
       </p>
       <button
         type="button"
@@ -363,9 +380,9 @@ function CreateForm({
       }}
     >
       <p className="text-[14px] leading-relaxed text-[var(--fs-ink-muted)]">
-        FinShield tạo 1 link riêng (hiệu lực 30 phút, dùng 1 lần) kèm{' '}
-        <strong className="font-semibold text-[var(--fs-ink-strong)]">mã đối chiếu 4 số</strong> để người thân xác thực
-        chắc chắn link đúng là của bạn.
+        FinShield tạo 1 link riêng (hiệu lực 30 phút) kèm{' '}
+        <strong className="font-semibold text-[var(--fs-ink-strong)]">cặp từ đối chiếu</strong> (vd “Mèo Vàng”) để người
+        thân biết chắc link đúng là của bạn.
       </p>
       <label className="block">
         <span className="mb-1 block text-xs font-medium text-[var(--fs-ink-muted)]">Tên của bạn (người thân sẽ thấy)</span>
@@ -399,7 +416,7 @@ function CreateForm({
         className="pressable zen-focus inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-[15px] font-semibold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-40"
       >
         {busy ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
-        Tạo link &amp; mã đối chiếu Realtime
+        Tạo link &amp; cặp từ đối chiếu
       </button>
     </form>
   );
@@ -407,6 +424,7 @@ function CreateForm({
 
 function LinkPanel({ link, wait }: { link: CreatedLink; wait: ReturnType<typeof useGuardianStatus> }) {
   const [qr, setQr] = useState<string | null>(null);
+  const [revealed, setRevealed] = useState(false);
   const [copied, setCopied] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
@@ -446,14 +464,14 @@ function LinkPanel({ link, wait }: { link: CreatedLink; wait: ReturnType<typeof 
       <div className="rounded-2xl border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] p-4">
         <p className="flex items-center gap-2 text-[14.5px] font-semibold text-[var(--fs-safe-ink)]">
           <PhoneCall className="h-4 w-4 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
-          Bước 1: Gọi cho {link.guardianName} &amp; đọc mã đối chiếu
+          Bước 1: Gọi cho {link.guardianName} &amp; đọc cặp từ đối chiếu
         </p>
         <p className="mt-1 text-xs leading-relaxed text-[var(--fs-safe-ink)]/90">
-          Trang {link.guardianName} mở ra cũng hiện đúng 4 số này để xác nhận link thật.
+          Trang {link.guardianName} mở ra cũng hiện đúng cặp từ này để biết link là thật. Đây là chữ, không phải mã OTP.
         </p>
         <div className="mt-3 text-center">
-          <span className="sr-only">Mã đối chiếu: </span>
-          <span className="inline-block rounded-2xl border border-[var(--fs-safe-border)] bg-[var(--fs-surface)] px-5 py-2 font-mono text-3xl font-semibold tracking-[0.32em] tabular-nums text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-1)]">
+          <span className="sr-only">Cặp từ đối chiếu: </span>
+          <span className="inline-block rounded-2xl border border-[var(--fs-safe-border)] bg-[var(--fs-surface)] px-5 py-2 text-2xl font-bold text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-1)]">
             {link.verificationCode}
           </span>
         </div>
@@ -461,20 +479,39 @@ function LinkPanel({ link, wait }: { link: CreatedLink; wait: ReturnType<typeof 
 
       <div>
         <p className="text-[13px] font-semibold text-[var(--fs-ink-strong)]">
-          Bước 2: Quét QR hoặc gửi link cho {link.guardianName}
+          Bước 2: Gửi chi tiết cho {link.guardianName}
         </p>
         <div className="mt-2.5 flex flex-col items-center gap-3 sm:flex-row sm:items-start">
-          <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded-2xl border border-[var(--fs-border-pale)] bg-white p-2 shadow-[var(--fs-shadow-1)]">
-            {qr ? (
-              <img src={qr} alt={`Mã QR mở link cho ${link.guardianName}`} className="h-full w-full" />
-            ) : (
-              <LoaderCircle className="h-6 w-6 animate-spin text-slate-400" aria-hidden="true" />
-            )}
-          </div>
+          {revealed && (
+            <div className="flex h-36 w-36 shrink-0 items-center justify-center rounded-2xl border border-[var(--fs-border-pale)] bg-white p-2 shadow-[var(--fs-shadow-1)]">
+              {qr ? (
+                <img src={qr} alt={`Mã QR mở link cho ${link.guardianName}`} className="h-full w-full" />
+              ) : (
+                <LoaderCircle className="h-6 w-6 animate-spin text-slate-400" aria-hidden="true" />
+              )}
+            </div>
+          )}
           <div className="min-w-0 flex-1 space-y-2.5 text-xs">
-            <p className="rounded-xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-2.5 leading-relaxed text-[var(--fs-ink-base)] [overflow-wrap:anywhere]">
-              {message}
-            </p>
+            {/* Ẩn link & QR mặc định: kẻ gian đang xem màn hình (chia sẻ màn hình) không lấy được link để tự bấm. */}
+            {revealed ? (
+              <p className="rounded-xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-2.5 leading-relaxed text-[var(--fs-ink-base)] [overflow-wrap:anywhere]">
+                {message}
+              </p>
+            ) : (
+              <div className="rounded-xl border border-dashed border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] p-2.5 leading-relaxed text-[var(--fs-ink-base)]">
+                <p>
+                  Link và mã QR đang được <strong>ẩn</strong> để người khác nhìn màn hình của bạn (kể cả qua chia sẻ màn
+                  hình) không lấy được. Bấm “Sao chép tin nhắn” hoặc “Zalo / Messenger” để gửi thẳng.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setRevealed(true)}
+                  className="pressable zen-focus mt-2 inline-flex items-center gap-1 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3 py-1.5 font-semibold text-[var(--fs-ink-strong)]"
+                >
+                  Hiện link &amp; mã QR
+                </button>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"

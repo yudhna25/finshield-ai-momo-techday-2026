@@ -270,14 +270,21 @@ export function VerdictHeroCard({ verdict, onContinue, policyRules = [], childre
         {children}
 
         {safe && onContinue && (
-          <button
-            type="button"
-            onClick={onContinue}
-            className="pressable zen-focus inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-safe)] px-5 py-3 text-[15px] font-semibold text-[var(--fs-on-safe)] shadow-[var(--fs-shadow-1)] hover:bg-[var(--fs-safe-hover)]"
-          >
-            <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-            Tiếp tục an tâm · Kiểm tra giao dịch khác
-          </button>
+          <div className="space-y-2.5">
+            {/* Không "bảo chứng" giao dịch: tầng nhanh có thể bỏ sót kịch bản mới, nên chỉ nói điều chắc chắn. */}
+            <p className="rounded-2xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3.5 py-2.5 text-[13.5px] leading-relaxed text-[var(--fs-ink-base)]">
+              Chưa thấy dấu hiệu bất thường. Vẫn kiểm tra kỹ tên và số tài khoản người nhận trước khi chuyển, và đừng
+              chuyển nếu có ai đang giục bạn.
+            </p>
+            <button
+              type="button"
+              onClick={onContinue}
+              className="pressable zen-focus inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-5 py-3 text-[15px] font-semibold text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-1)] hover:border-[var(--fs-border-strong)]"
+            >
+              <ShieldCheck className="h-5 w-5 text-[var(--fs-safe)]" aria-hidden="true" />
+              Đã hiểu · Kiểm tra nội dung khác
+            </button>
+          </div>
         )}
 
         {/* Transparent Telemetry Strip */}

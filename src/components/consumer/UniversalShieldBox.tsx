@@ -214,7 +214,10 @@ export function UniversalShieldBox({
 
       <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-[11.5px] text-[var(--fs-ink-muted)]">
         <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
-        <span>Tự động che SĐT, CCCD, STK trước khi đẩy tín hiệu ẩn danh · Không lưu ảnh cá nhân.</span>
+        <span>
+          Tự động che SĐT, CCCD, STK trước khi đẩy tín hiệu ẩn danh · Ảnh được gửi tới AI để phân tích, FinShield không
+          lưu ảnh của bạn sau khi phân tích.
+        </span>
       </p>
     </form>
   );

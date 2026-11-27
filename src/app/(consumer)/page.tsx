@@ -29,6 +29,7 @@ import { ShieldStatusChip } from '@/components/consumer/ShieldStatusChip';
 import { RealtimePolicyBanner } from '@/components/consumer/RealtimePolicyBanner';
 import { GuardianCoSign } from '@/components/shield/GuardianCoSignDrawer';
 import { ReportToOpsButton } from '@/components/shield/ReportToOpsButton';
+import { OnCallCheck } from '@/components/shield/OnCallCheck';
 import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
 import { RISK_AUTO_SIGNAL_THRESHOLD } from '@/shared/constants';
 import type { DemoPreset } from '@/shared/types';
@@ -117,6 +118,14 @@ export default function ConsumerShieldPage() {
       void refreshPolicies();
     }
   }, [verdict, policyRules, policiesReady, refreshPolicies]);
+
+  // Hỏi lại "đang nghe điện thoại?" cho kết quả rủi ro cao nếu người dùng chưa tích ô đó lúc nhập.
+  const [onCallAnswer, setOnCallAnswer] = useState<{ verdictId: string; onCall: boolean } | null>(null);
+  const askedOnCall = Boolean(analysis.lastRequest?.isOnSuspiciousCall);
+  const confirmedOnCall = onCallAnswer && verdict && onCallAnswer.verdictId === verdict.verdictId ? onCallAnswer.onCall : null;
+  const senderOnCall = askedOnCall || confirmedOnCall === true;
+  // Mẫu thử nhanh (có presetId) mới được tua phanh 15 giây; nội dung tự nhập thì không.
+  const fromPreset = Boolean(analysis.lastRequest?.presetId);
 
   const closeCoolingOff = (outcome: CoolingOffOutcome) => {
     markTourStep('guardian_or_brake');
@@ -271,6 +280,12 @@ export default function ConsumerShieldPage() {
 
             {verdict && (
               <VerdictHeroCard verdict={verdict} onContinue={continueSafely} policyRules={policyRules}>
+                {verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD && !askedOnCall && (
+                  <OnCallCheck
+                    answer={confirmedOnCall}
+                    onAnswer={(onCall) => setOnCallAnswer({ verdictId: verdict.verdictId, onCall })}
+                  />
+                )}
                 {coolingOff && (
                   <CoolingOffStatus
                     outcome={coolingOff.outcome}
@@ -282,7 +297,7 @@ export default function ConsumerShieldPage() {
                     <GuardianCoSign
                       key={verdict.verdictId}
                       verdict={verdict}
-                      senderOnCall={Boolean(analysis.lastRequest?.isOnSuspiciousCall)}
+                      senderOnCall={senderOnCall}
                       onEngaged={() => markTourStep('guardian_or_brake')}
                     />
                     <ReportToOpsButton key={`report-${verdict.verdictId}`} verdict={verdict} />
@@ -295,7 +310,12 @@ export default function ConsumerShieldPage() {
       )}
 
       {verdict && coolingOff && (
-        <CognitiveCoolingOffModal verdict={verdict} open={coolingOff.open} onClose={closeCoolingOff} />
+        <CognitiveCoolingOffModal
+          verdict={verdict}
+          open={coolingOff.open}
+          onClose={closeCoolingOff}
+          fastForward={fromPreset}
+        />
       )}
     </main>
   );
