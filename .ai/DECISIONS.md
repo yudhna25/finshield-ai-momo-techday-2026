@@ -77,3 +77,17 @@ Mọi quyết định quan trọng về đề tài, kiến trúc, công nghệ v
   3. **Adaptive Dual-Geometry & Inter 3-Weight Discipline:** Consumer dùng `rounded` pill + `comfortable` (`48px` tap targets); Ops & Developers dùng `standard` (`8–12px`) + `compact` density; thống nhất `Inter` (`400/500/600`, tracking âm, `tabular-nums`) + `JetBrains Mono` + vật lý `.pressable` spring có `prefers-reduced-motion`.
   4. **Signature Breakthroughs:** Bổ sung `ReceiptForensicsOverlay` (`zen-scan` + `bboxZone`), Monzo-style interactive Cooling-Off 15s, Custom ReactFlow Entity Nodes + ZEN `MetricCard` sparklines/rings trên `/ops`, Split-Pane API Workbench có Partner UI Preview trên `/developers`, và Popover `? Trải nghiệm 3 phút` trên Glass Top Bar.
 - **Consequences:** Bảo toàn 100% API contracts trong `src/shared/*`, DB migrations và toàn bộ unit test hiện có; bổ sung kiểm thử hồi quy UI và xác minh trực quan cả Desktop & Mobile trước khi merge.
+
+---
+
+## ADR-007: Phase 4 Decisions — Eval Holdout, Vision Fallback & Cooling-Off Trigger
+- **Status:** `ACCEPTED`
+- **Date:** `2026-11-27`
+- **Owners:** `Human Team Lead (yudhna25 — tạm giữ cả 3 Lane)` duyệt đề xuất của `Claude (Opus 5.5) — Orchestrator`
+- **Reference:** [Report Full-Project Review](./reports/20261127-0931_orchestrator_full-project-review.md) §4–§5, [Handoff](./handoffs/20261127-0931_orchestrator_full-project-review.md) §5.
+- **Context:** Full-Project Review phát hiện số liệu eval hiện có không phản ánh đúng năng lực live (28/48 ca HIGH không bao giờ gọi LLM, các ca là mô tả ngôi thứ ba), giả định Vision của `deepseek-flash` (`ADR-002`) chưa được kiểm chứng, và Cooling-Off 15s tự bật che bằng chứng trong demo 3 phút của BGK.
+- **Decision:**
+  1. **Eval dev/holdout:** `data/eval-cases.json` có thêm trường `split` (`dev` | `holdout`). Lexicon Layer 1, prompt và ngưỡng chỉ được tinh chỉnh dựa trên `dev`. **Mọi con số đưa vào Slide/Video/README lấy từ `holdout` chạy `--mode=live`**, kèm chú thích phương pháp.
+  2. **Vision fallback:** Giữ **DeepSeek** (`ADR-002` không đổi). Nếu API từ chối ảnh hoặc `DEEPSEEK_VISION_ENABLED=false`, client tự gọi lại **chỉ với văn bản**; ảnh vẫn được soi tại server bằng EXIF/ELA/QR (Layer 1). Không đổi sang model khác trong mùa thi.
+  3. **Cooling-Off trigger:** Phanh nhận thức 15 giây **không tự bật khi có verdict**; chỉ bật khi người dùng bấm hành động "Tiếp tục chuyển" trên verdict rủi ro (CAUTION trở lên). BGK thấy bằng chứng/overlay ngay; phanh vẫn chặn đúng thời điểm định chuyển tiền.
+- **Consequences:** `T-024` (eval + needsModel) phải thêm `split` và chạy cả 2 tập; `T-015A` triển khai fallback text-only trong `src/lib/ai/deepseek-client.ts` (không đổi contract); `T-032` đổi điểm kích hoạt Cooling-Off trong `src/components/shield/*` + `src/app/(consumer)/page.tsx` và cập nhật test `tests/consumer/cooling-off.test.ts` nếu ảnh hưởng.

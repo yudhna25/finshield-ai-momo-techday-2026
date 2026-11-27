@@ -62,26 +62,26 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
 | `T-014` | P0 | `L3-Workspace` | Deploy Production lên Vercel HTTPS (region `sin1`) + test mở ẩn danh + verify Cron ping Supabase hàng ngày — checklist env tại [handoff 0931 §4.1](./handoffs/20261127-0931_orchestrator_full-project-review.md) | M3 + Antigravity *(Acting Lead Eng)* | `TODO` |
-| `T-014A` | P0 | `L3-Workspace` | **Deploy gate (P0-1, P0-3):** `/api/health` trả 503 khi `VERCEL_ENV=production` mà `dbMode=in-memory` + smoke assert `dbMode: supabase`; xác minh legacy `anon`/`service_role`/JWT secret Supabase; kế hoạch Freeze-mode (Ignored Build Step `exit 0` + branch protection) sẵn sàng cho `T-023` | M3 + Antigravity | `TODO` |
-| `T-015A` | P0 | `L1-Core` | **Kiểm chứng DeepSeek (P0-2):** chạy `tests/evals/smoke-deepseek.ts` ngay khi có Supabase (cần cho quota) → xác nhận model id `deepseek-flash` + Vision; nếu Vision bị từ chối: cờ `DEEPSEEK_VISION_ENABLED` + retry text-only + ADR bổ sung `ADR-002` | M1 (Khanh) | `TODO` |
+| `T-014A` | P0 | `L3-Workspace` | **Deploy gate (P0-1, P0-3):** `/api/health` trả 503 khi `VERCEL_ENV=production` mà `dbMode=in-memory` + smoke assert `dbMode: supabase`; xác minh legacy `anon`/`service_role`/JWT secret Supabase; kế hoạch Freeze-mode (Ignored Build Step `exit 0` + branch protection) sẵn sàng cho `T-023` | Claude *(Orch)* — code gate; Team Lead — Supabase legacy keys | `IN_PROGRESS` |
+| `T-015A` | P0 | `L1-Core` | **Kiểm chứng DeepSeek (P0-2):** chạy `tests/evals/smoke-deepseek.ts` ngay khi có Supabase (cần cho quota) → xác nhận model id `deepseek-flash` + Vision; nếu Vision bị từ chối: cờ `DEEPSEEK_VISION_ENABLED` + retry text-only (đã chốt `ADR-007` §2) | Claude *(code fallback + smoke 2 bước)*; Team Lead chạy smoke khi có key | `IN_PROGRESS` |
 | `T-015` | P0 | `L1-Core` | Chạy bộ Eval Benchmark (`tests/evals/`) xuất số liệu Recall, FPR, Latency, Cost làm dẫn chứng cho Slide & Video — **chỉ chốt số trên tập holdout sau `T-024`/`T-025`** (dự báo code hiện tại: HIGH-cohort ≤ 20/48) | M1 + Hydrogen | `IN_PROGRESS` *(Deterministic 82-case baseline DONE; chờ `T-015A` + live run)* |
 | `T-016` | P0 | `Shared` | Feature Freeze cuối ngày `01/12` & Smoke Test toàn bộ vòng lặp khép kín Consumer <-> Ops trên bản deployed (kịch bản 8 bước tại handoff 0931 §4.1) | Cả 3 thành viên | `TODO` |
 
 ### Phase 4b: P1/P2 Hardening từ Full-Project Review `20261127-0931` (28/11 – 01/12)
 
-> Nguồn: [Report Full-Project Review](./reports/20261127-0931_orchestrator_full-project-review.md). Mỗi lane làm trên nhánh riêng, PR về `main`, Antigravity *(Acting Lead Eng)* review.
+> Nguồn: [Report Full-Project Review](./reports/20261127-0931_orchestrator_full-project-review.md). Quyết định nền: `ADR-007`. **Từ `27/11 09:48` Team Lead (yudhna25) tạm giữ cả 3 Lane**; phân công AI & phạm vi file theo [handoff dispatch 0948](./handoffs/20261127-0948_orchestrator_parallel-p1-dispatch.md) (mỗi agent một worktree/nhánh, Orchestrator review chéo & merge).
 
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
-| `T-024` | P1 | `L1-Core` | **P1-1 HIGH-cohort:** mở cổng `needsModel` cho `CHAT_CHECK`/`RECEIPT_CHECK` có nội dung; bổ sung lexicon L1 (OTP/mật khẩu, đặt cọc, nộp phí để rút, viện phí, tài khoản thuê); viết lại `data/eval-cases.json` (tin nhắn ngôi thứ nhất, ảnh cho 10 ca biên lai, ≥40 ca sạch, injection không APK) + tách `dev`/`holdout` | M1 + Hydrogen | `TODO` |
-| `T-025` | P1 | `L3-Workspace` | **P1-2 Threat KB parity:** `patterns-repo.ts` xếp hạng 20 mẫu trong TS giống in-memory (bỏ phụ thuộc `websearch_to_tsquery` AND) + test parity | M3 + Antigravity | `TODO` |
-| `T-026` | P1 | `L2-Consumer` | **P1-3 Ảnh bill mẫu:** sinh lại `sample-bill-tampered.jpg` để ELA ≥ 65 tại vùng số tiền (hiện 2/100) + test bắt buộc `img-ela-anomaly` + `bboxZone` | M2 (Dương) + M1 | `TODO` |
-| `T-027` | P1 | `L3-Workspace` | **P1-4 Dev in-memory:** cache repos + `ops-events` trên `globalThis` (hiện `npm run dev` → Guardian/Report 404) | M3 + Antigravity | `TODO` |
-| `T-028` | P1 | `L1+L2` | **P1-6 Chống rút cạn quota AI:** rate-limit theo IP cho `/api/shield/analyze` (+ `investigate`), nâng `DEEPSEEK_DAILY_CALL_CAP` ~1000 sau khi có limiter | M1 + M2 | `TODO` |
-| `T-029` | P1 | `L3-Workspace` | **P1-7 Uptime Hobby:** đóng `EventSource` `/ops` khi tab ẩn, mở lại khi hiện + theo dõi Vercel Usage hằng ngày | M3 | `TODO` |
-| `T-030` | P1 | `L1+L2` | **P1-8 Hiển thị chiều sâu AI:** `reasonVi` → signal `VISION_AI` (không đụng `src/shared`), copy nhánh luật nền "0đ, không cần AI", sửa stage `0 ms` | M1 + M2 | `TODO` |
-| `T-031` | P1 | `Shared` | **P1-9 Quản trị & khai báo:** chốt `ADR-003`/`ADR-004` theo hiện trạng; README bỏ `pgvector`, khai báo font Inter/JetBrains Mono (OFL-1.1) & ảnh `public/samples/*` | Orchestrator *(Claude)* | `TODO` |
-| `T-032` | P2 | `L2-Consumer` | UX polish: hành động riêng cho `RECEIPT_CHECK`, Cooling-Off chỉ bật khi bấm "Tiếp tục chuyển", điền sẵn tên Guardian cho preset, sửa cuộn ngang ~800px | M2 | `TODO` |
+| `T-024` | P1 | `L1-Core` | **P1-1 HIGH-cohort:** mở cổng `needsModel` cho `CHAT_CHECK`/`RECEIPT_CHECK` có nội dung; bổ sung lexicon L1 (OTP/mật khẩu, đặt cọc, nộp phí để rút, viện phí, tài khoản thuê); viết lại `data/eval-cases.json` (tin nhắn ngôi thứ nhất, ảnh cho 10 ca biên lai, ≥40 ca sạch, injection không APK) + tách `dev`/`holdout` | Codex *(Lead Eng)* + Hydrogen — `feat/p4-codex-ai-eval` | `TODO` |
+| `T-025` | P1 | `L3-Workspace` | **P1-2 Threat KB parity:** `patterns-repo.ts` xếp hạng 20 mẫu trong TS giống in-memory (bỏ phụ thuộc `websearch_to_tsquery` AND) + test parity | Claude *(Orch)* — `feat/p4-orchestrator-infra-hardening` | `IN_PROGRESS` |
+| `T-026` | P1 | `L2-Consumer` | **P1-3 Ảnh bill mẫu:** sinh lại `sample-bill-tampered.jpg` để ELA ≥ 65 tại vùng số tiền (hiện 2/100) + test bắt buộc `img-ela-anomaly` + `bboxZone` | Antigravity *(Lead Dev)* — `feat/p4-antigravity-consumer-ux` | `TODO` |
+| `T-027` | P1 | `L3-Workspace` | **P1-4 Dev in-memory:** cache repos + `ops-events` trên `globalThis` (hiện `npm run dev` → Guardian/Report 404) | Claude *(Orch)* — `feat/p4-orchestrator-infra-hardening` | `IN_PROGRESS` |
+| `T-028` | P1 | `L1+L2` | **P1-6 Chống rút cạn quota AI:** rate-limit theo IP cho `/api/shield/analyze` (+ `investigate`), nâng `DEEPSEEK_DAILY_CALL_CAP` ~1000 sau khi có limiter | Codex *(Lead Eng)* — `feat/p4-codex-ai-eval` | `TODO` |
+| `T-029` | P1 | `L3-Workspace` | **P1-7 Uptime Hobby:** đóng `EventSource` `/ops` khi tab ẩn, mở lại khi hiện + theo dõi Vercel Usage hằng ngày | Claude *(Orch)* — `feat/p4-orchestrator-infra-hardening` | `IN_PROGRESS` |
+| `T-030` | P1 | `L1+L2` | **P1-8 Hiển thị chiều sâu AI:** `reasonVi` → signal `VISION_AI` (không đụng `src/shared`), copy nhánh luật nền "0đ, không cần AI", sửa stage `0 ms` | Codex *(backend `ai-reason`)* + Antigravity *(UI)* | `TODO` |
+| `T-031` | P1 | `Shared` | **P1-9 Quản trị & khai báo:** chốt `ADR-003`/`ADR-004` theo hiện trạng; README bỏ `pgvector`, khai báo font Inter/JetBrains Mono (OFL-1.1) & ảnh `public/samples/*` | Orchestrator *(Claude)* | `IN_PROGRESS` |
+| `T-032` | P2 | `L2-Consumer` | UX polish: hành động riêng cho `RECEIPT_CHECK`, Cooling-Off chỉ bật khi bấm "Tiếp tục chuyển", điền sẵn tên Guardian cho preset, sửa cuộn ngang ~800px | Antigravity *(Lead Dev)* — gồm `ADR-007` §3 Cooling-Off | `TODO` |
 | `T-033` | P2 | `L1+L3` | Hardening polish: đọc EXIF phía server, persist khi client ngắt giữa `investigate`, `CRON_SECRET`, thứ tự rate-limit API v1, nút Reset demo, ghi chú quyền riêng tư (Nghị định 13) cho Q&A | M1 + M3 | `TODO` |
 
 ---

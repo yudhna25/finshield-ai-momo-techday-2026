@@ -33,9 +33,13 @@
 ### 3-Human Swimlane Trackers (Zero-Collision)
 | Swimlane | Human Owner | Spec riêng | Board riêng |
 | :--- | :--- | :--- | :--- |
-| **Lane 1: AI & Security Core + API v1** | **Khanh (M1)** | [lane-1-khanh-ai-core-spec.md](../docs/superpowers/specs/2026-11-25-lane-1-khanh-ai-core-spec.md) | [.ai/lanes/lane-1-core.md](./lanes/lane-1-core.md) |
-| **Lane 2: Consumer & Guardian Shield** | **Dương (M2)** | [lane-2-duong-consumer-shield-spec.md](../docs/superpowers/specs/2026-11-25-lane-2-duong-consumer-shield-spec.md) | [.ai/lanes/lane-2-consumer.md](./lanes/lane-2-consumer.md) |
+| **Lane 1: AI & Security Core + API v1** | **Team Lead / yudhna25** *(tạm giữ thay Khanh từ `27/11 09:48`)* | [lane-1-khanh-ai-core-spec.md](../docs/superpowers/specs/2026-11-25-lane-1-khanh-ai-core-spec.md) | [.ai/lanes/lane-1-core.md](./lanes/lane-1-core.md) |
+| **Lane 2: Consumer & Guardian Shield** | **Team Lead / yudhna25** *(tạm giữ thay Dương từ `27/11 09:48`)* | [lane-2-duong-consumer-shield-spec.md](../docs/superpowers/specs/2026-11-25-lane-2-duong-consumer-shield-spec.md) | [.ai/lanes/lane-2-consumer.md](./lanes/lane-2-consumer.md) |
 | **Lane 3: Ops Workspace, Dev Portal & Deliverables** | **Team Lead / yudhna25 (M3)** | [lane-3-ops-workspace-spec.md](../docs/superpowers/specs/2026-11-25-lane-3-ops-workspace-spec.md) | [.ai/lanes/lane-3-workspace.md](./lanes/lane-3-workspace.md) |
+
+---
+
+> **Phân công AI song song Phase 4b (`27/11 09:48`, `ADR-007`):** Claude → `T-014A`, `T-015A`, `T-025`, `T-027`, `T-029`, `T-020`, `T-031` (nhánh `feat/p4-orchestrator-infra-hardening`, thư mục gốc) · Codex → `T-024`, `T-028`, `T-030` backend (`.worktrees/codex`) · Antigravity → `T-026`, `T-032`, `T-030` UI (`.worktrees/antigravity`). Chi tiết & prompt khởi động: [dispatch 0948](./handoffs/20261127-0948_orchestrator_parallel-p1-dispatch.md).
 
 ---
 
