@@ -46,6 +46,25 @@ function imageRejected(err: unknown) {
   return err instanceof OpenAI.APIError && typeof err.status === 'number' && IMAGE_REJECTED_STATUSES.has(err.status);
 }
 
+// T-034: `deepseek-flash` is a reasoning model. Its hidden reasoning tokens (≈400–850 observed on
+// 27/11) count against `max_tokens`, so the old hard cap of 900 cut the visible JSON mid-string and
+// pushed Ops agents and Consumer analysis into fallback. `maxTokens` now means the visible answer
+// budget; reasoning headroom is added on top, bounded so one call stays cheap (~4.1k tokens ≈ 125 VND max).
+export const VISIBLE_TOKENS_DEFAULT = 900;
+export const REASONING_HEADROOM_TOKENS = 2_000;
+export const MAX_COMPLETION_TOKENS = 4_096;
+
+export function completionTokenBudget(visible = VISIBLE_TOKENS_DEFAULT) {
+  return Math.min(Math.max(1, visible) + REASONING_HEADROOM_TOKENS, MAX_COMPLETION_TOKENS);
+}
+
+export class ModelOutputTruncatedError extends Error {
+  constructor(readonly completionTokens: number, readonly reasoningTokens: number) {
+    super(`Model output truncated (finish_reason=length, completion=${completionTokens}, reasoning=${reasoningTokens})`);
+    this.name = 'ModelOutputTruncatedError';
+  }
+}
+
 export async function callDeepSeekJson<T>(opts: JsonOptions) {
   if (process.env.USE_MOCK_AI === 'true' || !process.env.DEEPSEEK_API_KEY) {
     throw new Error('Live model disabled');
@@ -58,7 +77,7 @@ export async function callDeepSeekJson<T>(opts: JsonOptions) {
   await reserveCall(signal);
   const request = (image?: string) => client.chat.completions.create({
     model: modelName(), response_format: { type: 'json_object' },
-    max_tokens: Math.min(opts.maxTokens ?? 900, 900),
+    max_tokens: completionTokenBudget(opts.maxTokens),
     messages: [{ role: 'system', content: opts.systemPrompt }, { role: 'user', content: image
       ? [{ type: 'text', text: opts.userPrompt }, { type: 'image_url', image_url: { url: image } }]
       : opts.userPrompt }],
@@ -75,9 +94,18 @@ export async function callDeepSeekJson<T>(opts: JsonOptions) {
     imageUsed = false;
     result = await request();
   }
+  const usageData = result.usage as (typeof result.usage & {
+    prompt_cache_hit_tokens?: number;
+    completion_tokens_details?: { reasoning_tokens?: number };
+  });
+  if (result.choices[0]?.finish_reason === 'length') {
+    const truncated = new ModelOutputTruncatedError(usageData?.completion_tokens ?? 0,
+      usageData?.completion_tokens_details?.reasoning_tokens ?? 0);
+    console.warn('[deepseek] ' + truncated.message);
+    throw truncated;
+  }
   const content = result.choices[0]?.message.content?.trim() || '';
   const json = content.replace(/^`{3}(?:json)?\s*/i, '').replace(/\s*`{3}$/, '');
-  const usageData = result.usage as (typeof result.usage & { prompt_cache_hit_tokens?: number });
   const inputTokens = usageData?.prompt_tokens ?? 0;
   const outputTokens = usageData?.completion_tokens ?? 0;
   const cachedTokens = Math.min(inputTokens, usageData?.prompt_cache_hit_tokens ?? usageData?.prompt_tokens_details?.cached_tokens ?? 0);
