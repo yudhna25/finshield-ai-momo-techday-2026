@@ -20,6 +20,12 @@ export interface ReceiptForensicsOverlayProps {
   signals?: ForensicsSignal[];
 }
 
+function formatBboxBadge(sig: ForensicsSignal): string {
+  if (sig.id.includes('ela')) return 'ELA 8×8';
+  if (sig.layer === 'VISION_AI') return 'ELA / Vision';
+  return 'EXIF';
+}
+
 export function normalizeBboxStyle(bbox: NonNullable<ForensicsSignal['bboxZone']>) {
   const clamp = (n: number) => Math.max(0, Math.min(1, Number.isFinite(n) ? n : 0));
   const x = clamp(bbox.x);
@@ -184,7 +190,7 @@ export function ReceiptForensicsOverlay({
                         isHigh ? 'bg-[#D9381E]' : 'bg-[#C26D00]'
                       }`}
                     >
-                      #{idx + 1} {sig.layer === 'VISION_AI' ? 'ELA / Vision' : 'EXIF'}
+                      #{idx + 1} {formatBboxBadge(sig)}
                     </span>
                   </button>
                 );
@@ -223,7 +229,7 @@ export function ReceiptForensicsOverlay({
                   }`}
                 >
                   <span>#{idx + 1}</span>
-                  <span>{sig.layer === 'VISION_AI' ? 'ELA / Vision' : 'EXIF Metadata'}</span>
+                  <span>{formatBboxBadge(sig)}</span>
                 </button>
               );
             })}

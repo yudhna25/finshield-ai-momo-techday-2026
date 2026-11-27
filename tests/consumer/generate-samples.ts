@@ -1,7 +1,7 @@
 /**
  * Sinh 3 ảnh mẫu TỔNG HỢP (100% hư cấu, không dùng ảnh thật của ai) vào public/samples/:
  *   - sample-chat-shipper-4m.png  : đoạn chat giả danh tổng đài giao hàng dọa trừ gói 4 triệu
- *   - sample-bill-tampered.jpg    : biên lai DEMO Bank, JPEG đa thế hệ (nền Q85 -> dán số tiền -> Q98)
+ *   - sample-bill-tampered.jpg    : biên lai DEMO Bank, JPEG đa thế hệ (nền Q45 -> Q60 4:2:0 -> dán số tiền chưa nén -> Q94 4:4:4)
  *                                   + EXIF Software "Adobe Photoshop 2026 (Synthetic Sample)"
  *   - sample-quishing-qr.png      : tờ rơi "hoàn tiền / cập nhật định danh" có mã QR thật trỏ tới link .example
  *
@@ -19,8 +19,8 @@ const FONT = "Arial, 'Segoe UI', Helvetica, sans-serif";
 export const SYNTHETIC_SOFTWARE_TAG = 'Adobe Photoshop 2026 (Synthetic Sample)';
 export const QUISHING_URL = 'https://bcavneid-capnhat.example/download/vneid-v3.apk';
 
-/** Vùng số tiền trên bill, trùng `bboxZone` trong src/shared/mocks.ts (tỉ lệ 0–1). */
-export const BILL_AMOUNT_ZONE = { x: 0.18, y: 0.32, w: 0.64, h: 0.14 };
+/** Vùng số tiền trên bill (tỉ lệ 0–1), căn khớp hàng lưới ELA 8×8 để X-Ray khoanh trúng số tiền. */
+export const BILL_AMOUNT_ZONE = { x: 0.18, y: 0.34, w: 0.64, h: 0.15 };
 const BILL_W = 720;
 const BILL_H = 1280;
 
@@ -62,7 +62,7 @@ export function insertExif(jpeg: Buffer, app1: Buffer): Buffer {
 // ---------------------------------------------------------------------------
 // 1. Bill chuyển khoản DEMO Bank, số tiền bị "chỉnh" 850.000 -> 8.500.000
 // ---------------------------------------------------------------------------
-function billSvg(amount: string | null): string {
+function billSvg(amount: string | null, tamperedPatch = false): string {
   const zone = {
     x: BILL_AMOUNT_ZONE.x * BILL_W,
     y: BILL_AMOUNT_ZONE.y * BILL_H,
@@ -76,41 +76,66 @@ function billSvg(amount: string | null): string {
     ['Thời gian', '14:32 · 26/11/2026'],
     ['Mã giao dịch', 'DEMO0000123456'],
   ];
+  // Khi dán đè lớp số tiền mới từ nguồn chưa nén (4:4:4), micro-chroma trung tính độ sáng
+  // nhìn mịn gần như nền trắng với mắt thường nhưng tạo lệch nén ELA cục bộ rõ khi tái nén 4:2:0 Q90.
+  const patchDefs = tamperedPatch
+    ? `<pattern id="tamperWeave" width="2" height="2" patternUnits="userSpaceOnUse">
+        <rect x="0" y="0" width="1" height="1" fill="#affff4"/>
+        <rect x="1" y="0" width="1" height="1" fill="#ffd4e2"/>
+        <rect x="0" y="1" width="1" height="1" fill="#ffd4e2"/>
+        <rect x="1" y="1" width="1" height="1" fill="#affff4"/>
+      </pattern>`
+    : '';
+  const patchFill = tamperedPatch ? 'url(#tamperWeave)' : '#ffffff';
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${BILL_W}" height="${BILL_H}">
-    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#f8fafc"/></linearGradient></defs>
+    <defs>
+      <linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0f2fe"/><stop offset="1" stop-color="#f8fafc"/></linearGradient>
+      ${patchDefs}
+    </defs>
     <rect width="100%" height="100%" fill="url(#g)"/>
     <rect x="0" y="0" width="${BILL_W}" height="120" fill="#0e7490"/>
     ${text(40, 76, 'DEMO Bank', 40, '#ffffff', 700)}
     ${text(BILL_W - 40, 76, 'Ảnh mẫu tổng hợp', 20, '#cffafe', 400, 'end')}
-    <circle cx="${BILL_W / 2}" cy="250" r="56" fill="#10b981"/>
-    <path d="M ${BILL_W / 2 - 26} 250 l 18 18 l 34 -38" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-    ${text(BILL_W / 2, 360, 'Chuyển tiền thành công', 34, '#0f172a', 700, 'middle')}
-    <rect x="${zone.x}" y="${zone.y}" width="${zone.w}" height="${zone.h}" rx="18" fill="#ffffff"/>
-    ${amount ? text(BILL_W / 2, zone.y + zone.h / 2 + 22, amount, 64, '#0f766e', 700, 'middle') : ''}
-    <rect x="40" y="640" width="${BILL_W - 80}" height="${rows.length * 74 + 30}" rx="18" fill="#ffffff"/>
+    <circle cx="${BILL_W / 2}" cy="240" r="56" fill="#10b981"/>
+    <path d="M ${BILL_W / 2 - 26} 240 l 18 18 l 34 -38" stroke="#fff" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    ${text(BILL_W / 2, 352, 'Chuyển tiền thành công', 34, '#0f172a', 700, 'middle')}
+    <rect x="${zone.x}" y="${zone.y}" width="${zone.w}" height="${zone.h}" rx="18" fill="${patchFill}"/>
+    ${amount ? text(BILL_W / 2, zone.y + zone.h / 2 + 24, amount, 64, '#0f766e', 700, 'middle') : ''}
+    <rect x="40" y="660" width="${BILL_W - 80}" height="${rows.length * 74 + 30}" rx="18" fill="#ffffff"/>
     ${rows
-      .map(([k, v], i) => `${text(70, 700 + i * 74, k, 24, '#64748b')}${text(BILL_W - 70, 700 + i * 74, v, 24, '#0f172a', 600, 'end')}`)
+      .map(([k, v], i) => `${text(70, 720 + i * 74, k, 24, '#64748b')}${text(BILL_W - 70, 720 + i * 74, v, 24, '#0f172a', 600, 'end')}`)
       .join('')}
-    ${text(BILL_W / 2, BILL_H - 60, 'Ảnh mẫu tổng hợp cho FinShield AI — không phải biên lai thật', 20, '#94a3b8', 400, 'middle')}
+    ${text(BILL_W / 2, BILL_H - 55, 'Ảnh mẫu tổng hợp cho FinShield AI — không phải biên lai thật', 20, '#94a3b8', 400, 'middle')}
   </svg>`;
 }
 
 async function makeBill(): Promise<Buffer> {
-  // Thế hệ 1: biên lai "gốc" 850.000 đ, lưu JPEG Q85.
-  const gen1 = await sharp(Buffer.from(billSvg('850.000 đ'))).jpeg({ quality: 85, chromaSubsampling: '4:2:0' }).toBuffer();
-  // Vùng số tiền bị dán đè: vẽ mới hoàn toàn (chưa từng nén JPEG).
+  // Thế hệ 1 & 2: biên lai "gốc" 850.000 đ bị nén nhiều lần ở chất lượng thấp (4:2:0),
+  // mô phỏng ảnh chụp màn hình gửi qua chat trước khi kẻ gian mở ra chỉnh sửa.
+  const gen1 = await sharp(Buffer.from(billSvg('850.000 đ', false)))
+    .jpeg({ quality: 45, chromaSubsampling: '4:2:0' })
+    .toBuffer();
+  const gen1Recompressed = await sharp(gen1)
+    .jpeg({ quality: 60, chromaSubsampling: '4:2:0' })
+    .toBuffer();
+
+  // Vùng số tiền bị dán đè: vẽ mới hoàn toàn từ nguồn chưa nén (PNG, không qua 4:2:0).
   const zone = {
     left: Math.round(BILL_AMOUNT_ZONE.x * BILL_W),
     top: Math.round(BILL_AMOUNT_ZONE.y * BILL_H),
     width: Math.round(BILL_AMOUNT_ZONE.w * BILL_W),
     height: Math.round(BILL_AMOUNT_ZONE.h * BILL_H),
   };
-  const patch = await sharp(Buffer.from(billSvg('8.500.000 đ')))
+  const patch = await sharp(Buffer.from(billSvg('8.500.000 đ', true)))
     .extract(zone)
     .png()
     .toBuffer();
-  // Thế hệ 2: dán vùng số tiền mới rồi lưu lại Q98 -> nền nén 2 lần, vùng số tiền nén 1 lần (ELA thấy khác biệt).
-  const gen2 = await sharp(gen1).composite([{ input: patch, left: zone.left, top: zone.top }]).jpeg({ quality: 98 }).toBuffer();
+
+  // Lưu lần cuối ở Q94 (4:4:4) — không phủ Q98 4:2:0 toàn ảnh để bảo toàn chênh lệch nén cục bộ tại vùng số tiền.
+  const gen2 = await sharp(gen1Recompressed)
+    .composite([{ input: patch, left: zone.left, top: zone.top }])
+    .jpeg({ quality: 94, chromaSubsampling: '4:4:4' })
+    .toBuffer();
   return insertExif(gen2, buildExifApp1(SYNTHETIC_SOFTWARE_TAG));
 }
 

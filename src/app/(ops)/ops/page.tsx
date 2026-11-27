@@ -474,7 +474,7 @@ export default function OpsWorkspacePage() {
                   htmlFor="ops-demo-passcode"
                   className="block text-xs font-medium text-[var(--fs-ink-muted)]"
                 >
-                  Mã truy cập Chuyên viên (OPS_DEMO_PASSCODE)
+                  Mã truy cập trong Hướng dẫn sử dụng
                 </label>
                 <input
                   id="ops-demo-passcode"
@@ -572,7 +572,15 @@ export default function OpsWorkspacePage() {
                 />
                 <ZenMetricCard
                   label="Chi phí TB / ca AI"
-                  value={latestEval ? `~${latestEval.avgCostVnd}` : '—'}
+                  value={
+                    latestEval
+                      ? latestEval.avgCostVnd <= 0
+                        ? '0'
+                        : latestEval.avgCostVnd < 1
+                          ? '< 1'
+                          : `~${Math.round(latestEval.avgCostVnd).toLocaleString('vi-VN')}`
+                      : '—'
+                  }
                   unit={latestEval ? 'đ' : undefined}
                   delta="DeepSeek"
                   accent="brand"
