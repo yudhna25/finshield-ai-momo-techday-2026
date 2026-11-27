@@ -1,20 +1,23 @@
 # Project Live State — MoMo Tech Contest 2026
 
-> **Cập nhật lần cuối:** `2026-11-27 01:29 +07:00` bởi `Antigravity (Gemini 4 Neon)` — *Acting Orchestrator + Acting Lead Engineer + Lead Developer* (review, xử lý conflict, merge PR Lane 1 `feat/lane-1-ai-core @ d733ea3`, nối toàn bộ AI Core vào Consumer/Ops/API v1 & kiểm chứng xanh 100% trên `main`)
+> **Cập nhật lần cuối:** `2026-11-27 10:1x +07:00` bởi `Claude (Opus 5.5)` — *Orchestrator* (Phase 4b: chốt `ADR-003/004/007`, giao việc song song Codex/Antigravity, hoàn tất code `T-014A`/`T-015A`/`T-025`/`T-027`/`T-029`/`T-031` + README How to Run trên nhánh `feat/p4-orchestrator-infra-hardening`)
 
 ---
 
 ## 1. Current Phase & Sprint Status
 
-- **Current Phase:** `Phase 3 COMPLETE -> Phase 4 Full-Project Review, Production Deploy (T-014) & Live Eval (T-015)`
-- **Next Gate:** **Claude (Opus 5.5)** tiếp quản lại vai trò Orchestrator / tiến hành kiểm toán toàn diện toàn dự án trên `main` (sau khi cả 3 Swimlanes + ZEN UI đã hợp nhất & nối thông khép kín), sau đó triển khai Supabase thật + Vercel HTTPS (`T-014`), chạy Eval Live với DeepSeek API (`T-015`), Smoke Test Feature Freeze (`T-016`), và hoàn thiện 4 Deliverables (`T-017`..`T-020`):
+- **Current Phase:** `Phase 4 — Production Deploy (T-014), Live Eval (T-015) & P1 Hardening (T-024..T-031)` *(cổng Full-Project Review: DONE `27/11 09:31`)*
+- **Next Gate:** **Human M3** tạo Supabase Free + Vercel Hobby + DeepSeek key → **`T-015A`** smoke DeepSeek (model id + Vision) → **`T-014`/`T-014A`** deploy có cổng `dbMode: supabase` → các lane sửa P1 (`T-024`..`T-030`) song song 28–29/11 → live eval trên holdout (`T-015`) → **`T-016`** Feature Freeze smoke `01/12`. Kết quả review: **3 cổng P0** (env/DB-mode, DeepSeek Vision, freeze auto-deploy), **9 P1**, **11 P2** — xem [Report Full-Project Review](./reports/20261127-0931_orchestrator_full-project-review.md). Trạng thái hợp nhất các lane:
   - **Lane 1 (Khanh / M1):** `feat/lane-1-ai-core` (`d733ea3`) — **MERGED ON `main` (`7362230`) & WIRED END-TO-END**
   - **Lane 2 (Dương / M2):** `feat/consumer-shield-ui` (`e89351b`) — **MERGED ON `main` (`c76098e`)**
   - **Lane 3 (Team Lead / M3):** `feat/lane-3-ops-workspace` (`19d1085`) — **MERGED ON `main` (`54dc891`)**
   - **UI Redesign (`ADR-006`):** `feat/ui-zenkaiz-worldclass` (`678b205`) — **MERGED ON `main` (`fe83e04`)**
 - **Locked Identity (`ADR-001` & `ADR-002` & `ADR-006`):** **FinShield AI** — **Định vị 1** (B2C thật cho Người dùng & Gia đình VN tại `/` + `/guardian/[token]`, nối Realtime với `/ops`), triển khai theo **Phương án B** (có thêm Public API `POST /api/v1/shield/check` & `/developers`), dùng **Next.js 15 TS + Tailwind v4 + ZEN Kaiz UI + Vercel Hobby + Supabase Free + DeepSeek-V4.1-Flash (`deepseek-flash` chính chủ)**.
 - **Private GitHub Repo:** `https://github.com/yudhna25/finshield-ai-momo-techday-2026` (**Private**)
-- **Handoff toàn dự án gần nhất:** [Lane 1 Merged & Full 3-Lane Integration](./handoffs/20261127-0129_orchestrator_lane1-merged-full-integration.md) và [báo cáo](./reports/20261127-0129_orchestrator_lane1-merged-full-integration.md).
+- **Handoff toàn dự án gần nhất:** [Phase 4b Infra Hardening](./handoffs/20261127-1001_orchestrator_phase4b-infra-hardening.md) và [báo cáo](./reports/20261127-1001_orchestrator_phase4b-infra-hardening.md) · giao việc: [dispatch 0948](./handoffs/20261127-0948_orchestrator_parallel-p1-dispatch.md) · review gốc: [Full-Project Review 0931](./reports/20261127-0931_orchestrator_full-project-review.md).
+- **Kiểm tra live trên máy Team Lead (`27/11 ~10:45`):** Supabase 22/22 (migration/seed/RLS/RPC ACL), DeepSeek smoke văn bản + **Vision OK**, end-to-end `next dev` 17/17 (Consumer → Guardian → Report → Ops passcode → 3-Agent → Duyệt → API v1 → Thu hồi → Realtime). Còn: Policy Drafter luôn `FALLBACK` (giao Codex), ELA ảnh bill (Antigravity), deploy Vercel (`T-014`).
+- **`main @ 7898848` (đã push GitHub `27/11 ~10:55`):** đã merge `--no-ff` nhánh `feat/p4-orchestrator-infra-hardening` (`cc4b1b2`) + sửa shebang CRLF; `44/44` suites (`278/278` tests), `tsc` 0 lỗi, `next build` PASS. Codex/Antigravity tạo worktree từ `main` mới này. **Tiếp theo:** Team Lead import repo vào Vercel (`T-014`).
+- **Tái xác minh độc lập (Claude, `27/11 09:2x`, `main @ fb80722`):** `41/41` suites (`261/261` tests) PASS, `tsc --noEmit` 0 lỗi, eval deterministic 5/5 (HIGH-cohort `5/48`), `next build` 20 routes PASS, repo GitHub **PRIVATE** (đã kiểm tra `gh repo view`). Phát hiện chính: ảnh `fake-bill-8m5` ELA 2/100 (không bbox), 28/48 ca HIGH không bao giờ gọi LLM, Threat KB Supabase gần như không khớp, `npm run dev` làm Guardian/Report 404.
 - **Trạng thái xác minh trên `main`:** **41/41 test suite (261/261 test) PASS**, **5/5 tiêu chí Eval deterministic PASS** (`14/14` CRITICAL Recall `100.0%`, `1/20` Legit FPR `5.0%`, `0.23 ms` Layer 1 p95, `6/6` Prompt Injection `100%`, `6/6` Ops drafts `100%`), `tsc --noEmit` 0 lỗi, `next build` đạt đủ **20 route** (bao gồm `ƒ /api/v1/shield/check`, `ƒ /api/shield/analyze`, `ƒ /api/ops/investigate`), `package-submission.ps1 -VerifyBuild` đạt (`278` file sạch, `1521.1 KB`, `0` vi phạm). Đã nối thông 100% khép kín: `POST /api/shield/analyze` -> `analyzeShieldInput` (Lane 1), `POST /api/ops/investigate` -> `runOpsInvestigation` (Lane 1), `POST /api/v1/shield/check` -> `getServerRepos()` + `resolveRuntimeHmacSecret()`, đồng nhất HMAC `recipientAccountHash` & mask `••••XXXX` xuyên suốt Consumer `/` ↔ Ops `/ops` ↔ API v1.
 
 ---
@@ -24,17 +27,21 @@
 ### AI Agents
 | Vai trò | Agent đang giữ | Trạng thái | Ghi chú |
 | :--- | :--- | :--- | :--- |
-| **Orchestrator** | **Antigravity** (`Gemini 4 Neon`, `xhigh`) — *Acting* | **ACTIVE** | Tạm thay thế **Claude (Opus 5.5)** đang hết usage |
+| **Orchestrator** | **Claude** (`Opus 5.5`, `medium–xhigh`) | **ACTIVE** | Nhận lại từ Antigravity `2026-11-27 09:19` (ROSTER #3) |
 | **Lead Engineer** | **Antigravity** (`Gemini 4 Neon`, `xhigh`) — *Acting* | **ACTIVE** | Tạm tiếp quản thay **Codex (GPT Sol 6.2)** hết usage đến `19:41` (`2026-11-26`) |
-| **Lead Developer** | **Antigravity** (`Gemini 4 Neon`, `xhigh`) | **ACTIVE** | Kiêm nhiệm Acting Orchestrator + Acting Lead Engineer + Lead Developer |
+| **Lead Developer** | **Antigravity** (`Gemini 4 Neon`, `xhigh`) | **ACTIVE** | Kiêm nhiệm Acting Lead Engineer + Lead Developer; review PR sửa P1 |
 | **Code Worker & Researcher** | **Gemini 4 Hydrogen** (`xhigh`) | STANDBY | Sẵn sàng sinh `eval-cases.json` & ảnh mẫu tổng hợp |
 
 ### 3-Human Swimlane Trackers (Zero-Collision)
 | Swimlane | Human Owner | Spec riêng | Board riêng |
 | :--- | :--- | :--- | :--- |
-| **Lane 1: AI & Security Core + API v1** | **Khanh (M1)** | [lane-1-khanh-ai-core-spec.md](../docs/superpowers/specs/2026-11-25-lane-1-khanh-ai-core-spec.md) | [.ai/lanes/lane-1-core.md](./lanes/lane-1-core.md) |
-| **Lane 2: Consumer & Guardian Shield** | **Dương (M2)** | [lane-2-duong-consumer-shield-spec.md](../docs/superpowers/specs/2026-11-25-lane-2-duong-consumer-shield-spec.md) | [.ai/lanes/lane-2-consumer.md](./lanes/lane-2-consumer.md) |
+| **Lane 1: AI & Security Core + API v1** | **Team Lead / yudhna25** *(tạm giữ thay Khanh từ `27/11 09:48`)* | [lane-1-khanh-ai-core-spec.md](../docs/superpowers/specs/2026-11-25-lane-1-khanh-ai-core-spec.md) | [.ai/lanes/lane-1-core.md](./lanes/lane-1-core.md) |
+| **Lane 2: Consumer & Guardian Shield** | **Team Lead / yudhna25** *(tạm giữ thay Dương từ `27/11 09:48`)* | [lane-2-duong-consumer-shield-spec.md](../docs/superpowers/specs/2026-11-25-lane-2-duong-consumer-shield-spec.md) | [.ai/lanes/lane-2-consumer.md](./lanes/lane-2-consumer.md) |
 | **Lane 3: Ops Workspace, Dev Portal & Deliverables** | **Team Lead / yudhna25 (M3)** | [lane-3-ops-workspace-spec.md](../docs/superpowers/specs/2026-11-25-lane-3-ops-workspace-spec.md) | [.ai/lanes/lane-3-workspace.md](./lanes/lane-3-workspace.md) |
+
+---
+
+> **Phân công AI song song Phase 4b (`27/11 09:48`, `ADR-007`):** Claude → `T-014A`, `T-015A`, `T-025`, `T-027`, `T-029`, `T-020`, `T-031` (nhánh `feat/p4-orchestrator-infra-hardening`, thư mục gốc) · Codex → `T-024`, `T-028`, `T-030` backend (`.worktrees/codex`) · Antigravity → `T-026`, `T-032`, `T-030` UI (`.worktrees/antigravity`). Chi tiết & prompt khởi động: [dispatch 0948](./handoffs/20261127-0948_orchestrator_parallel-p1-dispatch.md).
 
 ---
 
@@ -46,7 +53,10 @@
 | Duyệt 4 bản Spec & 4 bản Plan cho Khanh, Dương, Team Lead | `25/11` | **DONE** | Đã phê duyệt Spec + Plan; chọn Native cho Plan 0 |
 | Plan 0: Shared Foundation (`src/shared/`, `001_init.sql`, Dual-Surface Shell) | `26/11` | **DONE (Merged `main`)** | Merged & pushed to Private `origin/main` — 26/26 tests PASS, `tsc --noEmit` 0 errors |
 | Chạy song song 3 Lane (Plan 1 / Plan 2 / Plan 3) | `26/11 – 30/11` | **DONE (Merged `main`)** | Cả 3 Lane + ZEN UI đã merge `--no-ff` vào `main` và nối thông end-to-end (`261/261` tests PASS) |
-| Đóng băng tính năng cốt lõi (Feature Freeze) | `01/12/2026 23:59` | UPCOMING | — |
+| **Full-Project Review độc lập (Claude Orchestrator)** | `27/11` | **DONE** | 3 cổng P0 + 9 P1 + 11 P2; kế hoạch Phase 4–6 tại handoff `20261127-0931` |
+| Supabase + Vercel + DeepSeek smoke (`T-007C`, `T-014`, `T-015A`) | `27/11 – 28/11` | **NEXT** | Cần Human M3 cấp tài khoản/key |
+| Sửa P1 song song + live eval holdout (`T-024`..`T-030`, `T-015`) | `28/11 – 30/11` | TODO | Mỗi lane nhánh riêng, Antigravity review |
+| Đóng băng tính năng cốt lõi (Feature Freeze) | `01/12/2026 23:59` | UPCOMING | Smoke 8 bước `T-016` trên Production URL |
 | **Hạn nộp nội bộ / Hạn chót chính thức (Hard Freeze)** | **`03/12 18:00` / `23:59:59`** | HARD DEADLINE | Slide `<= 10` trang cố định cho Chung kết `11/12`; uptime tới `11/12` |
 
 ---
@@ -54,4 +64,4 @@
 ## 4. Active Task Locks
 - `src/shared/*`, `supabase/migrations/001_init.sql`, `src/components/shared/*`, `src/app/{layout.tsx,globals.css}`: **FROZEN on `main`** (chỉ sửa qua ADR mới).
 - 3 Swimlanes đã mở khóa chạy song song trên 3 nhánh riêng theo `docs/architecture/TEAM_WORKFLOW.md`.
-- `main` đã tích hợp & nối thông hoàn chỉnh **Plan 0 + Lane 1 + Lane 2 + Lane 3 + World-Class ZEN UI + Migration 001..003 + Full-Stack Wiring** (`41/41` suites / `261/261` tests PASS, `5/5` Eval deterministic PASS, `20` routes `next build` PASS, `-VerifyBuild` PASS). Bước tiếp theo: **Claude (Opus 5.5) Full-Project Review -> Phase 4 Deploy (`T-014`) & Live DeepSeek Eval (`T-015`) -> Phase 5 Deliverables (`T-017`..`T-020`)**.
+- `main @ fb80722` đã tích hợp đầy đủ Plan 0 + 3 Lane + ZEN UI + Migration 001..003 và đã qua Full-Project Review của Claude (`27/11`). **Không có lock đang mở.** Việc sửa P1 mở theo lane: L1 → `T-024`, `T-028`, `T-030` (`src/lib/ai/*`, `src/lib/detectors/*`, `data/eval-cases.json`); L2 → `T-026`, `T-032` (`tests/consumer/generate-samples.ts`, `public/samples/*`, `src/components/{consumer,shield}/*`, `src/app/api/shield/*`); L3 → `T-014A`, `T-025`, `T-027`, `T-029` (`src/lib/db/*`, `src/app/(ops)/*`); Orchestrator → `T-031`, `T-020` (`README.md`, `.ai/DECISIONS.md`). `src/shared/*` & `001_init.sql` vẫn FROZEN — không task nào ở trên cần sửa chúng.

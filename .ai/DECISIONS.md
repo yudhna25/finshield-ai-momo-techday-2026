@@ -40,17 +40,47 @@ Mọi quyết định quan trọng về đề tài, kiến trúc, công nghệ v
 
 ---
 
-## ADR-003: Core AI Architecture, Guardrails & Human-in-the-Loop Design *(DRAFTED -> Phase 2)*
-- **Status:** `PROPOSED`
-- **Target Lock:** `2026-11-26`
-- **Reference:** `docs/research/R02_tech_stack_cost_and_architecture_spike.md` (Kiến trúc 5 tầng) & `docs/architecture/SHARED_CONTRACTS_DRAFT.md`.
+## ADR-003: Core AI Architecture, Guardrails & Human-in-the-Loop Design
+- **Status:** `ACCEPTED` *(chốt theo hiện trạng đã triển khai trên `main`, `2026-11-27`, Claude — Orchestrator; trước đó `PROPOSED`)*
+- **Reference:** `docs/research/R02_tech_stack_cost_and_architecture_spike.md`, `docs/architecture/SHARED_CONTRACTS_DRAFT.md`, [Report Full-Project Review](./reports/20261127-0931_orchestrator_full-project-review.md) §4.4.
+- **Decision (as-built):**
+  1. **5 tầng Consumer Shield** (`src/lib/ai/consumer-agent.ts`):
+     - **L1 Deterministic** (`src/lib/detectors/*`, `$0`, p95 < 1 ms): VietQR EMVCo + CRC, URL homograph/APK/thương hiệu, EXIF Software (metadata do client đọc từ ảnh) + ELA 8×8 phía server (`sharp`), dấu hiệu tâm lý 4 pha, che PII + HMAC-SHA256.
+     - **L2 Threat KB**: 20 mẫu tổng hợp, xếp hạng token-overlap giống hệt giữa Supabase và in-memory (`T-025`).
+     - **L3 DeepSeek JSON**: chỉ gọi khi cổng `needsModel` mở; output kiểm bằng Zod; text-only fallback (`ADR-007`).
+     - **L4 Policy AST** (`src/lib/policy/*`): luật `BLOCK`/`REQUIRE_GUARDIAN` khớp sẽ quyết định ngay, không gọi LLM.
+     - **L5 Realtime**: `postgres_changes` trên `policy_rules` cho Consumer; SSE server cho Ops; Broadcast riêng `guardian:<token>`, có polling dự phòng.
+  2. **Guardrails:**
+     - Mọi nội dung người dùng/ảnh/mẫu KB là *dữ liệu, không phải chỉ dẫn*.
+     - `riskScore = max(L1, LLM, URL signals)`, nên **LLM chỉ được nâng rủi ro, không được hạ**.
+     - PII trong văn bản được che trước khi gửi LLM; ảnh gửi nguyên bản và được công khai trong tài liệu.
+     - Timeout 12 giây, `maxRetries = 0`; trần lượt gọi/ngày giữ bằng khoá chính `audit_logs`.
+     - Lỗi provider hoặc JSON sai → verdict deterministic với sàn CAUTION.
+  3. **Human-in-the-Loop Ops:**
+     - 3 agent `FORENSICS_AGENT` → `MULE_GRAPH_AGENT` → `POLICY_DRAFTER_AGENT`, mỗi bước có fallback riêng.
+     - Policy Drafter chỉ được chọn trong `choices` cho sẵn và qua `validatePolicyRule`; luôn tạo `DRAFT_BY_AI`.
+     - Chỉ chuyên viên đã xác thực (cookie HMAC, passcode ở chế độ Supabase) mới duyệt/thu hồi, qua giao dịch nguyên tử `ops_decide_policy_tx` (khoá `FOR UPDATE` + audit + CONTAINED + TTL 6 giờ).
+     - Luật `is_protected` không thể sửa hay thu hồi.
 
 ---
 
-## ADR-004: Synthetic Dataset Schema, Provenance & Evaluation Benchmark *(DRAFTED -> Phase 2)*
-- **Status:** `PROPOSED`
-- **Target Lock:** `2026-11-26`
-- **Reference:** `docs/research/R01_domain_vietnam_scam_and_ops.md` (100% dữ liệu tổng hợp không PII thật, `60–100` eval cases).
+## ADR-004: Synthetic Dataset Schema, Provenance & Evaluation Benchmark
+- **Status:** `ACCEPTED` *(chốt theo hiện trạng `2026-11-27`; phương pháp công bố số liệu được bổ sung bởi `ADR-007` §1)*
+- **Reference:** `docs/research/R01_domain_vietnam_scam_and_ops.md`, `data/eval-cases.json`, `tests/evals/run-eval.ts`, `docs/research/EVAL_RESULTS.md`.
+- **Decision (as-built):**
+  1. **100% dữ liệu tổng hợp, không PII thật:**
+     - Domain `.example` (RFC 2606), STK/BIN giả hoặc công khai (`data/napas-bins.json`), ngân hàng "DEMO Bank".
+     - Ảnh mẫu sinh bằng mã (`tests/consumer/generate-samples.ts`).
+     - Nguồn, phạm vi và căn cứ khai báo ở `README.md` §7.
+  2. **Schema ca eval:** `{ id, request: AnalyzeRequest, expectedTypology, expectedRiskLevel, promptInjection?, split? }`. Trường `split` (`dev`/`holdout`) được thêm theo `ADR-007`.
+  3. **Chỉ số & ngưỡng:**
+     - Recall CRITICAL ≥ 90%.
+     - FPR trên ca SAFE ≤ 5%.
+     - p95 L1 < 250 ms.
+     - Chống prompt injection 100%.
+     - Bản nháp Ops hợp lệ 100%.
+     - Báo cáo kèm tỷ lệ HIGH-cohort và chi phí trung bình.
+  4. **Chế độ chạy:** `--mode=deterministic` (`$0`, CI) và `--mode=live` (DeepSeek thật, ghi `eval_runs`). **Số liệu công bố chỉ lấy từ `holdout` + `live`** (`ADR-007` §1).
 
 ---
 
@@ -77,3 +107,17 @@ Mọi quyết định quan trọng về đề tài, kiến trúc, công nghệ v
   3. **Adaptive Dual-Geometry & Inter 3-Weight Discipline:** Consumer dùng `rounded` pill + `comfortable` (`48px` tap targets); Ops & Developers dùng `standard` (`8–12px`) + `compact` density; thống nhất `Inter` (`400/500/600`, tracking âm, `tabular-nums`) + `JetBrains Mono` + vật lý `.pressable` spring có `prefers-reduced-motion`.
   4. **Signature Breakthroughs:** Bổ sung `ReceiptForensicsOverlay` (`zen-scan` + `bboxZone`), Monzo-style interactive Cooling-Off 15s, Custom ReactFlow Entity Nodes + ZEN `MetricCard` sparklines/rings trên `/ops`, Split-Pane API Workbench có Partner UI Preview trên `/developers`, và Popover `? Trải nghiệm 3 phút` trên Glass Top Bar.
 - **Consequences:** Bảo toàn 100% API contracts trong `src/shared/*`, DB migrations và toàn bộ unit test hiện có; bổ sung kiểm thử hồi quy UI và xác minh trực quan cả Desktop & Mobile trước khi merge.
+
+---
+
+## ADR-007: Phase 4 Decisions — Eval Holdout, Vision Fallback & Cooling-Off Trigger
+- **Status:** `ACCEPTED`
+- **Date:** `2026-11-27`
+- **Owners:** `Human Team Lead (yudhna25 — tạm giữ cả 3 Lane)` duyệt đề xuất của `Claude (Opus 5.5) — Orchestrator`
+- **Reference:** [Report Full-Project Review](./reports/20261127-0931_orchestrator_full-project-review.md) §4–§5, [Handoff](./handoffs/20261127-0931_orchestrator_full-project-review.md) §5.
+- **Context:** Full-Project Review phát hiện số liệu eval hiện có không phản ánh đúng năng lực live (28/48 ca HIGH không bao giờ gọi LLM, các ca là mô tả ngôi thứ ba), giả định Vision của `deepseek-flash` (`ADR-002`) chưa được kiểm chứng, và Cooling-Off 15s tự bật che bằng chứng trong demo 3 phút của BGK.
+- **Decision:**
+  1. **Eval dev/holdout:** `data/eval-cases.json` có thêm trường `split` (`dev` | `holdout`). Lexicon Layer 1, prompt và ngưỡng chỉ được tinh chỉnh dựa trên `dev`. **Mọi con số đưa vào Slide/Video/README lấy từ `holdout` chạy `--mode=live`**, kèm chú thích phương pháp.
+  2. **Vision fallback:** Giữ **DeepSeek** (`ADR-002` không đổi). Nếu API từ chối ảnh hoặc `DEEPSEEK_VISION_ENABLED=false`, client tự gọi lại **chỉ với văn bản**; ảnh vẫn được soi tại server bằng EXIF/ELA/QR (Layer 1). Không đổi sang model khác trong mùa thi.
+  3. **Cooling-Off trigger:** Phanh nhận thức 15 giây **không tự bật khi có verdict**; chỉ bật khi người dùng bấm hành động "Tiếp tục chuyển" trên verdict rủi ro (CAUTION trở lên). BGK thấy bằng chứng/overlay ngay; phanh vẫn chặn đúng thời điểm định chuyển tiền.
+- **Consequences:** `T-024` (eval + needsModel) phải thêm `split` và chạy cả 2 tập; `T-015A` triển khai fallback text-only trong `src/lib/ai/deepseek-client.ts` (không đổi contract); `T-032` đổi điểm kích hoạt Cooling-Off trong `src/components/shield/*` + `src/app/(consumer)/page.tsx` và cập nhật test `tests/consumer/cooling-off.test.ts` nếu ảnh hưởng.
