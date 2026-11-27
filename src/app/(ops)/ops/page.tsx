@@ -9,6 +9,7 @@ import {
   KeyRound,
   Loader2,
   LogOut,
+  OctagonX,
   RefreshCw,
   Shield,
   ShieldAlert,
@@ -32,6 +33,11 @@ import { BatchUploadModal } from '@/components/ops/BatchUploadModal';
 import { EntityMuleGraph } from '@/components/ops/EntityMuleGraph';
 import { IncidentStressControls } from '@/components/ops/IncidentStressControls';
 import { PolicyApprovalPanel } from '@/components/ops/PolicyApprovalPanel';
+import {
+  formatStopRateCard,
+  parseStopRateResponse,
+  type StopRateMetrics,
+} from '@/components/ops/stop-rate';
 import { watchOpsWorkspace } from './workspace-realtime';
 import { ZenMetricCard } from '@/components/shared/ZenPrimitives';
 import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
@@ -58,6 +64,7 @@ export default function OpsWorkspacePage() {
   const [alerts, setAlerts] = useState<ScamAlertRecord[]>([]);
   const [policies, setPolicies] = useState<PolicyRuleAST[]>([]);
   const [latestEval, setLatestEval] = useState<EvalRunSummary | null>(null);
+  const [stopRate, setStopRate] = useState<StopRateMetrics | null>(null);
   const [dbMode, setDbMode] = useState<string>('in-memory');
   const [realtimeConnected, setRealtimeConnected] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -87,6 +94,7 @@ export default function OpsWorkspacePage() {
     setAlerts([]);
     setPolicies([]);
     setLatestEval(null);
+    setStopRate(null);
     setSelectedAlert(null);
     setTraces([]);
     setInvestigation(null);
@@ -99,9 +107,10 @@ export default function OpsWorkspacePage() {
   const loadWorkspaceData = useCallback(async (signal: AbortSignal) => {
     setLoading(true);
     try {
-      const [alertsRes, policiesRes] = await Promise.all([
+      const [alertsRes, policiesRes, stopRateRes] = await Promise.all([
         fetch('/api/ops/alerts', { cache: 'no-store', signal }),
         fetch('/api/ops/policies', { cache: 'no-store', signal }),
+        fetch('/api/ops/stop-rate', { cache: 'no-store', signal }).catch(() => null),
       ]);
 
       if (signal.aborted) return;
@@ -110,9 +119,10 @@ export default function OpsWorkspacePage() {
         return;
       }
 
-      const [aData, pData] = await Promise.all([
+      const [aData, pData, srData] = await Promise.all([
         alertsRes.ok ? alertsRes.json() : null,
         policiesRes.ok ? policiesRes.json() : null,
+        stopRateRes?.ok ? stopRateRes.json().catch(() => null) : null,
       ]);
       if (signal.aborted) return;
 
@@ -135,6 +145,8 @@ export default function OpsWorkspacePage() {
       if (pData) {
         setPolicies(Array.isArray(pData.policies) ? pData.policies : []);
       }
+
+      setStopRate(parseStopRateResponse(srData));
     } finally {
       if (!signal.aborted) setLoading(false);
     }
@@ -376,6 +388,7 @@ export default function OpsWorkspacePage() {
   );
 
   const criticalCount = alerts.filter((a) => a.riskLevel === 'CRITICAL').length;
+  const stopRateCard = useMemo(() => formatStopRateCard(stopRate), [stopRate]);
 
   return (
     <main className="min-h-[calc(100dvh-62px)] bg-[var(--fs-canvas)] text-[var(--fs-ink-strong)]">
@@ -474,7 +487,7 @@ export default function OpsWorkspacePage() {
                   htmlFor="ops-demo-passcode"
                   className="block text-xs font-medium text-[var(--fs-ink-muted)]"
                 >
-                  Mã truy cập Chuyên viên (OPS_DEMO_PASSCODE)
+                  Mã truy cập trong Hướng dẫn sử dụng
                 </label>
                 <input
                   id="ops-demo-passcode"
@@ -525,7 +538,7 @@ export default function OpsWorkspacePage() {
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7">
                 <ZenMetricCard
                   label="Cảnh báo hàng đợi"
                   value={alerts.length}
@@ -542,6 +555,17 @@ export default function OpsWorkspacePage() {
                   icon={<Shield className="h-3.5 w-3.5" aria-hidden="true" />}
                   sparkline={policySpark}
                 />
+                <div className="col-span-2 flex sm:col-span-1 [&>*]:w-full">
+                  <ZenMetricCard
+                    label="Tỉ lệ dừng lại"
+                    value={stopRateCard.value}
+                    unit={stopRateCard.unit}
+                    delta={stopRateCard.delta}
+                    accent="safe"
+                    icon={<OctagonX className="h-3.5 w-3.5" aria-hidden="true" />}
+                    ringPercent={stopRateCard.ringPercent}
+                  />
+                </div>
                 <ZenMetricCard
                   label="Eval Recall (Critical)"
                   value={latestEval ? Math.round(latestEval.recallCritical * 100) : '—'}
@@ -572,7 +596,15 @@ export default function OpsWorkspacePage() {
                 />
                 <ZenMetricCard
                   label="Chi phí TB / ca AI"
-                  value={latestEval ? `~${latestEval.avgCostVnd}` : '—'}
+                  value={
+                    latestEval
+                      ? latestEval.avgCostVnd <= 0
+                        ? '0'
+                        : latestEval.avgCostVnd < 1
+                          ? '< 1'
+                          : `~${Math.round(latestEval.avgCostVnd).toLocaleString('vi-VN')}`
+                      : '—'
+                  }
                   unit={latestEval ? 'đ' : undefined}
                   delta="DeepSeek"
                   accent="brand"

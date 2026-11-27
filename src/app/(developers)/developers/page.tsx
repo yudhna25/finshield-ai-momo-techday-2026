@@ -53,6 +53,13 @@ export default function DevelopersPortalPage() {
               <Lock className="h-3 w-3 text-[var(--fs-warn)]" aria-hidden="true" />
               Zero-PII Audit Trail
             </span>
+            <a
+              href="/trust"
+              className="zen-focus inline-flex items-center gap-1 rounded-full border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3 py-1 font-mono text-[11px] text-[var(--fs-ink-strong)] underline-offset-2 hover:underline"
+            >
+              <CheckCircle2 className="h-3 w-3 text-[var(--fs-safe)]" aria-hidden="true" />
+              Trust Center &amp; AI Model Card →
+            </a>
           </div>
 
           <h1 className="mt-3.5 text-2xl font-semibold tracking-[-0.03em] text-[var(--fs-ink-strong)] sm:text-[30px]">

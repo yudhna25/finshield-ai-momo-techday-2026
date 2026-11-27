@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { callDeepSeekJson } from '@/lib/ai/deepseek-client';
+import { callDeepSeekJson, completionTokenBudget, ModelOutputTruncatedError } from '@/lib/ai/deepseek-client';
 
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
@@ -22,7 +22,8 @@ it('reserves the last daily slot once across concurrent callers and prices cache
       return new Response(null, { status: 201 });
     }
     calls++;
-    expect(JSON.parse(String(init?.body)).max_tokens).toBe(900);
+    // T-034: visible budget 950 + 2000 reasoning headroom (reasoning tokens count against max_tokens).
+    expect(JSON.parse(String(init?.body)).max_tokens).toBe(2950);
     return Response.json({ choices: [{ message: { content: '```json\n{"ok":true}\n```' } }],
       usage: { prompt_tokens: 100, completion_tokens: 10, prompt_cache_hit_tokens: 50 } });
   }));
@@ -99,4 +100,24 @@ it('does not retry on key, balance or rate errors', async () => {
     expect(bodies).toHaveLength(1);
     vi.unstubAllGlobals();
   }
+});
+
+// T-034 — deepseek-flash spends hidden reasoning tokens inside max_tokens.
+it('reserves reasoning headroom on top of the visible answer budget, capped', () => {
+  expect(completionTokenBudget()).toBe(2900);
+  expect(completionTokenBudget(50)).toBe(2050);
+  expect(completionTokenBudget(10_000)).toBe(4096);
+});
+
+it('reports a truncated answer as ModelOutputTruncatedError instead of a JSON parse error', async () => {
+  stubProvider([() => Response.json({
+    choices: [{ finish_reason: 'length', message: { content: '{"summaryVi":"Giả danh tổng đài ép chuy' } }],
+    usage: { prompt_tokens: 120, completion_tokens: 2900, completion_tokens_details: { reasoning_tokens: 2860 } },
+  })]);
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  const err = await callDeepSeekJson({ systemPrompt: 'Return JSON', userPrompt: 'check' }).catch((e) => e);
+  expect(err).toBeInstanceOf(ModelOutputTruncatedError);
+  expect(err.reasoningTokens).toBe(2860);
+  expect(warn).toHaveBeenCalledOnce();
+  warn.mockRestore();
 });

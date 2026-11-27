@@ -19,12 +19,12 @@ const NAV_ITEMS = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const { theme, config, toggleTheme, livePolicyCount } = useFinShieldTheme();
+  const { theme, config, toggleTheme, easyRead, toggleEasyRead, livePolicyCount } = useFinShieldTheme();
   const isGuardian = config.role === 'guardian';
 
   return (
     <header className="zen-glass sticky top-0 z-40 border-b border-[var(--fs-border-pale)]">
-      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5 sm:h-[62px] sm:flex-nowrap sm:gap-4 sm:px-6 sm:py-0">
+      <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-3 py-2.5 sm:px-6 lg:h-[62px] lg:flex-nowrap lg:gap-4 lg:py-0">
         {/* Left: Architectural Shield-Pulse Brand Mark */}
         <Link href="/" className="zen-focus shrink-0 rounded-xl">
           <BrandLogo compact={isGuardian} />
@@ -34,7 +34,7 @@ export function Navbar() {
         {!isGuardian && (
           <nav
             aria-label="Điều hướng chính"
-            className="order-3 flex w-full flex-wrap items-center gap-1 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-1 sm:order-2 sm:w-auto sm:flex-nowrap"
+            className="order-3 flex w-full flex-wrap items-center gap-1 rounded-2xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-1 lg:order-2 lg:w-auto lg:flex-nowrap lg:rounded-[var(--fs-radius-control)]"
           >
             {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
               const active =
@@ -47,7 +47,7 @@ export function Navbar() {
                   href={href}
                   aria-label={label}
                   aria-current={active ? 'page' : undefined}
-                  className={`pressable zen-focus inline-flex flex-1 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] px-2.5 py-1.5 text-[11.5px] font-medium tracking-[-0.01em] sm:flex-initial sm:px-3.5 sm:text-[13px] ${
+                  className={`pressable zen-focus inline-flex flex-1 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] px-2.5 py-1.5 text-[11.5px] font-medium tracking-[-0.01em] sm:text-[13px] lg:flex-initial lg:px-3 xl:px-3.5 ${
                     active
                       ? 'bg-[var(--fs-neutral-solid)] text-[var(--fs-on-neutral)] shadow-[var(--fs-shadow-1)]'
                       : 'text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]'
@@ -64,10 +64,10 @@ export function Navbar() {
           </nav>
         )}
 
-        {/* Right: Live Shield Telemetry + 3-Min Judge Popover + ZEN Light/Dark Toggle */}
-        <div className="order-2 flex items-center gap-2 sm:order-3">
+        {/* Right: Live Shield Telemetry + Easy-Read Mode + 3-Min Judge Popover + ZEN Light/Dark Toggle */}
+        <div className="order-2 flex shrink-0 items-center gap-1.5 sm:gap-2 lg:order-3">
           <div
-            className="hidden items-center gap-2 rounded-full border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3 py-1 text-[11.5px] font-medium text-[var(--fs-safe-ink)] md:inline-flex"
+            className="hidden items-center gap-2 rounded-full border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3 py-1 text-[11.5px] font-medium text-[var(--fs-safe-ink)] md:inline-flex lg:hidden xl:inline-flex"
             aria-live="polite"
           >
             <span className="relative flex h-2 w-2" aria-hidden="true">
@@ -78,6 +78,24 @@ export function Navbar() {
               {livePolicyCount !== null ? `${livePolicyCount} luật đang bảo vệ` : 'Lá chắn trực tuyến'}
             </span>
           </div>
+
+          <button
+            type="button"
+            onClick={toggleEasyRead}
+            aria-pressed={easyRead}
+            aria-label={easyRead ? 'Tắt chế độ Dễ đọc' : 'Bật chế độ Dễ đọc (chữ lớn, tương phản cao)'}
+            title="Chế độ Dễ đọc — Chữ lớn & tương phản cao cho người lớn tuổi"
+            className={`pressable zen-focus inline-flex h-9 items-center gap-1 rounded-[var(--fs-radius-control)] border px-2.5 text-[12px] font-semibold transition-colors ${
+              easyRead
+                ? 'border-[var(--fs-brand-border)] bg-[var(--fs-brand)] text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-1)]'
+                : 'border-[var(--fs-border-pale)] bg-[var(--fs-surface)] text-[var(--fs-ink-base)] hover:border-[var(--fs-border-subtle)] hover:text-[var(--fs-ink-strong)]'
+            }`}
+          >
+            <span className="font-mono text-[11px] font-semibold tracking-tight" aria-hidden="true">
+              Aa
+            </span>
+            <span className="whitespace-nowrap">Dễ đọc</span>
+          </button>
 
           {!isGuardian && <JudgeTourPopover />}
 

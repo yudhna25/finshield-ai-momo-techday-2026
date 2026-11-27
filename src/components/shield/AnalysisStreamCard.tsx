@@ -5,10 +5,12 @@ import {
   CheckCircle2,
   LoaderCircle,
   RotateCcw,
+  Shield,
   Sparkles,
   TriangleAlert,
 } from 'lucide-react';
-import type { AnalyzeStreamEvent } from '@/shared/types';
+import type { AnalyzeStreamEvent, RiskVerdict } from '@/shared/types';
+import { POLICY_FAST_BLOCK_LABEL, isPolicyFastBlocked } from './verdict-display';
 
 export { parseSseChunk } from './sse';
 
@@ -40,26 +42,29 @@ const STAGE_ORDER: { stage: StageEvent['stage']; label: string; sub: string }[] 
 interface AnalysisStreamCardProps {
   status: 'running' | 'done' | 'error';
   stages: StageEvent[];
+  verdict?: RiskVerdict | null;
   error?: string | null;
   onRetry?: () => void;
 }
 
 function formatMs(ms: number) {
-  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms} ms`;
+  // Stage durations are fractional since per-layer timing (T-030); never print float noise like 334.45000000000005.
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms)} ms`;
 }
 
 /**
  * ZEN Kaiz `AIThinkingSteps` — connected vertical timeline showing live 4-layer progress & real latency.
  */
-export function AnalysisStreamCard({ status, stages, error, onRetry }: AnalysisStreamCardProps) {
+export function AnalysisStreamCard({ status, stages, verdict, error, onRetry }: AnalysisStreamCardProps) {
   const received = new Map<StageEvent['stage'], StageEvent>(stages.map((s) => [s.stage, s] as const));
   const rows = status === 'done' ? STAGE_ORDER.filter((row) => received.has(row.stage)) : STAGE_ORDER;
   const firstPending = STAGE_ORDER.findIndex((row) => !received.has(row.stage));
   const totalMs = stages.reduce((acc, s) => acc + (s.ms ?? 0), 0);
+  const policyFastBlocked = status === 'done' && isPolicyFastBlocked(verdict);
 
   return (
     <section aria-live="polite" className="zen-card animate-zen-fade-up p-4 sm:p-5">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--fs-brand-soft)] text-[var(--fs-brand)]">
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
@@ -69,10 +74,17 @@ export function AnalysisStreamCard({ status, stages, error, onRetry }: AnalysisS
           </h2>
         </div>
 
-        {stages.length > 0 && (
-          <span className="rounded-full bg-[var(--fs-surface-subtle)] px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--fs-ink-muted)]">
-            {rows.length} tầng · {formatMs(totalMs)}
+        {policyFastBlocked ? (
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--fs-safe-ink)]">
+            <Shield className="h-3 w-3 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
+            {POLICY_FAST_BLOCK_LABEL}
           </span>
+        ) : (
+          stages.length > 0 && (
+            <span className="rounded-full bg-[var(--fs-surface-subtle)] px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--fs-ink-muted)]">
+              {rows.length} tầng · {formatMs(totalMs)}
+            </span>
+          )
         )}
       </div>
 

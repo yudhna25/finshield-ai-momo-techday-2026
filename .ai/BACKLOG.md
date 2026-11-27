@@ -61,10 +61,10 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
-| `T-014` | P0 | `L3-Workspace` | Deploy Production lên Vercel HTTPS (region `sin1`) + test mở ẩn danh + verify Cron ping Supabase hàng ngày — checklist env tại [handoff 0931 §4.1](./handoffs/20261127-0931_orchestrator_full-project-review.md) | M3 + Antigravity *(Acting Lead Eng)* | `TODO` |
-| `T-014A` | P0 | `L3-Workspace` | **Deploy gate (P0-1, P0-3):** `/api/health` trả 503 khi `VERCEL_ENV=production` mà `dbMode=in-memory` + smoke assert `dbMode: supabase`; xác minh legacy `anon`/`service_role`/JWT secret Supabase; kế hoạch Freeze-mode (Ignored Build Step `exit 0` + branch protection) sẵn sàng cho `T-023` | Claude *(Orch)* — code gate; Team Lead — Supabase legacy keys | `IN_PROGRESS` *(code DONE + local live `warnings: []`, e2e 17/17; còn xác minh trên Vercel production)* |
+| `T-014` | P0 | `L3-Workspace` | Deploy Production lên Vercel HTTPS (region `sin1`) + test mở ẩn danh + verify Cron ping Supabase hàng ngày — checklist env tại [handoff 0931 §4.1](./handoffs/20261127-0931_orchestrator_full-project-review.md) | Claude *(Orch, qua Vercel MCP)* + Team Lead *(dán secrets)* | **DONE** *(Production **https://finshield-ai-phi.vercel.app** — `dpl_B54NnVCBagWtSrNws6isaEWCbpAY` @ `50cc3ed`, READY 65 s; health `ok`/`supabase`/`warnings: []`; truy cập ẩn danh 200; e2e production 17/17. Còn kiểm tra Cron trên dashboard)* |
+| `T-014A` | P0 | `L3-Workspace` | **Deploy gate (P0-1, P0-3):** `/api/health` trả 503 khi `VERCEL_ENV=production` mà `dbMode=in-memory` + smoke assert `dbMode: supabase`; xác minh legacy `anon`/`service_role`/JWT secret Supabase; kế hoạch Freeze-mode (Ignored Build Step `exit 0` + branch protection) sẵn sàng cho `T-023` | Claude *(Orch)* — code gate; Team Lead — Supabase legacy keys | **DONE** *(health gate + region `sin1` xác minh trên production `27/11`; Freeze-mode để `T-023`)* |
 | `T-015A` | P0 | `L1-Core` | **Kiểm chứng DeepSeek (P0-2):** chạy `tests/evals/smoke-deepseek.ts` ngay khi có Supabase (cần cho quota) → xác nhận model id `deepseek-flash` + Vision; nếu Vision bị từ chối: cờ `DEEPSEEK_VISION_ENABLED` + retry text-only (đã chốt `ADR-007` §2) | Claude *(code fallback + smoke 2 bước)*; Team Lead chạy smoke khi có key | **DONE** *(smoke thật `27/11`: `deepseek-flash` văn bản OK + **Vision OK** → giữ `DEEPSEEK_VISION_ENABLED=true`)* |
-| `T-015` | P0 | `L1-Core` | Chạy bộ Eval Benchmark (`tests/evals/`) xuất số liệu Recall, FPR, Latency, Cost làm dẫn chứng cho Slide & Video — **chỉ chốt số trên tập holdout sau `T-024`/`T-025`** (dự báo code hiện tại: HIGH-cohort ≤ 20/48) | M1 + Hydrogen | `IN_PROGRESS` *(Deterministic 82-case baseline DONE; chờ `T-015A` + live run)* |
+| `T-015` | P0 | `L1-Core` | Chạy bộ Eval Benchmark (`tests/evals/`) xuất số liệu Recall, FPR, Latency, Cost làm dẫn chứng cho Slide & Video — **chỉ chốt số trên tập holdout sau `T-024`/`T-025`** (dự báo code hiện tại: HIGH-cohort ≤ 20/48) | M1 + Hydrogen | **DONE** *(live holdout `27/11 12:27`: CRITICAL 6/6, FPR 0/17, HIGH 14/20 = 70%, injection 4/4 (không APK 2/2), Ops drafts 6/6, ~11 VND/ca; ghi `eval_runs` Supabase + `docs/research/EVAL_RESULTS.md`)* |
 | `T-016` | P0 | `Shared` | Feature Freeze cuối ngày `01/12` & Smoke Test toàn bộ vòng lặp khép kín Consumer <-> Ops trên bản deployed (kịch bản 8 bước tại handoff 0931 §4.1) | Cả 3 thành viên | `TODO` |
 
 ### Phase 4b: P1/P2 Hardening từ Full-Project Review `20261127-0931` (28/11 – 01/12)
@@ -73,16 +73,33 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
-| `T-024` | P1 | `L1-Core` | **P1-1 HIGH-cohort:** mở cổng `needsModel` cho `CHAT_CHECK`/`RECEIPT_CHECK` có nội dung; bổ sung lexicon L1 (OTP/mật khẩu, đặt cọc, nộp phí để rút, viện phí, tài khoản thuê); viết lại `data/eval-cases.json` (tin nhắn ngôi thứ nhất, ảnh cho 10 ca biên lai, ≥40 ca sạch, injection không APK) + tách `dev`/`holdout` | Codex *(Lead Eng)* + Hydrogen — `feat/p4-codex-ai-eval` | `TODO` |
+| `T-024` | P1 | `L1-Core` | **P1-1 HIGH-cohort:** mở cổng `needsModel`, bổ sung lexicon L1 và đánh giá trên 108 ca tổng hợp ngôi thứ nhất, gồm 10 ảnh biên lai, 42 ca SAFE, 4 ca injection không APK và hai tập phân tầng | Codex *(Lead Eng)* + Hydrogen — `feat/p4-codex-ai-eval` | **DONE** *(merged `b610de1`: 108 ca dev/holdout, 42 SAFE, 10 ảnh biên lai, cổng LLM + lexicon)* |
 | `T-025` | P1 | `L3-Workspace` | **P1-2 Threat KB parity:** `patterns-repo.ts` xếp hạng 20 mẫu trong TS giống in-memory (bỏ phụ thuộc `websearch_to_tsquery` AND) + test parity | Claude *(Orch)* — `feat/p4-orchestrator-infra-hardening` | **DONE** *(merged `main @ cc4b1b2`, pushed)* |
-| `T-026` | P1 | `L2-Consumer` | **P1-3 Ảnh bill mẫu:** sinh lại `sample-bill-tampered.jpg` để ELA ≥ 65 tại vùng số tiền (hiện 2/100) + test bắt buộc `img-ela-anomaly` + `bboxZone` | Antigravity *(Lead Dev)* — `feat/p4-antigravity-consumer-ux` | `TODO` |
+| `T-026` | P1 | `L2-Consumer` | **P1-3 Ảnh bill mẫu:** sinh lại `sample-bill-tampered.jpg` để ELA ≥ 65 tại vùng số tiền (hiện 2/100) + test bắt buộc `img-ela-anomaly` + `bboxZone` | Antigravity *(Lead Dev)* — `feat/p4-antigravity-consumer-ux` | **DONE** *(merged `e4d4afb`; ELA 75/100 + `img-ela-anomaly` + bbox — Claude kiểm chứng độc lập)* |
 | `T-027` | P1 | `L3-Workspace` | **P1-4 Dev in-memory:** cache repos + `ops-events` trên `globalThis` (hiện `npm run dev` → Guardian/Report 404) | Claude *(Orch)* — `feat/p4-orchestrator-infra-hardening` | **DONE** *(merged `main @ cc4b1b2`, pushed)* |
-| `T-028` | P1 | `L1+L2` | **P1-6 Chống rút cạn quota AI:** rate-limit theo IP cho `/api/shield/analyze` (+ `investigate`), nâng `DEEPSEEK_DAILY_CALL_CAP` ~1000 sau khi có limiter | Codex *(Lead Eng)* — `feat/p4-codex-ai-eval` | `TODO` |
+| `T-028` | P1 | `L1+L2` | **P1-6 Chống rút cạn quota AI:** rate-limit theo IP cho `/api/shield/analyze` và `/api/ops/investigate`, dùng chung module với API v1. Orchestrator xem xét nâng `DEEPSEEK_DAILY_CALL_CAP` ở môi trường deploy | Codex *(Lead Eng)* — `feat/p4-codex-ai-eval` | **DONE** *(merged `b610de1`: analyze 10/phút, investigate 6/phút theo IP; giữ cap 400/ngày)* |
 | `T-029` | P1 | `L3-Workspace` | **P1-7 Uptime Hobby:** đóng `EventSource` `/ops` khi tab ẩn, mở lại khi hiện + theo dõi Vercel Usage hằng ngày | Claude *(Orch)* — `feat/p4-orchestrator-infra-hardening` | **DONE** *(merged `main @ cc4b1b2`, pushed)* |
-| `T-030` | P1 | `L1+L2` | **P1-8 Hiển thị chiều sâu AI:** `reasonVi` → signal `VISION_AI` (không đụng `src/shared`), copy nhánh luật nền "0đ, không cần AI", sửa stage `0 ms` | Codex *(backend `ai-reason` + **Policy Drafter fallback** + thời gian tầng)* + Antigravity *(UI)* | `TODO` |
+| `T-030` | P1 | `L1+L2` | **P1-8 Hiển thị chiều sâu AI:** `reasonVi` → signal `VISION_AI` (không đụng `src/shared`), thời lượng thực từng tầng, log lý do fallback & lọc điều kiện Policy Drafter, bảo toàn số tiền, ước lượng tác động từ cảnh báo lịch sử, khối "AI giải thích" + nhãn chặn luật 0đ | Codex *(backend)* + Antigravity *(UI)* | **DONE** *(UI merged `e4d4afb`; backend merged cùng nhánh Codex — chờ xác minh live trên production)* |
 | `T-031` | P1 | `Shared` | **P1-9 Quản trị & khai báo:** chốt `ADR-003`/`ADR-004` theo hiện trạng; README bỏ `pgvector`, khai báo font Inter/JetBrains Mono (OFL-1.1) & ảnh `public/samples/*` | Orchestrator *(Claude)* | **DONE** *(ADR-003/004 ACCEPTED, README §2/§5/§7; merged & pushed)* |
-| `T-032` | P2 | `L2-Consumer` | UX polish: hành động riêng cho `RECEIPT_CHECK`, Cooling-Off chỉ bật khi bấm "Tiếp tục chuyển", điền sẵn tên Guardian cho preset, sửa cuộn ngang ~800px | Antigravity *(Lead Dev)* — gồm `ADR-007` §3 Cooling-Off | `TODO` |
+| `T-034` | P1 | `L1-Core` | **🔴 DeepSeek reasoning tokens làm cắt JSON:** `deepseek-flash` dùng 394–724 `reasoning_tokens` tính vào `max_tokens ≤ 900` → JSON cụt (2/3 lần) → Ops agents & Consumer rơi fallback. Nâng trần token, bắt `finish_reason=length`, xét tham số tắt thinking, kiểm timeout | Claude *(Orch, `deepseek-client.ts`)* | **DONE** *(`completionTokenBudget` = phần hiển thị + 2.000 token suy luận, trần 4.096; `finish_reason=length` → `ModelOutputTruncatedError` + log; API thật 6/6 OK, tối đa 4,5 s, 12–21 VND/lần — trước đó 2/3 lần cắt JSON)* |
+| `T-032` | P2 | `L2-Consumer` | **Navbar tràn ngang 640–901 px (cho phép sửa `Navbar.tsx` theo ADR-006 §1)** + nhãn passcode `/ops` + định dạng chi phí AI + UX polish: hành động riêng cho `RECEIPT_CHECK`, Cooling-Off chỉ bật khi bấm "Tiếp tục chuyển", điền sẵn tên Guardian cho preset, sửa cuộn ngang ~800px | Antigravity *(Lead Dev)* — gồm `ADR-007` §3 Cooling-Off | **DONE** *(merged `e4d4afb`: Cooling-Off khi bấm "Tiếp tục chuyển", CTA RECEIPT_CHECK, tên Guardian điền sẵn, Navbar không tràn 375–1366 px, chi phí làm tròn, copy `/ops`)* |
 | `T-033` | P2 | `L1+L3` | Hardening polish: đọc EXIF phía server, persist khi client ngắt giữa `investigate`, `CRON_SECRET`, thứ tự rate-limit API v1, nút Reset demo, ghi chú quyền riêng tư (Nghị định 13) cho Q&A | M1 + M3 | `TODO` |
+
+---
+
+### Phase 4c: Benchmark-driven Upgrades (`ADR-008` ACCEPTED — Tier A, dispatch [20261127-1310](./handoffs/20261127-1310_orchestrator_phase4c-dispatch.md))
+
+> Nguồn: [R03 Benchmark & UI Upgrade](../docs/research/R03_benchmark_antiscam_and_ui_upgrade.md). Trạng thái `PROPOSED` cho tới khi Team Lead chọn Tier.
+
+| ID | Pri | Lane | Task | Owner đề xuất | Status |
+| :--- | :-: | :-: | :--- | :--- | :-: |
+| `T-035` | P1 | `L1+L2` | **A1** Trí tuệ cộng đồng giữ riêng tư (cụm N cảnh báo theo `recipientAccountHash`) trên verdict | Codex + Antigravity | **DONE** *(A1 merged `8f26272`+`5d5ad17` (evidence-only, không cộng điểm))* |
+| `T-036` | P1 | `L2` | **A2** Thanh Scam Kill-Chain 4 pha + câu hỏi "đang nghe điện thoại?" lên đầu form | Antigravity | **DONE** *(A2 merged `5d5ad17`)* |
+| `T-037` | P1 | `L1+L3` | **A3** Stop Rate KPI (audit khi người dùng chọn dừng/tiếp tục) trên `/ops` | Codex + Antigravity | **DONE** *(A3 merged `8f26272`+`5d5ad17`)* |
+| `T-038` | P1 | `Shared` | **A4** Trust Center + AI Model Card + `/status` + `security.txt` | Claude + Antigravity | **DONE** *(Claude: `/trust` Trust Center + AI Model Card, `/status`, `/.well-known/security.txt`, link từ `/developers`)* |
+| `T-039` | P1 | `L2` | **A5** Heatmap ELA X-Ray phía client (canvas) | Antigravity | **DONE** *(A5 merged `5d5ad17` (heatmap 192 ô))* |
+| `T-040` | P1 | `Shared` | **A6** Chế độ "Dễ đọc" cho người lớn tuổi (ThemeProvider) | Antigravity | **DONE** *(A6 merged `5d5ad17`)* |
+| `T-041` | P2 | `Shared` | **Tier B:** B1 `/story` scrollytelling · B2 preset lừa đảo mua bán online · B3 luật mẫu theo NHNN 2345 + "SIMO-ready" · B4 Shield Pulse · B5 Khoá an toàn 30 phút (mô phỏng) | Antigravity + Codex | `PROPOSED` |
 
 ---
 
@@ -101,6 +118,6 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
-| `T-021` | P0 | `Shared` | Kiểm toán tuân thủ toàn diện (`RULES_COMPLIANCE.md` & `deliverables/README.md`) + test giải nén `.zip` sạch | Orchestrator + Codex | `TODO` |
+| `T-021` | P0 | `Shared` | **Dọn dữ liệu thử trên Supabase production (cảnh báo/luật REVOKED/hồ sơ điều tra từ các lượt e2e)** + Kiểm toán tuân thủ toàn diện (`RULES_COMPLIANCE.md` & `deliverables/README.md`) + test giải nén `.zip` sạch | Orchestrator + Codex | `TODO` |
 | `T-022` | P0 | `Shared` | Trưởng nhóm nộp đủ 4 thành phần lên Google Form trước `18:00 03/12` (hard limit `23:59:59 03/12`) | Human *(Team Leader)* | `TODO` |
 | `T-023` | P0 | `Shared` | Kích hoạt **Freeze Mode** ngay sau khi nộp (Vercel Ignored Build Step `exit 0`/ngắt Git + branch protection `main`, ghi deployment id) & theo dõi uptime/usage tới hết `11/12/2026` | M3 + Orchestrator | `TODO` |

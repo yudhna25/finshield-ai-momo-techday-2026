@@ -20,6 +20,8 @@ import { buildGuardianMessage, describeAgo } from './guardian-message';
 import { nudgeTextForSender, type GuardianNudge } from './guardian-nudges';
 
 const SENDER_KEY = 'finshield.senderAlias';
+export const PRESET_DEMO_SENDER_ALIAS = 'Cô Hoa (Demo)';
+export const PRESET_DEMO_GUARDIAN_NAME = 'Anh Minh (Demo)';
 
 function readSavedSender(): string {
   try {
@@ -123,14 +125,19 @@ interface CreatedLink {
 export function GuardianCoSign({
   verdict,
   senderOnCall = false,
-  isDemoPreset = false,
+  presetDemo = false,
   onEngaged,
+  onRequested,
 }: {
   verdict: RiskVerdict;
   senderOnCall?: boolean;
-  /** Kết quả từ "Thử nhanh dữ liệu mẫu": hiện sẵn nút "Mở thử góc nhìn Người thân" cho giám khảo. */
-  isDemoPreset?: boolean;
+  /**
+   * Kết quả từ "Thử nhanh dữ liệu mẫu": điền sẵn tên demo và hiện sẵn nút "Mở thử góc nhìn Người thân"
+   * cho giám khảo (người dùng thật chỉ thấy nút đó sau khi tự bấm "Hiện link").
+   */
+  presetDemo?: boolean;
   onEngaged?: () => void;
+  onRequested?: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -182,11 +189,13 @@ export function GuardianCoSign({
         expired={wait.phase === 'expired' || wait.phase === 'missing'}
         onOpen={() => {
           onEngaged?.();
+          onRequested?.();
           setOpen(true);
         }}
         onNewLink={() => {
           setLink(null);
           seenNudges.current = 0;
+          onRequested?.();
           setOpen(true);
         }}
       />
@@ -229,11 +238,12 @@ export function GuardianCoSign({
           </div>
 
           {link ? (
-            <LinkPanel link={link} wait={wait} isDemoPreset={isDemoPreset} />
+            <LinkPanel link={link} wait={wait} presetDemo={presetDemo} />
           ) : (
             <CreateForm
               verdict={verdict}
               senderOnCall={senderOnCall}
+              presetDemo={presetDemo}
               onCreated={(created) => {
                 onEngaged?.();
                 setLink(created);
@@ -346,18 +356,25 @@ function GuardianStatusBlock({
 function CreateForm({
   verdict,
   senderOnCall,
+  presetDemo,
   onCreated,
 }: {
   verdict: RiskVerdict;
   senderOnCall: boolean;
+  presetDemo: boolean;
   onCreated: (link: CreatedLink) => void;
 }) {
-  const [sender, setSender] = useState('');
-  const [guardian, setGuardian] = useState('');
+  const [sender, setSender] = useState(() => (presetDemo ? PRESET_DEMO_SENDER_ALIAS : ''));
+  const [guardian, setGuardian] = useState(() => (presetDemo ? PRESET_DEMO_GUARDIAN_NAME : ''));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => setSender(readSavedSender()), []);
+  useEffect(() => {
+    const saved = readSavedSender();
+    if (saved) setSender(saved);
+    else if (presetDemo) setSender(PRESET_DEMO_SENDER_ALIAS);
+    if (presetDemo) setGuardian((current) => current || PRESET_DEMO_GUARDIAN_NAME);
+  }, [presetDemo]);
 
   const submit = async () => {
     setBusy(true);
@@ -458,11 +475,11 @@ function CreateForm({
 function LinkPanel({
   link,
   wait,
-  isDemoPreset,
+  presetDemo,
 }: {
   link: CreatedLink;
   wait: ReturnType<typeof useGuardianStatus>;
-  isDemoPreset: boolean;
+  presetDemo: boolean;
 }) {
   const [qr, setQr] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
@@ -574,7 +591,7 @@ function LinkPanel({
               )}
               {/* Chỉ cho mẫu thử (giám khảo) hoặc khi người dùng đã tự bấm "Hiện link": tránh việc kẻ gian đang
                   xem màn hình xúi nạn nhân mở trang người thân ngay trên máy mình. */}
-              {(isDemoPreset || revealed) && (
+              {(presetDemo || revealed) && (
                 <a
                   href={link.url}
                   target="_blank"

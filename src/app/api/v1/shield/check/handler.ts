@@ -1,30 +1,11 @@
-import { isIP } from 'node:net';
 import { analyzeShieldInput } from '@/lib/ai/consumer-agent';
+import { createIpRateLimiter } from '@/lib/security/rate-limit';
 import { API_V1_RATE_LIMIT_PER_MIN } from '@/shared/constants';
 import type { FinShieldRepos } from '@/shared/db-interfaces';
 import { AnalyzeRequestSchema } from '@/shared/schemas';
 import type { ApiCheckResponse } from '@/shared/types';
 
-const windowMs = 60_000;
-const buckets = new Map<string, number[]>();
-let nextSweep = 0;
-
-function reserve(ip: string, now: number) {
-  const cutoff = now - windowMs;
-  if (now >= nextSweep) {
-    for (const [key, hits] of buckets) {
-      if (hits[hits.length - 1] <= cutoff) buckets.delete(key);
-    }
-    nextSweep = now + windowMs;
-  }
-  const hits = (buckets.get(ip) ?? []).filter(time => time > cutoff);
-  if (hits.length >= API_V1_RATE_LIMIT_PER_MIN) {
-    return { remaining: 0, retryAfter: Math.ceil((hits[0] - cutoff) / 1000) };
-  }
-  hits.push(now);
-  buckets.set(ip, hits);
-  return { remaining: API_V1_RATE_LIMIT_PER_MIN - hits.length, retryAfter: 0 };
-}
+const reserve = createIpRateLimiter(API_V1_RATE_LIMIT_PER_MIN);
 
 export async function handlePublicShieldCheck(req: Request, deps: { repos: FinShieldRepos; hmacSecret: string }) {
   const start = performance.now();
@@ -38,10 +19,7 @@ export async function handlePublicShieldCheck(req: Request, deps: { repos: FinSh
     if (!key || !(await deps.repos.apiKeys.verifyAndIncrement(key))) {
       return json({ error: 'Invalid API key' }, 401);
     }
-    // Only the deployment proxy supplies a trusted IP. Local clients share a bucket.
-    const address = process.env.VERCEL === '1' ? req.headers.get('x-vercel-forwarded-for')?.trim() : undefined;
-    const ip = address && isIP(address) ? address : 'local';
-    const quota = reserve(ip, Date.now());
+    const quota = reserve(req);
     headers.set('X-FinShield-RateLimit-Remaining', String(quota.remaining));
     if (quota.retryAfter) {
       headers.set('Retry-After', String(quota.retryAfter));

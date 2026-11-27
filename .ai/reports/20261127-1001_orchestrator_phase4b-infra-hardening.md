@@ -129,3 +129,67 @@ Team Lead tạm giữ cả 3 Lane và yêu cầu chạy song song bước 1–5 
   - Antigravity: định dạng chi phí (`T-032`).
   - Chi tiết ở dispatch §6.
 
+## 8. Bổ sung — Deploy production Vercel (`T-014`, `27/11 ~11:35`)
+
+- **Qua Vercel MCP** (Team Lead duyệt quyền truy cập scope):
+  - Tạo project `finshield-ai` (Next.js, region `sin1`, liên kết repo GitHub private).
+  - Claude nạp 7 biến **không bí mật**. Team Lead tự dán **7 khoá bí mật** trên dashboard (Sensitive; Claude không nhập secret).
+- **Deploy production:** `dpl_B54NnVCBagWtSrNws6isaEWCbpAY` từ `main @ 50cc3ed`, READY sau khoảng 65 s.
+  - Domain production: **https://finshield-ai-phi.vercel.app**.
+- **Truy cập ẩn danh (curl không đăng nhập):**
+  - `finshield-ai-phi.vercel.app/` → 200; `/api/health` → 200 `{"status":"ok","dbMode":"supabase","warnings":[]}`.
+  - URL theo scope (`*-duys-projects-*.vercel.app`) → 302 tới Vercel SSO: **không đổi cài đặt bảo vệ**, vì domain production chính đã public.
+- **E2E trên production: 17/17 OK** (lần chạy đầu 16/17):
+  - Lần đầu, bước API v1 dùng request "sạch". Luật do LLM soạn có điều kiện `typologies + accountHashes` ghép AND, nên không khớp. Đây là **đúng thiết kế**.
+  - Chạy lại với request mẫu shipper (giống `/developers`) → `CRITICAL`, khớp luật vừa duyệt.
+  - Ops 3-Agent: `DONE` cả 3 agent, khoảng 7,6 s, `deepseek-flash` không fallback.
+  - DeepSeek consumer khoảng 4–6 s, ~20–25 VND/lần.
+- **Dữ liệu thử trên DB production:** thêm khoảng 6 alert, 2 yêu cầu Guardian, 2 hồ sơ điều tra, 2 luật (đã **REVOKED**), audit log.
+- **Còn lại:**
+  - Kiểm tra Vercel Cron (`/api/health` 01:00 UTC) xuất hiện trong Settings → Cron Jobs.
+  - Freeze-mode sau khi nộp (`T-023`): mỗi push lên `main` đều tự redeploy production.
+
+## 9. Bổ sung — `T-034` + khởi động agent (`27/11 ~12:10`)
+
+- **Nguyên nhân gốc của fallback:**
+  - Probe trực tiếp cho thấy `deepseek-flash` trả `reasoning_tokens` 394–724, tính vào `max_tokens ≤ 900`. 2/3 lần gọi prompt Forensics bị cắt JSON ("Unterminated string").
+- **Sửa** (`9c0e0f2`, `src/lib/ai/deepseek-client.ts`):
+  - `completionTokenBudget` = phần hiển thị + 2.000 token suy luận (trần 4.096).
+  - `finish_reason=length` → `ModelOutputTruncatedError` + log.
+  - Test 7/7; toàn bộ 44/44 file, 280/280 test; build xanh.
+  - API thật: **6/6 OK**, tối đa 4,5 s, 12–21 VND/lần.
+- **Production** `dpl_HXyJk5yrzuw3rsjbgSDowbPUco7C` (READY, gắn `finshield-ai-phi.vercel.app`):
+  - Health `ok`, `warnings: []`.
+  - Điều tra 3-Agent trên UI (phiên Team Lead): **Forensics DONE 2,9 s · Mule DONE 2,0 s · Policy Drafter DONE 3,4 s (BLOCK)**, tổng 8,3 s (trước 16,9 s với 2 fallback). Không còn thông báo dự phòng.
+  - Còn "\*\*\*0000 VNĐ" (Codex) và chi phí "45.2574đ" (Antigravity).
+- **Khởi động agent qua CLI (theo yêu cầu Team Lead):**
+  - Codex: `codex exec --approve-for-me -C .worktrees/codex --add-dir <root>/.git` (model mặc định `gpt-6.2-sol` xhigh). Lần đầu lỗi do dùng chung `-s` với `--approve-for-me`; đã chạy lại.
+  - Antigravity: `agy -p … --model gemini-4-neon-xhigh --mode auto --add-dir <root>/.git`. CLI báo không có terminal sandbox nên chạy default mode.
+  - Prompt, log và kết quả cuối nằm ở `.worktrees/` (gitignored).
+
+## 10. Bổ sung — Hợp nhất agent, eval live & deploy (`27/11 ~12:35`)
+
+- **Antigravity** (`agy`, `gemini-4-neon-xhigh`): 4 commit, đúng phạm vi.
+  - Claude review chéo: ELA ảnh bill **75/100** + `img-ela-anomaly` + bbox; nhánh 287/287 test, tsc, build.
+  - Merge `e4d4afb`.
+- **Codex** (`codex exec`, `gpt-6.2-sol`): 4 commit (`T-024`, `T-028`, `T-030` backend, Ops fixes), đúng phạm vi.
+  - Xung đột `BACKLOG.md` do Claude gộp tay.
+  - Merge `b610de1`.
+  - README §7 khai báo thêm 10 ảnh `data/eval-receipts/*`.
+- **`main` sau merge:** 46/46 suites, **308/308 tests**, tsc, build.
+- **Live eval holdout (43 ca, `deepseek-flash`, ADR-007):**
+  - CRITICAL 6/6 · FPR 0/17 · **HIGH 14/20 (70%)** · injection 4/4 (không APK 2/2) · Ops drafts 6/6 · ~11 VND/ca.
+  - Ghi `eval_runs` Supabase + `docs/research/EVAL_RESULTS.md`.
+- **Production `dpl_9c6KUrfMzmu5YDL9hsGwWBfUUvLg` @ `e10813c` (READY):**
+  - Health `ok`/`warnings: []`.
+  - Tin nhắn xin OTP → CRITICAL 95, `deepseek-flash`, không fallback, 2,5 s, có **"AI giải thích"**.
+  - Preset bill → 98/100, **ô khoanh "#1 ELA 8×8" trên số tiền**, khối AI giải thích Vision, CTA "Không hoàn tiền…", không tự bật Cooling-Off.
+  - `/ops` KPI: **Recall 100% · FPR 0,0% · p95 L1 45 ms · ~11đ/ca** (nguồn `shield-live-holdout`).
+- **Còn lại:**
+  - `T-016` smoke Feature Freeze 01/12.
+  - Dọn dữ liệu thử trước khi nộp (`T-021`).
+  - Kiểm tra Vercel Cron.
+  - `T-033` (P2).
+  - Deliverables `T-017`..`T-019`.
+  - Gỡ worktree agent sau khi không cần.
+

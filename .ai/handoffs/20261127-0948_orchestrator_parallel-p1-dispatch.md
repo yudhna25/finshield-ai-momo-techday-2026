@@ -112,4 +112,56 @@ Sau mỗi lần merge: chạy lại `npm test`, `typecheck`, `build`, `eval --sp
 - **Codex — xác nhận lại trong `T-030`:** thời gian từng tầng trên UI đang là mốc cộng dồn (ví dụ "Đối chiếu luật sau phân tích 3.7s" thực ra là thời gian gọi LLM). Cần phát thời lượng thực của từng tầng.
 - **Antigravity — thêm vào `T-032` (P2):** dòng "Chi phí AI ~23,666đ" dễ đọc nhầm thành 23 nghìn đồng (thực tế khoảng 23,7 VND). Làm tròn hiển thị theo đồng nguyên (`~24đ`) hoặc `< 1đ`. Phạm vi: `src/components/shield/VerdictHeroCard.tsx`.
 - **Thông tin hữu ích:** `deepseek-flash` **đọc được ảnh** (smoke Vision OK). Preset bill giả lên **CRITICAL 97** nhờ Vision dù ELA vẫn 2/100, nên `T-026` vẫn cần để overlay có ô khoanh.
+- **Cập nhật `11:35` (production):**
+  - Trên production, Policy Drafter chạy `DONE` cả 2 lần (LLM chọn `typologies + accountHashes`, effect `BLOCK`). Lỗi `FALLBACK` lúc trước nhiều khả năng do độ trễ của local dev, chỉ thỉnh thoảng xảy ra. Vẫn giữ việc (a) log lý do fallback; (b), (c) làm nếu còn thời gian.
+  - **Lưu ý cho demo/test:** điều kiện luật ghép theo **AND**. Luật `typologies + accountHashes` chỉ khớp request có **cả** đúng loại lừa đảo **và** đúng tài khoản. Request mẫu shipper ở `/developers` thoả cả hai.
+- **Live URL:** https://finshield-ai-phi.vercel.app (Antigravity dùng để kiểm tra UI trên production).
+
+## 7. Kiểm tra UI trên production (`27/11 ~11:45`, Claude)
+
+**Đạt:**
+- Trang chủ desktop 1366px và mobile 375px không tràn ngang.
+- Preset bill → CRITICAL 96 (Vision).
+- Preset shipper → CRITICAL 100; modal Phanh 15 giây cân giữa ở 1366px.
+- Drawer Người thân → mã đối chiếu 4 số + QR + link.
+- Trang `/guardian/[token]` trên mobile → bấm "DỪNG" + lời nhắn nhanh → màn hình người gửi nhận **ngay** "Anh Minh Demo khuyên bạn DỪNG GIAO DỊCH NGAY!" qua Realtime riêng.
+- `/developers` → API v1 thật 200 trong 129 ms, CRITICAL, khớp `base-pol-apk`.
+- `/ops` hiện màn hình đăng nhập passcode. Phần sau đăng nhập đã kiểm bằng API e2e; UI sau đăng nhập chưa xem vì Claude không nhập passcode trên production.
+
+**Việc mới cho Antigravity (thêm vào `T-032`):**
+- **P1-UI — Navbar tràn ngang 134 px ở bề rộng 640–901 px** (iPad dọc 768 px): `scrollWidth` 902 > `innerWidth` 768. Cụm phải (`order-2 … sm:order-3`: badge luật, "Trải nghiệm 3p", nút giao diện) không xuống dòng hay co lại, nên modal và nội dung bị lệch khi trang cuộn ngang.
+  - Orchestrator **cho phép sửa `src/components/shared/Navbar.tsx`** chỉ cho lỗi này (`ADR-006` §1 mở khoá có kiểm soát).
+  - DoD: `scrollWidth === innerWidth` tại 640, 768, 900, 1024, 1366 px; thêm assertion vào `tests/shared/navbar-theme.test.ts` nếu khả thi.
+- **P2 copy:** nhãn ô passcode `/ops` đang hiện tên biến kỹ thuật "(OPS_DEMO_PASSCODE)". Đổi thành "Mã truy cập trong Hướng dẫn sử dụng".
+
+## 8. Kiểm tra `/ops` trên production (`27/11 ~11:55`, Team Lead tự đăng nhập, Claude thao tác)
+
+**Đạt:**
+- Dashboard (phiên BGK Analyst Verified, 15 cảnh báo, Realtime "Live Supabase").
+- Chạy 3-Agent từ UI (stream trace trực tiếp, khoảng 16,9 s).
+- Đồ thị Mule 2-hop hiển thị cụm tài khoản `••••8821`.
+- Cổng HITL: duyệt → "ĐÃ PHÁT TRỰC TUYẾN TỚI / & API V1", header tăng lên 5 luật qua Realtime.
+- Thu hồi trong ngăn "Kho Chính sách" → REVOKED.
+
+**🔴 Nguyên nhân gốc của các lần fallback (giao Claude sửa ngay, `T-034`, P1-cao):**
+- `deepseek-flash` là **mô hình suy luận**: mỗi lần gọi tốn 394–724 `reasoning_tokens`, và số này **tính vào `max_tokens`**.
+- `deepseek-client.ts` ép cứng `max_tokens ≤ 900`, nên khi suy luận dài thì JSON bị cắt ("Unterminated string in JSON", 2/3 lần thử) → Forensics/Policy Drafter rơi `DỰ PHÒNG`. Lỗi này ảnh hưởng **cả Consumer**.
+- **Sửa:**
+  - Nâng trần token (khoảng 2.000–2.500).
+  - Bắt `finish_reason === 'length'` thành lỗi rõ ràng kèm log.
+  - Kiểm tra DeepSeek có tham số tắt/giảm thinking cho `deepseek-flash` không.
+  - Cân nhắc thời gian chờ (timeout) cho mỗi bước.
+
+**Việc mới cho Codex (thêm vào `T-030`):**
+- **Che nhầm số tiền:** tóm tắt Mule Agent hiện "tổng giá trị \*\*\*0000 VND", vì `redactPii` trong `prose` coi số ≥ 8 chữ số là STK. Gửi số tiền cho LLM ở dạng đã định dạng (`66.200.000`) và/hoặc bỏ qua dãy số đứng trước "VND/đồng/đ".
+- **"Dự kiến chặn thêm +0 ca":** mô phỏng tác động chỉ chạy trên bộ eval, nên luật theo tài khoản luôn ra 0. Cộng thêm số cảnh báo lịch sử khớp luật (cụm Mule) để chuyên viên thấy giá trị.
+
+**Việc mới cho Antigravity (thêm vào `T-032`):**
+- Thông báo fallback "*tự động kích hoạt khi DeepSeek API **chưa cấu hình** hoặc gián đoạn*" gây hiểu sai khi chỉ 1–2 agent fallback. Ghi rõ "Agent X dùng phân tích dự phòng do phản hồi AI không hợp lệ/quá thời gian".
+- Chi phí case hiển thị "8.9846đ" → làm tròn.
+
+**Dữ liệu demo:**
+- Ngăn "Kho Chính sách" hiện 4 luật thử REVOKED và hàng đợi có khoảng 8 cảnh báo thử từ các lượt kiểm tra.
+- 4 ô chỉ số Eval trên `/ops` đang "—" do chưa có `eval_runs` trên Supabase; sẽ có sau `T-015` (chạy với `--env-file=.env.local` để ghi vào Supabase).
+- **Trước khi nộp (`T-021`)** cần dọn dữ liệu thử để BGK thấy hàng đợi sạch.
 

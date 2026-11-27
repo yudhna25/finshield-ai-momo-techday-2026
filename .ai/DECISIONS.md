@@ -121,3 +121,16 @@ Mọi quyết định quan trọng về đề tài, kiến trúc, công nghệ v
   2. **Vision fallback:** Giữ **DeepSeek** (`ADR-002` không đổi). Nếu API từ chối ảnh hoặc `DEEPSEEK_VISION_ENABLED=false`, client tự gọi lại **chỉ với văn bản**; ảnh vẫn được soi tại server bằng EXIF/ELA/QR (Layer 1). Không đổi sang model khác trong mùa thi.
   3. **Cooling-Off trigger:** Phanh nhận thức 15 giây **không tự bật khi có verdict**; chỉ bật khi người dùng bấm hành động "Tiếp tục chuyển" trên verdict rủi ro (CAUTION trở lên). BGK thấy bằng chứng/overlay ngay; phanh vẫn chặn đúng thời điểm định chuyển tiền.
 - **Consequences:** `T-024` (eval + needsModel) phải thêm `split` và chạy cả 2 tập; `T-015A` triển khai fallback text-only trong `src/lib/ai/deepseek-client.ts` (không đổi contract); `T-032` đổi điểm kích hoạt Cooling-Off trong `src/components/shield/*` + `src/app/(consumer)/page.tsx` và cập nhật test `tests/consumer/cooling-off.test.ts` nếu ảnh hưởng.
+
+---
+
+## ADR-008: Phase 4c Upgrade Scope — Benchmark-driven Features & "Evidence Noir" Visual Layer
+- **Status:** `ACCEPTED` *(Tier A — Team Lead duyệt `27/11/2026`; Tier B tuỳ thời gian; Tier C chỉ lộ trình)*
+- **Date:** `2026-11-27`
+- **Owner:** `Claude (Opus 5.5) — Orchestrator`
+- **Reference:** [`docs/research/R03_benchmark_antiscam_and_ui_upgrade.md`](../docs/research/R03_benchmark_antiscam_and_ui_upgrade.md)
+- **Context:** MoMo đã có Receiver Label, AI cảnh báo hành vi (khoảng 29.000 giao dịch/ngày, 99,5% dừng lại) và "Kiểm trước tin sau". BGK là lãnh đạo kỹ thuật/AI của MoMo. Benchmark Revolut, BioCatch, Starling, Google, CBA, Singapore và Awwwards (Orchid, Deceptive Security…) cho thấy khoảng trống FinShield có thể lấp: bằng chứng nội dung, trí tuệ cộng đồng riêng tư, chỉ số tác động, minh bạch AI.
+- **Proposed decision:**
+  1. Làm **Tier A** (A1 trí tuệ cộng đồng HMAC · A2 Scam Kill-Chain + câu hỏi cuộc gọi lên đầu · A3 Stop Rate KPI · A4 Trust Center/Model Card/`/status`/`security.txt` · A5 heatmap ELA phía client · A6 chế độ "Dễ đọc") trước Feature Freeze `01/12`. Tier B làm nếu còn thời gian; Tier C chỉ đưa vào lộ trình trên Slide.
+  2. Giữ nguyên `src/shared/*` và migrations. Cho phép sửa có kiểm soát `src/components/shared/{ThemeProvider,Navbar}.tsx` và **thêm (additive-only)** lớp CSS `.fs-easy-read` vào `src/app/globals.css` cho A6.
+  3. Không dùng thương hiệu MoMo; mọi số liệu tác động phải có nguồn hoặc ghi rõ "mô phỏng".

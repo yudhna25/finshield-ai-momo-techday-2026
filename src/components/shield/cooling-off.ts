@@ -1,4 +1,4 @@
-import type { RecommendedAction, RiskVerdict } from '@/shared/types';
+import type { RecommendedAction, RiskLevel, RiskVerdict, ScanChannel, ScamTypology } from '@/shared/types';
 
 /** Thời gian "phanh nhận thức" theo spec. */
 export const COOLING_OFF_SECONDS = 15;
@@ -12,8 +12,17 @@ const ACTION_RANK: Record<RecommendedAction, number> = {
   BLOCK_RECOMMENDED: 3,
 };
 
-/** Bật phanh khi AI khuyên từ COOLING_OFF_15S trở lên. */
-export function shouldOfferCoolingOff(verdict: Pick<RiskVerdict, 'recommendedAction'>): boolean {
+/**
+ * Cho phép kích hoạt Phanh 15 giây khi người dùng bấm "Tiếp tục chuyển" trên verdict ≥ CAUTION
+ * (ADR-007 §3). Ẩn đối với kênh kiểm tra biên lai nhận tiền (RECEIPT_CHECK / FAKE_RECEIPT)
+ * vì người dùng là bên nhận bill, không phải người đang chuyển tiền.
+ */
+export function shouldOfferCoolingOff(
+  verdict: Pick<RiskVerdict, 'recommendedAction'> & { riskLevel?: RiskLevel; typology?: ScamTypology },
+  channel?: ScanChannel,
+): boolean {
+  if (channel === 'RECEIPT_CHECK' || verdict.typology === 'FAKE_RECEIPT') return false;
+  if (verdict.riskLevel) return verdict.riskLevel !== 'SAFE';
   return ACTION_RANK[verdict.recommendedAction] >= ACTION_RANK.COOLING_OFF_15S;
 }
 

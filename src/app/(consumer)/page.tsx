@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { RotateCcw, ShieldCheck } from 'lucide-react';
+import { CheckCircle2, RotateCcw, ShieldCheck } from 'lucide-react';
 import type { PreparedImage } from '@/components/consumer/ImageCompressor';
 import { UniversalShieldBox } from '@/components/consumer/UniversalShieldBox';
 import { QuickSampleStrip } from '@/components/consumer/QuickSampleStrip';
@@ -23,6 +23,8 @@ import {
   type CoolingOffOutcome,
 } from '@/components/shield/CognitiveCoolingOffModal';
 import { shouldOfferCoolingOff } from '@/components/shield/cooling-off';
+import { reportShieldDecision, type ConsumerDecision } from '@/components/shield/shield-decision';
+import { RECEIPT_CHECK_PRIMARY_ACTION_VI, isReceiptCheckVerdict } from '@/components/shield/verdict-display';
 import { describeMatchedPolicies } from '@/components/shield/policy-names';
 import { useActivePolicies } from '@/components/shield/useActivePolicies';
 import { ShieldStatusChip } from '@/components/consumer/ShieldStatusChip';
@@ -33,9 +35,6 @@ import { OnCallCheck } from '@/components/shield/OnCallCheck';
 import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
 import { RISK_AUTO_SIGNAL_THRESHOLD } from '@/shared/constants';
 import type { DemoPreset } from '@/shared/types';
-
-/** Chờ chút cho thẻ kết quả hiện ra trước khi mở phanh 15 giây. */
-const COOLING_OFF_AUTO_OPEN_DELAY_MS = 750;
 
 export default function ConsumerShieldPage() {
   const [form, setForm] = useState<ShieldFormValues>(EMPTY_FORM);
@@ -88,22 +87,22 @@ export default function ConsumerShieldPage() {
     requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' })));
   };
 
-  // Phanh nhận thức 15s: tự mở 1 lần cho mỗi kết quả nguy cơ cao.
+  // Phanh nhận thức 15s (ADR-007 §3): không tự mở khi verdict về; chỉ bật khi người dùng bấm "Tiếp tục chuyển".
+  const requestChannel = analysis.lastRequest?.channel;
+  const isPresetRun = Boolean(analysis.lastRequest?.presetId);
+  const isReceiptCheck = Boolean(verdict && isReceiptCheckVerdict(verdict, requestChannel));
+  const [receiptConfirmed, setReceiptConfirmed] = useState(false);
   const [coolingOff, setCoolingOff] = useState<{ verdictId: string; open: boolean; outcome?: CoolingOffOutcome } | null>(
     null,
   );
   useEffect(() => {
-    if (!verdict || !shouldOfferCoolingOff(verdict)) {
+    setReceiptConfirmed(false);
+    if (!verdict || !shouldOfferCoolingOff(verdict, requestChannel)) {
       setCoolingOff(null);
       return;
     }
     setCoolingOff({ verdictId: verdict.verdictId, open: false });
-    const timer = window.setTimeout(
-      () => setCoolingOff((c) => (c?.verdictId === verdict.verdictId ? { ...c, open: true } : c)),
-      COOLING_OFF_AUTO_OPEN_DELAY_MS,
-    );
-    return () => window.clearTimeout(timer);
-  }, [verdict]);
+  }, [verdict, requestChannel]);
 
   const policies = useActivePolicies();
   const refreshPolicies = policies.refresh;
@@ -124,12 +123,27 @@ export default function ConsumerShieldPage() {
   const askedOnCall = Boolean(analysis.lastRequest?.isOnSuspiciousCall);
   const confirmedOnCall = onCallAnswer && verdict && onCallAnswer.verdictId === verdict.verdictId ? onCallAnswer.onCall : null;
   const senderOnCall = askedOnCall || confirmedOnCall === true;
-  // Mẫu thử nhanh (có presetId) mới được tua phanh 15 giây; nội dung tự nhập thì không.
-  const fromPreset = Boolean(analysis.lastRequest?.presetId);
+
+  const reportedDecisionsRef = useRef<Set<string>>(new Set());
+  const recordConsumerDecision = useCallback(
+    (decision: ConsumerDecision) => {
+      if (!verdict || verdict.riskLevel === 'SAFE') return;
+      const dedupeKey = `${verdict.verdictId}:${decision}`;
+      if (reportedDecisionsRef.current.has(dedupeKey)) return;
+      reportedDecisionsRef.current.add(dedupeKey);
+      void reportShieldDecision(verdict.verdictId, decision);
+    },
+    [verdict],
+  );
 
   const closeCoolingOff = (outcome: CoolingOffOutcome) => {
     markTourStep('guardian_or_brake');
     setCoolingOff((c) => (c ? { ...c, open: false, outcome } : c));
+    if (outcome === 'stopped') {
+      recordConsumerDecision('STOPPED');
+    } else if (outcome === 'continued') {
+      recordConsumerDecision('PROCEEDED');
+    }
   };
 
   const [loadingPreset, setLoadingPreset] = useState(false);
@@ -273,34 +287,74 @@ export default function ConsumerShieldPage() {
               <AnalysisStreamCard
                 status={streamStatus}
                 stages={analysis.stages}
+                verdict={verdict}
                 error={analysis.error}
                 onRetry={analysis.retryable ? analysis.retry : undefined}
               />
             )}
 
             {verdict && (
-              <VerdictHeroCard verdict={verdict} onContinue={continueSafely} policyRules={policyRules}>
-                {verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD && !askedOnCall && (
+              <VerdictHeroCard
+                verdict={verdict}
+                channel={requestChannel}
+                onContinue={continueSafely}
+                policyRules={policyRules}
+              >
+                {/* Người kiểm tra bill là bên NHẬN tiền nên không hỏi chuyện đang nghe điện thoại để chuyển tiền. */}
+                {!isReceiptCheck && verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD && !askedOnCall && (
                   <OnCallCheck
                     answer={confirmedOnCall}
                     onAnswer={(onCall) => setOnCallAnswer({ verdictId: verdict.verdictId, onCall })}
                   />
                 )}
-                {coolingOff && (
-                  <CoolingOffStatus
-                    outcome={coolingOff.outcome}
-                    onOpen={() => setCoolingOff((c) => (c ? { ...c, open: true } : c))}
-                  />
+                {isReceiptCheck ? (
+                  receiptConfirmed ? (
+                    <div className="flex items-start gap-2.5 rounded-2xl border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] p-3.5 text-[13.5px] font-medium text-[var(--fs-safe-ink)]">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
+                      <span>
+                        Đã xác nhận: Không giao hàng và không hoàn tiền cho tới khi bạn tự thấy tiền thực sự cộng vào số
+                        dư trong app ngân hàng.
+                      </span>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        markTourStep('guardian_or_brake');
+                        setReceiptConfirmed(true);
+                        recordConsumerDecision('STOPPED');
+                      }}
+                      className="pressable zen-focus inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-neutral-solid)] px-5 py-3 text-[14.5px] font-semibold text-[var(--fs-on-neutral)] shadow-[var(--fs-shadow-2)] hover:bg-[var(--fs-neutral-hover)]"
+                    >
+                      <ShieldCheck className="h-5 w-5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
+                      {RECEIPT_CHECK_PRIMARY_ACTION_VI}
+                    </button>
+                  )
+                ) : (
+                  coolingOff && (
+                    <CoolingOffStatus
+                      outcome={coolingOff.outcome}
+                      onOpen={() => setCoolingOff((c) => (c ? { ...c, open: true } : c))}
+                      onStop={() => {
+                        markTourStep('guardian_or_brake');
+                        setCoolingOff((c) => (c ? { ...c, open: false, outcome: 'stopped' } : c));
+                        recordConsumerDecision('STOPPED');
+                      }}
+                    />
+                  )
                 )}
                 {verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD && (
                   <>
-                    <GuardianCoSign
-                      key={verdict.verdictId}
-                      verdict={verdict}
-                      senderOnCall={senderOnCall}
-                      isDemoPreset={fromPreset}
-                      onEngaged={() => markTourStep('guardian_or_brake')}
-                    />
+                    {!isReceiptCheck && (
+                      <GuardianCoSign
+                        key={verdict.verdictId}
+                        verdict={verdict}
+                        senderOnCall={senderOnCall}
+                        presetDemo={isPresetRun}
+                        onEngaged={() => markTourStep('guardian_or_brake')}
+                        onRequested={() => recordConsumerDecision('GUARDIAN_REQUESTED')}
+                      />
+                    )}
                     <ReportToOpsButton key={`report-${verdict.verdictId}`} verdict={verdict} />
                   </>
                 )}
@@ -315,7 +369,7 @@ export default function ConsumerShieldPage() {
           verdict={verdict}
           open={coolingOff.open}
           onClose={closeCoolingOff}
-          fastForward={fromPreset}
+          fastForward={isPresetRun}
         />
       )}
     </main>

@@ -11,6 +11,9 @@ import {
 
 export type JudgeTourStepId = 'scan_consumer' | 'guardian_or_brake' | 'ops_investigate_approve' | 'api_v1_test';
 
+export const EASY_READ_STORAGE_KEY = 'finshield.easyRead.v1';
+export const EASY_READ_CLASS_NAME = 'fs-easy-read';
+
 const THEME_OVERRIDE_KEY = 'finshield.themeOverride.v1';
 const TOUR_PROGRESS_KEY = 'finshield.judgeTour.v1';
 
@@ -18,6 +21,8 @@ interface ThemeContextValue {
   theme: SurfaceTheme;
   config: SurfaceConfig;
   toggleTheme: () => void;
+  easyRead: boolean;
+  toggleEasyRead: () => void;
   livePolicyCount: number | null;
   setLivePolicyCount: (count: number) => void;
   completedTourSteps: JudgeTourStepId[];
@@ -65,16 +70,36 @@ function writeTourSteps(steps: JudgeTourStepId[]) {
   }
 }
 
+export function readStoredEasyRead(storage?: Pick<Storage, 'getItem'>): boolean {
+  try {
+    const store = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
+    return store?.getItem(EASY_READ_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+export function writeStoredEasyRead(enabled: boolean, storage?: Pick<Storage, 'setItem'>) {
+  try {
+    const store = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
+    store?.setItem(EASY_READ_STORAGE_KEY, enabled ? 'true' : 'false');
+  } catch {
+    // Ignore storage restriction.
+  }
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const config = useMemo(() => resolveSurfaceConfig(pathname), [pathname]);
   const [overrides, setOverrides] = useState<Partial<Record<SurfaceRole, SurfaceTheme>>>({});
+  const [easyRead, setEasyRead] = useState(false);
   const [livePolicyCount, setLivePolicyCount] = useState<number | null>(null);
   const [completedTourSteps, setCompletedTourSteps] = useState<JudgeTourStepId[]>([]);
 
   useEffect(() => {
     setOverrides(readStoredOverrides());
     setCompletedTourSteps(readTourSteps());
+    setEasyRead(readStoredEasyRead());
   }, []);
 
   const theme: SurfaceTheme = config.allowThemeToggle
@@ -89,6 +114,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     root.dataset.radius = config.radius;
     root.dataset.density = config.density;
   }, [theme, config]);
+
+  // Sync A6 Easy-Read mode class onto <html> for larger typography and higher contrast.
+  useEffect(() => {
+    document.documentElement.classList.toggle(EASY_READ_CLASS_NAME, easyRead);
+  }, [easyRead]);
 
   // Hydrate initial live active policy count once for the Top Bar telemetry pill.
   useEffect(() => {
@@ -119,6 +149,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     });
   }, [config.allowThemeToggle, config.defaultTheme, config.role]);
 
+  const toggleEasyRead = useCallback(() => {
+    setEasyRead((prev) => {
+      const next = !prev;
+      writeStoredEasyRead(next);
+      return next;
+    });
+  }, []);
+
   const markTourStep = useCallback((step: JudgeTourStepId) => {
     setCompletedTourSteps((prev) => {
       if (prev.includes(step)) return prev;
@@ -138,13 +176,15 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       theme,
       config,
       toggleTheme,
+      easyRead,
+      toggleEasyRead,
       livePolicyCount,
       setLivePolicyCount,
       completedTourSteps,
       markTourStep,
       resetTourProgress,
     }),
-    [theme, config, toggleTheme, livePolicyCount, completedTourSteps, markTourStep, resetTourProgress],
+    [theme, config, toggleTheme, easyRead, toggleEasyRead, livePolicyCount, completedTourSteps, markTourStep, resetTourProgress],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
@@ -157,6 +197,8 @@ export function useFinShieldTheme(): ThemeContextValue {
       theme: 'light',
       config: resolveSurfaceConfig('/'),
       toggleTheme: () => {},
+      easyRead: false,
+      toggleEasyRead: () => {},
       livePolicyCount: null,
       setLivePolicyCount: () => {},
       completedTourSteps: [],
