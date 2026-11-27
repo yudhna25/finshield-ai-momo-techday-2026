@@ -134,3 +134,34 @@ Sau mỗi lần merge: chạy lại `npm test`, `typecheck`, `build`, `eval --sp
   - DoD: `scrollWidth === innerWidth` tại 640, 768, 900, 1024, 1366 px; thêm assertion vào `tests/shared/navbar-theme.test.ts` nếu khả thi.
 - **P2 copy:** nhãn ô passcode `/ops` đang hiện tên biến kỹ thuật "(OPS_DEMO_PASSCODE)". Đổi thành "Mã truy cập trong Hướng dẫn sử dụng".
 
+## 8. Kiểm tra `/ops` trên production (`27/11 ~11:55`, Team Lead tự đăng nhập, Claude thao tác)
+
+**Đạt:**
+- Dashboard (phiên BGK Analyst Verified, 15 cảnh báo, Realtime "Live Supabase").
+- Chạy 3-Agent từ UI (stream trace trực tiếp, khoảng 16,9 s).
+- Đồ thị Mule 2-hop hiển thị cụm tài khoản `••••8821`.
+- Cổng HITL: duyệt → "ĐÃ PHÁT TRỰC TUYẾN TỚI / & API V1", header tăng lên 5 luật qua Realtime.
+- Thu hồi trong ngăn "Kho Chính sách" → REVOKED.
+
+**🔴 Nguyên nhân gốc của các lần fallback (giao Claude sửa ngay, `T-034`, P1-cao):**
+- `deepseek-flash` là **mô hình suy luận**: mỗi lần gọi tốn 394–724 `reasoning_tokens`, và số này **tính vào `max_tokens`**.
+- `deepseek-client.ts` ép cứng `max_tokens ≤ 900`, nên khi suy luận dài thì JSON bị cắt ("Unterminated string in JSON", 2/3 lần thử) → Forensics/Policy Drafter rơi `DỰ PHÒNG`. Lỗi này ảnh hưởng **cả Consumer**.
+- **Sửa:**
+  - Nâng trần token (khoảng 2.000–2.500).
+  - Bắt `finish_reason === 'length'` thành lỗi rõ ràng kèm log.
+  - Kiểm tra DeepSeek có tham số tắt/giảm thinking cho `deepseek-flash` không.
+  - Cân nhắc thời gian chờ (timeout) cho mỗi bước.
+
+**Việc mới cho Codex (thêm vào `T-030`):**
+- **Che nhầm số tiền:** tóm tắt Mule Agent hiện "tổng giá trị \*\*\*0000 VND", vì `redactPii` trong `prose` coi số ≥ 8 chữ số là STK. Gửi số tiền cho LLM ở dạng đã định dạng (`66.200.000`) và/hoặc bỏ qua dãy số đứng trước "VND/đồng/đ".
+- **"Dự kiến chặn thêm +0 ca":** mô phỏng tác động chỉ chạy trên bộ eval, nên luật theo tài khoản luôn ra 0. Cộng thêm số cảnh báo lịch sử khớp luật (cụm Mule) để chuyên viên thấy giá trị.
+
+**Việc mới cho Antigravity (thêm vào `T-032`):**
+- Thông báo fallback "*tự động kích hoạt khi DeepSeek API **chưa cấu hình** hoặc gián đoạn*" gây hiểu sai khi chỉ 1–2 agent fallback. Ghi rõ "Agent X dùng phân tích dự phòng do phản hồi AI không hợp lệ/quá thời gian".
+- Chi phí case hiển thị "8.9846đ" → làm tròn.
+
+**Dữ liệu demo:**
+- Ngăn "Kho Chính sách" hiện 4 luật thử REVOKED và hàng đợi có khoảng 8 cảnh báo thử từ các lượt kiểm tra.
+- 4 ô chỉ số Eval trên `/ops` đang "—" do chưa có `eval_runs` trên Supabase; sẽ có sau `T-015` (chạy với `--env-file=.env.local` để ghi vào Supabase).
+- **Trước khi nộp (`T-021`)** cần dọn dữ liệu thử để BGK thấy hàng đợi sạch.
+

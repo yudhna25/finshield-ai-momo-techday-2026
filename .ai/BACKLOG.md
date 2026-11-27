@@ -81,6 +81,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | `T-029` | P1 | `L3-Workspace` | **P1-7 Uptime Hobby:** đóng `EventSource` `/ops` khi tab ẩn, mở lại khi hiện + theo dõi Vercel Usage hằng ngày | Claude *(Orch)* — `feat/p4-orchestrator-infra-hardening` | **DONE** *(merged `main @ cc4b1b2`, pushed)* |
 | `T-030` | P1 | `L1+L2` | **P1-8 Hiển thị chiều sâu AI:** `reasonVi` → signal `VISION_AI` (không đụng `src/shared`), copy nhánh luật nền "0đ, không cần AI", sửa stage `0 ms` | Codex *(backend `ai-reason` + **Policy Drafter fallback** + thời gian tầng)* + Antigravity *(UI)* | `TODO` |
 | `T-031` | P1 | `Shared` | **P1-9 Quản trị & khai báo:** chốt `ADR-003`/`ADR-004` theo hiện trạng; README bỏ `pgvector`, khai báo font Inter/JetBrains Mono (OFL-1.1) & ảnh `public/samples/*` | Orchestrator *(Claude)* | **DONE** *(ADR-003/004 ACCEPTED, README §2/§5/§7; merged & pushed)* |
+| `T-034` | P1 | `L1-Core` | **🔴 DeepSeek reasoning tokens làm cắt JSON:** `deepseek-flash` dùng 394–724 `reasoning_tokens` tính vào `max_tokens ≤ 900` → JSON cụt (2/3 lần) → Ops agents & Consumer rơi fallback. Nâng trần token, bắt `finish_reason=length`, xét tham số tắt thinking, kiểm timeout | Claude *(Orch, `deepseek-client.ts`)* | `TODO` |
 | `T-032` | P2 | `L2-Consumer` | **Navbar tràn ngang 640–901 px (cho phép sửa `Navbar.tsx` theo ADR-006 §1)** + nhãn passcode `/ops` + định dạng chi phí AI + UX polish: hành động riêng cho `RECEIPT_CHECK`, Cooling-Off chỉ bật khi bấm "Tiếp tục chuyển", điền sẵn tên Guardian cho preset, sửa cuộn ngang ~800px | Antigravity *(Lead Dev)* — gồm `ADR-007` §3 Cooling-Off | `TODO` |
 | `T-033` | P2 | `L1+L3` | Hardening polish: đọc EXIF phía server, persist khi client ngắt giữa `investigate`, `CRON_SECRET`, thứ tự rate-limit API v1, nút Reset demo, ghi chú quyền riêng tư (Nghị định 13) cho Q&A | M1 + M3 | `TODO` |
 
@@ -101,6 +102,6 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
-| `T-021` | P0 | `Shared` | Kiểm toán tuân thủ toàn diện (`RULES_COMPLIANCE.md` & `deliverables/README.md`) + test giải nén `.zip` sạch | Orchestrator + Codex | `TODO` |
+| `T-021` | P0 | `Shared` | **Dọn dữ liệu thử trên Supabase production (cảnh báo/luật REVOKED/hồ sơ điều tra từ các lượt e2e)** + Kiểm toán tuân thủ toàn diện (`RULES_COMPLIANCE.md` & `deliverables/README.md`) + test giải nén `.zip` sạch | Orchestrator + Codex | `TODO` |
 | `T-022` | P0 | `Shared` | Trưởng nhóm nộp đủ 4 thành phần lên Google Form trước `18:00 03/12` (hard limit `23:59:59 03/12`) | Human *(Team Leader)* | `TODO` |
 | `T-023` | P0 | `Shared` | Kích hoạt **Freeze Mode** ngay sau khi nộp (Vercel Ignored Build Step `exit 0`/ngắt Git + branch protection `main`, ghi deployment id) & theo dõi uptime/usage tới hết `11/12/2026` | M3 + Orchestrator | `TODO` |
