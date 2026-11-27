@@ -61,6 +61,21 @@ describe('Layer 1 Image Forensics, Psychology & PII Redactor (Review Focus #2)',
     expect(result.riskLevel).toBe(level);
   });
 
+  it.each([
+    ['Gửi cho tôi mật khẩu để tôi huỷ đăng ký.', 'URGENCY_IMPERSONATION', 'CRITICAL'],
+    ['Tôi giữ hàng cho bạn, bạn chuyển tiền đặt cọc giúp tôi trước nhé.', 'URGENCY_IMPERSONATION', 'CAUTION'],
+    ['Bạn nộp thuế trước rồi tôi mở lệnh rút lãi cho bạn.', 'INVESTMENT_TASK_SCAM', 'HIGH'],
+    ['Em đang ở phòng cấp cứu, anh chuyển viện phí ngay cho em.', 'URGENCY_IMPERSONATION', 'HIGH'],
+    ['Bạn cho tôi mượn tài khoản ngân hàng, tôi trả công theo ngày.', 'MONEY_MULE_RING', 'HIGH'],
+    ['Bạn quét mã để nhận hoàn tiền của bên tôi.', 'PHISHING_QR_URL', 'HIGH'],
+    ['Tôi vừa đóng viện phí trực tiếp tại quầy và lấy biên lai.', 'LEGITIMATE', 'SAFE'],
+    ['Mình đã nhận hoàn tiền trong app ngân hàng rồi.', 'LEGITIMATE', 'SAFE'],
+    ['Đừng gửi mật khẩu cho người lạ nhé.', 'LEGITIMATE', 'SAFE'],
+  ] as const)('scores the action in %s', async (text, preliminaryTypology, riskLevel) => {
+    const result = await runDeterministicFilter({ channel: 'CHAT_CHECK', text }, [], 'test');
+    expect(result).toMatchObject({ preliminaryTypology, riskLevel });
+  });
+
   it('masks formatted identifiers at the filter output and hashes equivalent account formats consistently', async () => {
     const text = 'SĐT 0900 000 001, CCCD 000.000.000.001, STK 1234-5678-9012-3456, +84 900-000-001';
     const result = await runDeterministicFilter({ channel: 'CHAT_CHECK', text, recipientAccount: '1234.5678' }, [], 'test');
