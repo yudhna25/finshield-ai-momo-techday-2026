@@ -48,7 +48,8 @@ interface AnalysisStreamCardProps {
 }
 
 function formatMs(ms: number) {
-  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${ms} ms`;
+  // Stage durations are fractional since per-layer timing (T-030); never print float noise like 334.45000000000005.
+  return ms >= 1000 ? `${(ms / 1000).toFixed(1)}s` : `${Math.round(ms)} ms`;
 }
 
 /**
