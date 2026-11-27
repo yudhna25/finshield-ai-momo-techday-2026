@@ -179,7 +179,8 @@ img, canvas, svg { display: block; max-width: 100%; }
 .risk.safe { color: var(--safe); background: color-mix(in oklab, var(--safe) 14%, transparent); }
 .risk.caution { color: var(--caution); background: color-mix(in oklab, var(--caution) 14%, transparent); }
 .risk.high { color: var(--high); background: color-mix(in oklab, var(--high) 14%, transparent); }
-.risk.critical { color: var(--danger); background: var(--danger-dim); }
+.risk.critical { color: #FF7474; background: var(--danger-dim); }
+.theme-light .risk.critical { color: var(--danger); }
 .relief-bar { display: flex; align-items: flex-end; gap: 2px; height: 22px; }
 .relief-bar i { width: 5px; background: var(--surface-3); border-radius: 1px; }
 
