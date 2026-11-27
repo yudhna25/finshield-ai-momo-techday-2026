@@ -123,10 +123,13 @@ interface CreatedLink {
 export function GuardianCoSign({
   verdict,
   senderOnCall = false,
+  isDemoPreset = false,
   onEngaged,
 }: {
   verdict: RiskVerdict;
   senderOnCall?: boolean;
+  /** Kết quả từ "Thử nhanh dữ liệu mẫu": hiện sẵn nút "Mở thử góc nhìn Người thân" cho giám khảo. */
+  isDemoPreset?: boolean;
   onEngaged?: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -226,7 +229,7 @@ export function GuardianCoSign({
           </div>
 
           {link ? (
-            <LinkPanel link={link} wait={wait} />
+            <LinkPanel link={link} wait={wait} isDemoPreset={isDemoPreset} />
           ) : (
             <CreateForm
               verdict={verdict}
@@ -256,6 +259,33 @@ function GuardianStatusBlock({
   onOpen: () => void;
   onNewLink: () => void;
 }) {
+  // Sau khi có câu trả lời vẫn phải xem lại được cặp từ (người thân gọi hỏi) và gửi cho người khác
+  // (nếu kẻ gian chộp link và bấm trước, nạn nhân không bị khóa cứng).
+  // Khi người thân đã khuyên DỪNG thì KHÔNG cho "gửi người thân khác": tạo link mới sẽ xóa khung DỪNG
+  // khỏi màn hình, kẻ gian có thể xúi bấm để che lời khuyên đó.
+  const followUp = (allowNewLink: boolean) => link && (
+    <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-black/10 pt-3 text-[12.5px]">
+      <span>
+        Cặp từ đối chiếu: <strong className="text-[14px]">{link.verificationCode}</strong>
+      </span>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="pressable zen-focus rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3 py-1.5 font-semibold text-[var(--fs-ink-strong)]"
+      >
+        Xem lại link
+      </button>
+      {allowNewLink && (
+        <button
+          type="button"
+          onClick={onNewLink}
+          className="pressable zen-focus rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3 py-1.5 font-semibold text-[var(--fs-ink-strong)]"
+        >
+          Gửi người thân khác
+        </button>
+      )}
+    </div>
+  );
   if (answer?.status === 'REJECTED_STOP_TRANSFER') {
     return (
       <div
@@ -269,6 +299,7 @@ function GuardianStatusBlock({
         <p className="mt-1 text-[13.5px] leading-relaxed">
           Đừng chuyển tiền. Hãy gọi lại ngay cho {answer.guardianName} để nói chuyện trực tiếp.
         </p>
+        {followUp(false)}
       </div>
     );
   }
@@ -284,8 +315,10 @@ function GuardianStatusBlock({
         </p>
         <p className="mt-1 text-[13px] leading-relaxed">
           Cảnh báo của FinShield vẫn giữ nguyên. Chỉ chuyển tiền khi chính bạn đã tự kiểm tra trong ứng dụng ngân hàng
-          và không còn ai đang giục bạn.
+          và không còn ai đang giục bạn. Nếu {answer.guardianName} chưa hề gọi cho bạn, có thể ai khác đã bấm: hãy gửi
+          cho người thân khác.
         </p>
+        {followUp(true)}
       </div>
     );
   }
@@ -422,7 +455,15 @@ function CreateForm({
   );
 }
 
-function LinkPanel({ link, wait }: { link: CreatedLink; wait: ReturnType<typeof useGuardianStatus> }) {
+function LinkPanel({
+  link,
+  wait,
+  isDemoPreset,
+}: {
+  link: CreatedLink;
+  wait: ReturnType<typeof useGuardianStatus>;
+  isDemoPreset: boolean;
+}) {
   const [qr, setQr] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -531,15 +572,19 @@ function LinkPanel({ link, wait }: { link: CreatedLink; wait: ReturnType<typeof 
                   Zalo / Messenger
                 </button>
               )}
-              <a
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="pressable zen-focus inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--fs-brand-ink)]"
-              >
-                Mở thử góc nhìn Người thân
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-              </a>
+              {/* Chỉ cho mẫu thử (giám khảo) hoặc khi người dùng đã tự bấm "Hiện link": tránh việc kẻ gian đang
+                  xem màn hình xúi nạn nhân mở trang người thân ngay trên máy mình. */}
+              {(isDemoPreset || revealed) && (
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="pressable zen-focus inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--fs-brand-ink)]"
+                >
+                  Mở thử góc nhìn Người thân
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              )}
             </div>
           </div>
         </div>

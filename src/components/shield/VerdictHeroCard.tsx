@@ -143,7 +143,8 @@ export function VerdictHeroCard({ verdict, onContinue, policyRules = [], childre
                 ) : (
                   <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
                 )}
-                {RISK_LEVEL_LABELS_VI[verdict.riskLevel]}
+                {/* Không bao giờ ghi "An toàn": tầng nhanh có thể bỏ sót kịch bản mới, nên chỉ nói điều chắc chắn. */}
+                {safe ? 'Chưa thấy bất thường' : RISK_LEVEL_LABELS_VI[verdict.riskLevel]}
               </span>
               {!safe && (
                 <span className="rounded-full border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] px-2.5 py-0.5 text-[11.5px] font-medium text-[var(--fs-ink-base)]">

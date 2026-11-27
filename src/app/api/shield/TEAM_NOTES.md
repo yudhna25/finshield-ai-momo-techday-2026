@@ -13,17 +13,19 @@ các việc dưới đây chạm file dùng chung hoặc lane khác nên cần n
 
 ## Việc mới — cần Lane 3 (Supabase)
 
-1. **Cho phép mã `ESCALATED_STOP` trong bảng `guardian_nudges`** (sửa CHECK ở Migration 004, hoặc thêm cột
-   `escalated_stop_at TIMESTAMPTZ` cho `guardian_requests`).
+1. **Để Lane 3 biết (không cần làm gì):** Lane 2 có 1 chỗ ghi thẳng vào `guardian_requests` ngoài repo chung.
    - Lý do: chống "đốt link". Kẻ gian cầm link bấm "Tôi đã gọi nói chuyện" trước thì người thân thật không còn
-     khuyên DỪNG được (409). Lane 2 đã cho phép **nâng** "đã gọi" → "Khuyên DỪNG" (không bao giờ hạ), lưu thành
-     sự kiện nội bộ `ESCALATED_STOP` trong kho lời nhắn (`_lib/guardian-nudges-store.ts`).
-   - Hiện trạng: chạy đúng ở chế độ bộ nhớ. Trên Supabase, nếu chưa có migration thì `add` bị CHECK chặn và API
-     trả **503** kèm hướng dẫn người thân dùng lời nhắn "Tắt cuộc gọi, gọi lại cho tôi" (vẫn hoạt động).
+     khuyên DỪNG được (409). Lane 2 cho phép **nâng** "đã gọi" (APPROVED) → "Khuyên DỪNG", không bao giờ hạ.
+   - Có Supabase: `_lib/guardian-escalation.ts` chạy 1 lệnh UPDATE nguyên tử
+     `status = 'REJECTED_STOP_TRANSFER'` … `WHERE share_token = ? AND status = 'APPROVED' AND expires_at > now()`
+     (repo chung `respondByToken` chỉ cho đổi từ PENDING). Bảng chỉ có CHECK trên `status`, không cần migration.
+     Nếu sau này thêm trigger khóa chuyển trạng thái thì nhớ chừa đúng chiều này.
+   - Không có Supabase (demo in-memory): lưu sự kiện nội bộ `ESCALATED_STOP` trong kho lời nhắn (không đếm vào
+     giới hạn 3 giây / 20 lời nhắn).
 2. **Dùng cột `sender_on_call`** (Migration 003 đã có cột) — cần thêm trường `senderOnCall` vào
    `CreateGuardianInput` (`src/shared/db-interfaces.ts`) và ghi vào bảng; khi đó Lane 2 bỏ quy ước dòng
    `ON_CALL_SUMMARY_LINE` trong `risk_summary`.
-3. **Giới hạn tạo link người thân** đang lưu trong bộ nhớ từng instance (5 link / 15 phút / IP,
+3. **Giới hạn tạo link người thân** đang lưu trong bộ nhớ từng instance (20 link / 15 phút / IP,
    `_lib/rate-limit.ts`). Nếu muốn chặn chắc chắn trên Vercel thì cần bảng đếm trên Supabase (không bắt buộc).
 
 ## Cần Team Lead — file dùng chung
@@ -39,9 +41,11 @@ các việc dưới đây chạm file dùng chung hoặc lane khác nên cần n
 
 8. **Ngưỡng ảnh gửi nguyên byte:** hiện chỉ gửi nguyên gốc khi ảnh ≤ 1,5 MB **và** ≤ 1600px
    (`MAX_CLIENT_IMAGE_DIMENSION`). Ảnh chụp màn hình điện thoại cao 2340–2796px nên gần như luôn bị vẽ lại
-   qua canvas → mất dấu vết ELA/EXIF thật. Đề xuất: **bỏ trần 1600px khi ảnh vẫn ≤ 1,5 MB** (chưa vượt giới hạn
-   base64 2,2 triệu ký tự ≈ 1,65 MB, nên KHÔNG thể nâng lên 1,8 MB). Lane 2 chờ Khanh xác nhận ELA/DeepSeek
-   của Lane 1 xử lý được ảnh cao ~2800px rồi mới đổi.
+   qua canvas → mất dấu vết ELA/EXIF thật. KHÔNG thể nâng ngưỡng dung lượng lên 1,8 MB (giới hạn base64 2,2 triệu
+   ký tự ≈ 1,65 MB). Lưu ý `src/lib/detectors/image-forensics.ts` đặt `MAX_IMAGE_PIXELS = 4_000_000` cho sharp,
+   nên bỏ hẳn trần chiều dài sẽ làm ảnh QHD+ (1440×3120 ≈ 4,49 MP) văng lỗi và bỏ qua Vision AI.
+   Đề xuất: chỉ nén lại khi `bytes > 1,5 MB` **hoặc** `width × height > 3_800_000` (lọt ảnh 1080×2400 đến
+   1290×2796). Lane 2 chờ Khanh đồng ý (vd DeepSeek vision chịu ảnh cao ~2800px) rồi mới đổi.
 9. **Thử 10 câu giao dịch bình thường tự gõ** (vd "Mẹ ơi chuyển con 500k đóng tiền học") không bị chấm rủi ro
    cao — giám khảo AI của MoMo chắc chắn sẽ thử kiểu này.
 10. Ảnh mẫu trong `public/samples/` (sinh bằng `tests/consumer/generate-samples.ts`): bill JPEG đa thế hệ có EXIF

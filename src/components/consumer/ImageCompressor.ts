@@ -179,8 +179,10 @@ export function extractExifSoftwareTag(bytes: Uint8Array): string | undefined {
 
 /** Giải mã QR từ mảng pixel RGBA. Trả về nội dung QR hoặc `undefined`. */
 export function decodeQrFromPixels(data: Uint8ClampedArray, width: number, height: number): string | undefined {
-  // QR in trên tờ rơi / app ngân hàng là mã tối trên nền sáng; bỏ thử đảo màu để nhanh gấp ~1,5 lần.
-  const result = jsQR(data, width, height, { inversionAttempts: 'dontInvert' });
+  // Thử cả màu đảo để đọc được ảnh chụp màn hình QR ở chế độ tối (máy không có BarcodeDetector như Windows/iOS).
+  // jsqr chỉ chạy lượt đảo màu khi lượt thường không thấy mã, nên ảnh QR bình thường không chậm thêm;
+  // ảnh không có QR thì chậm thêm ~0,2–0,3 giây ở 1000px (đã đo), chấp nhận được.
+  const result = jsQR(data, width, height, { inversionAttempts: 'attemptBoth' });
   const text = result?.data?.trim();
   return text ? text.slice(0, 2048) : undefined;
 }

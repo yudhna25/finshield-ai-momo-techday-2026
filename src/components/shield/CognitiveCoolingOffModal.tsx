@@ -7,6 +7,8 @@ import {
   COOLING_OFF_SECONDS,
   COOLING_OFF_SKIP_AFTER_SECONDS,
   getCoolingOffQuestions,
+  isRedFlagAnswer,
+  isVerificationQuestion,
   secondsLeft,
 } from './cooling-off';
 
@@ -81,11 +83,11 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose, fastForward =
   const elapsed = COOLING_OFF_SECONDS - left;
   const done = left === 0;
 
-  const hasRedFlagAnswer = answers[0] === 'yes' || answers[1] === 'yes';
-  const answeredBothNo = answers[0] === 'no' && answers[1] === 'no';
-  // Mẫu thử: tua sau 3 giây. Tự nhập: chỉ được đi tiếp sớm khi đã tự trả lời "Không" cả 2 câu;
-  // có câu "Có" (dấu hiệu bị thao túng) thì phải chờ đủ 15 giây.
-  const canSkip = !done && (fastForward ? elapsed >= COOLING_OFF_SKIP_AFTER_SECONDS : answeredBothNo);
+  const questions = [first, second];
+  const hasRedFlagAnswer = questions.some((q, i) => answers[i] !== undefined && isRedFlagAnswer(q, answers[i]));
+  // Chỉ mẫu thử ("Thử nhanh") mới được tua sau 3 giây. Nội dung tự nhập luôn phải chờ đủ 15 giây:
+  // không có đường tắt bằng cách bấm câu trả lời, vì kẻ gian đang giữ máy sẽ xúi bấm cho nhanh.
+  const canSkip = !done && fastForward && elapsed >= COOLING_OFF_SKIP_AFTER_SECONDS;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -181,17 +183,23 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose, fastForward =
 
         {/* Interactive Monzo-Style 2-Question Interrogation */}
         <ol className="mt-4 space-y-2.5">
-          {[first, second].map((question, i) => {
+          {questions.map((question, i) => {
             const val = answers[i];
+            // Câu "đã … chưa?": "Rồi" là tốt, "Chưa" là đáng lo. Câu "có ai … không?": ngược lại.
+            const verify = isVerificationQuestion(question);
+            const red = val !== undefined && isRedFlagAnswer(question, val);
+            const yesLabel = verify ? 'Rồi, tôi đã làm' : 'Có, đúng như vậy';
+            const noLabel = verify ? 'Chưa' : 'Không';
+            const yesIsRed = isRedFlagAnswer(question, 'yes');
             return (
               <li
                 key={i}
                 className={`rounded-2xl border p-3.5 transition-colors ${
-                  val === 'yes'
-                    ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)]'
-                    : val === 'no'
-                      ? 'border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)]'
-                      : 'border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)]'
+                  val === undefined
+                    ? 'border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)]'
+                    : red
+                      ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)]'
+                      : 'border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)]'
                 }`}
               >
                 <div className="flex items-start gap-2.5">
@@ -208,11 +216,13 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose, fastForward =
                     aria-pressed={val === 'yes'}
                     className={`pressable zen-focus rounded-full px-3.5 py-1.5 text-xs font-semibold ${
                       val === 'yes'
-                        ? 'bg-[var(--fs-danger)] text-[var(--fs-on-danger)]'
-                        : 'border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] text-[var(--fs-ink-base)] hover:border-[var(--fs-danger-border)]'
+                        ? yesIsRed
+                          ? 'bg-[var(--fs-danger)] text-[var(--fs-on-danger)]'
+                          : 'bg-[var(--fs-safe)] text-[var(--fs-on-safe)]'
+                        : 'border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)]'
                     }`}
                   >
-                    Có, đúng như vậy
+                    {yesLabel}
                   </button>
                   <button
                     type="button"
@@ -220,11 +230,13 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose, fastForward =
                     aria-pressed={val === 'no'}
                     className={`pressable zen-focus rounded-full px-3.5 py-1.5 text-xs font-semibold ${
                       val === 'no'
-                        ? 'bg-[var(--fs-safe)] text-[var(--fs-on-safe)]'
-                        : 'border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] text-[var(--fs-ink-base)] hover:border-[var(--fs-safe-border)]'
+                        ? yesIsRed
+                          ? 'bg-[var(--fs-safe)] text-[var(--fs-on-safe)]'
+                          : 'bg-[var(--fs-danger)] text-[var(--fs-on-danger)]'
+                        : 'border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)]'
                     }`}
                   >
-                    Không
+                    {noLabel}
                   </button>
                 </div>
               </li>
@@ -240,8 +252,9 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose, fastForward =
           >
             <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-danger)]" aria-hidden="true" />
             <span>
-              <strong>Cảnh báo thao túng tâm lý rõ rệt:</strong> Đây là kịch bản lừa đảo cực phổ biến. Bạn hoàn toàn có
-              quyền cúp máy ngay và gọi lại cho người thân hoặc tổng đài chính thức bạn tự tra.
+              <strong>Hãy dừng lại trước đã:</strong> bị giục gấp, hoặc chưa tự kiểm tra trên ứng dụng chính thức, là
+              đúng kịch bản lừa đảo phổ biến. Bạn hoàn toàn có quyền cúp máy và tự gọi lại người thân hoặc tổng đài chính
+              thức bạn tự tra.
             </span>
           </div>
         )}
@@ -288,7 +301,7 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose, fastForward =
                     onClick={() => onClose('skipped')}
                     className="pressable text-xs font-medium text-[var(--fs-ink-muted)] underline-offset-2 hover:text-[var(--fs-ink-strong)] hover:underline"
                   >
-                    {fastForward ? 'Tua nhanh (dành cho giám khảo)' : 'Tôi đã tự trả lời, tiếp tục'}
+                    Tua nhanh (dành cho giám khảo)
                   </button>
                 )}
               </div>

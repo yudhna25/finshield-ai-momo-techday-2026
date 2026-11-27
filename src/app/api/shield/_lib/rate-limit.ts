@@ -30,8 +30,11 @@ export function clientKeyFromRequest(request: Request): string {
   return forwarded || request.headers.get('x-real-ip') || 'unknown';
 }
 
-/** Tối đa 5 link người thân mỗi 15 phút cho mỗi IP. */
-export const GUARDIAN_CREATE_LIMIT = { limit: 5, windowMs: 15 * 60_000 };
+/**
+ * Tối đa 20 link người thân mỗi 15 phút cho mỗi IP. Không đặt thấp hơn: nhiều giám khảo ngồi chung
+ * mạng công ty (cùng 1 IP NAT), hoặc chạy local không có header IP (gom chung khóa "unknown").
+ */
+export const GUARDIAN_CREATE_LIMIT = { limit: 20, windowMs: 15 * 60_000 };
 
 const globalForLimiter = globalThis as unknown as {
   __finshieldGuardianCreateLimiter?: ReturnType<typeof createRateLimiter>;

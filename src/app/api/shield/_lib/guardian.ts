@@ -13,6 +13,7 @@ import {
   type StoredGuardianEvent,
 } from '@/components/shield/guardian-nudges';
 import type { GuardianNudgeStore } from './guardian-nudges-store';
+import type { GuardianEscalator } from './guardian-escalation';
 import { redactPii } from './redact';
 
 /** Token do repo sinh ra: 16 byte ngẫu nhiên dạng hex. Chặn sớm mọi chuỗi lạ. */
@@ -220,7 +221,8 @@ export async function handleGuardianNudge(
   const now = deps.now?.() ?? new Date();
   if (new Date(found.expiresAt) <= now) return json(410, { error: 'Link đã hết hạn sau 30 phút.' });
 
-  const existing = await deps.nudges.list(token);
+  // Chỉ đếm lời nhắn thật; sự kiện nội bộ ESCALATED_STOP không được ăn vào giới hạn 3 giây / 20 tin.
+  const existing = (await deps.nudges.list(token)).filter((e) => e.code !== ESCALATED_STOP_CODE);
   const last = existing.at(-1);
   if (existing.length >= NUDGE_MAX_PER_LINK) {
     return json(429, { error: 'Đã gửi quá nhiều lời nhắn. Hãy thử gọi điện hoặc đến tận nơi.' });
@@ -259,7 +261,11 @@ const AUDIT_ACTION: Record<GuardianDecision, string> = {
 export async function handleGuardianRespond(
   token: string,
   body: unknown,
-  deps: GuardianDeps & { emitGuardianBroadcast: (token: string, decision: GuardianDecision) => Promise<unknown> },
+  deps: GuardianDeps & {
+    emitGuardianBroadcast: (token: string, decision: GuardianDecision) => Promise<unknown>;
+    /** Có Supabase: nâng APPROVED → DỪNG nguyên tử trong DB. Không có: dùng sự kiện ESCALATED_STOP trong kho lời nhắn. */
+    escalateToStop?: GuardianEscalator;
+  },
 ): Promise<Response> {
   if (!TOKEN_PATTERN.test(token)) return json(404, { error: 'Link không tồn tại.' });
   const parsed = GuardianRespondSchema.safeParse(body);
@@ -277,12 +283,21 @@ export async function handleGuardianRespond(
     if (new Date(found.expiresAt) <= now) {
       return json(410, { error: 'Link đã hết hạn sau 30 phút.', request: view });
     }
-    if (!deps.nudges) return json(409, { error: 'Link này đã được trả lời rồi.', request: view });
-    let escalatedEvents: StoredGuardianEvent[];
+    let escalatedView: GuardianPublicView;
     try {
-      escalatedEvents = await deps.nudges.add(token, ESCALATED_STOP_CODE, now);
+      if (deps.escalateToStop) {
+        // Supabase: UPDATE nguyên tử APPROVED → DỪNG ngay trong guardian_requests.
+        const ok = await deps.escalateToStop(token, now);
+        const latest = (await deps.repos.guardian.getByToken(token)) ?? found;
+        escalatedView = toGuardianPublicView(latest, events);
+        if (!ok) return json(409, { error: 'Link này đã được trả lời rồi.', request: escalatedView });
+      } else if (deps.nudges) {
+        // Demo in-memory: ghi sự kiện nội bộ ESCALATED_STOP trong kho lời nhắn.
+        escalatedView = toGuardianPublicView(found, await deps.nudges.add(token, ESCALATED_STOP_CODE, now));
+      } else {
+        return json(409, { error: 'Link này đã được trả lời rồi.', request: view });
+      }
     } catch (err) {
-      // Trên Supabase cần migration cho mã ESCALATED_STOP (TEAM_NOTES.md). Lời nhắn nhanh vẫn dùng được.
       console.error('[shield/guardian] escalation not persisted', err);
       return json(503, {
         error: 'Chưa ghi nhận được lời khuyên DỪNG. Hãy bấm lời nhắn “Tắt cuộc gọi, gọi lại cho tôi” ở dưới.',
@@ -295,7 +310,7 @@ export async function handleGuardianRespond(
       console.error('[shield/guardian] broadcast failed', err);
     }
     await safeAudit(deps, { actor: 'GUARDIAN', action: 'GUARDIAN_ESCALATED_STOP', targetId: found.alertId });
-    return json(200, { request: toGuardianPublicView(found, escalatedEvents) });
+    return json(200, { request: { ...escalatedView, escalated: true } });
   }
 
   // Kiểm tra "đã trả lời" trước "hết hạn": người đã bấm rồi thì nên thấy câu trả lời của mình.

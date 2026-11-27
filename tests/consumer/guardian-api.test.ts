@@ -219,6 +219,45 @@ describe('Guardian co-sign API (Review Focus #3)', () => {
     expect(actions).toContain('GUARDIAN_ESCALATED_STOP');
   });
 
+  it('with Supabase, escalates through one conditional update and reports 409 if it no longer applies', async () => {
+    const repos = await seedAlert();
+    const nudges = createInMemoryNudgeStore();
+    const { shareToken } = await (await create(repos)).json();
+    await handleGuardianRespond(shareToken, { decision: 'APPROVED' }, { repos, nudges, emitGuardianBroadcast: async () => undefined });
+
+    // Giả lập UPDATE ... WHERE status = 'APPROVED': lần đầu thành công, lần sau không còn khớp.
+    let dbStatus: 'APPROVED' | 'REJECTED_STOP_TRANSFER' = 'APPROVED';
+    const escalateToStop = vi.fn(async () => {
+      if (dbStatus !== 'APPROVED') return false;
+      dbStatus = 'REJECTED_STOP_TRANSFER';
+      const row = await repos.guardian.getByToken(shareToken);
+      if (row) row.status = 'REJECTED_STOP_TRANSFER'; // kho in-memory trả về đúng object đang lưu
+      return true;
+    });
+    const deps = { repos, nudges, emitGuardianBroadcast: async () => undefined, escalateToStop };
+    const first = await handleGuardianRespond(shareToken, { decision: 'REJECTED_STOP_TRANSFER' }, deps);
+    expect(first.status).toBe(200);
+    expect((await first.json()).request).toMatchObject({ status: 'REJECTED_STOP_TRANSFER', escalated: true });
+    expect(await nudges.list(shareToken)).toEqual([]); // không ghi sự kiện ESCALATED_STOP khi đã có DB
+    expect(escalateToStop).toHaveBeenCalledTimes(1);
+    // Lần nữa: trạng thái đã là DỪNG -> 409, không gọi DB lần 2.
+    expect((await handleGuardianRespond(shareToken, { decision: 'REJECTED_STOP_TRANSFER' }, deps)).status).toBe(409);
+    expect(escalateToStop).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not count the internal escalation event against the quick-message limits', async () => {
+    const repos = await seedAlert();
+    const nudges = createInMemoryNudgeStore();
+    const { shareToken } = await (await create(repos)).json();
+    const clock = Date.now();
+    const base = { repos, nudges, now: () => new Date(clock), emitGuardianBroadcast: async () => undefined };
+    await handleGuardianRespond(shareToken, { decision: 'APPROVED' }, base);
+    await handleGuardianRespond(shareToken, { decision: 'REJECTED_STOP_TRANSFER' }, base);
+    // Ngay sau khi nâng mức (cùng thời điểm) vẫn gửi được lời nhắn đầu tiên.
+    const res = await handleGuardianNudge(shareToken, { nudge: 'HANG_UP_CALL_ME' }, { ...base, emitGuardianEvent: async () => undefined });
+    expect(res.status).toBe(200);
+  });
+
   it('explains clearly when the escalation cannot be saved (e.g. Supabase without the migration)', async () => {
     const repos = await seedAlert();
     const base = createInMemoryNudgeStore();

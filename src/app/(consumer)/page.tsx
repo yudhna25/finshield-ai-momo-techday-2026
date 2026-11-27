@@ -298,6 +298,7 @@ export default function ConsumerShieldPage() {
                       key={verdict.verdictId}
                       verdict={verdict}
                       senderOnCall={senderOnCall}
+                      isDemoPreset={fromPreset}
                       onEngaged={() => markTourStep('guardian_or_brake')}
                     />
                     <ReportToOpsButton key={`report-${verdict.verdictId}`} verdict={verdict} />

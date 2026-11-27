@@ -25,6 +25,26 @@ type PageState =
   | { kind: 'pending'; request: GuardianPublicView }
   | { kind: 'answered'; request: GuardianPublicView; byMe: boolean };
 
+/**
+ * Nhớ (trong phiên trình duyệt này) là CHÍNH máy này đã trả lời, để người thân mở lại link từ Zalo
+ * không bị cảnh báo nhầm "Đã có người báo… nếu không phải bạn bấm".
+ */
+const answeredKey = (token: string) => `finshield.guardian.answered.${token}`;
+function answeredOnThisDevice(token: string): boolean {
+  try {
+    return window.sessionStorage.getItem(answeredKey(token)) === '1';
+  } catch {
+    return false;
+  }
+}
+function rememberAnsweredOnThisDevice(token: string) {
+  try {
+    window.sessionStorage.setItem(answeredKey(token), '1');
+  } catch {
+    // trình duyệt chặn lưu trữ: chỉ mất tiện ích này
+  }
+}
+
 function formatVnd(amount: number) {
   return `${amount.toLocaleString('vi-VN')}đ`;
 }
@@ -54,7 +74,9 @@ export function GuardianResponsePage({ token }: { token: string }) {
       if (!res.ok) return setState({ kind: 'error' });
       const { request } = (await res.json()) as { request: GuardianPublicView };
       setState(
-        request.status === 'PENDING' ? { kind: 'pending', request } : { kind: 'answered', request, byMe: false },
+        request.status === 'PENDING'
+          ? { kind: 'pending', request }
+          : { kind: 'answered', request, byMe: answeredOnThisDevice(token) },
       );
     } catch {
       setState({ kind: 'error' });
@@ -102,7 +124,10 @@ export function GuardianResponsePage({ token }: { token: string }) {
         body: JSON.stringify({ decision }),
       });
       const data = (await res.json().catch(() => null)) as { request?: GuardianPublicView; error?: string } | null;
-      if (res.ok && data?.request) return setState({ kind: 'answered', request: data.request, byMe: true });
+      if (res.ok && data?.request) {
+        rememberAnsweredOnThisDevice(token);
+        return setState({ kind: 'answered', request: data.request, byMe: true });
+      }
       if (res.status === 409 && data?.request) return setState({ kind: 'answered', request: data.request, byMe: false });
       if (res.status === 410) return setState({ kind: 'expired' });
       if (res.status === 404) return setState({ kind: 'missing' });
