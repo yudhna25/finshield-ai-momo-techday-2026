@@ -24,7 +24,7 @@ Xem mockup: `.claude/launch.json` cấu hình `mockups` (python http.server :480
 - Dev 375px: navbar 61px một hàng, không tràn ngang; theme `dark`.
 
 ## 4. Việc tiếp theo (đúng thứ tự)
-1. **`/` + màn kết quả** theo `docs/design/mockups/home.html` + `result.html`:
+1. ✅ **XONG `/` + màn kết quả** (commit sau `2163363`, xem `git log`). Đã làm theo `docs/design/mockups/home.html` + `result.html`:
    - `ReliefStage` (TS, port `docs/design/mockups/relief.js`): anime.js điều khiển `sweep`/`heat`; dữ liệu thật: lưới ELA từ `shield/ela-heatmap.ts` (ảnh), cụm từ/tín hiệu `psych-*` (văn bản), mẫu bill cho màn chờ. Reduced-motion → khung tĩnh.
    - Viết lại trình bày (gọi lại module logic có sẵn): `(consumer)/page.tsx`, `UniversalShieldBox`, `QuickSampleStrip` (sổ ghi 5 vật chứng), `VerdictHeroCard` (đầu phán quyết + thước chồng khối, KHÔNG chip eyebrow trên tiêu đề), `ScamKillChainBar` (4 pha), `AnalysisStreamCard` (bằng chứng theo tầng), `CognitiveCoolingOffModal` → **ngăn kéo phải**, không che bằng chứng, gọi `cool(15000)`, `SafetyLockCard` (ghi "Mô phỏng"). GSAP: timeline lộ phán quyết.
 2. `/story` → 3. `/guardian` (sáng, Dễ đọc) → 4. `/ops` (lưới chỉ mảnh) → 5. `/developers` `/trust` `/status`.
