@@ -5,10 +5,13 @@ import { runOpsInvestigation } from '@/lib/ai/ops-agents';
 import { getServerRepos } from '@/lib/db';
 import { emitOpsRealtimeEvent } from '@/lib/db/ops-events';
 import { requireOpsSession } from '@/lib/db/ops-session';
+import { createIpRateLimiter, rateLimitMessageVi } from '@/lib/security/rate-limit';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
+
+const reserve = createIpRateLimiter(6);
 
 function encodeSseEvent(event: OpsStreamEvent): Uint8Array {
   return new TextEncoder().encode(`data: ${JSON.stringify(event)}\n\n`);
@@ -17,6 +20,12 @@ function encodeSseEvent(event: OpsStreamEvent): Uint8Array {
 export async function POST(request: Request) {
   const auth = requireOpsSession(request);
   if ('errorResponse' in auth) return auth.errorResponse;
+
+  const { retryAfter } = reserve(request);
+  if (retryAfter) {
+    return NextResponse.json({ error: 'RATE_LIMIT_EXCEEDED', message: rateLimitMessageVi },
+      { status: 429, headers: { 'Retry-After': String(retryAfter) } });
+  }
 
   let body: unknown;
   try {
