@@ -149,3 +149,21 @@ Team Lead tạm giữ cả 3 Lane và yêu cầu chạy song song bước 1–5 
   - Kiểm tra Vercel Cron (`/api/health` 01:00 UTC) xuất hiện trong Settings → Cron Jobs.
   - Freeze-mode sau khi nộp (`T-023`): mỗi push lên `main` đều tự redeploy production.
 
+## 9. Bổ sung — `T-034` + khởi động agent (`27/11 ~12:10`)
+
+- **Nguyên nhân gốc của fallback:**
+  - Probe trực tiếp cho thấy `deepseek-flash` trả `reasoning_tokens` 394–724, tính vào `max_tokens ≤ 900`. 2/3 lần gọi prompt Forensics bị cắt JSON ("Unterminated string").
+- **Sửa** (`9c0e0f2`, `src/lib/ai/deepseek-client.ts`):
+  - `completionTokenBudget` = phần hiển thị + 2.000 token suy luận (trần 4.096).
+  - `finish_reason=length` → `ModelOutputTruncatedError` + log.
+  - Test 7/7; toàn bộ 44/44 file, 280/280 test; build xanh.
+  - API thật: **6/6 OK**, tối đa 4,5 s, 12–21 VND/lần.
+- **Production** `dpl_HXyJk5yrzuw3rsjbgSDowbPUco7C` (READY, gắn `finshield-ai-phi.vercel.app`):
+  - Health `ok`, `warnings: []`.
+  - Điều tra 3-Agent trên UI (phiên Team Lead): **Forensics DONE 2,9 s · Mule DONE 2,0 s · Policy Drafter DONE 3,4 s (BLOCK)**, tổng 8,3 s (trước 16,9 s với 2 fallback). Không còn thông báo dự phòng.
+  - Còn "\*\*\*0000 VNĐ" (Codex) và chi phí "45.2574đ" (Antigravity).
+- **Khởi động agent qua CLI (theo yêu cầu Team Lead):**
+  - Codex: `codex exec --approve-for-me -C .worktrees/codex --add-dir <root>/.git` (model mặc định `gpt-6.2-sol` xhigh). Lần đầu lỗi do dùng chung `-s` với `--approve-for-me`; đã chạy lại.
+  - Antigravity: `agy -p … --model gemini-4-neon-xhigh --mode auto --add-dir <root>/.git`. CLI báo không có terminal sandbox nên chạy default mode.
+  - Prompt, log và kết quả cuối nằm ở `.worktrees/` (gitignored).
+

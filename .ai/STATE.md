@@ -42,6 +42,8 @@
 
 ---
 
+> **🤖 Agent đang chạy (khởi động bởi Orchestrator `27/11 12:00`):** **Codex** qua `codex exec` (`gpt-6.2-sol` xhigh, `--approve-for-me`) tại `.worktrees/codex` nhánh `feat/p4-codex-ai-eval` — log `.worktrees/codex-run.log`, kết quả cuối `.worktrees/codex-last.md`; **Antigravity** qua `agy -p` (`gemini-4-neon-xhigh`, default mode vì máy không có terminal sandbox) tại `.worktrees/antigravity` nhánh `feat/p4-antigravity-consumer-ux` — log `.worktrees/antigravity-run.log`. Prompt: `.worktrees/{codex,antigravity}-prompt.md`. Không agent nào được push/merge; Orchestrator review chéo rồi merge.
+
 > **Phân công AI song song Phase 4b (`27/11 09:48`, `ADR-007`):** Claude → `T-014A`, `T-015A`, `T-025`, `T-027`, `T-029`, `T-020`, `T-031` (nhánh `feat/p4-orchestrator-infra-hardening`, thư mục gốc) · Codex → `T-024`, `T-028`, `T-030` backend (`.worktrees/codex`) · Antigravity → `T-026`, `T-032`, `T-030` UI (`.worktrees/antigravity`). Chi tiết & prompt khởi động: [dispatch 0948](./handoffs/20261127-0948_orchestrator_parallel-p1-dispatch.md).
 
 ---
