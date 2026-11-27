@@ -404,3 +404,77 @@ body {
     transform: none !important;
   }
 }
+
+/* ============================================================================
+ * A6 — Easy-Read Accessibility Mode (ADR-008: Human-Centered Senior UX)
+ * Additive-only rules toggled via `.fs-easy-read` on <html>.
+ * Boosts base scale, ink/border contrast (WCAG AAA), line-height, and tap targets.
+ * ============================================================================ */
+html.fs-easy-read {
+  font-size: 114%;
+}
+
+html.fs-easy-read,
+html.fs-easy-read[data-theme="light"] {
+  --fs-canvas: #ffffff;
+  --fs-surface: #ffffff;
+  --fs-surface-subtle: #f1f2f4;
+  --fs-ink-strong: #000000;
+  --fs-ink-base: #111111;
+  --fs-ink-muted: #26262b;
+  --fs-ink-subtle: #3f3f46;
+  --fs-border-pale: rgba(0, 0, 0, 0.28);
+  --fs-border-subtle: rgba(0, 0, 0, 0.48);
+  --fs-border-strong: rgba(0, 0, 0, 0.72);
+  --fs-brand-ink: #7d0c4c;
+  --fs-safe-ink: #034d37;
+  --fs-warn-ink: #663600;
+  --fs-danger-ink: #7c1304;
+  --fs-info-ink: #003570;
+}
+
+html.fs-easy-read[data-theme="dark"] {
+  --fs-canvas: #080808;
+  --fs-surface: #121212;
+  --fs-surface-subtle: #1c1c20;
+  --fs-ink-strong: #ffffff;
+  --fs-ink-base: #f5f5f7;
+  --fs-ink-muted: #d6d6de;
+  --fs-ink-subtle: #b8b8c4;
+  --fs-border-pale: rgba(255, 255, 255, 0.28);
+  --fs-border-subtle: rgba(255, 255, 255, 0.48);
+  --fs-border-strong: rgba(255, 255, 255, 0.76);
+}
+
+.fs-easy-read body {
+  line-height: 1.65;
+  letter-spacing: 0.008em;
+}
+
+.fs-easy-read main p,
+.fs-easy-read main li,
+.fs-easy-read main label,
+.fs-easy-read main dt,
+.fs-easy-read main dd {
+  font-size: max(1rem, 1em);
+  line-height: 1.6;
+}
+
+.fs-easy-read main textarea,
+.fs-easy-read main input:not([type="checkbox"]) {
+  font-size: 1rem;
+  min-height: 48px;
+}
+
+.fs-easy-read main button:not([role="tab"]):not([data-fs-overlay]):not(.react-flow__controls-button) {
+  min-height: 46px;
+}
+
+.fs-easy-read .zen-card {
+  border-width: 1.5px;
+  border-color: var(--fs-border-subtle);
+}
+
+.fs-easy-read .zen-focus:focus-visible {
+  box-shadow: 0 0 0 3px var(--fs-surface), 0 0 0 6px var(--fs-brand);
+}

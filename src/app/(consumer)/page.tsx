@@ -23,6 +23,7 @@ import {
   type CoolingOffOutcome,
 } from '@/components/shield/CognitiveCoolingOffModal';
 import { shouldOfferCoolingOff } from '@/components/shield/cooling-off';
+import { reportShieldDecision, type ConsumerDecision } from '@/components/shield/shield-decision';
 import { RECEIPT_CHECK_PRIMARY_ACTION_VI, isReceiptCheckVerdict } from '@/components/shield/verdict-display';
 import { describeMatchedPolicies } from '@/components/shield/policy-names';
 import { useActivePolicies } from '@/components/shield/useActivePolicies';
@@ -116,9 +117,26 @@ export default function ConsumerShieldPage() {
     }
   }, [verdict, policyRules, policiesReady, refreshPolicies]);
 
+  const reportedDecisionsRef = useRef<Set<string>>(new Set());
+  const recordConsumerDecision = useCallback(
+    (decision: ConsumerDecision) => {
+      if (!verdict || verdict.riskLevel === 'SAFE') return;
+      const dedupeKey = `${verdict.verdictId}:${decision}`;
+      if (reportedDecisionsRef.current.has(dedupeKey)) return;
+      reportedDecisionsRef.current.add(dedupeKey);
+      void reportShieldDecision(verdict.verdictId, decision);
+    },
+    [verdict],
+  );
+
   const closeCoolingOff = (outcome: CoolingOffOutcome) => {
     markTourStep('guardian_or_brake');
     setCoolingOff((c) => (c ? { ...c, open: false, outcome } : c));
+    if (outcome === 'stopped') {
+      recordConsumerDecision('STOPPED');
+    } else if (outcome === 'continued') {
+      recordConsumerDecision('PROCEEDED');
+    }
   };
 
   const [loadingPreset, setLoadingPreset] = useState(false);
@@ -290,6 +308,7 @@ export default function ConsumerShieldPage() {
                       onClick={() => {
                         markTourStep('guardian_or_brake');
                         setReceiptConfirmed(true);
+                        recordConsumerDecision('STOPPED');
                       }}
                       className="pressable zen-focus inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-neutral-solid)] px-5 py-3 text-[14.5px] font-semibold text-[var(--fs-on-neutral)] shadow-[var(--fs-shadow-2)] hover:bg-[var(--fs-neutral-hover)]"
                     >
@@ -302,6 +321,11 @@ export default function ConsumerShieldPage() {
                     <CoolingOffStatus
                       outcome={coolingOff.outcome}
                       onOpen={() => setCoolingOff((c) => (c ? { ...c, open: true } : c))}
+                      onStop={() => {
+                        markTourStep('guardian_or_brake');
+                        setCoolingOff((c) => (c ? { ...c, open: false, outcome: 'stopped' } : c));
+                        recordConsumerDecision('STOPPED');
+                      }}
                     />
                   )
                 )}
@@ -314,6 +338,7 @@ export default function ConsumerShieldPage() {
                         senderOnCall={Boolean(analysis.lastRequest?.isOnSuspiciousCall)}
                         presetDemo={isPresetRun}
                         onEngaged={() => markTourStep('guardian_or_brake')}
+                        onRequested={() => recordConsumerDecision('GUARDIAN_REQUESTED')}
                       />
                     )}
                     <ReportToOpsButton key={`report-${verdict.verdictId}`} verdict={verdict} />

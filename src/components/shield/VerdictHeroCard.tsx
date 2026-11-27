@@ -5,22 +5,27 @@ import {
   Bot,
   CheckCircle2,
   Info,
+  Lock,
   QrCode,
   Shield,
   ShieldAlert,
   ShieldCheck,
   Sparkles,
   TriangleAlert,
+  Users,
 } from 'lucide-react';
 import { RISK_LEVEL_LABELS_VI, SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
 import type { ForensicsSignal, RiskLevel, RiskVerdict, ScanChannel } from '@/shared/types';
 import type { PublicPolicySummary } from '@/app/api/shield/_lib/policies';
 import { RiskRadialGauge } from '@/components/shared/ZenPrimitives';
 import { describeMatchedPolicies } from './policy-names';
+import { ScamKillChainBar } from './ScamKillChainBar';
 import {
   POLICY_FAST_BLOCK_LABEL,
   RECEIPT_CHECK_PRIMARY_ACTION_VI,
+  extractCommunityClusterCount,
   formatAiCostVnd,
+  getCommunityClusterSignal,
   getNonVisionSignals,
   getVisionAiSignals,
   isPolicyFastBlocked,
@@ -136,7 +141,9 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
   const safe = verdict.riskLevel === 'SAFE';
   const isSimulated = verdict.telemetry.modelUsed.includes('mock');
   const visionSignals = getVisionAiSignals(verdict);
-  const evidenceSignals = getNonVisionSignals(verdict);
+  const communitySignal = getCommunityClusterSignal(verdict);
+  const communityClusterCount = extractCommunityClusterCount(communitySignal);
+  const evidenceSignals = getNonVisionSignals(verdict).filter((s) => s.id !== communitySignal?.id);
   const policyFastBlocked = isPolicyFastBlocked(verdict);
   const receiptCheck = isReceiptCheckVerdict(verdict, channel);
 
@@ -232,6 +239,57 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
             </div>
           </div>
         )}
+
+        {/* A1 — Privacy-Preserving Community Intelligence Block (`community-cluster`) */}
+        {communitySignal && (
+          <div
+            role="status"
+            className={`rounded-2xl border p-4 shadow-[var(--fs-shadow-1)] ${
+              communitySignal.severity === 'HIGH' || communitySignal.severity === 'CRITICAL'
+                ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)]'
+                : 'border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)]'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div
+                className={`flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-[0.04em] ${
+                  communitySignal.severity === 'HIGH' || communitySignal.severity === 'CRITICAL'
+                    ? 'text-[var(--fs-danger-ink)]'
+                    : 'text-[var(--fs-warn-ink)]'
+                }`}
+              >
+                <Users className="h-4 w-4 shrink-0" aria-hidden="true" />
+                Trí tuệ cộng đồng (Ẩn danh)
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {communityClusterCount !== null && (
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
+                      communitySignal.severity === 'HIGH' || communitySignal.severity === 'CRITICAL'
+                        ? 'bg-[var(--fs-danger)] text-[var(--fs-on-danger)]'
+                        : 'bg-[var(--fs-warn-solid)] text-[#111111]'
+                    }`}
+                  >
+                    Cụm {communityClusterCount} cảnh báo
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--fs-ink-muted)]">
+                  <Lock className="h-3 w-3 text-[var(--fs-safe)]" aria-hidden="true" />
+                  HMAC · Không lộ STK
+                </span>
+              </div>
+            </div>
+            <p className="mt-2 text-[14.5px] font-semibold leading-snug text-[var(--fs-ink-strong)]">
+              {communitySignal.title}
+            </p>
+            <p className="mt-1 break-words text-[13.5px] leading-relaxed text-[var(--fs-ink-base)]">
+              {communitySignal.evidence}
+            </p>
+          </div>
+        )}
+
+        {/* A2 — 4-Phase Scam Kill-Chain Progress Indicator (mapped from `psych-*` signals) */}
+        <ScamKillChainBar verdict={verdict} />
 
         {verdict.typology === 'FAKE_RECEIPT' && (
           <p className="flex items-start gap-2.5 rounded-2xl border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] p-3.5 text-[13px] leading-relaxed text-[var(--fs-info-ink)]">

@@ -19,7 +19,7 @@ const NAV_ITEMS = [
 
 export function Navbar() {
   const pathname = usePathname();
-  const { theme, config, toggleTheme, livePolicyCount } = useFinShieldTheme();
+  const { theme, config, toggleTheme, easyRead, toggleEasyRead, livePolicyCount } = useFinShieldTheme();
   const isGuardian = config.role === 'guardian';
 
   return (
@@ -34,7 +34,7 @@ export function Navbar() {
         {!isGuardian && (
           <nav
             aria-label="Điều hướng chính"
-            className="order-3 flex w-full flex-wrap items-center gap-1 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-1 lg:order-2 lg:w-auto lg:flex-nowrap"
+            className="order-3 flex w-full flex-wrap items-center gap-1 rounded-2xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-1 lg:order-2 lg:w-auto lg:flex-nowrap lg:rounded-[var(--fs-radius-control)]"
           >
             {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
               const active =
@@ -64,8 +64,8 @@ export function Navbar() {
           </nav>
         )}
 
-        {/* Right: Live Shield Telemetry + 3-Min Judge Popover + ZEN Light/Dark Toggle */}
-        <div className="order-2 flex shrink-0 items-center gap-2 lg:order-3">
+        {/* Right: Live Shield Telemetry + Easy-Read Mode + 3-Min Judge Popover + ZEN Light/Dark Toggle */}
+        <div className="order-2 flex shrink-0 items-center gap-1.5 sm:gap-2 lg:order-3">
           <div
             className="hidden items-center gap-2 rounded-full border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3 py-1 text-[11.5px] font-medium text-[var(--fs-safe-ink)] md:inline-flex lg:hidden xl:inline-flex"
             aria-live="polite"
@@ -78,6 +78,24 @@ export function Navbar() {
               {livePolicyCount !== null ? `${livePolicyCount} luật đang bảo vệ` : 'Lá chắn trực tuyến'}
             </span>
           </div>
+
+          <button
+            type="button"
+            onClick={toggleEasyRead}
+            aria-pressed={easyRead}
+            aria-label={easyRead ? 'Tắt chế độ Dễ đọc' : 'Bật chế độ Dễ đọc (chữ lớn, tương phản cao)'}
+            title="Chế độ Dễ đọc — Chữ lớn & tương phản cao cho người lớn tuổi"
+            className={`pressable zen-focus inline-flex h-9 items-center gap-1 rounded-[var(--fs-radius-control)] border px-2.5 text-[12px] font-semibold transition-colors ${
+              easyRead
+                ? 'border-[var(--fs-brand-border)] bg-[var(--fs-brand)] text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-1)]'
+                : 'border-[var(--fs-border-pale)] bg-[var(--fs-surface)] text-[var(--fs-ink-base)] hover:border-[var(--fs-border-subtle)] hover:text-[var(--fs-ink-strong)]'
+            }`}
+          >
+            <span className="font-mono text-[11px] font-semibold tracking-tight" aria-hidden="true">
+              Aa
+            </span>
+            <span className="whitespace-nowrap">Dễ đọc</span>
+          </button>
 
           {!isGuardian && <JudgeTourPopover />}
 
