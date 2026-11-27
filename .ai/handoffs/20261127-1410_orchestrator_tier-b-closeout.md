@@ -1,0 +1,33 @@
+# HANDOFF 20261127-1410 — Tier B (ADR-008, T-041) đã merge vào main
+
+- **From:** Claude (Opus 5.5), Orchestrator.
+- **To:** Team Lead + Codex + Antigravity.
+- **main:** `b4f281e`. Merge Codex `242f5ca` → merge Antigravity `eaa6557` → sửa của Orchestrator `b4f281e`.
+- **Production:** `dpl_H9R9g5RZMnJZjesZWMqM8D78jBQp` @ `b4f281e` (xem §Production).
+
+## Đã xong
+
+| Hạng mục | Ai | Kết quả |
+| :--- | :--- | :--- |
+| B1 `/story` 5 chương | Antigravity | Cuộn kể chuyện: vấn đề → bằng chứng → gia đình → Ops HITL → tác động & Trust. Tôn trọng `prefers-reduced-motion`. Link "Câu chuyện 60s" trên `/`. |
+| B2 lừa đảo mua bán online (backend) | Codex | 5 tín hiệu `psych-marketplace-*` (giá bất thường, không COD/kiểm hàng, sắp hết hàng, kéo sang Zalo/Telegram, đòi trả trước). Chỉ bật khi có trả trước **hoặc** từ chối kiểm hàng **và** ≥ 2 dấu hiệu. 8 ca mới chỉ ở tập `dev`. |
+| B2 preset #5 + ảnh mẫu (UI) | Antigravity | `extra-presets.ts` (không sửa `src/shared/mocks.ts`), `public/samples/sample-marketplace-listing.png` hư cấu, có nhãn Demo. |
+| B3 Policy Drafter theo ngưỡng NHNN | Codex | Số tiền ≥ 10 triệu → gợi ý `minAmountVnd: 10000000` + `REQUIRE_GUARDIAN`, mô tả "Ngưỡng tham chiếu QĐ 2345/QĐ-NHNN". Có `psych-active-call` → thêm `requireOnCall`. Luôn kèm ≥ 1 điều kiện định danh; vẫn `DRAFT_BY_AI`. |
+| B4 Shield Pulse | Antigravity | Nhịp khiên trên hero `/` đổi theo mức rủi ro và cuộc gọi. |
+| B5 Khoá chuyển tiền 30 phút | Antigravity | Chỉ hiện khi CRITICAL **và** đang nghe máy lạ. Lưu `localStorage`, ghi rõ "Mô phỏng — trong ứng dụng thật sẽ khoá ở tầng ví". |
+| SIMO-ready trên `/developers` | Antigravity | Bảng ánh xạ tín hiệu + JSON mẫu `proposedFormat: true`, `liveInterbankIntegration: false`. Không tuyên bố đã tích hợp. |
+| Sửa của Orchestrator | Claude | `/story`: thẻ p95 L1 `< 1 ms` → `< 50 ms` (đo được ~35 ms trên holdout có ảnh); `WCAG AAA` → `Tương phản cao` (chưa có kiểm định AAA). README §7 thêm ảnh mẫu thứ 4. |
+
+## Kiểm chứng
+
+- `main`: 52/52 file, **364/364 test**; `tsc`, `next build` xanh (`/story` 10,8 kB).
+- Holdout deterministic không đổi: CRITICAL 6/6, FPR 0/17, injection 4/4, HIGH 7/20, Ops drafts 6/6.
+- Dev deterministic: 8/8 ca mua bán đúng kỳ vọng; FPR 1/27 chỉ `clean-13` (đã có từ trước).
+- Preset #5 (chỉ tầng 1): **CRITICAL 85** — hối thúc "15 phút" + 4 tín hiệu mua bán → khuyến nghị dừng giao dịch. Tin rao chỉ có 1–2 dấu hiệu vẫn ở CAUTION.
+
+## Lưu ý / P2
+
+- Đọc chữ từ ảnh tin rao mới thử bằng phản hồi Vision giả lập; cần xem trên production với DeepSeek thật.
+- Lời khuyên CRITICAL mặc định ("Liên hệ trực tiếp tổ chức qua kênh chính thức") chưa sát ngữ cảnh mua bán; có thể thêm lời khuyên theo typology ở đợt sau.
+- `docs/research/EVAL_RESULTS.md` vẫn là bản deterministic cũ (82 ca, 26/11); số chính thức nằm ở `/trust` và báo cáo này.
+- Worktree `.worktrees/{codex,antigravity}` còn giữ (nhánh `feat/tierb-*` đã merge).

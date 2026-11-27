@@ -36,6 +36,8 @@ const PHASE_DEFINITIONS: ReadonlyArray<{
       'psych-account-rental',
       'psych-refund',
       'psych-deposit',
+      'psych-marketplace-price',
+      'psych-marketplace-upfront',
     ]),
   },
   {
@@ -43,14 +45,14 @@ const PHASE_DEFINITIONS: ReadonlyArray<{
     step: 2,
     label: 'Cô lập',
     shortDesc: 'Giữ cuộc gọi liên tục, ép giữ bí mật, tách khỏi người thân',
-    signalIds: new Set(['psych-isolation', 'psych-active-call']),
+    signalIds: new Set(['psych-isolation', 'psych-active-call', 'psych-marketplace-no-cod', 'psych-marketplace-off-platform']),
   },
   {
     id: 'urgency',
     step: 3,
     label: 'Hối thúc',
     shortDesc: 'Tạo áp lực thời gian gấp để nạn nhân không kịp kiểm chứng',
-    signalIds: new Set(['psych-urgency', 'psych-emergency-payment']),
+    signalIds: new Set(['psych-urgency', 'psych-emergency-payment', 'psych-marketplace-scarcity']),
   },
   {
     id: 'takeover',

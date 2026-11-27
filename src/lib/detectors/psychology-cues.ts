@@ -121,20 +121,23 @@ export function analyzeMarketplaceCues(text: string): ForensicsSignal[] {
   const normalized = text.normalize('NFC').toLowerCase().replace(/[^\S\n]+/gu, ' ');
   if (!marketplaceContext.test(normalized)) return [];
 
-  const asksForUpfrontPayment = [...normalized.matchAll(upfrontPayment)].some(({ index }) => {
+  const upfrontMatch = [...normalized.matchAll(upfrontPayment)].find(({ index }) => {
     const prefix = normalized.slice(Math.max(0, index - 40), index);
     return !/(?:không|đừng|chớ)(?: (?:cần|yêu cầu|phải|được|nên|nhận|bao giờ))* $/u.test(prefix);
   });
-  const hits = marketplaceCues.filter(cue => cue.pattern.test(normalized));
+  const asksForUpfrontPayment = upfrontMatch !== undefined;
+  const hits = marketplaceCues
+    .map(cue => ({ ...cue, phrase: normalized.match(cue.pattern)?.[0] }))
+    .filter(cue => cue.phrase !== undefined);
   // Giá thấp, hàng sắp hết hoặc chat riêng cũng xuất hiện trong giao dịch hợp lệ.
   if (!(asksForUpfrontPayment || hits.some(cue => cue.id === 'psych-marketplace-no-cod'))) return [];
   if (hits.length + Number(asksForUpfrontPayment) < 2) return [];
 
-  const cues = asksForUpfrontPayment
-    ? [...hits, { id: 'psych-marketplace-upfront', title: 'Yêu cầu đặt cọc hoặc thanh toán trước', scoreDelta: 20 }]
+  const cues = upfrontMatch
+    ? [...hits, { id: 'psych-marketplace-upfront', title: 'Yêu cầu đặt cọc hoặc thanh toán trước', scoreDelta: 20, phrase: upfrontMatch[0] }]
     : hits;
-  return cues.map(({ id, title, scoreDelta }) => ({
-    id, title, scoreDelta, evidence: title, layer: 'DETERMINISTIC', category: 'PSYCHOLOGY', severity: 'CAUTION',
+  return cues.map(({ id, title, scoreDelta, phrase }) => ({
+    id, title, scoreDelta, evidence: `Phát hiện cụm từ: ${phrase}`, layer: 'DETERMINISTIC', category: 'PSYCHOLOGY', severity: 'CAUTION',
   }));
 }
 
