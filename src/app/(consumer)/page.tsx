@@ -312,8 +312,8 @@ export default function ConsumerShieldPage() {
             className="mt-16 grid overflow-hidden rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-border-pale)] [gap:1px] md:grid-cols-3"
           >
             {[
-              { title: 'Phanh 15 giây', body: 'Chỉ bật khi bạn bấm “Tiếp tục chuyển” — bằng chứng vẫn hiện nguyên, khối nguội dần trong lúc bạn suy nghĩ.', href: '/story#c3', cta: 'Xem câu chuyện' },
-              { title: 'Người thân đồng duyệt', body: 'Gửi một đường link; người thân thấy đúng bằng chứng và bấm khuyên dừng hoặc xác nhận đã gọi.', href: '/story#c3', cta: 'Xem cách hoạt động' },
+              { title: 'Phanh 15 giây', body: 'Chỉ bật khi bạn bấm “Tiếp tục chuyển” — bằng chứng vẫn hiện nguyên, khối nguội dần trong lúc bạn suy nghĩ.', href: '/story#gia-dinh', cta: 'Xem câu chuyện' },
+              { title: 'Người thân đồng duyệt', body: 'Gửi một đường link; người thân thấy đúng bằng chứng và bấm khuyên dừng hoặc xác nhận đã gọi.', href: '/story#gia-dinh', cta: 'Xem cách hoạt động' },
               { title: 'Chuyên viên duyệt luật', body: '3 AI agent điều tra cụm tài khoản; con người giữ quyền ký duyệt luật mới.', href: '/ops', cta: 'Vào Ops' },
             ].map((h) => (
               <Link key={h.title} href={h.href} className="zen-focus grid gap-2.5 bg-[var(--fs-canvas)] p-6 hover:bg-[var(--fs-surface)]">

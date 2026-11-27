@@ -1,27 +1,84 @@
-.chapterCard {
-  opacity: 0.72;
-  transform: translateY(14px);
-  transition:
-    opacity 420ms cubic-bezier(0.2, 0, 0, 1),
-    transform 480ms cubic-bezier(0.2, 0, 0, 1),
-    border-color 240ms ease,
-    box-shadow 240ms ease;
+/* /story (ADR-009): mục lục bám theo + nhịp lộ dần do GSAP điều khiển. */
+
+.toc {
+  position: sticky;
+  top: 84px;
+  align-self: start;
+  display: grid;
+  gap: 2px;
 }
 
-.chapterCardVisible {
-  opacity: 1;
-  transform: translateY(0);
+.tocLink {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 10px;
+  border-radius: 10px;
+  color: var(--fs-ink-muted);
+  font-size: 15px;
+  text-decoration: none;
 }
 
-.chapterCardActive {
-  border-color: var(--fs-border-strong);
-  box-shadow: var(--fs-shadow-2);
+.tocLink:hover {
+  color: var(--fs-ink-strong);
+}
+
+.tocActive {
+  color: var(--fs-ink-strong);
+  background: var(--fs-surface);
+}
+
+.tocActive span:first-child {
+  color: var(--fs-brand-ink);
+}
+
+.progress {
+  display: block;
+  height: 3px;
+  margin: 14px 10px 0;
+  border-radius: 2px;
+  background: var(--fs-surface-elevated);
+  overflow: hidden;
+}
+
+.progress i {
+  display: block;
+  height: 100%;
+  background: var(--fs-brand);
+  transition: width 400ms var(--fs-ease-emphasized);
+}
+
+.chapter {
+  position: relative;
+}
+
+@media (max-width: 1023px) {
+  .toc {
+    top: 60px;
+    z-index: 5;
+    grid-auto-flow: column;
+    overflow-x: auto;
+    padding: 8px 0;
+    background: var(--fs-canvas);
+    border-bottom: 1px solid var(--fs-border-pale);
+  }
+  .tocLink {
+    grid-template-columns: auto;
+    white-space: nowrap;
+  }
+  .tocText,
+  .progress {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .chapterCard {
-    opacity: 1;
-    transform: none;
-    transition: none !important;
+  .chapter [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .progress i {
+    transition: none;
   }
 }
