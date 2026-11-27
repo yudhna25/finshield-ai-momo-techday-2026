@@ -10,7 +10,6 @@ import {
   OctagonX,
   PhoneCall,
   PhoneOff,
-  ShieldCheck,
   TriangleAlert,
 } from 'lucide-react';
 import type { GuardianDecision, GuardianPublicView } from '@/app/api/shield/_lib/guardian';
@@ -115,12 +114,9 @@ export function GuardianResponsePage({ token }: { token: string }) {
   };
 
   return (
+    // /guardian luôn là "bàn soi sứ" sáng, tương phản cao — kể cả trước khi ThemeProvider chạy (ADR-009, Brief §3).
+    <div data-theme="light" className="min-h-dvh bg-[var(--fs-canvas)]">
     <main className="mx-auto w-full max-w-xl px-4 pb-56 pt-6 text-[18px] leading-relaxed text-[var(--fs-ink-strong)] sm:pt-10">
-      <div className="inline-flex items-center gap-2 rounded-full border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] px-3.5 py-1 text-xs font-semibold uppercase tracking-[0.05em] text-[var(--fs-brand-ink)]">
-        <ShieldCheck className="h-4 w-4 text-[var(--fs-brand)]" aria-hidden="true" />
-        FinShield · Người thân xem giúp
-      </div>
-
       <SafetyNotice />
 
       <GuardianBody
@@ -133,6 +129,7 @@ export function GuardianResponsePage({ token }: { token: string }) {
         nudge={{ busy: nudgeBusy, error: nudgeError, send: (c) => void sendNudge(c) }}
       />
     </main>
+    </div>
   );
 }
 
@@ -283,7 +280,7 @@ function GuardianBody({
 
   return (
     <>
-      <h1 className="mt-6 text-[26px] font-semibold leading-tight tracking-[-0.025em] sm:text-[30px]">
+      <h1 className="fs-display mt-6 text-[clamp(30px,7.4vw,44px)] text-[var(--fs-ink-strong)]">
         {sender} nhờ bạn xem giúp một giao dịch có dấu hiệu lừa đảo
       </h1>
       <p className="mt-2 flex items-center gap-1.5 text-[15px] text-[var(--fs-ink-muted)]">
@@ -292,7 +289,7 @@ function GuardianBody({
       </p>
 
       {senderOnCall && (
-        <div className="mt-5 flex items-start gap-3 rounded-[22px] border-2 border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] p-4 text-[16.5px] font-semibold text-[var(--fs-warn-ink)]">
+        <div className="mt-5 flex items-start gap-3 rounded-[var(--fs-radius-card)] border-2 border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] p-4 text-[16.5px] font-semibold text-[var(--fs-warn-ink)]">
           <PhoneOff className="mt-1 h-6 w-6 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
           <span>
             {sender} đang nghe điện thoại với người lạ. Kẻ gian thường giữ máy để không ai gọi chen vào được, nên bạn
@@ -302,7 +299,7 @@ function GuardianBody({
       )}
 
       {/* 4-Digit Verification Code Sanctuary Card */}
-      <section className="mt-5 rounded-[22px] border-2 border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] p-5">
+      <section className="mt-5 rounded-[var(--fs-radius-card)] border-2 border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] p-5">
         <p className="flex items-center gap-2 text-[17px] font-semibold text-[var(--fs-safe-ink)]">
           <PhoneCall className="h-5 w-5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
           Nếu gọi được cho {sender}
@@ -312,7 +309,7 @@ function GuardianBody({
         </p>
         <div className="my-3.5 text-center">
           <span className="sr-only">Mã đối chiếu: </span>
-          <span className="inline-block rounded-2xl border border-[var(--fs-safe-border)] bg-white px-6 py-2.5 font-mono text-4xl font-semibold tracking-[0.32em] tabular-nums text-[#0D0D0D] shadow-[var(--fs-shadow-1)]">
+          <span className="inline-block rounded-[var(--fs-radius-card-sm)] border border-[var(--fs-safe-border)] bg-white px-6 py-2.5 font-mono text-4xl font-semibold tracking-[0.32em] tabular-nums text-[#0D0D0D] shadow-[var(--fs-shadow-1)]">
             {request.verificationCode}
           </span>
         </div>
@@ -388,7 +385,7 @@ function GuardianBody({
             type="button"
             onClick={() => onRespond('REJECTED_STOP_TRANSFER')}
             disabled={sending !== null}
-            className="pressable zen-focus inline-flex min-h-[58px] w-full items-center justify-center gap-2.5 rounded-full bg-[var(--fs-danger)] px-5 py-4 text-[19px] font-semibold text-[var(--fs-on-danger)] shadow-[var(--fs-shadow-2)] hover:bg-[var(--fs-danger-hover)] disabled:opacity-65"
+            className="pressable zen-focus inline-flex min-h-[64px] w-full items-center justify-center gap-2.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-danger)] px-5 py-4 text-[19px] font-semibold text-[var(--fs-on-danger)] shadow-[var(--fs-shadow-2)] hover:bg-[var(--fs-danger-hover)] disabled:opacity-65"
           >
             <OctagonX className="h-6 w-6 shrink-0" aria-hidden="true" />
             <span>
@@ -399,7 +396,7 @@ function GuardianBody({
             type="button"
             onClick={() => onRespond('APPROVED')}
             disabled={sending !== null}
-            className="pressable zen-focus min-h-[46px] w-full rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-4 py-2.5 text-[15.5px] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)] disabled:opacity-65"
+            className="pressable zen-focus min-h-[52px] w-full rounded-[var(--fs-radius-control)] border-2 border-[var(--fs-ink-strong)] bg-[var(--fs-surface)] px-4 py-2.5 text-[15.5px] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)] disabled:opacity-65"
           >
             {sending === 'APPROVED' ? 'Đang gửi…' : `Tôi đã gọi nói chuyện trực tiếp với ${sender}`}
           </button>

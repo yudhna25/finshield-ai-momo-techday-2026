@@ -44,7 +44,17 @@ export default function RootLayout({
       data-radius="rounded"
       data-density="comfortable"
       className={`${tektur.variable} ${beVietnam.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
     >
+      <head>
+        {/* /guardian luôn sáng: đặt theme trước khi vẽ để người thân không thấy nháy nền tối. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(location.pathname.indexOf('/guardian')===0){document.documentElement.dataset.theme='light'}}catch(e){}",
+          }}
+        />
+      </head>
       <body className="min-h-dvh bg-[var(--fs-canvas)] text-[var(--fs-ink-strong)] antialiased">
         <ThemeProvider>
           <Navbar />
