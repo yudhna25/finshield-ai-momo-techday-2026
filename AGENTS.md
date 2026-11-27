@@ -22,13 +22,13 @@
 
 | Agent | Model & Effort | Primary Role | Current Active Role | Status | Rotates Across Leadership Roles? |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Claude** | `Opus 5.5` (`medium–xhigh`) | Orchestrator | *(Paused)* | **OUT OF USAGE** | Yes (rotates with Codex & Antigravity) |
-| **Codex** | `GPT Sol 6.2` (`xhigh`) | Lead Engineer | Lead Engineer | STANDBY | Yes (rotates with Claude & Antigravity) |
-| **Antigravity** | `Gemini 4 Neon` (`xhigh`) | Lead Developer | **Acting Orchestrator + Lead Developer** | **ACTIVE** | Yes (rotates with Claude & Codex) |
+| **Claude** | `Opus 5.5` (`medium–xhigh`) | Orchestrator | **Orchestrator** | **ACTIVE** | Yes (rotates with Codex & Antigravity) |
+| **Codex** | `GPT Sol 6.2` (`xhigh`) | Lead Engineer | *(Paused)* | PAUSED (Out of Usage) | Yes (rotates with Claude & Antigravity) |
+| **Antigravity** | `Gemini 4 Neon` (`xhigh`) | Lead Developer | **Acting Lead Engineer + Lead Developer** | **ACTIVE** | Yes (rotates with Claude & Codex) |
 | **Gemini 4 Hydrogen** | `Gemini 4 Hydrogen` (`xhigh`) | Code Worker & Researcher | Code Worker & Researcher | STANDBY | **NO — Strictly stays Code Worker & Researcher** |
 
-> **ACTIVE OVERRIDE NOTICE (2026-11-25):**  
-> Vì **Claude (Opus 5.5)** hiện đang **hết usage**, **Antigravity (Gemini 4 Neon)** tạm thời đảm nhận vị trí **Acting Orchestrator** (song song vai trò Lead Developer) cho đến khi Claude có lại usage hoặc có chuyển giao mới được ghi nhận trong `.ai/ROSTER.md`.
+> **ACTIVE OVERRIDE NOTICE (cập nhật 2026-11-27 09:19):**  
+> **Claude (Opus 5.5)** đã nhận lại vai trò **Orchestrator** từ Antigravity. **Antigravity (Gemini 4 Neon)** vẫn tạm giữ **Acting Lead Engineer** (thay Codex) song song vai trò Lead Developer cho đến khi Codex quay lại — xem `.ai/ROSTER.md`.
 
 ### Quy tắc phân vai cốt lõi
 - **Orchestrator:** Điều phối chiến lược, chia phase/task trong `.ai/BACKLOG.md`, kiểm soát deadline, phê duyệt ADR trong `.ai/DECISIONS.md`, tổng hợp rủi ro & kiểm soát tuân thủ thể lệ.

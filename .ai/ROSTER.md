@@ -10,9 +10,9 @@
 
 | Agent | Model & Effort | Primary Role | Current Active Role | Status | Can Rotate? | Phạm vi sở hữu chính |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Claude** | `Opus 5.5` (`medium–xhigh`) | `Orchestrator` | *(Paused)* | **OUT OF USAGE** | **Yes** (with Codex, Antigravity) | Chiến lược tổng thể, quản lý backlog/timeline, điều phối đa-agent, chốt ADR, rà soát chất lượng bài thi & slide |
+| **Claude** | `Opus 5.5` (`medium–xhigh`) | `Orchestrator` | **`Orchestrator`** | **ACTIVE** (resumed `2026-11-27 09:19`) | **Yes** (with Codex, Antigravity) | Chiến lược tổng thể, quản lý backlog/timeline, điều phối đa-agent, chốt ADR, rà soát chất lượng bài thi & slide |
 | **Codex** | `GPT Sol 6.2` (`xhigh`) | `Lead Engineer` | *(Paused)* | **PAUSED (Out of Usage)** | **Yes** (with Claude, Antigravity) | Kiến trúc hệ thống, AI/agent workflow & guardrails, backend/API, security, eval benchmarks, deployment/uptime |
-| **Antigravity** | `Gemini 4 Neon` (`xhigh`) | `Lead Developer` | **`Acting Orchestrator` + `Acting Lead Engineer` + `Lead Developer`** | **ACTIVE** | **Yes** (with Claude, Codex) | Điều phối tạm thời thay Claude & tiếp quản Lead Engineer tạm thời thay Codex; phát triển end-to-end ứng dụng |
+| **Antigravity** | `Gemini 4 Neon` (`xhigh`) | `Lead Developer` | **`Acting Lead Engineer` + `Lead Developer`** | **ACTIVE** | **Yes** (with Claude, Codex) | Đã trả vai trò Orchestrator cho Claude (`2026-11-27 09:19`); vẫn tạm giữ Lead Engineer thay Codex; phát triển end-to-end ứng dụng |
 | **Gemini 4 Hydrogen** | `Gemini 4 Hydrogen` (`xhigh`) | `Code Worker & Researcher` | `Code Worker & Researcher` | STANDBY | **NO (Fixed)** | Nghiên cứu tài liệu/dataset/công nghệ, sinh dữ liệu mô phỏng, viết module/component/unit test theo spec |
 
 ---
@@ -32,5 +32,6 @@
 
 | # | Thời gian (GMT+7) | Vai trò | Từ Agent | Sang Agent | Lý do | Trạng thái | Tham chiếu Handoff |
 | :-: | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 1 | `2026-11-25 20:55` | `Orchestrator` | `Claude (Opus 5.5)` | `Antigravity (Gemini 4 Neon)` | Claude đang hết usage ngay lúc khởi tạo dự án | **ACTIVE** | `001_bootstrap_workspace_and_topic_analysis.md` |
+| 1 | `2026-11-25 20:55` | `Orchestrator` | `Claude (Opus 5.5)` | `Antigravity (Gemini 4 Neon)` | Claude đang hết usage ngay lúc khởi tạo dự án | **CLOSED** (`2026-11-27 09:19`, xem #3) | `001_bootstrap_workspace_and_topic_analysis.md` |
 | 2 | `2026-11-26 17:50` | `Lead Engineer` | `Codex (GPT Sol 6.2)` | `Antigravity (Gemini 4 Neon)` | Codex đạt giới hạn usage (đến 19:41 GMT+7) giữa phiên sửa 7 phát hiện báo cáo `20261126-1615` | **ACTIVE** | `20261126-1758_workspace_codex-failover-complete.md` |
+| 3 | `2026-11-27 09:19` | `Orchestrator` | `Antigravity (Gemini 4 Neon)` | `Claude (Opus 5.5)` | Claude có lại usage; nhận lại vai trò gốc theo Resume Procedure (`CLAUDE.md`) sau handoff `20261127-0129`. Không có task lock dở dang của Antigravity/Codex. | **ACTIVE** | `20261127-0129_orchestrator_lane1-merged-full-integration.md` |

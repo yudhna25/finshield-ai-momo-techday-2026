@@ -2,7 +2,7 @@
 
 - **Primary Role:** `Orchestrator`
 - **Rotation Capability:** Có thể xoay vòng đảm nhận `Lead Engineer` hoặc `Lead Developer` nếu **Codex** hoặc **Antigravity** hết usage.
-- **Current Status (as of 2026-11-25):** **`PAUSED (Out of Usage)`** — Vai trò `Orchestrator` hiện đang được **Antigravity (Gemini 4 Neon)** tạm thời đảm nhận (`Acting Orchestrator`).
+- **Current Status (as of 2026-11-27 09:19):** **`ACTIVE`** — Claude đã nhận lại vai trò `Orchestrator` từ **Antigravity (Gemini 4 Neon)** (xem `.ai/ROSTER.md` Role Override History #3).
 
 ## Boot Sequence (Khi Claude quay lại hoạt động)
 1. Đọc theo thứ tự: `AGENTS.md` -> `.ai/ROSTER.md` -> `.ai/STATE.md` -> file mới nhất trong `.ai/handoffs/` -> `.ai/DECISIONS.md` -> `.ai/BACKLOG.md`.

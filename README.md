@@ -91,7 +91,7 @@ npm run dev
 ### 6.1. Công cụ AI hỗ trợ phát triển (Development AI Agents)
 | Công cụ / Mô hình AI | Vai trò trong quy trình phát triển | Ghi chú |
 | :--- | :--- | :--- |
-| Claude (`Opus 5.5`, `medium–xhigh`) | Orchestrator | Tạm nghỉ do hết usage từ `25/11/2026` |
+| Claude (`Opus 5.5`, `medium–xhigh`) qua Claude Code | Orchestrator & Independent Full-Project Reviewer | Hết usage `25/11`–`27/11/2026` (Antigravity tạm thay); nhận lại vai trò từ `27/11/2026` |
 | Codex (`GPT Sol 6.2`, `xhigh`) | Lead Engineer & Independent Reviewer | Thiết kế kiến trúc, review độc lập Plan 3, security, evals |
 | Antigravity (`Gemini 4 Neon`, `xhigh`) | Lead Developer & Acting Orchestrator | Điều phối tạm thời, nghiên cứu, UI/UX & full-stack |
 | Gemini Pro (`Subagent Reviewer`) | Fresh-Context Branch Code Reviewer | Rà soát độc lập diff toàn nhánh cho Plan 0 và Plan 3 |
