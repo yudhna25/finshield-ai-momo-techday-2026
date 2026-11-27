@@ -8,15 +8,11 @@ các việc dưới đây chạm file dùng chung hoặc lane khác nên cần n
 - Repo Supabase qua `getServerRepos()`, `alerts.getByVerdictId`, bảng `guardian_nudges` (Migration 003),
   Private Broadcast `guardian:${token}` có JWT, ẩn menu Navbar trên `/guardian/*`.
 - AI thật (`analyzeShieldInput`) trong `resolveAnalyzer()`, tín hiệu AUTO_SIGNAL có `accountHash` / `deviceHash`.
+- `getServerRepos()` giữ kho trên `globalThis` (Phase 4b): trước đó ở chế độ demo không có Supabase, báo cáo và
+  nhờ người thân trả 404 vì mỗi route có kho in-memory riêng.
 
 ## Việc mới — cần Lane 3 (Supabase)
 
-0. **[Lỗi trên `main`, chế độ demo không có Supabase] `getServerRepos()` cache bằng biến module**
-   (`src/lib/db/index.ts`, `cachedRepos`). Next.js đóng gói mỗi route thành bundle riêng nên mỗi route có kho
-   in-memory riêng: cảnh báo do `/api/shield/analyze` ghi thì `/api/shield/guardian`, `/api/shield/report` và
-   `/api/ops/*` đều không thấy (đã thử: báo cáo / nhờ người thân trả 404). Lane 2 đã tạm vá phía mình bằng
-   `globalThis` trong `_lib/repos.ts`, nhưng `/api/ops/*` vẫn tách riêng. Sửa tận gốc: lưu `cachedRepos` trên
-   `globalThis` (giống `__finshieldGuardianNudges`). Supabase thì không bị vì dữ liệu nằm ở DB.
 1. **Cho phép mã `ESCALATED_STOP` trong bảng `guardian_nudges`** (sửa CHECK ở Migration 004, hoặc thêm cột
    `escalated_stop_at TIMESTAMPTZ` cho `guardian_requests`).
    - Lý do: chống "đốt link". Kẻ gian cầm link bấm "Tôi đã gọi nói chuyện" trước thì người thân thật không còn
