@@ -87,6 +87,22 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 
 ---
 
+### Phase 4c: Benchmark-driven Upgrades (PROPOSED — chờ duyệt `ADR-008`)
+
+> Nguồn: [R03 Benchmark & UI Upgrade](../docs/research/R03_benchmark_antiscam_and_ui_upgrade.md). Trạng thái `PROPOSED` cho tới khi Team Lead chọn Tier.
+
+| ID | Pri | Lane | Task | Owner đề xuất | Status |
+| :--- | :-: | :-: | :--- | :--- | :-: |
+| `T-035` | P1 | `L1+L2` | **A1** Trí tuệ cộng đồng giữ riêng tư (cụm N cảnh báo theo `recipientAccountHash`) trên verdict | Codex + Antigravity | `PROPOSED` |
+| `T-036` | P1 | `L2` | **A2** Thanh Scam Kill-Chain 4 pha + câu hỏi "đang nghe điện thoại?" lên đầu form | Antigravity | `PROPOSED` |
+| `T-037` | P1 | `L1+L3` | **A3** Stop Rate KPI (audit khi người dùng chọn dừng/tiếp tục) trên `/ops` | Codex + Antigravity | `PROPOSED` |
+| `T-038` | P1 | `Shared` | **A4** Trust Center + AI Model Card + `/status` + `security.txt` | Claude + Antigravity | `PROPOSED` |
+| `T-039` | P1 | `L2` | **A5** Heatmap ELA X-Ray phía client (canvas) | Antigravity | `PROPOSED` |
+| `T-040` | P1 | `Shared` | **A6** Chế độ "Dễ đọc" cho người lớn tuổi (ThemeProvider) | Antigravity | `PROPOSED` |
+| `T-041` | P2 | `Shared` | **Tier B:** B1 `/story` scrollytelling · B2 preset lừa đảo mua bán online · B3 luật mẫu theo NHNN 2345 + "SIMO-ready" · B4 Shield Pulse · B5 Khoá an toàn 30 phút (mô phỏng) | Antigravity + Codex | `PROPOSED` |
+
+---
+
 ## Phase 5: Deliverables Production (02/12)
 
 | ID | Pri | Lane | Task | Owner | Status |
