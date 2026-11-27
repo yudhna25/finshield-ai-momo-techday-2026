@@ -1,6 +1,6 @@
-#!/usr/bin/env node
 /**
  * Tạo `.env.local` từ `.env.example` và sinh sẵn các khoá nội bộ ngẫu nhiên.
+ * (Không dùng dòng shebang: khi checkout CRLF trên Windows, Vitest không parse được `#!…\r`.)
  *
  * - Sinh mới: FINSHIELD_HMAC_SECRET, FINSHIELD_OPS_SESSION_SECRET, OPS_DEMO_PASSCODE.
  * - Để trống cho người dùng tự dán: khoá Supabase, SUPABASE_JWT_SECRET, DEEPSEEK_API_KEY.
