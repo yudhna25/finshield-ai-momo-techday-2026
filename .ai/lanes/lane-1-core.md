@@ -5,10 +5,10 @@
 - **Implementation Plan:** [`docs/superpowers/plans/2026-11-25-plan-1-lane-1-khanh-ai-core.md`](../../docs/superpowers/plans/2026-11-25-plan-1-lane-1-khanh-ai-core.md)
 - **AI Pair:** `Codex (GPT Sol 6.2 — Lead Engineer)` + `Gemini 4 Hydrogen (Worker/Researcher)`
 - **Exclusive Write Scope:** `src/lib/ai/`, `src/lib/detectors/`, `src/lib/policy/`, `src/lib/graph/`, `data/`, `tests/evals/`, `docs/research/R01*`, `docs/research/R02*`
-- **Active Branch:** `feat/p4-codex-ai-eval` (từ `40942df`, sẵn sàng review chéo)
-- **Current Lock:** Không có lock triển khai ở Lane 1. Nhánh đã bàn giao để review
-- **Latest Lane Handoff:** [Phase 4b AI, eval và API](../handoffs/20261127-1220_core_codex-ai-eval.md)
-- **Latest Lane Report:** [Kết quả kiểm chứng Phase 4b](../reports/20261127-1220_core_codex-ai-eval.md)
+- **Active Branch:** `feat/p4c-codex` (từ `be303db`, backend tại `2f8d064`)
+- **Current Lock:** Backend A1 và A3 đã bàn giao để review
+- **Latest Lane Handoff:** [Backend Phase 4c A1 và A3](../handoffs/20261127-1304_core_p4c-codex.md)
+- **Latest Lane Report:** [Kết quả kiểm chứng Phase 4c](../reports/20261127-1304_core_p4c-codex.md)
 - **Phản ứng sự cố:** [Quy trình break-glass](../../docs/research/R02_break_glass_recovery.md). Lane 1 đã soạn quy trình; diễn tập phối hợp ở Phase 4 sau deploy `T-014`.
 
 ---
@@ -28,3 +28,5 @@
 | `T-024` | Mở cổng AI, bổ sung lexicon và cập nhật tập eval | P4b | **DONE** trên nhánh | Holdout deterministic đạt recall CRITICAL `6/6`, FPR `0/17`, HIGH `7/20`, injection `4/4` |
 | `T-028` | Giới hạn theo IP cho Shield Analyze và Ops Investigate | P4b | **DONE** phần code | `10/phút` và `6/phút`. Quota ngày thuộc cấu hình deploy |
 | `T-030` | Giải thích AI, thời lượng từng tầng, dự phòng và tác động luật Ops | P4b | **DONE** backend | Phối hợp với nhánh UI của Antigravity để kiểm chứng tích hợp |
+| `T-035` | A1 trí tuệ cộng đồng theo HMAC | P4c | **DONE** backend | Test tại `d8a79f1` kiểm tra tín hiệu, mức độ và ẩn danh. Antigravity phụ trách UI |
+| `T-037` | A3 thu nhận quyết định và Stop Rate | P4c | **DONE** backend | Test tại `2f8d064` kiểm tra ghi audit, phiên Ops và phân trang. Antigravity phụ trách UI |
