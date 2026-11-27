@@ -89,11 +89,11 @@ export function JudgeTourPopover() {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label="Hướng dẫn trải nghiệm 3 phút cho Ban Giám khảo"
-        className="pressable zen-focus inline-flex h-9 items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] px-3 text-xs font-medium text-[var(--fs-ink-base)] hover:border-[var(--fs-border-subtle)] hover:text-[var(--fs-ink-strong)]"
+        className="pressable zen-focus inline-flex h-9 items-center gap-2 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] px-3 text-[13.5px] font-medium text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)]"
       >
-        <Compass className="h-3.5 w-3.5 text-[var(--fs-brand)]" aria-hidden="true" />
-        <span className="hidden whitespace-nowrap lg:inline">Trải nghiệm 3p</span>
-        <span className="rounded-full bg-[var(--fs-neutral-soft)] px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[var(--fs-ink-strong)]">
+        <Compass className="h-4 w-4 text-[var(--fs-brand-ink)]" aria-hidden="true" />
+        <span className="whitespace-nowrap">Tour</span>
+        <span className="font-mono text-[12px] font-semibold tabular-nums text-[var(--fs-ink-strong)]">
           {doneCount}/4
         </span>
       </button>

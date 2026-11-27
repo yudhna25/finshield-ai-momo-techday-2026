@@ -102,8 +102,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setEasyRead(readStoredEasyRead());
   }, []);
 
+  // ADR-009: thế giới "Bằng chứng nổi khối" mặc định nền tối cho /, /ops, /developers;
+  // /guardian vẫn khoá sáng (allowThemeToggle = false). Resolver gốc giữ nguyên hợp đồng.
+  const designDefault: SurfaceTheme = config.role === 'guardian' ? config.defaultTheme : 'dark';
   const theme: SurfaceTheme = config.allowThemeToggle
-    ? (overrides[config.role] ?? config.defaultTheme)
+    ? (overrides[config.role] ?? designDefault)
     : config.defaultTheme;
 
   // Sync ZEN Kaiz semantic attributes onto <html> so CSS variables switch atomically.
@@ -141,13 +144,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const toggleTheme = useCallback(() => {
     if (!config.allowThemeToggle) return;
     setOverrides((prev) => {
-      const current = prev[config.role] ?? config.defaultTheme;
+      const current = prev[config.role] ?? designDefault;
       const nextTheme: SurfaceTheme = current === 'dark' ? 'light' : 'dark';
       const updated = { ...prev, [config.role]: nextTheme };
       writeStoredOverrides(updated);
       return updated;
     });
-  }, [config.allowThemeToggle, config.defaultTheme, config.role]);
+  }, [config.allowThemeToggle, designDefault, config.role]);
 
   const toggleEasyRead = useCallback(() => {
     setEasyRead((prev) => {
