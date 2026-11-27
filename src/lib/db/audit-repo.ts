@@ -36,14 +36,27 @@ export function createAuditLogRepo(client: SupabaseClient): AuditLogRepo {
     },
 
     async listRecent(limit = 50): Promise<AuditLogEntry[]> {
-      const { data, error } = await client
-        .from('audit_logs')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(limit);
-
-      if (error) throw new Error(`Failed to list audit logs: ${error.message}`);
-      return ((data as AuditLogRow[] | null) ?? []).map(mapAuditRow);
+      const entries: AuditLogEntry[] = [];
+      let cursor: AuditLogRow | undefined;
+      while (entries.length < limit) {
+        const pageSize = Math.min(limit - entries.length, 1000);
+        const query = client.from('audit_logs').select('*')
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .limit(pageSize);
+        // New audit rows can arrive between pages. Continue from the last row read.
+        if (cursor) {
+          const time = cursor.created_at;
+          query.or(`created_at.lt.${time},and(created_at.eq.${time},id.lt.${JSON.stringify(cursor.id)})`);
+        }
+        const { data, error } = await query;
+        if (error) throw new Error(`Failed to list audit logs: ${error.message}`);
+        const page = (data as AuditLogRow[] | null) ?? [];
+        entries.push(...page.map(mapAuditRow));
+        if (page.length < pageSize) break;
+        cursor = page[page.length - 1];
+      }
+      return entries;
     },
   };
 }
