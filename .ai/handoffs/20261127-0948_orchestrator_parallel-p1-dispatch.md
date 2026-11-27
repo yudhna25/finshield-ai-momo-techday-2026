@@ -117,3 +117,20 @@ Sau mỗi lần merge: chạy lại `npm test`, `typecheck`, `build`, `eval --sp
   - **Lưu ý cho demo/test:** điều kiện luật ghép theo **AND**. Luật `typologies + accountHashes` chỉ khớp request có **cả** đúng loại lừa đảo **và** đúng tài khoản. Request mẫu shipper ở `/developers` thoả cả hai.
 - **Live URL:** https://finshield-ai-phi.vercel.app (Antigravity dùng để kiểm tra UI trên production).
 
+## 7. Kiểm tra UI trên production (`27/11 ~11:45`, Claude)
+
+**Đạt:**
+- Trang chủ desktop 1366px và mobile 375px không tràn ngang.
+- Preset bill → CRITICAL 96 (Vision).
+- Preset shipper → CRITICAL 100; modal Phanh 15 giây cân giữa ở 1366px.
+- Drawer Người thân → mã đối chiếu 4 số + QR + link.
+- Trang `/guardian/[token]` trên mobile → bấm "DỪNG" + lời nhắn nhanh → màn hình người gửi nhận **ngay** "Anh Minh Demo khuyên bạn DỪNG GIAO DỊCH NGAY!" qua Realtime riêng.
+- `/developers` → API v1 thật 200 trong 129 ms, CRITICAL, khớp `base-pol-apk`.
+- `/ops` hiện màn hình đăng nhập passcode. Phần sau đăng nhập đã kiểm bằng API e2e; UI sau đăng nhập chưa xem vì Claude không nhập passcode trên production.
+
+**Việc mới cho Antigravity (thêm vào `T-032`):**
+- **P1-UI — Navbar tràn ngang 134 px ở bề rộng 640–901 px** (iPad dọc 768 px): `scrollWidth` 902 > `innerWidth` 768. Cụm phải (`order-2 … sm:order-3`: badge luật, "Trải nghiệm 3p", nút giao diện) không xuống dòng hay co lại, nên modal và nội dung bị lệch khi trang cuộn ngang.
+  - Orchestrator **cho phép sửa `src/components/shared/Navbar.tsx`** chỉ cho lỗi này (`ADR-006` §1 mở khoá có kiểm soát).
+  - DoD: `scrollWidth === innerWidth` tại 640, 768, 900, 1024, 1366 px; thêm assertion vào `tests/shared/navbar-theme.test.ts` nếu khả thi.
+- **P2 copy:** nhãn ô passcode `/ops` đang hiện tên biến kỹ thuật "(OPS_DEMO_PASSCODE)". Đổi thành "Mã truy cập trong Hướng dẫn sử dụng".
+
