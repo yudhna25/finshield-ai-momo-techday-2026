@@ -27,7 +27,7 @@ Xem mockup: `.claude/launch.json` cấu hình `mockups` (python http.server :480
 1. ✅ **XONG `/` + màn kết quả** (commit sau `2163363`, xem `git log`). Đã làm theo `docs/design/mockups/home.html` + `result.html`:
    - `ReliefStage` (TS, port `docs/design/mockups/relief.js`): anime.js điều khiển `sweep`/`heat`; dữ liệu thật: lưới ELA từ `shield/ela-heatmap.ts` (ảnh), cụm từ/tín hiệu `psych-*` (văn bản), mẫu bill cho màn chờ. Reduced-motion → khung tĩnh.
    - Viết lại trình bày (gọi lại module logic có sẵn): `(consumer)/page.tsx`, `UniversalShieldBox`, `QuickSampleStrip` (sổ ghi 5 vật chứng), `VerdictHeroCard` (đầu phán quyết + thước chồng khối, KHÔNG chip eyebrow trên tiêu đề), `ScamKillChainBar` (4 pha), `AnalysisStreamCard` (bằng chứng theo tầng), `CognitiveCoolingOffModal` → **ngăn kéo phải**, không che bằng chứng, gọi `cool(15000)`, `SafetyLockCard` (ghi "Mô phỏng"). GSAP: timeline lộ phán quyết.
-2. ✅ **XONG `/story`**. Tiếp → 3. ✅ **XONG `/guardian`** → 4. `/ops` (lưới chỉ mảnh) → 5. `/developers` `/trust` `/status`.
+2. ✅ **XONG `/story`**. Tiếp → 3. ✅ **XONG `/guardian`** → 4. ✅ **XONG `/ops` (màn passcode + đầu trang; bảng sau đăng nhập chỉ nhận token mới, chưa xem lại vì cần mã trong .env.local)** → 5. `/developers` `/trust` `/status`.
 6. Mỗi trang: `npm test` + `tsc` + `next build` + xem 375/768/1366 → commit.
 7. Merge `--no-ff` vào `main`, deploy Vercel MCP (`create_deployment` từ `main`), chạy tour BGK trên production, chụp ảnh "sau"; `DESIGN.md` qua Impeccable documenter + finish review.
 
