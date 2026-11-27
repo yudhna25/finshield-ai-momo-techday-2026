@@ -18,8 +18,16 @@ interface CognitiveCoolingOffModalProps {
   onClose: (outcome: CoolingOffOutcome) => void;
 }
 
-/** Khối trong thẻ kết quả: chỉ bật Phanh 15 giây khi người dùng bấm "Tiếp tục chuyển" (ADR-007 §3). */
-export function CoolingOffStatus({ outcome, onOpen }: { outcome?: CoolingOffOutcome; onOpen: () => void }) {
+/** Khối trong thẻ kết quả: chỉ bật Phanh 15 giây khi người dùng bấm "Tiếp tục chuyển" (ADR-007 §3), kèm nút Dừng ngay cho Stop Rate (ADR-008 A3). */
+export function CoolingOffStatus({
+  outcome,
+  onOpen,
+  onStop,
+}: {
+  outcome?: CoolingOffOutcome;
+  onOpen: () => void;
+  onStop?: () => void;
+}) {
   if (outcome === 'stopped') {
     return (
       <div className="flex items-start gap-2.5 rounded-2xl border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] p-3.5 text-[13.5px] font-medium text-[var(--fs-safe-ink)]">
@@ -29,21 +37,33 @@ export function CoolingOffStatus({ outcome, onOpen }: { outcome?: CoolingOffOutc
     );
   }
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] p-3.5 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-3 rounded-2xl border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] p-3.5">
       <div className="min-w-0 flex-1 text-[13.5px] leading-snug text-[var(--fs-info-ink)]">
         {outcome === 'continued'
           ? 'Bạn đã tự kiểm tra qua Phanh 15 giây. Nếu vẫn chuyển, hãy đối chiếu kỹ tên người nhận trong app ngân hàng trước khi xác nhận.'
           : 'Nếu bạn vẫn định chuyển tiền sau khi xem bằng chứng, Phanh nhận thức 15 giây sẽ bật khi bạn bấm Tiếp tục chuyển.'}
       </div>
       {outcome !== 'continued' && (
-        <button
-          type="button"
-          onClick={onOpen}
-          className="pressable zen-focus inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-4 py-2 text-[13px] font-semibold text-[var(--fs-ink-strong)] hover:border-[var(--fs-border-strong)] hover:bg-[var(--fs-surface-subtle)] sm:ml-auto"
-        >
-          <Hourglass className="h-4 w-4 text-[var(--fs-info)]" aria-hidden="true" />
-          Tiếp tục chuyển
-        </button>
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          {onStop && (
+            <button
+              type="button"
+              onClick={onStop}
+              className="pressable zen-focus inline-flex min-h-[44px] flex-1 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-neutral-solid)] px-4 py-2 text-[13.5px] font-semibold text-[var(--fs-on-neutral)] shadow-[var(--fs-shadow-1)] hover:bg-[var(--fs-neutral-hover)]"
+            >
+              <ShieldCheck className="h-4 w-4 text-[var(--fs-safe)]" aria-hidden="true" />
+              Dừng lại, không chuyển
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onOpen}
+            className="pressable zen-focus inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-4 py-2 text-[13px] font-semibold text-[var(--fs-ink-strong)] hover:border-[var(--fs-border-strong)] hover:bg-[var(--fs-surface-subtle)]"
+          >
+            <Hourglass className="h-4 w-4 text-[var(--fs-info)]" aria-hidden="true" />
+            Tiếp tục chuyển
+          </button>
+        </div>
       )}
     </div>
   );

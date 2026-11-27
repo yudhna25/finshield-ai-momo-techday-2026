@@ -110,11 +110,13 @@ export function GuardianCoSign({
   senderOnCall = false,
   presetDemo = false,
   onEngaged,
+  onRequested,
 }: {
   verdict: RiskVerdict;
   senderOnCall?: boolean;
   presetDemo?: boolean;
   onEngaged?: () => void;
+  onRequested?: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
@@ -166,11 +168,13 @@ export function GuardianCoSign({
         expired={wait.phase === 'expired' || wait.phase === 'missing'}
         onOpen={() => {
           onEngaged?.();
+          onRequested?.();
           setOpen(true);
         }}
         onNewLink={() => {
           setLink(null);
           seenNudges.current = 0;
+          onRequested?.();
           setOpen(true);
         }}
       />

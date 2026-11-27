@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Eye,
   EyeOff,
   FileSearch2,
+  Flame,
   QrCode,
   ScanLine,
   ShieldAlert,
@@ -13,12 +14,19 @@ import {
 } from 'lucide-react';
 import type { PreparedImage } from '@/components/consumer/ImageCompressor';
 import type { ForensicsSignal } from '@/shared/types';
+import {
+  computeClientElaFromDataUrl,
+  elaIntensityToVisual,
+  type ElaHeatmapResult,
+} from './ela-heatmap';
 
 export interface ReceiptForensicsOverlayProps {
   image: PreparedImage;
   isScanning: boolean;
   signals?: ForensicsSignal[];
 }
+
+type OverlayViewMode = 'ela' | 'boxes' | 'raw';
 
 function formatBboxBadge(sig: ForensicsSignal): string {
   if (sig.id.includes('ela')) return 'ELA 8×8';
@@ -48,21 +56,38 @@ function formatBytes(bytes: number) {
 }
 
 /**
- * ZEN Kaiz ScannerViewport × Norton Genie Forensic X-Ray:
+ * ZEN Kaiz ScannerViewport × Evidence Noir Forensic X-Ray (ADR-006 + ADR-008 A5):
  * - While scanning: animated `zen-scan` laser beam + viewfinder corners.
- * - After verdict: interactive `bboxZone` callout boxes anchored directly on the uploaded receipt/chat/QR
- *   with a clean segmented toggle between "Soi vùng bất thường" and "Ảnh gốc".
+ * - Client-side ELA Heatmap (JPEG Q≈90 canvas re-encode): multi-cell error-level grid + X-Ray scanline,
+ *   without modifying the server upload contract.
+ * - Server-verified `bboxZone` interactive callout boxes layered cleanly on top.
  */
 export function ReceiptForensicsOverlay({
   image,
   isScanning,
   signals = [],
 }: ReceiptForensicsOverlayProps) {
-  const [showOverlay, setShowOverlay] = useState(true);
+  const [viewMode, setViewMode] = useState<OverlayViewMode>('ela');
   const [activeSignalId, setActiveSignalId] = useState<string | null>(null);
+  const [heatmap, setHeatmap] = useState<ElaHeatmapResult | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+    setHeatmap(null);
+    void computeClientElaFromDataUrl(image.imageBase64).then((result) => {
+      if (alive) setHeatmap(result);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [image.imageBase64]);
 
   const boxedSignals = useMemo(
-    () => signals.filter((s): s is ForensicsSignal & { bboxZone: NonNullable<ForensicsSignal['bboxZone']> } => Boolean(s.bboxZone)),
+    () =>
+      signals.filter(
+        (s): s is ForensicsSignal & { bboxZone: NonNullable<ForensicsSignal['bboxZone']> } =>
+          Boolean(s.bboxZone),
+      ),
     [signals],
   );
 
@@ -73,6 +98,9 @@ export function ReceiptForensicsOverlay({
 
   const meta = image.clientImageMeta;
   const hasTamperSignals = boxedSignals.length > 0 || Boolean(meta.softwareTag);
+  const showHeatmap = !isScanning && viewMode === 'ela' && heatmap !== null;
+  const showBoxes = !isScanning && viewMode !== 'raw' && boxedSignals.length > 0;
+  const showToggle = !isScanning && (boxedSignals.length > 0 || heatmap !== null);
 
   return (
     <section
@@ -108,25 +136,49 @@ export function ReceiptForensicsOverlay({
           </div>
         </div>
 
-        {!isScanning && boxedSignals.length > 0 && (
-          <div className="inline-flex items-center rounded-full border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-0.5 text-[11px]">
+        {showToggle && (
+          <div
+            role="tablist"
+            aria-label="Chế độ xem pháp y ảnh"
+            className="inline-flex flex-wrap items-center rounded-full border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-0.5 text-[11px]"
+          >
             <button
               type="button"
-              onClick={() => setShowOverlay(true)}
+              role="tab"
+              aria-selected={viewMode === 'ela'}
+              onClick={() => setViewMode('ela')}
               className={`pressable inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
-                showOverlay
+                viewMode === 'ela'
                   ? 'bg-[var(--fs-neutral-solid)] text-[var(--fs-on-neutral)]'
                   : 'text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]'
               }`}
             >
-              <Eye className="h-3 w-3" aria-hidden="true" />
-              Vùng nghi vấn ({boxedSignals.length})
+              <Flame className="h-3 w-3" aria-hidden="true" />
+              Heatmap ELA
             </button>
+            {boxedSignals.length > 0 && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'boxes'}
+                onClick={() => setViewMode('boxes')}
+                className={`pressable inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
+                  viewMode === 'boxes'
+                    ? 'bg-[var(--fs-neutral-solid)] text-[var(--fs-on-neutral)]'
+                    : 'text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]'
+                }`}
+              >
+                <Eye className="h-3 w-3" aria-hidden="true" />
+                Vùng ({boxedSignals.length})
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => setShowOverlay(false)}
+              role="tab"
+              aria-selected={viewMode === 'raw'}
+              onClick={() => setViewMode('raw')}
               className={`pressable inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium ${
-                !showOverlay
+                viewMode === 'raw'
                   ? 'bg-[var(--fs-neutral-solid)] text-[var(--fs-on-neutral)]'
                   : 'text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]'
               }`}
@@ -147,6 +199,49 @@ export function ReceiptForensicsOverlay({
             className="block max-h-[380px] w-auto max-w-full object-contain"
           />
 
+          {/* A5: Client-side Multi-Cell ELA Heatmap Grid + Subtle X-Ray Scanline */}
+          {showHeatmap && heatmap && (
+            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+              <svg
+                viewBox={`0 0 ${heatmap.cols} ${heatmap.rows}`}
+                preserveAspectRatio="none"
+                className="h-full w-full"
+              >
+                {heatmap.cells.map((cell) => {
+                  const visual = elaIntensityToVisual(cell.intensity);
+                  return (
+                    <rect
+                      key={`${cell.row}-${cell.col}`}
+                      x={cell.col}
+                      y={cell.row}
+                      width={1}
+                      height={1}
+                      fill={visual.fill}
+                      stroke={visual.stroke}
+                      strokeWidth={0.04}
+                    />
+                  );
+                })}
+                {heatmap.hasAnomaly && (
+                  <rect
+                    x={heatmap.peakCol}
+                    y={heatmap.peakRow}
+                    width={1}
+                    height={1}
+                    fill="none"
+                    stroke="#FFC4B5"
+                    strokeWidth={0.12}
+                  />
+                )}
+              </svg>
+
+              {/* Evidence Noir X-Ray Scanline Sweep */}
+              <div className="animate-zen-scan absolute inset-x-0 top-0 h-10 bg-gradient-to-b from-transparent via-[rgba(73,155,255,0.22)] to-transparent">
+                <div className="absolute inset-x-0 top-1/2 h-[1.5px] bg-[#499BFF]/80 shadow-[0_0_10px_rgba(73,155,255,0.75)]" />
+              </div>
+            </div>
+          )}
+
           {/* Live Laser Sweep while analyzing */}
           {isScanning && (
             <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
@@ -161,9 +256,9 @@ export function ReceiptForensicsOverlay({
             </div>
           )}
 
-          {/* Interactive Forensic Bounding Boxes */}
-          {!isScanning && showOverlay && boxedSignals.length > 0 && (
-            <div className="absolute inset-0">
+          {/* Interactive Forensic Bounding Boxes (Server-verified) */}
+          {showBoxes && (
+            <div className="absolute inset-0 z-10">
               {boxedSignals.map((sig, idx) => {
                 const isSelected = selectedSignal?.id === sig.id;
                 const style = normalizeBboxStyle(sig.bboxZone);
@@ -172,6 +267,7 @@ export function ReceiptForensicsOverlay({
                   <button
                     key={sig.id}
                     type="button"
+                    data-fs-overlay="true"
                     onClick={() => setActiveSignalId(sig.id)}
                     style={style}
                     aria-label={`Vùng nghi vấn ${idx + 1}: ${sig.title}`}
@@ -208,6 +304,33 @@ export function ReceiptForensicsOverlay({
           </div>
         )}
       </div>
+
+      {/* Client ELA Heatmap Legend Bar */}
+      {showHeatmap && heatmap && (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3.5 py-2 font-mono text-[10.5px] text-[var(--fs-ink-muted)]">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-[var(--fs-ink-strong)]">
+              ELA Client ({heatmap.cols}×{heatmap.rows} · JPEG Q90)
+            </span>
+            {meta.wasReencoded ? (
+              <span>Ảnh đã nén trước · chỉ tham khảo</span>
+            ) : (
+              <span className="tabular-nums">Độ lệch cục bộ {heatmap.elaScore}/100</span>
+            )}
+          </div>
+          <div className="flex items-center gap-1.5" aria-label="Thang màu sai khác ELA">
+            <span>Thấp</span>
+            <span
+              className="inline-block h-2 w-16 rounded-full"
+              style={{
+                background: 'linear-gradient(90deg, rgba(73,155,255,0.45), rgba(255,199,89,0.75), rgba(251,103,67,0.9))',
+              }}
+              aria-hidden="true"
+            />
+            <span>Cao</span>
+          </div>
+        </div>
+      )}
 
       {/* Forensic Metadata & Selected Anomaly Callout */}
       <div className="space-y-2.5 p-3.5">
