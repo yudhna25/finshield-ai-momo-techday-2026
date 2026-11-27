@@ -94,3 +94,38 @@ Team Lead tạm giữ cả 3 Lane và yêu cầu chạy song song bước 1–5 
   - Codex: `T-024`, `T-028`, `T-030` (backend).
   - Antigravity: `T-026`, `T-032`, `T-030` (UI).
 - **Tiếp theo:** Team Lead dựng hạ tầng (27/11) → deploy `T-014` (28/11) → live eval holdout `T-015` (29/11) → `T-016` Feature Freeze (01/12).
+
+---
+
+## 7. Bổ sung — Kiểm tra live trên máy Team Lead (`27/11 ~10:45`)
+
+- **`.env.local`:** đủ khoá. Kiểm tra cấu trúc không in giá trị: legacy JWT `anon`/`service_role` đúng role và cùng project ref; Legacy JWT Secret **khớp chữ ký** anon key; DeepSeek key dạng `sk-`.
+  - Đã sửa 1 lỗi: `NEXT_PUBLIC_SUPABASE_URL` bị dán kèm đuôi `/rest/v1/`; đã cắt về URL gốc.
+- **Supabase (22/22 OK)** qua `supabase-js`:
+  - 9 bảng; seed 4 luật nền, 20 mẫu KB, API key sandbox; cột `sender_on_call`.
+  - RPC `search_scam_patterns_kb` + `ops_decide_policy_tx` (`INVALID_ACTION` không gây thay đổi); seed eval `NULL`.
+  - Khoá anon **không** đọc được `scam_alerts`/`api_keys_demo`/`guardian_requests`/`audit_logs`, đọc được 4 luật ACTIVE, **bị chặn** gọi RPC duyệt luật (`42501`).
+- **`npm run smoke:deepseek` → thoát 0:**
+  - [1/2] văn bản OK, `deepseek-flash`.
+  - [2/2] **Vision OK** (đọc đúng màu), nên giữ `DEEPSEEK_VISION_ENABLED=true`.
+  - Chi phí ước tính khoảng 5 VND.
+- **End-to-end trên `next dev` + Supabase + DeepSeek thật: 17/17 OK.**
+  - Health `ok`, `warnings: []`.
+  - Shipper → CRITICAL 100 (luật nền).
+  - Link phishing → DeepSeek thật, CRITICAL 95, khoảng 3 s, ~10,5 VND.
+  - Guardian 201 + có JWT Realtime riêng; Report 200.
+  - Ops passcode → VERIFIED; passcode sai → 401; alert hiện trong hàng đợi (`••••8821`).
+  - 3-Agent → `DRAFT_BY_AI` (Forensics/Mule DONE, **Policy Drafter FALLBACK**).
+  - Duyệt → ACTIVE (contained 1) → API v1 khớp luật ngay → thu hồi luật thử 200.
+  - SSE Ops nhận `connected` từ Supabase Realtime.
+- **Trình duyệt:**
+  - Preset `fake-bill-8m5` → **CRITICAL 97** nhờ Vision (khoảng 4 s); banner Realtime hiện luật vừa duyệt.
+  - Vẫn chỉ 1 bằng chứng EXIF, không có ô ELA (`T-026`).
+  - Chi phí hiển thị "~23,666đ" dễ hiểu nhầm.
+  - Thời gian từng tầng bị cộng dồn.
+- **Dữ liệu thử đã ghi vào Supabase:** khoảng 3 alert, 1 yêu cầu Guardian, 1 hồ sơ điều tra, 1 luật (đã **REVOKED**), audit log và khoảng 8 lượt quota DeepSeek. Không ảnh hưởng demo; có thể giữ làm dữ liệu minh hoạ.
+- **Việc mới giao:**
+  - Codex: Policy Drafter fallback + thời gian từng tầng (`T-030`).
+  - Antigravity: định dạng chi phí (`T-032`).
+  - Chi tiết ở dispatch §6.
+
