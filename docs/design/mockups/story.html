@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinShield AI — Câu chuyện (mockup)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+.intro { padding: clamp(40px, 6vw, 96px) 0 48px; max-width: 980px; }
+.intro .lede { margin-top: 20px; }
+.intro .cta { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 28px; }
+.book { display: grid; grid-template-columns: 220px 1fr; gap: clamp(24px, 4vw, 64px); padding-bottom: 96px; }
+.toc { position: sticky; top: 84px; align-self: start; display: grid; gap: 2px; }
+.toc a { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: center; padding: 10px 8px; border-radius: 10px; text-decoration: none; color: var(--fg-3); font-size: 15px; }
+.toc a .n { font: 700 13px var(--font-mono); }
+.toc a.on { color: var(--fg); background: var(--surface); }
+.toc a.on .n { color: var(--lime); }
+.toc .prog { height: 3px; border-radius: 2px; background: var(--surface-3); margin: 14px 8px 0; overflow: hidden; }
+.toc .prog i { display: block; height: 100%; width: 20%; background: var(--lime); transition: width .4s var(--ease-out); }
+.ch { padding: 56px 0; border-top: 1px solid var(--line); scroll-margin-top: 80px; }
+.ch h2 { max-width: 22ch; }
+.ch .body { margin-top: 18px; color: var(--fg-2); max-width: 62ch; font-size: 18px; }
+.ch .vis { margin-top: 34px; }
+.facts { display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid var(--line-strong); }
+.facts div { padding: 20px 20px 20px 0; border-bottom: 1px solid var(--line); }
+.facts div:nth-child(odd) { border-right: 1px solid var(--line); }
+.facts div:nth-child(even) { padding-left: 20px; }
+.facts b { display: block; font: 700 clamp(28px, 3vw, 44px)/1.05 var(--font-mono); color: var(--fg); }
+.facts p { color: var(--fg-2); font-size: 15px; margin-top: 6px; }
+.facts cite { display: block; font: 500 12px var(--font-mono); color: var(--fg-3); font-style: normal; margin-top: 8px; }
+.gap { margin-top: 22px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.gap div { padding: 16px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); }
+.gap div b { display: block; margin-top: 4px; }
+.gap .blind { border-color: color-mix(in oklab, var(--danger) 45%, transparent); }
+.gap .ours { border-color: color-mix(in oklab, var(--lime) 45%, transparent); }
+.stage-s { height: 380px; }
+.stage-s .hud { left: 18px; top: 16px; }
+.chain4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+.chain4 span { padding: 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-weight: 600; font-size: 15px; }
+.chain4 span small { display: block; font: 500 12px var(--font-mono); color: var(--danger); margin-bottom: 4px; }
+.keys { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 14px; align-items: center; }
+.key { padding: 20px; border-radius: var(--r-lg); background: var(--surface); border: 1px solid var(--line); }
+.key b { display: block; font: 700 19px var(--font-display); }
+.key p { font-size: 14.5px; color: var(--fg-3); margin-top: 6px; }
+.key.lock { border-color: color-mix(in oklab, var(--lime) 50%, transparent); }
+.plus { font: 700 28px var(--font-mono); color: var(--fg-3); }
+.loop { width: 100%; height: auto; }
+.limits { margin-top: 22px; display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.limits ul { list-style: none; display: grid; gap: 10px; }
+.limits li { padding-left: 18px; position: relative; color: var(--fg-2); font-size: 15.5px; }
+.limits li::before { content: ""; position: absolute; left: 0; top: .6em; width: 8px; height: 8px; border-radius: 2px; background: var(--uv); }
+.code { font: 500 14px/1.7 var(--font-mono); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px 18px; overflow-x: auto; color: var(--fg-2); }
+.code b { color: var(--lime); font-weight: 500; }
+.reveal { opacity: 0; transform: translateY(16px); transition: opacity .7s var(--ease-out), transform .7s var(--ease-out); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; } }
+@media (max-width: 1000px) {
+  .book { grid-template-columns: 1fr; }
+  .toc { position: sticky; top: 60px; z-index: 5; grid-auto-flow: column; overflow-x: auto; background: var(--bg); padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .toc a { grid-template-columns: auto; white-space: nowrap; } .toc a span:not(.n) { display: none; } .toc .prog { display: none; }
+  .facts { grid-template-columns: 1fr; } .facts div:nth-child(odd) { border-right: 0; } .facts div:nth-child(even) { padding-left: 0; }
+  .gap, .chain4 { grid-template-columns: 1fr 1fr; }
+  .keys { grid-template-columns: 1fr; } .plus { justify-self: center; }
+  .limits { grid-template-columns: 1fr; }
+  .stage-s { height: 300px; }
+}
+</style>
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="home.html"><span class="brand-mark"><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i></span>FinShield AI</a>
+  <nav class="nav-links" aria-label="Chính"><a href="home.html">Kiểm tra</a><a href="story.html" aria-current="page">Câu chuyện</a><a href="ops.html">Vận hành Ops</a><a href="developers.html">API đối tác</a></nav>
+  <div class="nav-right"><button class="nav-pill rules" type="button"><span class="dot"></span><span class="num">4</span> luật đang bảo vệ</button><button class="nav-pill easy" type="button">Aa Dễ đọc</button><button class="nav-pill" type="button">Tour <span class="num">0/4</span></button><button class="icon-btn menu-btn" type="button" aria-label="Mở menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+</div></header>
+
+<main class="wrap">
+  <section class="intro">
+    <h1 class="display">Từ cảnh báo tài khoản đến bằng chứng minh bạch, ngay trước giây phút chuyển tiền.</h1>
+    <p class="lede">Năm chương, khoảng 80 giây đọc: vì sao FinShield đặt bằng chứng và con người làm trung tâm, nối lá chắn cho gia đình Việt với vòng lặp Fraud Ops có người duyệt.</p>
+    <div class="cta"><a class="btn btn-primary" href="#c1"><span class="k"></span>Đọc từ chương 1</a><a class="btn btn-ghost" href="home.html">Thử kiểm tra ngay</a><a class="btn btn-ghost" href="trust-status.html">Trust Center</a></div>
+  </section>
+
+  <div class="book">
+    <nav class="toc" aria-label="Các chương">
+      <a href="#c1" class="on"><span class="n">01</span><span>Vấn đề cốt lõi</span></a>
+      <a href="#c2"><span class="n">02</span><span>Bằng chứng minh bạch</span></a>
+      <a href="#c3"><span class="n">03</span><span>Mạng an toàn gia đình</span></a>
+      <a href="#c4"><span class="n">04</span><span>Vòng lặp Agentic Ops</span></a>
+      <a href="#c5"><span class="n">05</span><span>Tác động & minh bạch AI</span></a>
+      <div class="prog"><i id="prog"></i></div>
+    </nav>
+
+    <div>
+      <article class="ch" id="c1" style="border-top:0;padding-top:0">
+        <h2 class="h2 reveal">Sinh trắc học chặn kẻ trộm mật khẩu — nhưng không ngăn được nạn nhân tự chuyển tiền khi bị thao túng.</h2>
+        <p class="body reveal">Kẻ gian đã chuyển sang tấn công tâm lý: giữ máy, tạo hoảng loạn, cô lập để chính nạn nhân tự quét mặt xác nhận giao dịch. Khoảng trống nằm ở tầng nội dung: bill giả, đoạn chat giả danh, mã QR cài APK.</p>
+        <div class="vis reveal">
+          <div class="facts">
+            <div><b>~18.900 tỷ đ</b><p>Ước tính thiệt hại lừa đảo trực tuyến năm 2024 (~1/220 người dùng smartphone là nạn nhân)</p><cite>Nguồn: Hiệp hội An ninh mạng Quốc gia (NCA), 2024</cite></div>
+            <div><b>~89%</b><p>Nạn nhân có chia sẻ với người thân — nhưng thường sau khi đã mất tiền</p><cite>Nguồn: NCA 2024</cite></div>
+            <div><b>~45,69%</b><p>Tỉ lệ nạn nhân trình báo cơ quan chức năng</p><cite>Nguồn: NCA 2024</cite></div>
+            <div><b>&gt; 1/4 · ~30×</b><p>Phiên lừa đảo diễn ra khi đang nghe điện thoại, phổ biến gấp ~30 lần phiên hợp lệ</p><cite>Nguồn: BioCatch</cite></div>
+          </div>
+          <div class="gap"><div><span class="small">Lớp đã có</span><b>Sinh trắc học QĐ 2345</b></div><div class="blind"><span class="small">Điểm mù tâm lý</span><b>Cuộc gọi · chat · bill giả</b></div><div class="ours"><span class="small">FinShield bổ sung</span><b>Kiểm trước bằng bằng chứng</b></div></div>
+        </div>
+      </article>
+
+      <article class="ch" id="c2">
+        <h2 class="h2 reveal">Soi từng điểm ảnh biên lai và bóc tách chuỗi thao túng 4 pha trong vài giây.</h2>
+        <p class="body reveal">Thay vì hộp đen chỉ báo “nguy hiểm”, vùng bị sửa nổi lên thành khối. Lọc nhanh 0 đồng chạy trước; Vision AI chỉ được gọi khi cần và chỉ được nâng rủi ro, không bao giờ tự hạ mức cảnh báo.</p>
+        <div class="vis reveal">
+          <div class="stage stage-s"><canvas id="r2"></canvas><span class="corner tl"></span><span class="corner tr"></span><span class="corner bl"></span><span class="corner br"></span><div class="hud"><span class="measure">Bill mẫu · ELA phía máy bạn</span></div></div>
+          <div class="chain4"><span><small>PHA 1</small>Mồi nhử</span><span><small>PHA 2</small>Cô lập</span><span><small>PHA 3</small>Hối thúc</span><span><small>PHA 4</small>Chiếm quyền</span></div>
+        </div>
+      </article>
+
+      <article class="ch" id="c3">
+        <h2 class="h2 reveal">Đưa người thân từ “hậu kiểm hối tiếc” lên “tiền kiểm hai chìa khoá”.</h2>
+        <p class="body reveal">Khi rủi ro cao, giao dịch cần chìa khoá thứ hai: người thân mở một đường link, thấy đúng bằng chứng, và bấm đồng ý hoặc dừng. Phanh 15 giây chỉ bật khi bạn chủ động bấm “Tiếp tục chuyển”.</p>
+        <div class="vis reveal keys">
+          <div class="key"><span class="measure">Chìa 1</span><b>Bạn</b><p>Thấy bằng chứng, trả lời 2 câu hỏi trong 15 giây nguội đầu.</p></div>
+          <span class="plus">+</span>
+          <div class="key"><span class="measure">Chìa 2</span><b>Người thân</b><p>Nhận link /guardian, đọc chữ to, bấm một lần.</p></div>
+          <span class="plus">=</span>
+          <div class="key lock"><span class="measure lime">Mở khoá</span><b>Chuyển tiền</b><p>Hoặc dừng lại — khoá 30 phút khi đang nghe máy lạ (mô phỏng).</p></div>
+        </div>
+      </article>
+
+      <article class="ch" id="c4">
+        <h2 class="h2 reveal">3 AI agent điều tra cụm tài khoản mule trong vài giây — con người giữ quyền ký duyệt duy nhất.</h2>
+        <p class="body reveal">Cảnh báo từ người dùng đi vào /ops. Agent điều tra, agent đồ thị và agent soạn luật làm việc song song; chuyên viên duyệt, luật áp dụng ngay cho cả ứng dụng lẫn API đối tác mà không cần deploy lại.</p>
+        <div class="vis reveal">
+          <svg class="loop" viewBox="0 0 900 220" role="img" aria-label="Vòng lặp: cảnh báo, 3 agent, bản nháp luật, chuyên viên duyệt, luật áp dụng">
+            <g font-family="Be Vietnam Pro, sans-serif" font-size="15" fill="#F2F3EE">
+              <rect x="10" y="80" width="150" height="60" rx="12" fill="#141416" stroke="rgba(242,243,238,.22)"/><text x="85" y="115" text-anchor="middle">Cảnh báo</text>
+              <rect x="210" y="20" width="170" height="44" rx="10" fill="#141416" stroke="rgba(123,92,255,.6)"/><text x="295" y="47" text-anchor="middle">Agent điều tra</text>
+              <rect x="210" y="88" width="170" height="44" rx="10" fill="#141416" stroke="rgba(123,92,255,.6)"/><text x="295" y="115" text-anchor="middle">Agent đồ thị</text>
+              <rect x="210" y="156" width="170" height="44" rx="10" fill="#141416" stroke="rgba(123,92,255,.6)"/><text x="295" y="183" text-anchor="middle">Agent soạn luật</text>
+              <rect x="430" y="80" width="150" height="60" rx="12" fill="#141416" stroke="rgba(242,243,238,.22)"/><text x="505" y="115" text-anchor="middle">Bản nháp luật</text>
+              <rect x="630" y="80" width="120" height="60" rx="12" fill="#C6FF3D"/><text x="690" y="115" text-anchor="middle" fill="#0A0A0B" font-weight="700">Người duyệt</text>
+              <rect x="790" y="80" width="100" height="60" rx="12" fill="#141416" stroke="rgba(198,255,61,.6)"/><text x="840" y="115" text-anchor="middle">Luật live</text>
+            </g>
+            <g stroke="rgba(242,243,238,.35)" stroke-width="1.5" fill="none">
+              <path d="M160 110 L210 42 M160 110 L210 110 M160 110 L210 178 M380 42 L430 110 M380 110 L430 110 M380 178 L430 110 M580 110 L630 110 M750 110 L790 110"/>
+              <path d="M840 140 C 840 214, 85 214, 85 140" stroke-dasharray="5 6"/>
+            </g>
+          </svg>
+        </div>
+      </article>
+
+      <article class="ch" id="c5">
+        <h2 class="h2 reveal">Đo trên tập holdout độc lập, công khai giới hạn, sẵn sàng tích hợp qua một REST call.</h2>
+        <p class="body reveal">Mọi con số dưới đây lấy từ lần chạy live trên holdout ngày 27/11; lexicon và prompt chỉ được chỉnh trên tập dev.</p>
+        <div class="vis reveal">
+          <div class="facts">
+            <div><b class="lime">6/6</b><p>CRITICAL bắt đúng</p><cite>Holdout live · 27/11/2026</cite></div>
+            <div><b>0/17</b><p>Giao dịch sạch bị chặn nhầm</p><cite>Holdout live · 27/11/2026</cite></div>
+            <div><b>15/20</b><p>HIGH bắt đúng (75%) — 5 ca còn lọt, công khai ở Trust Center</p><cite>Holdout live · 27/11/2026</cite></div>
+            <div><b>~11đ</b><p>Chi phí AI trung bình mỗi ca; giao dịch sạch 0đ</p><cite>Holdout live · 27/11/2026</cite></div>
+          </div>
+          <div class="limits">
+            <ul><li>Prompt injection 4/4 bị chặn; AI không thể tự hạ mức rủi ro.</li><li>Ảnh chỉ dùng cho lượt phân tích đó, không lưu; heatmap ELA hiện ngay trên máy bạn; PII được che trước khi gửi tín hiệu.</li><li>SIMO-ready: định dạng đề xuất, chưa tích hợp liên ngân hàng thật.</li></ul>
+            <pre class="code"><b>POST</b> /api/v1/shield/check
+x-api-key: fs_demo_••••
+→ { riskLevel, riskScore, typology,
+    recommendedAction, matchedPolicyIds }</pre>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</main>
+<footer class="foot"><div class="wrap"><span>FinShield AI · đội HooCsGang · số liệu ngành ghi rõ nguồn</span><span><a href="trust-status.html">Trust Center</a> · <a href="trust-status.html#status">Trạng thái</a></span></div></footer>
+<script src="relief.js"></script>
+<script>
+Relief(document.getElementById('r2'), { kind: 'bill', loop: true, hold: 2600, labels: false });
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) e.target.classList.add('in'); }), { threshold: .15 });
+document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+const links = [...document.querySelectorAll('.toc a')], prog = document.getElementById('prog');
+const io2 = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const i = links.findIndex(a => a.hash === '#' + e.target.id); links.forEach((a, k) => a.classList.toggle('on', k === i)); prog.style.width = ((i + 1) * 20) + '%'; } }), { rootMargin: '-45% 0px -50% 0px' });
+document.querySelectorAll('.ch').forEach(c => io2.observe(c));
+</script>
+</body>
+</html>

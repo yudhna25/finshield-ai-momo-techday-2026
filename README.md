@@ -112,7 +112,9 @@ Import repo vào Vercel (Framework Next.js; region `sin1` đã khai báo trong `
 | `jsqr` | `1.4.0` | Apache-2.0 | Giải mã chuỗi QR từ pixel ảnh ở client & server |
 | `qrcode` | `1.5.4` | MIT | Sinh mã QR quét thật cho link Người thân & ảnh mẫu tổng hợp |
 | `lucide-react` | `0.511.0` | ISC | Bộ icon giao diện |
-| Font **Inter** & **JetBrains Mono** (qua `next/font/google`) | Google Fonts | SIL OFL-1.1 | Kiểu chữ giao diện (tự host khi build, không gọi Google lúc chạy) |
+| Font **Tektur**, **Be Vietnam Pro** & **JetBrains Mono** (qua `next/font/google`) | Google Fonts | SIL OFL-1.1 | Tiêu đề / thân bài / số đo, đều có bộ tiếng Việt (tự host khi build, không gọi Google lúc chạy) — ADR-009 |
+| `gsap` | `3.15.1` | GreenSock Standard License (miễn phí) | Lõi chuyển động: timeline trang, nhịp phán quyết, chuyển cảnh, cuộn — tôn trọng `prefers-reduced-motion` (ADR-009) |
+| `animejs` | `4.5.0` | MIT | Minh hoạ: bàn soi "nổi khối" trên canvas, đồ thị SVG, đếm số (ADR-009) |
 | `@xyflow/react` | `12.12.1` | MIT | Trực quan hóa Đồ thị Thực thể & Tài khoản Mule trên `/ops` |
 | `recharts` | `2.15.4` | MIT | Biểu đồ thống kê vận hành & kết quả Eval trên `/ops` |
 | `vitest` | `3.2.7` | MIT | Khung kiểm thử đơn vị (TDD) |

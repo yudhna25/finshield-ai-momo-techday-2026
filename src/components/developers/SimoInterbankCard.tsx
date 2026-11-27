@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Check, Copy, Info, Lock, Network, ShieldCheck } from 'lucide-react';
+import { Check, Copy, Info, Lock, ShieldCheck } from 'lucide-react';
 import {
   SIMO_FIELD_MAPPINGS,
   SIMO_PROPOSED_DISCLAIMER_VI,
@@ -31,27 +31,17 @@ export function SimoInterbankCard() {
   return (
     <section
       aria-labelledby="simo-ready-heading"
-      className="zen-card p-5 sm:p-6"
+      className="border-t border-[var(--fs-border-pale)] pt-12"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--fs-info-ink)]">
-              <Network className="h-3.5 w-3.5 text-[var(--fs-info)]" aria-hidden="true" />
-              SIMO-ready · Khả năng liên thông cảnh báo
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] px-2.5 py-1 font-mono text-[10.5px] font-semibold text-[var(--fs-warn-ink)]">
-              Định dạng đề xuất · Chưa tích hợp trực tiếp
-            </span>
-          </div>
-
           <h2
             id="simo-ready-heading"
-            className="mt-3 text-lg font-semibold tracking-[-0.02em] text-[var(--fs-ink-strong)] sm:text-xl"
+            className="fs-heading max-w-[24ch] text-[clamp(26px,3vw,40px)] text-[var(--fs-ink-strong)]"
           >
-            Sẵn sàng chia sẻ tín hiệu cảnh báo liên ngân hàng (Không lộ PII)
+            Sẵn sàng chia sẻ tín hiệu cảnh báo liên ngân hàng — không lộ PII.
           </h2>
-          <p className="mt-1.5 max-w-3xl text-[13.5px] leading-relaxed text-[var(--fs-ink-muted)]">
+          <p className="mt-3 max-w-[72ch] text-[15px] leading-relaxed text-[var(--fs-ink-muted)]">
             Phản hồi của <code className="font-mono text-[var(--fs-info-ink)]">POST /api/v1/shield/check</code> trả
             đầy đủ tín hiệu cấu trúc (<code className="font-mono">riskLevel</code>,{' '}
             <code className="font-mono">typology</code>, <code className="font-mono">matchedPolicyIds</code>) cùng thực
@@ -63,9 +53,12 @@ export function SimoInterbankCard() {
       </div>
 
       {/* Explicit non-claim compliance notice */}
-      <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-[var(--fs-warn-ink)]">
-        <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
-        <span>{SIMO_PROPOSED_DISCLAIMER_VI}</span>
+      <div className="mt-5 flex items-start gap-3 rounded-[var(--fs-radius-control)] border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] px-4 py-3.5 text-[14px] leading-relaxed text-[var(--fs-ink-strong)]">
+        <Info className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
+        <span>
+          <strong className="text-[var(--fs-warn-ink)]">Định dạng đề xuất (SIMO-ready), chưa tích hợp trực tiếp.</strong>{' '}
+          {SIMO_PROPOSED_DISCLAIMER_VI}
+        </span>
       </div>
 
       <div className="mt-5 grid grid-cols-1 gap-5 xl:grid-cols-12">
@@ -76,7 +69,7 @@ export function SimoInterbankCard() {
           </h3>
           <div className="mt-2.5 overflow-x-auto rounded-xl border border-[var(--fs-border-pale)]">
             <table className="w-full min-w-[460px] text-left text-xs">
-              <thead className="border-b border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] font-mono text-[10.5px] uppercase tracking-[0.04em] text-[var(--fs-ink-muted)]">
+              <thead className="border-b border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] font-mono text-[11.5px] uppercase tracking-[0.04em] text-[var(--fs-ink-muted)]">
                 <tr>
                   <th className="px-3 py-2.5">Nguồn API v1</th>
                   <th className="px-3 py-2.5">Trường đề xuất</th>
@@ -94,7 +87,7 @@ export function SimoInterbankCard() {
                       <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--fs-ink-muted)]">{row.purposeVi}</p>
                     </td>
                     <td className="px-3 py-2.5 align-top">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-2 py-0.5 font-mono text-[10px] font-semibold text-[var(--fs-safe-ink)]">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[var(--fs-safe-ink)]">
                         <Lock className="h-2.5 w-2.5" aria-hidden="true" />
                         {row.privacyRule}
                       </span>

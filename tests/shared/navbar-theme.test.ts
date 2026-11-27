@@ -27,11 +27,13 @@ describe('Dual-Surface Theme Resolution (Review Focus #5)', () => {
     expect(src).toContain('aria-label={label}');
   });
 
-  it('wraps navbar cleanly across 640-901px viewports without sm:flex-nowrap horizontal overflow (T-032)', () => {
+  it('keeps the navbar to one 60px row and collapses links into a menu below lg — no horizontal overflow (T-032, ADR-009)', () => {
     const src = readFileSync(join(process.cwd(), 'src/components/shared/Navbar.tsx'), 'utf8');
     expect(src).not.toContain('sm:flex-nowrap');
-    expect(src).toContain('lg:flex-nowrap');
-    expect(src).toContain('lg:order-2');
-    expect(src).toContain('lg:order-3');
+    expect(src).toContain('h-[60px]');
+    // Link chính chỉ hiện ở ≥ lg; dưới lg nằm trong bảng menu có nút điều khiển truy cập được.
+    expect(src).toContain('hidden items-center gap-1 lg:flex');
+    expect(src).toContain('aria-expanded={menuOpen}');
+    expect(src).toContain('aria-controls="fs-mobile-menu"');
   });
 });

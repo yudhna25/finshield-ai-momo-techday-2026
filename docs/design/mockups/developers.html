@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinShield AI — API đối tác (mockup)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+.head { padding: clamp(32px, 5vw, 72px) 0 28px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; align-items: end; }
+.head .lede code, .mono-inline { font: 500 .92em var(--font-mono); color: var(--lime); }
+.key { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; padding: 14px 18px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); }
+.key code { font: 600 15px var(--font-mono); }
+.key .meta { display: flex; gap: 14px; font: 500 13px var(--font-mono); color: var(--fg-3); }
+.small-btn { height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line-strong); background: transparent; color: var(--fg); font: 600 13px var(--font-body); cursor: pointer; }
+.bench { margin-top: 18px; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.pane { background: var(--bg); padding: 18px; display: grid; gap: 12px; align-content: start; min-width: 0; }
+.pane-h { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.pane-h b { font-weight: 700; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.presets button { height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--fg-2); font: 500 13.5px var(--font-body); cursor: pointer; display: inline-flex; gap: 8px; align-items: center; }
+.presets button[aria-pressed="true"] { border-color: var(--lime); color: var(--fg); }
+.presets small { font: 600 11.5px var(--font-mono); color: var(--fg-3); }
+pre.code { font: 500 13.5px/1.7 var(--font-mono); background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-md); padding: 16px; overflow-x: auto; color: var(--fg-2); min-height: 260px; }
+.k1 { color: var(--uv-text); } .s1 { color: var(--lime); } .n1 { color: var(--caution); }
+.hdrs { display: flex; flex-wrap: wrap; gap: 8px; }
+.hdrs span { font: 500 12.5px var(--font-mono); padding: 5px 9px; border-radius: 6px; background: var(--surface-2); color: var(--fg-2); }
+.tabs2 { display: flex; gap: 4px; }
+.tabs2 button { height: 32px; padding: 0 12px; border-radius: 8px; border: 0; background: transparent; color: var(--fg-3); font: 600 13px var(--font-mono); cursor: pointer; }
+.tabs2 button[aria-pressed="true"] { background: var(--surface-2); color: var(--fg); }
+.sec { padding: 64px 0 0; }
+.contract { width: 100%; border-collapse: collapse; margin-top: 18px; font-size: 15px; }
+.contract th { text-align: left; font: 500 12px var(--font-mono); letter-spacing: .1em; text-transform: uppercase; color: var(--fg-3); padding: 10px 12px; border-bottom: 1px solid var(--line-strong); }
+.contract td { padding: 14px 12px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--fg-2); }
+.contract td:first-child { font: 600 14px var(--font-mono); color: var(--fg); white-space: nowrap; }
+.contract td:nth-child(2) { font: 500 13px var(--font-mono); color: var(--uv-text); }
+.notice { display: flex; gap: 12px; align-items: flex-start; padding: 14px 18px; border-radius: var(--r-md); border: 1px solid color-mix(in oklab, var(--caution) 55%, transparent); background: color-mix(in oklab, var(--caution) 8%, transparent); color: var(--fg); margin-top: 18px; }
+.notice b { color: var(--caution); }
+.simo { display: grid; grid-template-columns: 1.2fr 1fr; gap: 24px; margin: 22px 0 80px; }
+@media (max-width: 1000px) { .head, .bench, .simo { grid-template-columns: 1fr; } .contract th:nth-child(2), .contract td:nth-child(2) { display: none; } .contract td:first-child { white-space: normal; overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="home.html"><span class="brand-mark"><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i></span>FinShield AI</a>
+  <nav class="nav-links" aria-label="Chính"><a href="home.html">Kiểm tra</a><a href="story.html">Câu chuyện</a><a href="ops.html">Vận hành Ops</a><a href="developers.html" aria-current="page">API đối tác</a></nav>
+  <div class="nav-right"><button class="nav-pill rules" type="button"><span class="dot"></span><span class="num">4</span> luật đang bảo vệ</button><button class="nav-pill" type="button">Tour <span class="num">3/4</span></button><button class="icon-btn menu-btn" type="button" aria-label="Mở menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+</div></header>
+
+<main class="wrap">
+  <section class="head">
+    <div>
+      <h1 class="display" style="font-size:clamp(40px,4.8vw,72px)">Nhúng lá chắn vào ví và ngân hàng bằng một REST call.</h1>
+      <p class="lede" style="margin-top:16px"><code>POST /api/v1/shield/check</code> dùng chung lõi 4 tầng với ứng dụng; luật vừa được chuyên viên duyệt trên /ops tự áp dụng mà đối tác không cần deploy lại.</p>
+    </div>
+    <div class="key"><div><span class="measure">Khoá sandbox</span><br><code>fs_demo_••••••••7d2a</code></div><div class="meta"><span>20 req/phút</span><span>đã gọi: 4</span></div><button class="small-btn">Sao chép khoá</button></div>
+  </section>
+
+  <section class="bench" aria-label="Bàn thử API">
+    <div class="pane">
+      <div class="pane-h"><b>Request</b><span class="measure">JSON · header x-api-key tự gắn</span></div>
+      <div class="presets" role="group" aria-label="Kịch bản mẫu"><button aria-pressed="true">QR · VNeID APK <small>BLOCK</small></button><button aria-pressed="false">Shipper huỷ gói <small>CRITICAL</small></button><button aria-pressed="false">Giao dịch sạch 250k <small>SAFE</small></button></div>
+<pre class="code">{
+  <span class="k1">"channel"</span>: <span class="s1">"QR_SCAN"</span>,
+  <span class="k1">"presetId"</span>: <span class="s1">"quishing-qr"</span>,
+  <span class="k1">"qrPayload"</span>: <span class="s1">"https://bcavneid-capnhat.example/vneid-v3.apk"</span>,
+  <span class="k1">"text"</span>: <span class="s1">"Cập nhật định danh mức 2 và nhận hoàn tiền,
+           vui lòng quét mã QR và cài đặt file VNeID mới nhất."</span>
+}</pre>
+      <button class="btn btn-primary btn-lg"><span class="k"></span>Gửi request thật</button>
+    </div>
+    <div class="pane">
+      <div class="pane-h"><b>Response <span class="mono-inline">200</span></b><div class="tabs2"><button aria-pressed="true">JSON</button><button aria-pressed="false">Giao diện đối tác</button></div></div>
+      <div class="hdrs"><span>X-FinShield-Latency-Ms: 23</span><span>matched: base-pol-qr-apk</span></div>
+<pre class="code">{
+  <span class="k1">"riskScore"</span>: <span class="n1">97</span>,
+  <span class="k1">"riskLevel"</span>: <span class="s1">"CRITICAL"</span>,
+  <span class="k1">"typology"</span>: <span class="s1">"PHISHING_QR_URL"</span>,
+  <span class="k1">"recommendedAction"</span>: <span class="s1">"BLOCK_RECOMMENDED"</span>,
+  <span class="k1">"matchedPolicyIds"</span>: [<span class="s1">"base-pol-qr-apk"</span>],
+  <span class="k1">"headline"</span>: <span class="s1">"Mã QR dẫn tới file cài đặt giả mạo dịch vụ công"</span>
+}</pre>
+      <p class="small">Mọi lượt gọi API chỉ ghi nhật ký kiểm toán, không làm nhiễu hàng đợi cảnh báo của /ops.</p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="snip-h">
+    <div class="pane-h"><h2 id="snip-h" class="h3">Tích hợp một chạm</h2><div class="tabs2"><button aria-pressed="true">cURL</button><button aria-pressed="false">TypeScript</button><button aria-pressed="false">Python</button></div></div>
+<pre class="code" style="min-height:0;margin-top:14px">curl -X POST https://finshield-ai-phi.vercel.app/api/v1/shield/check \
+  -H "Content-Type: application/json" \
+  -H "x-api-key: $FINSHIELD_KEY" \
+  -d '{"channel":"QR_SCAN","qrPayload":"https://bcavneid-capnhat.example/vneid-v3.apk"}'</pre>
+    <table class="contract">
+      <thead><tr><th>Trường</th><th>Kiểu</th><th>Ý nghĩa với đối tác</th></tr></thead>
+      <tbody>
+        <tr><td>riskScore / riskLevel</td><td>0..100 · SAFE..CRITICAL</td><td>Điểm rủi ro tổng hợp từ lọc nhanh, kho mối đe doạ và Vision AI.</td></tr>
+        <tr><td>recommendedAction</td><td>PROCEED · COOLING_OFF_15S · REQUIRE_GUARDIAN_COSIGN · BLOCK_RECOMMENDED</td><td>Hành động giao diện đề xuất ngay trước màn xác nhận OTP / sinh trắc học.</td></tr>
+        <tr><td>matchedPolicyIds</td><td>string[]</td><td>Luật nền hoặc luật vừa được chuyên viên duyệt trên /ops đã khớp.</td></tr>
+        <tr><td>X-FinShield-Latency-Ms</td><td>HTTP header</td><td>Độ trễ xử lý thực tế trên server để giám sát SLA.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="sec" aria-labelledby="simo-h">
+    <h2 id="simo-h" class="h2">Sẵn sàng chia sẻ tín hiệu cảnh báo liên ngân hàng — không lộ PII.</h2>
+    <div class="notice"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--caution);flex:none;margin-top:2px"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><span><b>Định dạng đề xuất (SIMO-ready), chưa tích hợp.</b> FinShield AI không tuyên bố đã tích hợp vào hệ thống SIMO của Ngân hàng Nhà nước hay hạ tầng liên ngân hàng thật.</span></div>
+    <div class="simo">
+      <table class="contract" style="margin-top:0">
+        <thead><tr><th>Nguồn API v1</th><th>Trường đề xuất</th><th>Bảo vệ riêng tư</th></tr></thead>
+        <tbody>
+          <tr><td>riskLevel + riskScore</td><td>assessment.riskLevel</td><td>Không chứa PII</td></tr>
+          <tr><td>typology</td><td>assessment.typology</td><td>Enum cố định</td></tr>
+          <tr><td>matchedPolicyIds</td><td>assessment.matchedPolicyIds[]</td><td>Mã luật nội bộ</td></tr>
+          <tr><td>HMAC entity</td><td>pseudonymizedEntities.recipientAccountHash</td><td>Băm HMAC-SHA256 + che ••••XXXX</td></tr>
+        </tbody>
+      </table>
+<pre class="code" style="min-height:0">{
+  <span class="k1">"schemaVersion"</span>: <span class="s1">"finshield.interbank-signal.v1-draft"</span>,
+  <span class="k1">"proposedFormat"</span>: <span class="n1">true</span>,
+  <span class="k1">"liveInterbankIntegration"</span>: <span class="n1">false</span>,
+  <span class="k1">"assessment"</span>: { <span class="k1">"riskLevel"</span>: <span class="s1">"CRITICAL"</span>, <span class="k1">"riskScore"</span>: <span class="n1">95</span> }
+}</pre>
+    </div>
+  </section>
+</main>
+<footer class="foot"><div class="wrap"><span>FinShield AI · API sandbox · dữ liệu mẫu hư cấu</span><span><a href="trust-status.html">Trust Center</a> · <a href="trust-status.html#status">Trạng thái</a></span></div></footer>
+</body>
+</html>

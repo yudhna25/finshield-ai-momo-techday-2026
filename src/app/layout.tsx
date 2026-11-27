@@ -1,27 +1,35 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { Be_Vietnam_Pro, JetBrains_Mono, Tektur } from 'next/font/google';
 import './globals.css';
 import { Navbar } from '@/components/shared/Navbar';
 import { ThemeProvider } from '@/components/shared/ThemeProvider';
 
-const inter = Inter({
+/* Chữ (ADR-009): tiêu đề Tektur · thân bài Be Vietnam Pro · số đo JetBrains Mono — đều có bộ tiếng Việt. */
+const tektur = Tektur({
   subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600'],
-  variable: '--font-inter',
+  axes: ['wdth'],
+  variable: '--font-tektur',
+  display: 'swap',
+});
+
+const beVietnam = Be_Vietnam_Pro({
+  subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-be-vietnam',
   display: 'swap',
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin', 'vietnamese'],
-  weight: ['400', '500', '600'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-jetbrains-mono',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'FinShield AI — Lá chắn Giao dịch & Không gian Điều tra Gian lận Agentic',
+  title: 'FinShield AI — Soi bằng chứng trước khi tiền rời ví',
   description:
-    'Kiểm tra an toàn trước khi tiền rời ví (ảnh chat, bill chuyển khoản, VietQR, link) kết nối thời gian thực với Không gian Điều tra Agentic Fintech & Public Shield API.',
+    'Dán tin nhắn, thả ảnh bill hay mã VietQR: FinShield AI soi qua 4 tầng, làm nổi khối chỗ bị sửa, mời người thân đồng duyệt và nối thẳng vào vòng điều tra Ops có người duyệt.',
 };
 
 export default function RootLayout({
@@ -32,12 +40,22 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      data-theme="light"
+      data-theme="dark"
       data-radius="rounded"
       data-density="comfortable"
-      className={`${inter.variable} ${jetbrainsMono.variable}`}
+      className={`${tektur.variable} ${beVietnam.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
     >
-      <body className="min-h-dvh bg-[var(--fs-canvas)] text-[var(--fs-ink-strong)] antialiased selection:bg-[var(--fs-brand-soft)] selection:text-[var(--fs-brand-ink)]">
+      <head>
+        {/* /guardian luôn sáng: đặt theme trước khi vẽ để người thân không thấy nháy nền tối. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "try{if(location.pathname.indexOf('/guardian')===0){document.documentElement.dataset.theme='light'}}catch(e){}",
+          }}
+        />
+      </head>
+      <body className="min-h-dvh bg-[var(--fs-canvas)] text-[var(--fs-ink-strong)] antialiased">
         <ThemeProvider>
           <Navbar />
           {children}

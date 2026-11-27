@@ -161,35 +161,37 @@ export function LiveApiPlayground({
   };
 
   return (
-    <section className="zen-card p-4 sm:p-5">
-      {/* Workbench Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--fs-border-pale)] pb-3.5">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--fs-info-soft)] text-[var(--fs-info)]">
-            <Terminal className="h-4 w-4" aria-hidden="true" />
-          </span>
-          <h2 className="text-[14px] font-semibold tracking-[-0.015em] text-[var(--fs-ink-strong)]">
-            Live API Workbench
+    <section
+      aria-labelledby="fs-bench-h"
+      className="rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-4 sm:p-5"
+    >
+      {/* Đầu bàn thử: tên + endpoint, kịch bản mẫu */}
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-[var(--fs-border-pale)] pb-4">
+        <div>
+          <h2 id="fs-bench-h" className="fs-heading text-[22px] text-[var(--fs-ink-strong)]">
+            Bàn thử API trực tiếp
           </h2>
-          <code className="rounded-md border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--fs-safe-ink)]">
+          <p className="mt-1 flex items-center gap-1.5 font-mono text-[13px] text-[var(--fs-ink-muted)]">
+            <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
             POST /api/v1/shield/check
-          </code>
+          </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Kịch bản mẫu">
           {DEVELOPER_PLAYGROUND_PRESETS.map((preset) => (
             <button
               key={preset.id}
               type="button"
+              aria-pressed={activePreset === preset.id}
               onClick={() => handleSelectPreset(preset.id, preset.payloadJson)}
-              className={`pressable zen-focus inline-flex items-center gap-1.5 rounded-[var(--fs-radius-control)] border px-2.5 py-1 text-xs font-medium ${
+              className={`pressable zen-focus inline-flex min-h-9 items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13.5px] font-medium ${
                 activePreset === preset.id
-                  ? 'border-[var(--fs-border-active)] bg-[var(--fs-neutral-solid)] text-[var(--fs-on-neutral)]'
-                  : 'border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] text-[var(--fs-ink-muted)] hover:border-[var(--fs-border-subtle)] hover:text-[var(--fs-ink-strong)]'
+                  ? 'border-[var(--fs-brand)] text-[var(--fs-ink-strong)]'
+                  : 'border-[var(--fs-border-pale)] text-[var(--fs-ink-muted)] hover:border-[var(--fs-border-subtle)] hover:text-[var(--fs-ink-strong)]'
               }`}
             >
               <span>{preset.label}</span>
-              <span className="font-mono text-[10px] opacity-75">{preset.badge}</span>
+              <span className="font-mono text-[11.5px] font-semibold text-[var(--fs-ink-muted)]">{preset.badge}</span>
             </button>
           ))}
         </div>
@@ -200,12 +202,8 @@ export function LiveApiPlayground({
         {/* Left Pane: JSON Request Editor */}
         <div className="flex flex-col space-y-2.5 lg:col-span-6">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--fs-ink-muted)]">
-              Request JSON Body
-            </span>
-            <span className="font-mono text-[11px] text-[var(--fs-ink-subtle)]">
-              Header x-api-key tự gắn
-            </span>
+            <span className="text-[14px] font-semibold text-[var(--fs-ink-strong)]">Request</span>
+            <span className="fs-measure tracking-[0.06em]">JSON · header x-api-key tự gắn</span>
           </div>
 
           <textarea
@@ -214,7 +212,7 @@ export function LiveApiPlayground({
             rows={14}
             spellCheck={false}
             aria-label="JSON payload gửi tới API v1"
-            className="w-full flex-1 rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3.5 font-mono text-[12px] leading-[1.65] text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-input)] outline-none focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)]"
+            className="w-full flex-1 rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-4 font-mono text-[13px] leading-[1.7] text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-input)] outline-none focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)]"
           />
 
           {error && (
@@ -228,17 +226,17 @@ export function LiveApiPlayground({
             type="button"
             disabled={sending}
             onClick={handleSend}
-            className="pressable zen-focus inline-flex h-10 items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-4 text-xs font-semibold text-[var(--fs-on-brand)] shadow-[var(--fs-shadow-1)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-50"
+            className="pressable zen-focus inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 text-[15px] font-semibold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-55"
           >
             {sending ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                Đang gửi Request thật...
+                Đang gửi request thật…
               </>
             ) : (
               <>
-                <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
-                Gửi Request Thật tới /api/v1/shield/check
+                <Play className="h-4 w-4 fill-current" aria-hidden="true" />
+                Gửi request thật
               </>
             )}
           </button>
@@ -275,7 +273,7 @@ export function LiveApiPlayground({
             </div>
 
             {response && (
-              <div className="flex items-center gap-1.5 font-mono text-[10.5px] tabular-nums">
+              <div className="flex items-center gap-1.5 font-mono text-[11.5px] tabular-nums">
                 <span
                   className={`rounded-md px-2 py-0.5 font-semibold ${
                     response.httpStatus >= 200 && response.httpStatus < 300
@@ -307,7 +305,7 @@ export function LiveApiPlayground({
                 <Sparkles className="h-5 w-5" aria-hidden="true" />
               </span>
               <p className="mt-3 text-[13px] font-semibold text-[var(--fs-ink-strong)]">
-                Chọn 1 kịch bản bên trên và bấm &ldquo;Gửi Request Thật&rdquo;
+                Chọn kịch bản bên trên rồi bấm &ldquo;Gửi request thật&rdquo;
               </p>
               <p className="mt-1 max-w-xs text-xs leading-relaxed text-[var(--fs-ink-muted)]">
                 Phản hồi tự động thực thi các luật đã duyệt trên <code className="font-mono">/ops</code> mà không cần

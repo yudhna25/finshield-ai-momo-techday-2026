@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Boxes, CheckCircle2, Lock, Zap } from 'lucide-react';
+import Link from 'next/link';
+import { CheckCircle2 } from 'lucide-react';
 import { ApiKeyCard } from '@/components/developers/ApiKeyCard';
 import { CodeSnippetsTabs } from '@/components/developers/CodeSnippetsTabs';
 import { LiveApiPlayground } from '@/components/developers/LiveApiPlayground';
@@ -9,6 +10,33 @@ import { SimoInterbankCard } from '@/components/developers/SimoInterbankCard';
 import { DEVELOPER_PLAYGROUND_PRESETS } from '@/components/developers/snippets';
 import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
 import { API_V1_RATE_LIMIT_PER_MIN } from '@/shared/constants';
+
+const CONTRACT_ROWS: Array<{ field: string; type: string; meaning: React.ReactNode }> = [
+  {
+    field: 'riskScore / riskLevel',
+    type: '0..100 · SAFE..CRITICAL',
+    meaning: 'Điểm rủi ro tổng hợp từ lọc nhanh xác định, kho mẫu lừa đảo và Vision AI.',
+  },
+  {
+    field: 'recommendedAction',
+    type: 'PROCEED · COOLING_OFF_15S · REQUIRE_GUARDIAN_COSIGN · BLOCK_RECOMMENDED',
+    meaning: 'Hành động giao diện đề xuất ngay trước màn xác nhận OTP / sinh trắc học.',
+  },
+  {
+    field: 'matchedPolicyIds',
+    type: 'string[]',
+    meaning: (
+      <>
+        Luật nền hoặc luật vừa được chuyên viên duyệt trên <code className="font-mono">/ops</code> đã khớp giao dịch.
+      </>
+    ),
+  },
+  {
+    field: 'X-FinShield-Latency-Ms',
+    type: 'HTTP header',
+    meaning: 'Độ trễ xử lý thực tế trên máy chủ để giám sát SLA tích hợp.',
+  },
+];
 
 export default function DevelopersPortalPage() {
   const { markTourStep } = useFinShieldTheme();
@@ -37,50 +65,39 @@ export default function DevelopersPortalPage() {
   }, [loadKeyStats]);
 
   return (
-    <main className="min-h-[calc(100dvh-62px)] bg-[var(--fs-canvas)] text-[var(--fs-ink-strong)]">
-      <div className="mx-auto max-w-[1440px] space-y-5 px-3 py-6 sm:px-6">
-        {/* Precision Hero Header */}
-        <header className="zen-card p-5 sm:p-6">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3 py-1 font-mono text-[11px] font-semibold text-[var(--fs-safe-ink)]">
-              <Boxes className="h-3.5 w-3.5 text-[var(--fs-safe)]" aria-hidden="true" />
-              FinShield Public Shield API v1
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] px-3 py-1 font-mono text-[11px] font-medium text-[var(--fs-info-ink)]">
-              <Zap className="h-3 w-3 text-[var(--fs-info)]" aria-hidden="true" />
-              Layer 1 Fast-Path &lt; 200ms
-            </span>
-            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3 py-1 font-mono text-[11px] text-[var(--fs-ink-muted)]">
-              <Lock className="h-3 w-3 text-[var(--fs-warn)]" aria-hidden="true" />
-              Zero-PII Audit Trail
-            </span>
-            <a
-              href="/trust"
-              className="zen-focus inline-flex items-center gap-1 rounded-full border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3 py-1 font-mono text-[11px] text-[var(--fs-ink-strong)] underline-offset-2 hover:underline"
-            >
-              <CheckCircle2 className="h-3 w-3 text-[var(--fs-safe)]" aria-hidden="true" />
-              Trust Center &amp; AI Model Card →
-            </a>
+    <main className="min-h-[calc(100dvh-60px)] bg-[var(--fs-canvas)] text-[var(--fs-ink-strong)]">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
+        <header className="grid gap-8 pb-8 pt-10 sm:pt-14 lg:grid-cols-[1.3fr_1fr] lg:items-end lg:gap-10 lg:pt-[72px]">
+          <div>
+            <h1 className="fs-display text-[clamp(36px,4.8vw,72px)] text-[var(--fs-ink-strong)]">
+              Nhúng lá chắn vào ví và ngân hàng bằng một REST call.
+            </h1>
+            <p className="mt-4 max-w-[62ch] text-[16px] leading-relaxed text-[var(--fs-ink-muted)]">
+              <code className="font-mono text-[0.92em] font-medium text-[var(--fs-brand-ink)]">POST /api/v1/shield/check</code>{' '}
+              dùng chung lõi phân tích với ứng dụng người dùng; luật vừa được chuyên viên duyệt trên{' '}
+              <code className="font-mono text-[0.92em] text-[var(--fs-ink-strong)]">/ops</code> tự áp dụng mà đối tác không
+              cần deploy lại.
+            </p>
+            <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[13.5px] text-[var(--fs-ink-base)]">
+              <li>
+                Lọc nhanh tầng 1 <span className="fs-num text-[var(--fs-ink-strong)]">&lt; 200 ms</span>
+              </li>
+              <li>Nhật ký kiểm toán không chứa PII</li>
+              <li>
+                <Link
+                  href="/trust"
+                  className="zen-focus font-semibold text-[var(--fs-ink-strong)] underline decoration-[var(--fs-brand)] decoration-2 underline-offset-4 hover:decoration-[var(--fs-ink-strong)]"
+                >
+                  Trust Center &amp; AI Model Card →
+                </Link>
+              </li>
+            </ul>
           </div>
 
-          <h1 className="mt-3.5 text-2xl font-semibold tracking-[-0.03em] text-[var(--fs-ink-strong)] sm:text-[30px]">
-            Nhúng Lá chắn Chống Lừa đảo vào Ví Điện tử &amp; Ngân hàng chỉ với 1 REST Call
-          </h1>
-          <p className="mt-2 max-w-3xl text-[14px] leading-relaxed text-[var(--fs-ink-muted)]">
-            Endpoint{' '}
-            <code className="rounded bg-[var(--fs-safe-soft)] px-1.5 py-0.5 font-mono text-xs text-[var(--fs-safe-ink)]">
-              POST /api/v1/shield/check
-            </code>{' '}
-            chia sẻ chung lõi 5 tầng với ứng dụng B2C <code className="font-mono text-[var(--fs-info-ink)]">/</code> và
-            tự động áp dụng mọi luật vừa được chuyên viên duyệt trên{' '}
-            <code className="font-mono text-[var(--fs-brand-ink)]">/ops</code> mà không cần deploy lại hệ thống đối tác.
-          </p>
+          <ApiKeyCard requestCount={requestCount} rateLimitPerMin={rateLimitPerMin} />
         </header>
 
-        {/* Inline Sandbox API Key Strip */}
-        <ApiKeyCard requestCount={requestCount} rateLimitPerMin={rateLimitPerMin} />
-
-        {/* Interactive Split Workbench (JSON Editor + Dual-Tab Live Response & Partner Preview) */}
+        {/* Bàn thử API: soạn JSON → gửi request thật → xem phản hồi / giao diện đối tác */}
         <LiveApiPlayground
           payloadJson={payloadJson}
           onPayloadChange={setPayloadJson}
@@ -90,79 +107,52 @@ export default function DevelopersPortalPage() {
           }}
         />
 
-        {/* Synchronized Copy-Ready Snippets + Contract Reference Side-by-Side on XL */}
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
-          <div className="xl:col-span-6">
+        <div className="grid grid-cols-1 gap-12 pt-16 xl:grid-cols-12 xl:gap-10">
+          <div className="min-w-0 xl:col-span-6">
             <CodeSnippetsTabs payloadJson={payloadJson} />
           </div>
 
-          <section className="zen-card p-4 sm:p-5 xl:col-span-6">
-            <h2 className="text-[13.5px] font-semibold tracking-[-0.015em] text-[var(--fs-ink-strong)]">
-              Hợp đồng Dữ liệu Phản hồi (<code className="font-mono text-[var(--fs-info-ink)]">ApiCheckResponse</code>)
+          <section aria-labelledby="fs-contract-h" className="min-w-0 xl:col-span-6">
+            <h2 id="fs-contract-h" className="fs-heading text-[22px] text-[var(--fs-ink-strong)]">
+              Hợp đồng phản hồi <code className="font-mono text-[0.72em] font-medium text-[var(--fs-uv-ink)]">ApiCheckResponse</code>
             </h2>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="border-b border-[var(--fs-border-pale)] font-mono text-[10.5px] uppercase tracking-[0.04em] text-[var(--fs-ink-muted)]">
-                  <tr>
-                    <th className="py-2 pr-3">Trường</th>
-                    <th className="py-2 pr-3">Kiểu</th>
-                    <th className="py-2">Ý nghĩa vận hành cho đối tác</th>
+            <p className="mt-1 text-[13.5px] text-[var(--fs-ink-muted)]">Các trường đối tác cần đọc để quyết định giao diện.</p>
+            <table className="mt-4 w-full border-collapse text-left">
+              <thead>
+                <tr className="border-b border-[var(--fs-border-strong)]">
+                  <th scope="col" className="fs-measure py-2.5 pr-3 font-medium">Trường</th>
+                  <th scope="col" className="fs-measure hidden py-2.5 pr-3 font-medium sm:table-cell">Kiểu</th>
+                  <th scope="col" className="fs-measure py-2.5 font-medium">Ý nghĩa với đối tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {CONTRACT_ROWS.map((row) => (
+                  <tr key={row.field} className="border-b border-[var(--fs-border-pale)] align-top">
+                    <td className="py-3.5 pr-3 font-mono text-[13.5px] font-semibold text-[var(--fs-ink-strong)] [overflow-wrap:anywhere] sm:whitespace-nowrap">
+                      {row.field}
+                    </td>
+                    <td className="hidden py-3.5 pr-3 font-mono text-[12.5px] leading-relaxed text-[var(--fs-uv-ink)] break-words sm:table-cell">
+                      {/* Mỗi giá trị enum một dòng để không gãy giữa từ. */}
+                      {row.type.split(' · ').map((v) => (
+                        <span key={v} className="block">{v}</span>
+                      ))}
+                    </td>
+                    <td className="py-3.5 text-[14px] leading-relaxed text-[var(--fs-ink-base)]">{row.meaning}</td>
                   </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--fs-border-pale)] text-[var(--fs-ink-base)]">
-                  <tr>
-                    <td className="py-2.5 pr-3 font-mono text-[11.5px] font-medium text-[var(--fs-info-ink)]">
-                      riskScore / riskLevel
-                    </td>
-                    <td className="py-2.5 pr-3 font-mono text-[11px] text-[var(--fs-ink-muted)]">
-                      0..100 | SAFE..CRITICAL
-                    </td>
-                    <td className="py-2.5 leading-relaxed">
-                      Điểm rủi ro tổng hợp từ Layer 1 xác định, Threat KB &amp; Vision AI.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 pr-3 font-mono text-[11.5px] font-medium text-[var(--fs-info-ink)]">
-                      recommendedAction
-                    </td>
-                    <td className="py-2.5 pr-3 font-mono text-[11px] text-[var(--fs-ink-muted)]">
-                      PROCEED | COOLING_OFF_15S | REQUIRE_GUARDIAN_COSIGN | BLOCK_RECOMMENDED
-                    </td>
-                    <td className="py-2.5 leading-relaxed">
-                      Hành động UI đề xuất ngay trước màn hình xác nhận OTP / sinh trắc học.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 pr-3 font-mono text-[11.5px] font-medium text-[var(--fs-info-ink)]">
-                      matchedPolicyIds
-                    </td>
-                    <td className="py-2.5 pr-3 font-mono text-[11px] text-[var(--fs-ink-muted)]">string[]</td>
-                    <td className="py-2.5 leading-relaxed">
-                      Danh sách luật nền hoặc luật vừa được chuyên viên duyệt trên{' '}
-                      <code className="font-mono">/ops</code> khớp giao dịch.
-                    </td>
-                  </tr>
-                  <tr>
-                    <td className="py-2.5 pr-3 font-mono text-[11.5px] font-medium text-[var(--fs-info-ink)]">
-                      X-FinShield-Latency-Ms
-                    </td>
-                    <td className="py-2.5 pr-3 font-mono text-[11px] text-[var(--fs-ink-muted)]">HTTP Header</td>
-                    <td className="py-2.5 leading-relaxed">
-                      Độ trễ xử lý thực tế trên server để giám sát SLA tích hợp ví điện tử.
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            <div className="mt-3.5 flex items-center gap-2 rounded-xl border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3 py-2 text-[11.5px] text-[var(--fs-safe-ink)]">
-              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
-              Mọi lượt gọi API v1 chỉ ghi log kiểm toán (audit_logs), không làm nhiễu hàng đợi cảnh báo B2C của /ops.
-            </div>
+                ))}
+              </tbody>
+            </table>
+            <p className="mt-4 flex items-start gap-2 text-[13.5px] leading-relaxed text-[var(--fs-ink-muted)]">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-brand-ink)]" aria-hidden="true" />
+              Mọi lượt gọi API v1 chỉ ghi nhật ký kiểm toán (audit_logs), không làm nhiễu hàng đợi cảnh báo của /ops.
+            </p>
           </section>
         </div>
 
-        {/* SIMO-ready Proposed Interbank Signal Format (ADR-008 Tier B) */}
-        <SimoInterbankCard />
+        {/* Định dạng tín hiệu liên ngân hàng đề xuất (SIMO-ready, chưa tích hợp — ADR-008 Tier B) */}
+        <div className="pb-20 pt-16">
+          <SimoInterbankCard />
+        </div>
       </div>
     </main>
   );

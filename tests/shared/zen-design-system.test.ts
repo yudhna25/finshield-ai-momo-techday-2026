@@ -89,13 +89,14 @@ describe('ADR-006 World-Class ZEN Kaiz Design System Contracts', () => {
     expect(bannerSrc).not.toContain('🛡️');
   });
 
-  it('defines ZEN Kaiz Light/Carbon Dark semantic tokens, .pressable physics, and reduced-motion guard in globals.css', () => {
+  it('defines the ADR-009 porcelain-light / carbon-dark tokens, lime brand, .pressable and reduced-motion guard in globals.css', () => {
     const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
-    expect(css).toContain('--fs-canvas: #f7f7f7');
-    expect(css).toContain('--fs-canvas: #111111');
-    expect(css).toContain('--fs-surface: #191919');
+    expect(css).toContain('--fs-canvas: #f3f4f1');
+    expect(css).toContain('--fs-canvas: #0a0a0b');
+    expect(css).toContain('--fs-surface: #141416');
+    expect(css).toContain('--fs-brand: #c6ff3d');
+    expect(css).toContain('.fs-stage');
     expect(css).toContain('.pressable');
-    expect(css).toContain('@keyframes zen-scan');
     expect(css).toContain('prefers-reduced-motion: reduce');
   });
 });

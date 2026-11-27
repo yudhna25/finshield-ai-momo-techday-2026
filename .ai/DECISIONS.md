@@ -138,7 +138,7 @@ Mọi quyết định quan trọng về đề tài, kiến trúc, công nghệ v
 ---
 
 ## ADR-009: UI Redesign trước Feature Freeze — phạm vi và rào chắn
-- **Status:** `PROPOSED` *(Team Lead chốt hướng thị giác ở đầu phiên UI, xem Brief §5)*
+- **Status:** `ACCEPTED` *(Team Lead chốt `27/11/2026` tối, phiên UI — xem "Quyết định đã chốt" bên dưới)*
 - **Date:** `2026-11-27`
 - **Owner:** `Claude (Opus 5.5) — Orchestrator` (chuẩn bị); phiên UI riêng thực hiện.
 - **Reference:** [`docs/design/UI_REDESIGN_BRIEF.md`](../docs/design/UI_REDESIGN_BRIEF.md), ảnh hiện trạng [`docs/design/baseline-20261127/`](../docs/design/baseline-20261127/), R03 §5.
@@ -149,4 +149,10 @@ Mọi quyết định quan trọng về đề tài, kiến trúc, công nghệ v
   3. Được sửa có chủ đích các test đọc mã nguồn UI (`zen-design-system`, `navbar-theme`, `easy-read`, `p2-quality-hardening` #11) để phản ánh thiết kế mới, giữ ý định kiểm tra (Dễ đọc, guardian sáng, reduced-motion, navbar không tràn ở 390 px).
   4. Thêm thư viện chuyển động chỉ khi ghi rõ tên/phiên bản ở đây và README; không làm `/` vượt ~200 kB First Load JS.
   5. Làm trên nhánh `feat/ui-redesign`; merge `--no-ff` và deploy **trước `01/12 18:00`**. Điểm khôi phục: tag `pre-ui-redesign-20261127`, deploy `dpl_2gdLqJvYJfxdfPeamiGMMrTEUnL9`.
-- **Consequences:** ADR-006 (ZEN Kaiz) có thể bị thay một phần bởi `docs/design/DESIGN.md` mới; Slide/Video (`T-017`, `T-018`) chụp UI mới nên làm sau khi merge.
+- **Quyết định đã chốt (Team Lead, `27/11` tối, theo Brief §5):**
+  1. **Đổi hẳn ngôn ngữ thiết kế** (thay ADR-006 ZEN Kaiz / "Evidence Noir"): thế giới **"Bằng chứng nổi khối" — phòng soi pháp y số dưới đèn UV, nền tối, bối cảnh công nghệ**. Vùng có dấu hiệu lừa đảo phát quang và dựng thành khối 3D; càng cao càng nguy hiểm; phanh 15 giây = khối "nguội" dần. Hướng do Claude đề xuất sau 3 lần bốc qua Impeccable; hợp đồng hướng ở `.impeccable/surfaces/src-app-consumer-page-tsx.md`; sự thật sản phẩm ở `PRODUCT.md`.
+  2. **Phạm vi và thứ tự** theo Brief §5.2: `/` + màn kết quả → Navbar/mobile → `/story` → `/guardian` → `/ops` → `/developers` `/trust` `/status`.
+  3. **Màu** (cặp "C · Đèn UV pháp y", chọn sau khi tham khảo Awwwards/Behance/Dribbble — tránh navy/cobalt và đen + xanh neon của ngành): nền carbon `#0A0A0B`, thương hiệu **chanh axit `#C6FF3D`** (hành động chính, vết bị lộ), **tím UV `#7B5CFF`** (tia quét, tiêu điểm). Màu rủi ro tách riêng: an toàn `#9BE7FF`, cảnh giác `#FFB23F`, nguy hiểm `#FF4040`. Bỏ magenta `#D82D8B`. `/guardian` vẫn nền sáng. **Chữ:** tiêu đề **Tektur** (góc vát kiểu thiết bị đo; Team Lead chọn sau khi so 6 font có đủ dấu tiếng Việt), thân bài **Be Vietnam Pro**, số đo **JetBrains Mono** — bỏ Inter/Bricolage.
+  4. **Chuyển động: `gsap@3.15.1` là lõi + `animejs@4.5.0` cho minh hoạ** (Team Lead chốt khi duyệt mockup, `27/11` tối): GSAP lo timeline trang, chuyển cảnh, nhịp phán quyết, cuộn; anime.js lo minh hoạ hình ảnh (bàn soi nổi khối trên canvas, đồ thị SVG, đếm số). Bàn soi lượt đầu vẽ bằng canvas 2D (đã chứng minh trong mockup, nhẹ); **three.js hoãn**, chỉ thêm nếu còn thời gian và phải tải trễ để `/` không vượt ~200 kB First Load JS. Reduced-motion → khung tĩnh đã nổi sẵn. Cài với phiên bản cố định (`--save-exact`).
+  5. **Mockup tất cả trang trước** (HTML trong `docs/design/mockups/`), duyệt xong mới code từng trang.
+- **Consequences:** ADR-006 (ZEN Kaiz) bị thay bởi thế giới mới; `docs/design/DESIGN.md` viết sau khi build xong (theo quy trình Impeccable). Slide/Video (`T-017`, `T-018`) chụp UI mới nên làm sau khi merge.

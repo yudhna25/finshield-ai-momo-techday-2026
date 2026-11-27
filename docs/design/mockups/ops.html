@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinShield AI — Vận hành Ops (mockup)</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+body { font-size: 15px; }
+.wrapw { max-width: 1480px; margin: 0 auto; padding: 0 var(--gutter); }
+.switcher { display: flex; gap: 6px; padding: 14px 0; }
+.switcher button { height: 34px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--fg-2); font: 500 14px var(--font-body); cursor: pointer; }
+.switcher button[aria-pressed="true"] { background: var(--surface-2); color: var(--fg); border-color: var(--line-strong); }
+/* Màn đăng nhập */
+.gate { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; min-height: 72vh; padding: 24px 0 64px; }
+.gate ul { list-style: none; margin-top: 24px; display: grid; gap: 12px; }
+.gate li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; color: var(--fg-2); font-size: 16px; }
+.gate li i { width: 10px; height: 10px; margin-top: 7px; border-radius: 2px; background: var(--uv); }
+.gate form { padding: 28px; display: grid; gap: 14px; }
+.gate label { font-weight: 600; }
+.gate .field { font-family: var(--font-mono); letter-spacing: .18em; }
+/* Bảng điều khiển */
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.kpis div { padding: 14px 18px; border-right: 1px solid var(--line); }
+.kpis div:last-child { border-right: 0; }
+.kpis b { display: block; font: 700 30px/1.1 var(--font-mono); margin-top: 4px; }
+.kpis span.d { font-size: 13px; color: var(--fg-3); }
+.board { display: grid; grid-template-columns: 4fr 5fr 3.2fr; gap: 1px; margin: 14px 0 40px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
+.mod { background: var(--bg); min-width: 0; }
+.tab { display: flex; justify-content: space-between; align-items: center; padding: 11px 14px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.tab b { font: 600 13.5px var(--font-body); display: flex; align-items: center; gap: 8px; }
+.tab b::before { content: ""; width: 6px; height: 14px; border-radius: 2px; background: var(--uv); }
+.tab span { font: 500 12px var(--font-mono); color: var(--fg-3); }
+.q { display: grid; grid-template-columns: 84px 1fr auto; gap: 10px; align-items: center; padding: 11px 14px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.q:hover { background: var(--surface); }
+.q.sel { background: var(--uv-dim); }
+.q .risk { height: 24px; font-size: 12px; padding: 0 8px; }
+.q b { font-weight: 600; font-size: 14.5px; display: block; }
+.q span.m { font: 500 12px var(--font-mono); color: var(--fg-3); }
+.q .t { font: 500 12px var(--font-mono); color: var(--fg-3); text-align: right; }
+.graph { width: 100%; height: 300px; display: block; border-bottom: 1px solid var(--line); }
+.trace { padding: 10px 14px 14px; font: 500 13px/1.7 var(--font-mono); color: var(--fg-2); }
+.trace div { display: grid; grid-template-columns: 70px 120px 1fr; gap: 10px; }
+.trace .ts { color: var(--fg-3); }
+.trace .a1 { color: var(--uv-text); } .trace .a2 { color: var(--safe); } .trace .a3 { color: var(--lime); }
+.rule { padding: 14px; display: grid; gap: 12px; }
+.rule h3, .rule .rh { font: 700 17px/1.3 var(--font-display); }
+.cond { display: grid; gap: 6px; }
+.cond div { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--surface); border: 1px solid var(--line); font-size: 13.5px; }
+.cond code { font: 500 12.5px var(--font-mono); color: var(--lime); }
+.bt { font: 500 13px/1.6 var(--font-mono); color: var(--fg-2); padding: 10px; border-radius: 8px; border: 1px dashed var(--line-strong); }
+.rule .btn { min-height: 46px; font-size: 15px; }
+.sign { font-size: 12.5px; color: var(--fg-3); }
+@media (max-width: 1100px) { .board { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr 1fr; } .kpis div:nth-child(2) { border-right: 0; } .kpis div:nth-child(-n+2) { border-bottom: 1px solid var(--line); } .gate { grid-template-columns: 1fr; min-height: 0; } .trace div { grid-template-columns: 60px 1fr; } .trace div span:nth-child(2) { display: none; } }
+</style>
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="brand" href="home.html"><span class="brand-mark"><i></i><i class="on"></i><i></i><i class="on"></i><i class="on"></i><i></i><i></i><i class="on"></i><i></i></span>FinShield AI</a>
+  <nav class="nav-links" aria-label="Chính"><a href="home.html">Kiểm tra</a><a href="story.html">Câu chuyện</a><a href="ops.html" aria-current="page">Vận hành Ops</a><a href="developers.html">API đối tác</a></nav>
+  <div class="nav-right"><button class="nav-pill rules" type="button"><span class="dot"></span><span class="num">4</span> luật đang bảo vệ</button><button class="nav-pill" type="button">Tour <span class="num">2/4</span></button><button class="icon-btn menu-btn" type="button" aria-label="Mở menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button></div>
+</div></header>
+
+<div class="wrapw">
+  <div class="switcher" role="group" aria-label="Trạng thái mockup"><button aria-pressed="false" onclick="show('gate',this)">Trước đăng nhập</button><button aria-pressed="true" onclick="show('dash',this)">Sau đăng nhập</button></div>
+
+  <section id="gate" class="gate" hidden>
+    <div>
+      <h1 class="display" style="font-size:clamp(40px,4.6vw,68px)">Phòng điều tra Fraud Ops.</h1>
+      <p class="lede" style="margin-top:16px">Hàng đợi cảnh báo, 3 AI agent điều tra và quyền ký duyệt luật — chỉ mở với phiên chuyên viên do server cấp.</p>
+      <ul><li><i></i>Phiên ký số lưu trong cookie HttpOnly, xác thực phía server.</li><li><i></i>AI chỉ soạn bản nháp luật; con người là người duy nhất được duyệt.</li><li><i></i>Mọi thao tác ghi vào nhật ký kiểm toán.</li></ul>
+    </div>
+    <form class="panel" onsubmit="event.preventDefault();show('dash',document.querySelectorAll('.switcher button')[1])">
+      <label for="pc">Mã truy cập (trong hướng dẫn sử dụng)</label>
+      <input id="pc" class="field" type="password" placeholder="••••••••" autocomplete="current-password">
+      <button class="btn btn-primary btn-lg" type="submit"><span class="k"></span>Vào phiên chuyên viên</button>
+      <p class="small">Phiên hết hạn sau 8 giờ. Không lưu mã trên máy.</p>
+    </form>
+  </section>
+
+  <section id="dash">
+    <div class="kpis">
+      <div><span class="measure">Tỉ lệ dừng lại</span><b class="lime">83%</b><span class="d">người dùng dừng sau cảnh báo · minh hoạ</span></div>
+      <div><span class="measure">Cảnh báo hôm nay</span><b>24</b><span class="d">7 CRITICAL · 9 HIGH</span></div>
+      <div><span class="measure">Luật đang bật</span><b>4</b><span class="d">1 bản nháp chờ duyệt</span></div>
+      <div><span class="measure">CRITICAL · holdout</span><b>6/6</b><span class="d">live 27/11 · FPR 0/17</span></div>
+    </div>
+
+    <div class="board">
+      <section class="mod" aria-label="Hàng đợi cảnh báo">
+        <div class="tab"><b>Hàng đợi cảnh báo</b><span>realtime · 24</span></div>
+        <div class="q sel"><span class="risk critical">CRITICAL</span><span><b>Giả danh tổng đài huỷ gói</b><span class="m">chat · 15.000.000đ · ••••8821</span></span><span class="t">19:02</span></div>
+        <div class="q"><span class="risk critical">CRITICAL</span><span><b>QR dán đè · VNeID APK</b><span class="m">QR · bcavneid-capnhat.example</span></span><span class="t">18:57</span></div>
+        <div class="q"><span class="risk high">HIGH</span><span><b>Bill 8,5 triệu bị sửa</b><span class="m">ảnh · ELA 75/100</span></span><span class="t">18:41</span></div>
+        <div class="q"><span class="risk caution">CAUTION</span><span><b>Điện thoại giá rẻ, ép cọc</b><span class="m">chat · 2.000.000đ</span></span><span class="t">18:20</span></div>
+        <div class="q"><span class="risk critical">CRITICAL</span><span><b>Shipper giao hàng thu phí</b><span class="m">chat · ••••8821</span></span><span class="t">17:58</span></div>
+        <div class="q"><span class="risk high">HIGH</span><span><b>Mạo danh công an, “chứng minh trong sạch”</b><span class="m">cuộc gọi · 40.000.000đ</span></span><span class="t">17:31</span></div>
+        <div class="q"><span class="risk safe">SAFE</span><span><b>Chuyển tiền ăn trưa</b><span class="m">văn bản · 250.000đ</span></span><span class="t">17:12</span></div>
+      </section>
+
+      <section class="mod" aria-label="Điều tra">
+        <div class="tab"><b>Cụm tài khoản mule</b><span>3 agent · 2,4 s</span></div>
+        <svg class="graph" viewBox="0 0 600 300" role="img" aria-label="Đồ thị: tài khoản mule ••••8821 nối với 2 tên miền giả và 3 nạn nhân">
+          <g stroke="rgba(242,243,238,.25)" stroke-width="1.2">
+            <line x1="300" y1="150" x2="140" y2="70"/><line x1="300" y1="150" x2="150" y2="230"/><line x1="300" y1="150" x2="470" y2="60"/><line x1="300" y1="150" x2="480" y2="150"/><line x1="300" y1="150" x2="460" y2="245"/><line x1="140" y1="70" x2="150" y2="230" stroke-dasharray="4 5"/>
+          </g>
+          <g font-family="JetBrains Mono, monospace" font-size="12">
+            <rect x="228" y="128" width="144" height="44" rx="8" fill="#2A0F12" stroke="#FF4040"/><text x="300" y="148" text-anchor="middle" fill="#FF8A8A">TK mule ••••8821</text><text x="300" y="163" text-anchor="middle" fill="#B9BBB3">ngủ đông 145 ngày · 98</text>
+            <rect x="60" y="52" width="160" height="36" rx="8" fill="#141416" stroke="rgba(123,92,255,.7)"/><text x="140" y="75" text-anchor="middle" fill="#A898FF">tongdai-huygoi.example</text>
+            <rect x="62" y="212" width="176" height="36" rx="8" fill="#141416" stroke="rgba(123,92,255,.7)"/><text x="150" y="235" text-anchor="middle" fill="#A898FF">bcavneid-capnhat.example</text>
+            <rect x="410" y="42" width="120" height="36" rx="8" fill="#141416" stroke="rgba(242,243,238,.25)"/><text x="470" y="65" text-anchor="middle" fill="#F2F3EE">Nạn nhân #1</text>
+            <rect x="420" y="132" width="120" height="36" rx="8" fill="#141416" stroke="rgba(242,243,238,.25)"/><text x="480" y="155" text-anchor="middle" fill="#F2F3EE">Nạn nhân #2</text>
+            <rect x="400" y="227" width="120" height="36" rx="8" fill="#141416" stroke="rgba(242,243,238,.25)"/><text x="460" y="250" text-anchor="middle" fill="#F2F3EE">Nạn nhân #3</text>
+          </g>
+        </svg>
+        <div class="tab"><b>Nhật ký agent</b><span>trực tiếp</span></div>
+        <div class="trace">
+          <div><span class="ts">19:02:04</span><span class="a1">Điều tra viên</span><span>Gom 3 cảnh báo cùng STK ••••8821 trong 7 ngày.</span></div>
+          <div><span class="ts">19:02:05</span><span class="a2">Đồ thị</span><span>STK nối 2 tên miền giả danh; độ tin 0,94.</span></div>
+          <div><span class="ts">19:02:06</span><span class="a3">Soạn luật</span><span>Đề xuất luật “Shipper / tổng đài huỷ gói” — chờ người duyệt.</span></div>
+        </div>
+      </section>
+
+      <section class="mod" aria-label="Duyệt luật">
+        <div class="tab"><b>Bản nháp luật</b><span>chờ duyệt</span></div>
+        <div class="rule">
+          <h2 class="rh">Giả danh tổng đài · chuyển ≥ 10 triệu khi đang nghe máy lạ</h2>
+          <div class="cond">
+            <div><span>Từ khoá</span><code>huỷ gói · hội viên · xác minh</code></div>
+            <div><span>Số tiền</span><code>≥ 10.000.000đ (QĐ 2345)</code></div>
+            <div><span>Ngữ cảnh</span><code>requireOnCall = true</code></div>
+            <div><span>Hành động</span><code>REQUIRE_GUARDIAN_COSIGN</code></div>
+          </div>
+          <div class="bt">Chạy thử trên holdout: khớp 4 ca CRITICAL · 0 ca sạch bị chặn nhầm <span class="small">(minh hoạ)</span></div>
+          <button class="btn btn-primary"><span class="k"></span>Ký duyệt · áp dụng ngay</button>
+          <button class="btn btn-ghost">Từ chối bản nháp</button>
+          <p class="sign">Ký bởi Chuyên viên #01 · ghi nhật ký kiểm toán</p>
+        </div>
+      </section>
+    </div>
+  </section>
+</div>
+<script>
+function show(id, btn) { document.getElementById('gate').hidden = id !== 'gate'; document.getElementById('dash').hidden = id !== 'dash'; document.querySelectorAll('.switcher button').forEach(b => b.setAttribute('aria-pressed', b === btn)); }
+</script>
+</body>
+</html>
