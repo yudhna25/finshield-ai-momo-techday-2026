@@ -167,3 +167,29 @@ Team Lead tạm giữ cả 3 Lane và yêu cầu chạy song song bước 1–5 
   - Antigravity: `agy -p … --model gemini-4-neon-xhigh --mode auto --add-dir <root>/.git`. CLI báo không có terminal sandbox nên chạy default mode.
   - Prompt, log và kết quả cuối nằm ở `.worktrees/` (gitignored).
 
+## 10. Bổ sung — Hợp nhất agent, eval live & deploy (`27/11 ~12:35`)
+
+- **Antigravity** (`agy`, `gemini-4-neon-xhigh`): 4 commit, đúng phạm vi.
+  - Claude review chéo: ELA ảnh bill **75/100** + `img-ela-anomaly` + bbox; nhánh 287/287 test, tsc, build.
+  - Merge `e4d4afb`.
+- **Codex** (`codex exec`, `gpt-6.2-sol`): 4 commit (`T-024`, `T-028`, `T-030` backend, Ops fixes), đúng phạm vi.
+  - Xung đột `BACKLOG.md` do Claude gộp tay.
+  - Merge `b610de1`.
+  - README §7 khai báo thêm 10 ảnh `data/eval-receipts/*`.
+- **`main` sau merge:** 46/46 suites, **308/308 tests**, tsc, build.
+- **Live eval holdout (43 ca, `deepseek-flash`, ADR-007):**
+  - CRITICAL 6/6 · FPR 0/17 · **HIGH 14/20 (70%)** · injection 4/4 (không APK 2/2) · Ops drafts 6/6 · ~11 VND/ca.
+  - Ghi `eval_runs` Supabase + `docs/research/EVAL_RESULTS.md`.
+- **Production `dpl_9c6KUrfMzmu5YDL9hsGwWBfUUvLg` @ `e10813c` (READY):**
+  - Health `ok`/`warnings: []`.
+  - Tin nhắn xin OTP → CRITICAL 95, `deepseek-flash`, không fallback, 2,5 s, có **"AI giải thích"**.
+  - Preset bill → 98/100, **ô khoanh "#1 ELA 8×8" trên số tiền**, khối AI giải thích Vision, CTA "Không hoàn tiền…", không tự bật Cooling-Off.
+  - `/ops` KPI: **Recall 100% · FPR 0,0% · p95 L1 45 ms · ~11đ/ca** (nguồn `shield-live-holdout`).
+- **Còn lại:**
+  - `T-016` smoke Feature Freeze 01/12.
+  - Dọn dữ liệu thử trước khi nộp (`T-021`).
+  - Kiểm tra Vercel Cron.
+  - `T-033` (P2).
+  - Deliverables `T-017`..`T-019`.
+  - Gỡ worktree agent sau khi không cần.
+
