@@ -264,6 +264,7 @@ export default function ConsumerShieldPage() {
               <AnalysisStreamCard
                 status={streamStatus}
                 stages={analysis.stages}
+                verdict={verdict}
                 error={analysis.error}
                 onRetry={analysis.retryable ? analysis.retry : undefined}
               />
