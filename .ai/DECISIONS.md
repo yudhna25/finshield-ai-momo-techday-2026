@@ -134,3 +134,19 @@ Mọi quyết định quan trọng về đề tài, kiến trúc, công nghệ v
   1. Làm **Tier A** (A1 trí tuệ cộng đồng HMAC · A2 Scam Kill-Chain + câu hỏi cuộc gọi lên đầu · A3 Stop Rate KPI · A4 Trust Center/Model Card/`/status`/`security.txt` · A5 heatmap ELA phía client · A6 chế độ "Dễ đọc") trước Feature Freeze `01/12`. Tier B làm nếu còn thời gian; Tier C chỉ đưa vào lộ trình trên Slide.
   2. Giữ nguyên `src/shared/*` và migrations. Cho phép sửa có kiểm soát `src/components/shared/{ThemeProvider,Navbar}.tsx` và **thêm (additive-only)** lớp CSS `.fs-easy-read` vào `src/app/globals.css` cho A6.
   3. Không dùng thương hiệu MoMo; mọi số liệu tác động phải có nguồn hoặc ghi rõ "mô phỏng".
+
+---
+
+## ADR-009: UI Redesign trước Feature Freeze — phạm vi và rào chắn
+- **Status:** `PROPOSED` *(Team Lead chốt hướng thị giác ở đầu phiên UI, xem Brief §5)*
+- **Date:** `2026-11-27`
+- **Owner:** `Claude (Opus 5.5) — Orchestrator` (chuẩn bị); phiên UI riêng thực hiện.
+- **Reference:** [`docs/design/UI_REDESIGN_BRIEF.md`](../docs/design/UI_REDESIGN_BRIEF.md), ảnh hiện trạng [`docs/design/baseline-20261127/`](../docs/design/baseline-20261127/), R03 §5.
+- **Context:** Tính năng đã đủ (Tier A + B live, live holdout HIGH 15/20), nhưng Team Lead đánh giá UI "còn xấu, chưa ấn tượng": bố cục form chung chung, phân cấp yếu, khoảnh khắc bằng chứng chưa được dàn dựng, navbar mobile chiếm 3 dòng.
+- **Proposed decision:**
+  1. Cho phép **viết lại lớp trình bày**: các file `.tsx` trong `src/app/**/page.tsx` (trừ `src/app/api/**`), `src/components/**/*.tsx`, CSS module, và **thay đổi (không chỉ thêm)** token/biến trong `src/app/globals.css`, `src/app/layout.tsx` (font).
+  2. Giữ nguyên `src/shared/*`, migrations, `src/lib/**`, `src/app/api/**` và các module logic `.ts` trong `src/components/**` (danh sách ở Brief §3). Mọi hành vi sản phẩm ở Brief §3 là bất biến.
+  3. Được sửa có chủ đích các test đọc mã nguồn UI (`zen-design-system`, `navbar-theme`, `easy-read`, `p2-quality-hardening` #11) để phản ánh thiết kế mới, giữ ý định kiểm tra (Dễ đọc, guardian sáng, reduced-motion, navbar không tràn ở 390 px).
+  4. Thêm thư viện chuyển động chỉ khi ghi rõ tên/phiên bản ở đây và README; không làm `/` vượt ~200 kB First Load JS.
+  5. Làm trên nhánh `feat/ui-redesign`; merge `--no-ff` và deploy **trước `01/12 18:00`**. Điểm khôi phục: tag `pre-ui-redesign-20261127`, deploy `dpl_2gdLqJvYJfxdfPeamiGMMrTEUnL9`.
+- **Consequences:** ADR-006 (ZEN Kaiz) có thể bị thay một phần bởi `docs/design/DESIGN.md` mới; Slide/Video (`T-017`, `T-018`) chụp UI mới nên làm sau khi merge.

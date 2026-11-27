@@ -76,7 +76,7 @@ function ChapterEvidenceDiagram({ index }: { index: number }) {
             Sổ cái bằng chứng: X-Ray ELA &amp; Kill-Chain 4 pha
           </p>
           <span className="rounded-full bg-[var(--fs-brand-soft)] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[var(--fs-brand-ink)]">
-            L1 &lt; 1ms · Vision AI nâng rủi ro
+            L1 &lt; 50ms · Vision AI chỉ nâng rủi ro
           </span>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">

@@ -100,6 +100,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | `T-039` | P1 | `L2` | **A5** Heatmap ELA X-Ray phía client (canvas) | Antigravity | **DONE** *(A5 merged `5d5ad17` (heatmap 192 ô))* |
 | `T-040` | P1 | `Shared` | **A6** Chế độ "Dễ đọc" cho người lớn tuổi (ThemeProvider) | Antigravity | **DONE** *(A6 merged `5d5ad17`)* |
 | `T-041` | P2 | `Shared` | **Tier B:** B1 `/story` scrollytelling · B2 preset lừa đảo mua bán online · B3 luật mẫu theo NHNN 2345 + "SIMO-ready" · B4 Shield Pulse · B5 Khoá an toàn 30 phút (mô phỏng) | Antigravity + Codex | `DONE` (`27/11 14:10`, live holdout HIGH 15/20 — [closeout](./handoffs/20261127-1410_orchestrator_tier-b-closeout.md)) |
+| `T-042` | P0 | `Shared` | **Làm lại UI** theo [Brief](../docs/design/UI_REDESIGN_BRIEF.md) + `ADR-009` (PROPOSED): chốt hướng thị giác → `DESIGN.md` → `/` + màn kết quả → Navbar/mobile → `/story` → `/guardian` → `/ops` → `/developers` `/trust` `/status`; merge + deploy trước `01/12 18:00` | Phiên UI riêng | `READY` *(đã chuẩn bị `27/11`: brief, baseline, tag rollback)* |
 
 ---
 
