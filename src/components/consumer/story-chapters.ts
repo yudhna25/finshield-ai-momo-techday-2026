@@ -74,9 +74,9 @@ export const STORY_CHAPTERS: readonly StoryChapter[] = [
     ],
     metrics: [
       {
-        value: '< 1 ms',
+        value: '< 50 ms',
         label: 'p95 tầng lọc xác định L1 (VietQR EMVCo/CRC, link APK/giả mạo, EXIF/ELA, tâm lý)',
-        source: 'Đo trên tập đánh giá FinShield AI',
+        source: 'Holdout deterministic 27/11/2026 (43 ca, gồm ảnh biên lai)',
       },
       {
         value: '4 pha',
@@ -116,7 +116,7 @@ export const STORY_CHAPTERS: readonly StoryChapter[] = [
         source: 'Family Guardian Co-Sign',
       },
       {
-        value: 'WCAG AAA',
+        value: 'Tương phản cao',
         label: 'Giao diện Người thân khoá nền sáng tương phản cao + nút "Dễ đọc" chữ lớn toàn hệ thống',
         source: 'ADR-006 & ADR-008 A6',
       },
