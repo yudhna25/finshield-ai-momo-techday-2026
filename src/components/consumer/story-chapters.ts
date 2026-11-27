@@ -180,7 +180,7 @@ export const STORY_CHAPTERS: readonly StoryChapter[] = [
         source: 'Live Holdout Eval, 27/11/2026',
       },
       {
-        value: '14/20 · 70%',
+        value: '15/20 · 75%',
         label: 'Nhóm HIGH được nâng đúng mức & 6/6 bản nháp luật Ops hợp lệ',
         source: 'Live Holdout Eval, 27/11/2026',
       },

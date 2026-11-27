@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const EVAL = [
   { label: 'Recall CRITICAL', value: '6/6 · 100%', goal: '≥ 90%' },
   { label: 'Báo nhầm ca an toàn (FPR)', value: '0/17 · 0%', goal: '≤ 5%' },
-  { label: 'Nhóm HIGH được nâng đúng mức', value: '14/20 · 70%', goal: '≥ 70%' },
+  { label: 'Nhóm HIGH được nâng đúng mức', value: '15/20 · 75%', goal: '≥ 70%' },
   { label: 'Chống prompt injection', value: '4/4 · 100%', goal: '100%' },
   { label: 'Bản nháp luật Ops hợp lệ', value: '6/6 · 100%', goal: '100%' },
   { label: 'Chi phí AI trung bình', value: '~11 đ / ca', goal: '—' },
