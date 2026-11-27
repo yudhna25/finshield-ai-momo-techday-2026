@@ -5,6 +5,26 @@ import sharp from 'sharp';
 import type { AnalyzeStreamEvent } from '@/shared/types';
 
 describe('Consumer Shield Agent Orchestrator (Review Focus #3 & #4)', () => {
+  it.each([
+    { channel: 'CHAT_CHECK', text: ' 12345678901234567890 ' },
+    { channel: 'RECEIPT_CHECK', text: 'Bill', amountVnd: 500_000 },
+  ] as const)('opens the model gate for $channel at the content or amount boundary', async req => {
+    const deepseekCall = vi.fn().mockRejectedValue(new Error('offline'));
+    const verdict = await analyzeShieldInput(req, { repos: createInMemoryRepos(), hmacSecret: 'test', deepseekCall });
+    expect(deepseekCall).toHaveBeenCalledOnce();
+    expect(verdict).toMatchObject({ riskLevel: 'CAUTION', telemetry: { fallbackUsed: true } });
+  });
+
+  it('keeps short clean chat below the gate and can measure Layer 1 with AI disabled', async () => {
+    const deps = { repos: createInMemoryRepos(), hmacSecret: 'test' };
+    const deepseekCall = vi.fn();
+    await analyzeShieldInput({ channel: 'CHAT_CHECK', text: ' 1234567890123456789 ', amountVnd: 499_999 }, { ...deps, deepseekCall });
+    expect(deepseekCall).not.toHaveBeenCalled();
+    const verdict = await analyzeShieldInput({ channel: 'RECEIPT_CHECK', text: 'Mình đã nhận đủ tiền trên sao kê.' },
+      { ...deps, deepseekCall: null });
+    expect(verdict).toMatchObject({ riskLevel: 'SAFE', telemetry: { fallbackUsed: false } });
+  });
+
   it('applies a post-vision policy, streams the final verdict and persists only masked account data', async () => {
     const repos = createInMemoryRepos();
     await repos.policies.saveDraft({ id: 'vision-rule', code: 'VISION', name: 'Review', description: '',
@@ -12,7 +32,8 @@ describe('Consumer Shield Agent Orchestrator (Review Focus #3 & #4)', () => {
       status: 'ACTIVE', createdByAgent: false, createdAt: new Date().toISOString() });
     const png = await sharp({ create: { width: 32, height: 32, channels: 3, background: 'white' } }).png().toBuffer();
     const imageBase64 = 'data:image/png;base64,' + png.toString('base64');
-    const model = vi.fn().mockResolvedValue({ data: { riskScore: 10, typology: 'FAKE_RECEIPT',
+    const model = vi.fn().mockResolvedValue({ data: { riskScore: 25, typology: 'FAKE_RECEIPT',
+      reasonVi: 'Ảnh ghi nhầm số tài khoản 123456789012.',
       extractedText: 'unique receipt phrase', recipientAccount: '123456789012', bankCode: 'TEST' },
       usage: { cachedTokens: 10 }, estimatedCostVnd: 3 });
     const events: AnalyzeStreamEvent[] = [];
@@ -22,6 +43,8 @@ describe('Consumer Shield Agent Orchestrator (Review Focus #3 & #4)', () => {
     expect(model.mock.calls[0][0].userPrompt).not.toContain('0912345678');
     expect(verdict.recommendedAction).toBe('REQUIRE_GUARDIAN_COSIGN');
     expect(verdict.matchedPolicyIds).toContain('vision-rule');
+    expect(verdict.signals).toContainEqual({ id: 'ai-reason', layer: 'VISION_AI', category: 'IMAGE_FORENSICS',
+      severity: 'CAUTION', title: 'AI giải thích', evidence: 'Ảnh ghi nhầm số tài khoản 123***9012.', scoreDelta: 0 });
     expect(verdict.telemetry).toMatchObject({ fallbackUsed: false, estimatedCostVnd: 3, cacheHit: true });
     expect(events.map(ev => ev.type === 'stage' ? ev.stage : ev.type)).toEqual([
       'LAYER1', 'THREAT_KB', 'VISION_AI', 'POLICY_CHECK', 'verdict']);
@@ -29,6 +52,41 @@ describe('Consumer Shield Agent Orchestrator (Review Focus #3 & #4)', () => {
     expect(saved?.maskedAccount).toBe('***9012');
     expect(saved?.recipientAccountHash).toHaveLength(64);
     expect(JSON.stringify([saved, events])).not.toMatch(/123456789012|0912345678/);
+  });
+
+  it.each([[24, undefined], [55, 'HIGH'], [80, 'CRITICAL']] as const)(
+    'uses AI score %i when deciding whether to show text evidence', async (riskScore, severity) => {
+      const model = vi.fn().mockResolvedValue({ data: { riskScore, typology: 'URGENCY_IMPERSONATION',
+        reasonVi: 'Yêu cầu chuyển cho người khác.' }, usage: { cachedTokens: 0 }, estimatedCostVnd: 0 });
+      const verdict = await analyzeShieldInput({ channel: 'CHAT_CHECK', text: 'Tôi nhờ xem qua nội dung này nhé.' },
+        { repos: createInMemoryRepos(), hmacSecret: 'test', deepseekCall: model });
+      const signal = verdict.signals.find(signal => signal.id === 'ai-reason');
+      if (severity) expect(signal).toMatchObject({ category: 'PSYCHOLOGY', severity, scoreDelta: 0 });
+      else expect(signal).toBeUndefined();
+      expect(verdict.riskScore).toBe(riskScore);
+    },
+  );
+
+  it('reports elapsed time separately for each completed stage', async () => {
+    let now = 100;
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now);
+    try {
+      const repos = createInMemoryRepos();
+      vi.spyOn(repos.policies, 'listActivePolicies').mockImplementation(async () => { now += 40; return []; });
+      vi.spyOn(repos.patterns, 'searchPatterns').mockImplementation(async () => { now += 60; return []; });
+      const model = vi.fn().mockImplementation(async () => {
+        now += 3700;
+        return { data: { riskScore: 30, typology: 'URGENCY_IMPERSONATION' }, usage: { cachedTokens: 0 }, estimatedCostVnd: 0 };
+      });
+      const events: AnalyzeStreamEvent[] = [];
+      await analyzeShieldInput({ channel: 'CHAT_CHECK', text: 'Em muốn hỏi về giao dịch mới nhận.' },
+        { repos, hmacSecret: 'test', deepseekCall: model }, ev => events.push(ev));
+      expect(events.flatMap(ev => ev.type === 'stage' ? [[ev.stage, ev.ms]] : [])).toEqual([
+        ['LAYER1', 40], ['THREAT_KB', 60], ['VISION_AI', 3700], ['POLICY_CHECK', 0],
+      ]);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('retains the deterministic floor even when the model actually returns SAFE', async () => {
