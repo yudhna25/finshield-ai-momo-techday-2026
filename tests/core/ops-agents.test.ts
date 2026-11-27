@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from 'vitest';
 import { runOpsInvestigation } from '@/lib/ai/ops-agents';
 import { createInMemoryRepos } from '@/shared/in-memory-repos';
 import { validatePolicyRule } from '@/lib/policy/validator';
-import samples from '../../data/eval-cases.json';
 
 describe('3-Agent Ops Investigation Pipeline (Review Focus #4)', () => {
   it('continues to the remaining agents after a model call never settles', async () => {
@@ -37,9 +36,54 @@ describe('3-Agent Ops Investigation Pipeline (Review Focus #4)', () => {
     expect(result.telemetry.estimatedCostVnd).toBe(4);
     expect(result.draftPolicy.status).toBe('DRAFT_BY_AI');
     expect(result.draftPolicy.approvedByHuman).toBeUndefined();
-    expect(result.draftPolicy.estimatedImpact).toEqual({ caughtScams: 6, falsePositives: 0 });
+    expect(result.draftPolicy.estimatedImpact).toEqual({ caughtScams: 1, falsePositives: 0 });
     expect(await repos.policies.getById(result.draftPolicy.id)).toBeNull();
-    expect(samples.length).toBeGreaterThanOrEqual(60);
+  });
+
+  it('keeps allowed draft conditions and counts unique historical matches across all populated fields', async () => {
+    const repos = createInMemoryRepos();
+    const [seed] = await repos.alerts.listAlerts(1);
+    const account = 'a'.repeat(64);
+    const alert = { ...seed, recipientAccountHash: account, amountVnd: 20_000_000, riskLevel: 'HIGH' as const };
+    const related = { ...alert, id: 'history-account-match', amountVnd: 46_200_000 };
+    const otherTypology = { ...alert, id: 'history-wrong-typology', typology: 'LEGITIMATE' as const, amountVnd: 0 };
+    const otherAccount = { ...alert, id: 'history-wrong-account', recipientAccountHash: 'b'.repeat(64), amountVnd: 0 };
+    vi.spyOn(repos.alerts, 'listAlerts').mockResolvedValue([alert, related, related, otherTypology, otherAccount]);
+    const reply = (data: unknown) => ({ data, estimatedCostVnd: 1 });
+    const model = vi.fn().mockResolvedValueOnce(reply({ summaryVi: 'Liên hệ 0912345678. ' + 'Bằng chứng '.repeat(65) }))
+      .mockResolvedValueOnce(reply({ summaryVi: 'Cụm có các giao dịch liên kết.' }))
+      .mockResolvedValueOnce(reply({ effect: 'BLOCK', conditions: {
+        accountHashes: ['ACCOUNT', 'UNRELATED', 'ACCOUNT'], typologies: [alert.typology, 'LEGITIMATE'],
+        domainPatterns: ['unrelated.example'], keywords: 'broad policy',
+      } }));
+    const result = await runOpsInvestigation(alert, { repos, deepseekCall: model });
+    expect(result.traces.map(step => step.status)).toEqual(['DONE', 'DONE', 'DONE']);
+    expect(model.mock.calls[1][0].userPrompt).toContain('66.200.000');
+    expect(model.mock.calls[2][0].systemPrompt).toContain('{"effect":');
+    expect(result.traces[0].summary.length).toBeLessThanOrEqual(600);
+    expect(result.traces[0].summary).toContain('091***678');
+    expect(result.traces[1].summary).toContain('66.200.000 đồng');
+    expect(result.summaryVi.length).toBeLessThanOrEqual(600);
+    expect(result.draftPolicy).toMatchObject({ effect: 'BLOCK', status: 'DRAFT_BY_AI',
+      conditions: { accountHashes: [account], typologies: [alert.typology] }, estimatedImpact: { caughtScams: 2, falsePositives: 0 } });
+    expect(Object.keys(result.draftPolicy.conditions).sort()).toEqual(['accountHashes', 'typologies']);
+  });
+
+  it('logs a safe fallback reason for each failed step without including provider payloads', async () => {
+    const repos = createInMemoryRepos();
+    const [alert] = await repos.alerts.listAlerts(1);
+    const model = vi.fn().mockRejectedValue(new SyntaxError('Invalid JSON: 0912345678'));
+    const warning = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      await runOpsInvestigation(alert, { repos, deepseekCall: model });
+      expect(warning).toHaveBeenCalledTimes(3);
+      for (const args of warning.mock.calls) {
+        expect(args).toEqual([expect.stringContaining('Invalid model JSON')]);
+        expect(args[0]).not.toContain('0912345678');
+      }
+    } finally {
+      warning.mockRestore();
+    }
   });
 
   it('rejects a rule for an unrelated domain and keeps the fallback draft scoped to the alert', async () => {
