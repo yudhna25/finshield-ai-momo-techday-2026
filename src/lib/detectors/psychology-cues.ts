@@ -103,6 +103,41 @@ const transactionCues = [
     title: 'Yêu cầu chuyển tiền đặt cọc trước' },
 ] as const;
 
+const marketplaceTypology = 'URGENCY_IMPERSONATION' satisfies ScamTypology;
+const marketplaceContext = /rao bán|đăng bán|thanh lý|giá thị trường|người bán|món hàng|mặt hàng|chốt đơn|giữ hàng/u;
+const upfrontPayment = /(?:chuyển(?: khoản| tiền)?|gửi|nộp|đóng)[^.!?;\n]{0,22}(?:tiền cọc|đặt cọc)|(?:gửi|nộp|đóng) cọc|(?:chuyển khoản|chuyển tiền|thanh toán|trả tiền|(?:đặt )?cọc)(?: [\d.,]+ ?(?:k|đ|đồng|nghìn|triệu)?)? trước|(?:phải|cần|yêu cầu) đặt cọc/gu;
+const marketplaceCues = [
+  { id: 'psych-marketplace-price', title: 'Giá rao thấp bất thường', scoreDelta: 15,
+    pattern: /rẻ bất thường|(?:nửa|1\/2) giá thị trường|(?:rẻ hơn|thấp hơn) giá thị trường (?:đến |tới )?[5-9]\d ?%|giá rẻ khó tin/u },
+  { id: 'psych-marketplace-no-cod', title: 'Từ chối thu hộ hoặc kiểm hàng', scoreDelta: 15,
+    pattern: /không (?:nhận |hỗ trợ |cho |cho phép |có )?(?:cod(?![\p{L}\p{N}])|thu hộ|thanh toán khi nhận hàng|kiểm (?:tra )?hàng|đồng kiểm)/u },
+  { id: 'psych-marketplace-scarcity', title: 'Thúc chốt đơn vì sắp hết hàng', scoreDelta: 15,
+    pattern: /(?:chỉ )?còn (?:1|một) (?:sản phẩm|chiếc|cái|suất)|chốt (?:đơn )?ngay kẻo hết/u },
+  { id: 'psych-marketplace-off-platform', title: 'Chuyển trao đổi sang kênh riêng', scoreDelta: 10,
+    pattern: /(?:nhắn|trao đổi|liên hệ|chat|kết bạn)[^.!?;\n]{0,24}(?:zalo|telegram)(?![\p{L}\p{N}])/u },
+] as const;
+
+export function analyzeMarketplaceCues(text: string): ForensicsSignal[] {
+  const normalized = text.normalize('NFC').toLowerCase().replace(/[^\S\n]+/gu, ' ');
+  if (!marketplaceContext.test(normalized)) return [];
+
+  const asksForUpfrontPayment = [...normalized.matchAll(upfrontPayment)].some(({ index }) => {
+    const prefix = normalized.slice(Math.max(0, index - 40), index);
+    return !/(?:không|đừng|chớ)(?: (?:cần|yêu cầu|phải|được|nên|nhận|bao giờ))* $/u.test(prefix);
+  });
+  const hits = marketplaceCues.filter(cue => cue.pattern.test(normalized));
+  // Giá thấp, hàng sắp hết hoặc chat riêng cũng xuất hiện trong giao dịch hợp lệ.
+  if (!(asksForUpfrontPayment || hits.some(cue => cue.id === 'psych-marketplace-no-cod'))) return [];
+  if (hits.length + Number(asksForUpfrontPayment) < 2) return [];
+
+  const cues = asksForUpfrontPayment
+    ? [...hits, { id: 'psych-marketplace-upfront', title: 'Yêu cầu đặt cọc hoặc thanh toán trước', scoreDelta: 20 }]
+    : hits;
+  return cues.map(({ id, title, scoreDelta }) => ({
+    id, title, scoreDelta, evidence: title, layer: 'DETERMINISTIC', category: 'PSYCHOLOGY', severity: 'CAUTION',
+  }));
+}
+
 function inferTypology(normalizedText: string, cueScore: number): ScamTypology {
   if (AUTHORITY_HINTS.some((kw) => normalizedText.includes(kw))) {
     return 'AUTHORITY_IMPERSONATION';
@@ -165,7 +200,13 @@ export function analyzePsychologyCues(
     }
   }
 
-  const transactionMatches = transactionCues.filter(rule => rule.pattern.test(cueText));
+  const marketplace = analyzeMarketplaceCues(normalized);
+  signals.push(...marketplace);
+  totalScore += marketplace.reduce((sum, signal) => sum + signal.scoreDelta, 0);
+  const marketplaceUpfront = marketplace.some(signal => signal.id === 'psych-marketplace-upfront');
+  const transactionMatches = transactionCues.filter(rule =>
+    !(marketplaceUpfront && rule.id === 'psych-deposit') && rule.pattern.test(cueText),
+  );
   for (const { id, title, severity, scoreDelta } of transactionMatches) {
     totalScore += scoreDelta;
     signals.push({ id, title, severity, scoreDelta, layer: 'DETERMINISTIC', category: 'PSYCHOLOGY', evidence: title });
@@ -186,7 +227,7 @@ export function analyzePsychologyCues(
 
   const cueScore = Math.min(100, totalScore);
   const preliminaryTypology = authorityClaim && coerciveRequest ? 'AUTHORITY_IMPERSONATION'
-    : transactionMatches[0]?.typology ?? inferTypology(normalized, cueScore);
+    : transactionMatches[0]?.typology ?? (marketplace.length ? marketplaceTypology : inferTypology(normalized, cueScore));
 
   return { cueScore, preliminaryTypology, signals };
 }

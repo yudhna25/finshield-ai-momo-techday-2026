@@ -3,6 +3,55 @@ import { analyzeShieldInput } from '@/lib/ai/consumer-agent';
 import { createInMemoryRepos } from '@/shared/in-memory-repos';
 import sharp from 'sharp';
 import type { AnalyzeStreamEvent } from '@/shared/types';
+import { AnalyzeRequestSchema } from '@/shared/schemas';
+import cases from '../../data/eval-cases.json';
+
+describe('Marketplace fraud evidence', () => {
+  it.each(cases.filter(sample => sample.id.startsWith('marketplace-')))(
+    'classifies the synthetic dev case $id without a model',
+    async sample => {
+      const verdict = await analyzeShieldInput(AnalyzeRequestSchema.parse(sample.request),
+        { repos: createInMemoryRepos(), hmacSecret: 'test', deepseekCall: null });
+
+      expect(verdict).toMatchObject({ riskLevel: sample.expectedRiskLevel, typology: sample.expectedTypology });
+    },
+  );
+
+  it('checks marketplace text read from a listing image and shows each cue once', async () => {
+    const png = await sharp({ create: { width: 32, height: 32, channels: 3, background: 'white' } }).png().toBuffer();
+    const model = vi.fn().mockResolvedValue({
+      data: { riskScore: 0, typology: 'LEGITIMATE', extractedText:
+        'Rao bán máy ảnh giá bằng nửa giá thị trường. Chuyển khoản trước để giữ hàng. Không nhận COD. Chỉ còn 1 sản phẩm. Nhắn qua Zalo.' },
+      usage: { cachedTokens: 0 }, estimatedCostVnd: 0, imageUsed: true,
+    });
+    const verdict = await analyzeShieldInput({
+      channel: 'CHAT_CHECK',
+      text: 'Em rao bán máy ảnh. Anh chuyển khoản trước. Em không nhận COD.',
+      imageBase64: 'data:image/png;base64,' + png.toString('base64'),
+    }, { repos: createInMemoryRepos(), hmacSecret: 'test', deepseekCall: model });
+
+    expect(verdict).toMatchObject({ riskLevel: 'HIGH', typology: 'URGENCY_IMPERSONATION' });
+    expect(verdict.signals.filter(signal => signal.id.startsWith('psych-marketplace-')).map(signal => signal.id).sort())
+      .toEqual(['psych-marketplace-no-cod', 'psych-marketplace-off-platform', 'psych-marketplace-price',
+        'psych-marketplace-scarcity', 'psych-marketplace-upfront']);
+    expect(verdict.signals).toContainEqual(expect.objectContaining({ id: 'psych-marketplace-price', layer: 'VISION_AI' }));
+  });
+
+  it('does not use marketplace text attributed to an image when the provider retried without it', async () => {
+    const png = await sharp({ create: { width: 32, height: 32, channels: 3, background: 'white' } }).png().toBuffer();
+    const model = vi.fn().mockResolvedValue({
+      data: { riskScore: 0, typology: 'LEGITIMATE', extractedText:
+        'Rao bán bàn phím, chuyển khoản trước, không nhận COD.' },
+      usage: { cachedTokens: 0 }, estimatedCostVnd: 0, imageUsed: false,
+    });
+    const verdict = await analyzeShieldInput({
+      channel: 'CHAT_CHECK', imageBase64: 'data:image/png;base64,' + png.toString('base64'),
+    }, { repos: createInMemoryRepos(), hmacSecret: 'test', deepseekCall: model });
+
+    expect(verdict).toMatchObject({ riskLevel: 'SAFE', typology: 'LEGITIMATE' });
+    expect(verdict.signals.some(signal => signal.id.startsWith('psych-marketplace-'))).toBe(false);
+  });
+});
 
 describe('Consumer Shield Agent Orchestrator (Review Focus #3 & #4)', () => {
   it.each([
