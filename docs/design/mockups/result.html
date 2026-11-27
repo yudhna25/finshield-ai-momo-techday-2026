@@ -15,7 +15,7 @@
 .meter { display: grid; grid-template-columns: auto auto; gap: 18px; align-items: end; }
 .stack { display: flex; flex-direction: column-reverse; gap: 3px; width: 44px; }
 .stack i { height: 7px; border-radius: 2px; background: var(--surface-3); }
-.meter .ticks { height: 197px; display: flex; flex-direction: column; justify-content: space-between; font: 500 11px var(--font-mono); color: var(--fg-3); }
+.meter .ticks { height: 197px; display: flex; flex-direction: column; justify-content: space-between; font: 500 12px var(--font-mono); color: var(--fg-3); }
 .meter b { display: block; font: 700 clamp(64px, 7vw, 104px)/.9 var(--font-mono); color: var(--fg); }
 .meter b u { text-decoration: none; font-size: .3em; color: var(--fg-3); }
 .grid { display: grid; grid-template-columns: 7fr 5fr; gap: 24px; align-items: start; }
@@ -44,7 +44,7 @@
 .lock { margin-top: 14px; padding: 18px 20px; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; border-color: color-mix(in oklab, var(--caution) 40%, transparent); }
 .lock b { font-size: 16px; } .lock p { font-size: 14px; color: var(--fg-3); margin-top: 2px; }
 .lock .t { font: 700 28px var(--font-mono); color: var(--caution); }
-.tag-sim { font: 700 11px var(--font-mono); letter-spacing: .08em; color: var(--caution); border: 1px solid currentColor; border-radius: 6px; padding: 3px 7px; margin-left: 8px; vertical-align: 2px; }
+.tag-sim { font: 700 12px var(--font-mono); letter-spacing: .08em; color: var(--caution); border: 1px solid currentColor; border-radius: 6px; padding: 3px 7px; margin-left: 8px; vertical-align: 2px; }
 .actions { position: sticky; bottom: 0; z-index: 10; margin-top: 28px; padding: 14px 0 18px; background: linear-gradient(0deg, var(--bg) 70%, transparent); }
 .actions .wrap2 { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .text-btn { margin-left: auto; background: none; border: 0; color: var(--fg-3); font: 600 15px var(--font-body); text-decoration: underline; text-underline-offset: .25em; cursor: pointer; padding: 12px 6px; }
@@ -99,15 +99,14 @@
 
   <section class="verdict" aria-labelledby="v-h">
     <div>
-      <span class="risk critical">Nguy hiểm · luật base-pol-shipper</span>
-      <h1 id="v-h" class="display" style="margin-top:14px">Dừng lại.</h1>
+      <h1 id="v-h" class="display">Dừng lại.</h1>
       <p class="head">Dấu hiệu lừa đảo thao túng tâm lý rõ rệt: giả danh tổng đài, dọa trừ tiền và ép giữ máy.</p>
       <p class="advice">Hãy cúp máy ngay, <b>không</b> bấm link lạ hay chuyển tiền. Không tổng đài hay cơ quan nhà nước nào yêu cầu chuyển tiền để huỷ gói cước hay chứng minh trong sạch.</p>
     </div>
     <div class="meter" aria-label="Độ nổi rủi ro 95 trên 100">
       <div class="ticks"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
       <div class="stack" id="stack" data-score="95"></div>
-      <div style="grid-column:1/-1"><span class="measure">Độ nổi rủi ro</span><b>95<u>/100</u></b></div>
+      <div style="grid-column:1/-1"><span class="measure">Độ nổi rủi ro</span><b>95<u>/100</u></b><span class="risk critical" style="margin-top:12px">Nguy hiểm · luật base-pol-shipper</span></div>
     </div>
   </section>
 

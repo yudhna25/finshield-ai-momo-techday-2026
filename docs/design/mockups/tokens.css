@@ -170,7 +170,7 @@ img, canvas, svg { display: block; max-width: 100%; }
 .stage .bl { left: 12px; bottom: 12px; border-width: 0 0 1px 1px; }
 .stage .br { right: 12px; bottom: 12px; border-width: 0 1px 1px 0; }
 .stage .hud { position: absolute; display: flex; gap: 16px; align-items: baseline; }
-.ruler { position: absolute; left: 0; right: 0; bottom: 0; height: 26px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; padding: 0 16px; align-items: center; font: 500 11px var(--font-mono); color: var(--fg-3); background: repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px 12px) top / 100% 6px no-repeat; }
+.ruler { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; padding: 8px 20px 0; align-items: center; font: 500 12px var(--font-mono); color: var(--fg-3); background: repeating-linear-gradient(90deg, var(--line-strong) 0 1px, transparent 1px 12px) top / 100% 6px no-repeat; }
 
 /* ---------- Risk ---------- */
 .risk { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; font: 700 13px/1 var(--font-body); letter-spacing: .02em; white-space: nowrap; }
