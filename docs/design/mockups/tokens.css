@@ -1,5 +1,5 @@
 /* FinShield AI — "Bằng chứng nổi khối" (UV forensic scan bay). Mockup tokens + components. */
-@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Tektur:wdth,wght@75..100,400..800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
 
 :root {
   --bg: #0A0A0B;
@@ -25,7 +25,7 @@
   --r-sm: 8px;
   --r-md: 12px;
   --r-lg: 16px;
-  --font-display: "Bricolage Grotesque", "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Tektur", "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
   --font-body: "Be Vietnam Pro", "Segoe UI", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
   --gutter: clamp(16px, 3.4vw, 48px);
@@ -79,23 +79,23 @@ img, canvas, svg { display: block; max-width: 100%; }
 /* ---------- Typography ---------- */
 .display {
   font-family: var(--font-display);
-  font-stretch: 82%;
-  font-weight: 800;
-  letter-spacing: -.035em;
-  line-height: .94;
-  font-size: clamp(44px, 6.4vw, 96px);
+  font-stretch: 92%;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: .98;
+  font-size: clamp(42px, 5.6vw, 84px);
   text-wrap: balance;
 }
 .h2 {
   font-family: var(--font-display);
-  font-stretch: 86%;
-  font-weight: 750;
-  letter-spacing: -.03em;
-  line-height: 1;
-  font-size: clamp(32px, 3.8vw, 56px);
+  font-stretch: 94%;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.04;
+  font-size: clamp(30px, 3.4vw, 50px);
   text-wrap: balance;
 }
-.h3 { font-family: var(--font-display); font-weight: 700; letter-spacing: -.02em; font-size: clamp(22px, 2vw, 28px); line-height: 1.15; }
+.h3 { font-family: var(--font-display); font-weight: 650; letter-spacing: -.01em; font-size: clamp(21px, 1.9vw, 27px); line-height: 1.18; }
 .lede { font-size: clamp(17px, 1.35vw, 20px); line-height: 1.55; color: var(--fg-2); max-width: 56ch; }
 .small { font-size: 14px; color: var(--fg-3); }
 .lime { color: var(--lime); }
@@ -106,7 +106,7 @@ img, canvas, svg { display: block; max-width: 100%; }
 /* ---------- Navbar (1 dòng ở mọi kích thước) ---------- */
 .nav { position: sticky; top: 0; z-index: 20; background: color-mix(in oklab, var(--bg) 90%, transparent); border-bottom: 1px solid var(--line); }
 .nav .wrap { height: 60px; display: flex; align-items: center; gap: 24px; }
-.brand { display: flex; align-items: center; gap: 10px; font: 750 19px/1 var(--font-display); letter-spacing: -.02em; text-decoration: none; white-space: nowrap; }
+.brand { display: flex; align-items: center; gap: 10px; font: 700 19px/1 var(--font-display); letter-spacing: -.01em; text-decoration: none; white-space: nowrap; }
 .brand-mark { width: 22px; height: 22px; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 2px; }
 .brand-mark i { background: var(--surface-3); border-radius: 1px; }
 .brand-mark i.on { background: var(--lime); }

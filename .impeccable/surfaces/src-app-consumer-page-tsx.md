@@ -21,7 +21,7 @@ Bất biến Brief §3: phanh 15 giây chỉ khi bấm "Tiếp tục chuyển", 
 
 THESIS: Chỗ bị sửa tự nổi lên. Mỗi bằng chứng (bill, ảnh chat, tin nhắn) nằm trên bàn soi tối; đèn UV quét qua, vùng có dấu hiệu lừa đảo phát quang và dựng thành khối 3D — càng cao càng nguy hiểm. Từ chối bố cục mặc định của ngành: form SaaS một cột, hero chia đôi navy/cobalt, khiên phát sáng, điểm số hộp đen.
 
-OWN-WORLD: Phòng soi pháp y số dưới đèn UV. Nền carbon #0A0A0B, bề mặt than #141416/#1C1C1F, chữ xương #F2F3EE. Đèn soi tím UV #7B5CFF (tia quét, viền tiêu điểm, vết chưa xác định); phát quang chanh axit #C6FF3D (hành động chính, vết bị lộ); rủi ro: an toàn xanh băng #9BE7FF, cảnh giác hổ phách #FFB23F, nguy hiểm đỏ #FF4040. Bricolage Grotesque (tiêu đề, hẹp), Be Vietnam Pro (thân), JetBrains Mono (chỉ số đo). Khối voxel isometric, thước đo có vạch, viền 1px, bo 10–14px; không kính mờ trang trí, không gradient chữ.
+OWN-WORLD: Phòng soi pháp y số dưới đèn UV. Nền carbon #0A0A0B, bề mặt than #141416/#1C1C1F, chữ xương #F2F3EE. Đèn soi tím UV #7B5CFF (tia quét, viền tiêu điểm, vết chưa xác định); phát quang chanh axit #C6FF3D (hành động chính, vết bị lộ); rủi ro: an toàn xanh băng #9BE7FF, cảnh giác hổ phách #FFB23F, nguy hiểm đỏ #FF4040. Tektur (tiêu đề, góc vát kiểu thiết bị đo — Team Lead chọn thay Bricolage 27/11), Be Vietnam Pro (thân), JetBrains Mono (chỉ số đo). Khối voxel isometric, thước đo có vạch, viền 1px, bo 10–14px; không kính mờ trang trí, không gradient chữ.
 
 STORY: Khách hiểu trong vài giây: "dán vào → thấy chỗ bị sửa nổi lên → biết dừng". Tin vì bằng chứng hiện ra từng tầng (Lọc nhanh 0đ → Kho mối đe doạ → Vision AI → Luật), có số đo thật. Hành động: soi, rồi dừng / nhờ người thân / báo Ops.
 

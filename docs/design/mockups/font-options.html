@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Font tiêu đề — so sánh</title>
+<link rel="stylesheet" href="tokens.css">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@500;600;700;800&family=Unbounded:wght@500;600;700&family=Tektur:wdth,wght@75..100,500..800&family=Geologica:wght@500;600;700;800&family=Saira:wdth,wght@100..125,500..800&family=Exo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body { padding: 28px var(--gutter) 48px; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; }
+.opt { background: var(--bg); padding: 26px 26px 24px; display: grid; gap: 14px; align-content: start; }
+.opt header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.opt header b { font: 700 15px var(--font-body); }
+.opt header span { font: 500 12px var(--font-mono); color: var(--fg-3); }
+.h { font-size: 52px; line-height: .98; color: var(--fg); text-wrap: balance; }
+.stop { font-size: 64px; line-height: .9; color: var(--danger); }
+.sec { font-size: 26px; line-height: 1.12; color: var(--fg); }
+.note { font-size: 14px; color: var(--fg-2); line-height: 1.5; }
+.f1 { font-family: "Geist"; font-weight: 700; letter-spacing: -.04em; }
+.f2 { font-family: "Unbounded"; font-weight: 700; letter-spacing: -.03em; }
+.f2.h { font-size: 40px; } .f2.stop { font-size: 52px; } .f2.sec { font-size: 21px; }
+.f3 { font-family: "Tektur"; font-weight: 700; font-stretch: 92%; letter-spacing: -.02em; }
+.f4 { font-family: "Geologica"; font-weight: 700; letter-spacing: -.04em; }
+.f5 { font-family: "Saira"; font-weight: 700; font-stretch: 112.5%; letter-spacing: -.025em; }
+.f5.h { font-size: 46px; }
+.f6 { font-family: "Exo 2"; font-weight: 700; letter-spacing: -.03em; }
+h1.top { font: 700 22px var(--font-body); margin-bottom: 18px; }
+@media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1 class="top">6 font tiêu đề có đủ dấu tiếng Việt — thân bài giữ Be Vietnam Pro, số đo giữ JetBrains Mono</h1>
+<div class="grid">
+  <section class="opt"><header><b>1 · Geist</b><span>Vercel · Thuỵ Sĩ, công cụ dev</span></header>
+    <div class="h f1">Chỗ bị sửa sẽ <span class="lime">tự nổi lên.</span></div><div class="stop f1">Dừng lại.</div><div class="sec f1">Bốn tầng soi, mỗi tầng để lại một bằng chứng.</div>
+    <p class="note">Sạch, sắc, rất “sản phẩm AI hiện đại”. Dễ đọc nhất trong nhóm; cá tính vừa phải. Có Geist Mono đi kèm.</p></section>
+  <section class="opt"><header><b>2 · Unbounded</b><span>rộng, bo tròn tương lai</span></header>
+    <div class="h f2">Chỗ bị sửa sẽ <span class="lime">tự nổi lên.</span></div><div class="stop f2">Dừng lại.</div><div class="sec f2">Bốn tầng soi, mỗi tầng để lại một bằng chứng.</div>
+    <p class="note">Cá tính mạnh nhất, rất “tech/Web3”. Chữ rộng nên tiêu đề dài sẽ xuống dòng nhiều trên điện thoại.</p></section>
+  <section class="opt"><header><b>3 · Tektur</b><span>góc vát, bảng điều khiển</span></header>
+    <div class="h f3">Chỗ bị sửa sẽ <span class="lime">tự nổi lên.</span></div><div class="stop f3">Dừng lại.</div><div class="sec f3">Bốn tầng soi, mỗi tầng để lại một bằng chứng.</div>
+    <p class="note">Góc vát kiểu thiết bị đo, hợp thế giới “bàn soi”. Rủi ro: hơi hướng game nếu dùng quá nhiều.</p></section>
+  <section class="opt"><header><b>4 · Geologica</b><span>grotesk mới, nét sắc</span></header>
+    <div class="h f4">Chỗ bị sửa sẽ <span class="lime">tự nổi lên.</span></div><div class="stop f4">Dừng lại.</div><div class="sec f4">Bốn tầng soi, mỗi tầng để lại một bằng chứng.</div>
+    <p class="note">Hiện đại, gọn, có chút sắc ở đầu nét. Trung tính hơn Tektur, nhiều cá tính hơn Geist.</p></section>
+  <section class="opt"><header><b>5 · Saira (bán rộng)</b><span>kỹ thuật, tốc độ</span></header>
+    <div class="h f5">Chỗ bị sửa sẽ <span class="lime">tự nổi lên.</span></div><div class="stop f5">Dừng lại.</div><div class="sec f5">Bốn tầng soi, mỗi tầng để lại một bằng chứng.</div>
+    <p class="note">Cảm giác thiết bị kỹ thuật, đường đua. Đọc tốt, nhưng dễ ra vẻ “thể thao” hơn là pháp y.</p></section>
+  <section class="opt"><header><b>6 · Exo 2</b><span>khoa học viễn tưởng</span></header>
+    <div class="h f6">Chỗ bị sửa sẽ <span class="lime">tự nổi lên.</span></div><div class="stop f6">Dừng lại.</div><div class="sec f6">Bốn tầng soi, mỗi tầng để lại một bằng chứng.</div>
+    <p class="note">Viễn tưởng rõ nét. Rủi ro: hơi cũ (phong cách những năm 2013–2016).</p></section>
+</div>
+</body>
+</html>
