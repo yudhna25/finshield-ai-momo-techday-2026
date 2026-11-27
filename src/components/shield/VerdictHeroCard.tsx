@@ -13,15 +13,18 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { RISK_LEVEL_LABELS_VI, SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
-import type { ForensicsSignal, RiskLevel, RiskVerdict } from '@/shared/types';
+import type { ForensicsSignal, RiskLevel, RiskVerdict, ScanChannel } from '@/shared/types';
 import type { PublicPolicySummary } from '@/app/api/shield/_lib/policies';
 import { RiskRadialGauge } from '@/components/shared/ZenPrimitives';
 import { describeMatchedPolicies } from './policy-names';
 import {
   POLICY_FAST_BLOCK_LABEL,
+  RECEIPT_CHECK_PRIMARY_ACTION_VI,
+  formatAiCostVnd,
   getNonVisionSignals,
   getVisionAiSignals,
   isPolicyFastBlocked,
+  isReceiptCheckVerdict,
 } from './verdict-display';
 
 const LEVEL_TOKENS: Record<
@@ -115,6 +118,7 @@ function SignalItem({ signal }: { signal: ForensicsSignal }) {
 
 interface VerdictHeroCardProps {
   verdict: RiskVerdict;
+  channel?: ScanChannel;
   onContinue?: () => void;
   policyRules?: Pick<PublicPolicySummary, 'id' | 'name'>[];
   children?: React.ReactNode;
@@ -126,7 +130,7 @@ interface VerdictHeroCardProps {
  * - Recessed "Vì sao FinShield đánh giá như vậy?" reasoning panel
  * - Matched Realtime Ops Policy Banner + Human-Centered Action Deck slot
  */
-export function VerdictHeroCard({ verdict, onContinue, policyRules = [], children }: VerdictHeroCardProps) {
+export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = [], children }: VerdictHeroCardProps) {
   const tone = LEVEL_TOKENS[verdict.riskLevel];
   const matchedPolicies = describeMatchedPolicies(verdict.matchedPolicyIds, policyRules);
   const safe = verdict.riskLevel === 'SAFE';
@@ -134,6 +138,7 @@ export function VerdictHeroCard({ verdict, onContinue, policyRules = [], childre
   const visionSignals = getVisionAiSignals(verdict);
   const evidenceSignals = getNonVisionSignals(verdict);
   const policyFastBlocked = isPolicyFastBlocked(verdict);
+  const receiptCheck = isReceiptCheckVerdict(verdict, channel);
 
   return (
     <section
@@ -171,9 +176,9 @@ export function VerdictHeroCard({ verdict, onContinue, policyRules = [], childre
                 {verdict.headline.toLowerCase().includes('chưa phát hiện') ? '' : 'Chưa phát hiện dấu hiệu lừa đảo · '}
                 Hoàn tất trong{' '}
                 <span className="font-mono tabular-nums">{verdict.telemetry.totalMs} ms</span> (
-                {verdict.telemetry.estimatedCostVnd === 0
+                {verdict.telemetry.estimatedCostVnd <= 0
                   ? '0đ chi phí AI'
-                  : `~${formatVnd(verdict.telemetry.estimatedCostVnd)}`}
+                  : formatAiCostVnd(verdict.telemetry.estimatedCostVnd)}
                 )
               </p>
             )}
@@ -195,7 +200,7 @@ export function VerdictHeroCard({ verdict, onContinue, policyRules = [], childre
           <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-[var(--fs-border-pale)] pt-2.5 text-[13px]">
             <span className="font-medium text-[var(--fs-ink-muted)]">Khuyến nghị:</span>
             <span className={`font-semibold ${tone.actionInk}`}>
-              {ACTION_LABEL_VI[verdict.recommendedAction]}
+              {receiptCheck ? RECEIPT_CHECK_PRIMARY_ACTION_VI : ACTION_LABEL_VI[verdict.recommendedAction]}
             </span>
           </div>
         </div>
@@ -328,7 +333,7 @@ export function VerdictHeroCard({ verdict, onContinue, policyRules = [], childre
             <>
               <span>Tổng {verdict.telemetry.totalMs} ms</span>
               <span>Lọc nhanh {verdict.telemetry.fastFilterMs} ms</span>
-              <span>Chi phí AI ~{formatVnd(verdict.telemetry.estimatedCostVnd)}</span>
+              <span>Chi phí AI {formatAiCostVnd(verdict.telemetry.estimatedCostVnd)}</span>
             </>
           )}
           {verdict.telemetry.fallbackUsed && (

@@ -26,4 +26,12 @@ describe('Dual-Surface Theme Resolution (Review Focus #5)', () => {
     expect(src).not.toMatch(/hidden\s+sm:inline/);
     expect(src).toContain('aria-label={label}');
   });
+
+  it('wraps navbar cleanly across 640-901px viewports without sm:flex-nowrap horizontal overflow (T-032)', () => {
+    const src = readFileSync(join(process.cwd(), 'src/components/shared/Navbar.tsx'), 'utf8');
+    expect(src).not.toContain('sm:flex-nowrap');
+    expect(src).toContain('lg:flex-nowrap');
+    expect(src).toContain('lg:order-2');
+    expect(src).toContain('lg:order-3');
+  });
 });

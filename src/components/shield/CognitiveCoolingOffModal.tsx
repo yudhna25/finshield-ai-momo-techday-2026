@@ -18,7 +18,7 @@ interface CognitiveCoolingOffModalProps {
   onClose: (outcome: CoolingOffOutcome) => void;
 }
 
-/** Khối trong thẻ kết quả: mở lại phanh 15 giây & hiển thị lựa chọn của người dùng. */
+/** Khối trong thẻ kết quả: chỉ bật Phanh 15 giây khi người dùng bấm "Tiếp tục chuyển" (ADR-007 §3). */
 export function CoolingOffStatus({ outcome, onOpen }: { outcome?: CoolingOffOutcome; onOpen: () => void }) {
   if (outcome === 'stopped') {
     return (
@@ -32,17 +32,17 @@ export function CoolingOffStatus({ outcome, onOpen }: { outcome?: CoolingOffOutc
     <div className="flex flex-col gap-3 rounded-2xl border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] p-3.5 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1 text-[13.5px] leading-snug text-[var(--fs-info-ink)]">
         {outcome === 'continued'
-          ? 'Bạn đã tự kiểm tra. Nếu vẫn chuyển, hãy đối chiếu kỹ tên người nhận trong app ngân hàng trước khi xác nhận.'
-          : 'Trước khi chuyển tiền, hãy dừng lại 15 giây và tự trả lời 2 câu hỏi tỉnh táo.'}
+          ? 'Bạn đã tự kiểm tra qua Phanh 15 giây. Nếu vẫn chuyển, hãy đối chiếu kỹ tên người nhận trong app ngân hàng trước khi xác nhận.'
+          : 'Nếu bạn vẫn định chuyển tiền sau khi xem bằng chứng, Phanh nhận thức 15 giây sẽ bật khi bạn bấm Tiếp tục chuyển.'}
       </div>
       {outcome !== 'continued' && (
         <button
           type="button"
           onClick={onOpen}
-          className="pressable zen-focus inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-neutral-solid)] px-4 py-2 text-[13px] font-semibold text-[var(--fs-on-neutral)] hover:bg-[var(--fs-neutral-hover)] sm:ml-auto"
+          className="pressable zen-focus inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-4 py-2 text-[13px] font-semibold text-[var(--fs-ink-strong)] hover:border-[var(--fs-border-strong)] hover:bg-[var(--fs-surface-subtle)] sm:ml-auto"
         >
-          <Hourglass className="h-4 w-4" aria-hidden="true" />
-          Bật Phanh 15 giây
+          <Hourglass className="h-4 w-4 text-[var(--fs-info)]" aria-hidden="true" />
+          Tiếp tục chuyển
         </button>
       )}
     </div>

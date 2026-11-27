@@ -3,11 +3,15 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   POLICY_FAST_BLOCK_LABEL,
+  RECEIPT_CHECK_PRIMARY_ACTION_VI,
+  formatAiCostVnd,
   getNonVisionSignals,
   getVisionAiSignals,
   isPolicyFastBlocked,
+  isReceiptCheckVerdict,
 } from '@/components/shield/verdict-display';
-import type { ForensicsSignal, RiskVerdict } from '@/shared/types';
+import { formatOpsFallbackNotice } from '@/components/ops/AgentTraceStream';
+import type { AgentTraceStep, ForensicsSignal, RiskVerdict } from '@/shared/types';
 
 const makeVerdict = (
   signals: ForensicsSignal[],
@@ -89,5 +93,47 @@ describe('T-030 UI: AI giải thích (VISION_AI) & Policy fast-block label', () 
     expect(heroSrc).toContain('getVisionAiSignals');
     expect(streamSrc).toContain('POLICY_FAST_BLOCK_LABEL');
     expect(streamSrc).toContain('isPolicyFastBlocked');
+  });
+});
+
+describe('T-032: AI cost rounding, RECEIPT_CHECK UX, Cooling-Off trigger, and /ops copy', () => {
+  it('rounds AI cost to whole VND (~24đ) or < 1đ to avoid decimal confusion', () => {
+    expect(formatAiCostVnd(0)).toBe('0đ');
+    expect(formatAiCostVnd(-5)).toBe('0đ');
+    expect(formatAiCostVnd(0.42)).toBe('< 1đ');
+    expect(formatAiCostVnd(0.99)).toBe('< 1đ');
+    expect(formatAiCostVnd(8.9846)).toBe('~9đ');
+    expect(formatAiCostVnd(23.666)).toBe('~24đ');
+    expect(formatAiCostVnd(1200.4)).toBe('~1.200đ');
+  });
+
+  it('detects RECEIPT_CHECK risky verdicts and exposes the primary non-refund action', () => {
+    expect(isReceiptCheckVerdict({ riskLevel: 'CRITICAL', typology: 'FAKE_RECEIPT' }, 'RECEIPT_CHECK')).toBe(true);
+    expect(isReceiptCheckVerdict({ riskLevel: 'HIGH', typology: 'URGENCY_IMPERSONATION' }, 'RECEIPT_CHECK')).toBe(true);
+    expect(isReceiptCheckVerdict({ riskLevel: 'SAFE', typology: 'LEGITIMATE' }, 'RECEIPT_CHECK')).toBe(false);
+    expect(isReceiptCheckVerdict({ riskLevel: 'CRITICAL', typology: 'URGENCY_IMPERSONATION' }, 'TRANSFER')).toBe(false);
+    expect(RECEIPT_CHECK_PRIMARY_ACTION_VI).toBe('Không hoàn tiền — mở app ngân hàng kiểm tra biến động số dư');
+  });
+
+  it('names specific fallback agents on /ops instead of claiming DeepSeek API is unconfigured', () => {
+    const steps: AgentTraceStep[] = [
+      { stepOrder: 1, agentName: 'FORENSICS_AGENT', status: 'DONE', summary: 'ok', toolCalls: [], durationMs: 300 },
+      { stepOrder: 2, agentName: 'MULE_GRAPH_AGENT', status: 'DONE', summary: 'ok', toolCalls: [], durationMs: 250 },
+      { stepOrder: 3, agentName: 'POLICY_DRAFTER_AGENT', status: 'FALLBACK', summary: 'fb', toolCalls: [], durationMs: 120 },
+    ];
+    const msg = formatOpsFallbackNotice(steps);
+    expect(msg).toContain('Policy Drafter Agent');
+    expect(msg).toContain('phản hồi AI không hợp lệ hoặc quá thời gian');
+    expect(msg).not.toContain('chưa cấu hình');
+  });
+
+  it('keeps /ops passcode label human-friendly and Consumer Cooling-Off manual-only', () => {
+    const opsSrc = readFileSync(join(process.cwd(), 'src/app/(ops)/ops/page.tsx'), 'utf8');
+    const consumerSrc = readFileSync(join(process.cwd(), 'src/app/(consumer)/page.tsx'), 'utf8');
+    const modalSrc = readFileSync(join(process.cwd(), 'src/components/shield/CognitiveCoolingOffModal.tsx'), 'utf8');
+    expect(opsSrc).not.toContain('OPS_DEMO_PASSCODE');
+    expect(opsSrc).toContain('Mã truy cập trong Hướng dẫn sử dụng');
+    expect(consumerSrc).not.toContain('COOLING_OFF_AUTO_OPEN_DELAY_MS');
+    expect(modalSrc).toContain('Tiếp tục chuyển');
   });
 });

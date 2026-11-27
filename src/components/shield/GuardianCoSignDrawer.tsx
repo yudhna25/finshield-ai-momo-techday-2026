@@ -20,6 +20,8 @@ import { buildGuardianMessage, describeAgo } from './guardian-message';
 import { nudgeTextForSender, type GuardianNudge } from './guardian-nudges';
 
 const SENDER_KEY = 'finshield.senderAlias';
+export const PRESET_DEMO_SENDER_ALIAS = 'Cô Hoa (Demo)';
+export const PRESET_DEMO_GUARDIAN_NAME = 'Anh Minh (Demo)';
 
 function readSavedSender(): string {
   try {
@@ -106,10 +108,12 @@ interface CreatedLink {
 export function GuardianCoSign({
   verdict,
   senderOnCall = false,
+  presetDemo = false,
   onEngaged,
 }: {
   verdict: RiskVerdict;
   senderOnCall?: boolean;
+  presetDemo?: boolean;
   onEngaged?: () => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -214,6 +218,7 @@ export function GuardianCoSign({
             <CreateForm
               verdict={verdict}
               senderOnCall={senderOnCall}
+              presetDemo={presetDemo}
               onCreated={(created) => {
                 onEngaged?.();
                 setLink(created);
@@ -296,18 +301,25 @@ function GuardianStatusBlock({
 function CreateForm({
   verdict,
   senderOnCall,
+  presetDemo,
   onCreated,
 }: {
   verdict: RiskVerdict;
   senderOnCall: boolean;
+  presetDemo: boolean;
   onCreated: (link: CreatedLink) => void;
 }) {
-  const [sender, setSender] = useState('');
-  const [guardian, setGuardian] = useState('');
+  const [sender, setSender] = useState(() => (presetDemo ? PRESET_DEMO_SENDER_ALIAS : ''));
+  const [guardian, setGuardian] = useState(() => (presetDemo ? PRESET_DEMO_GUARDIAN_NAME : ''));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => setSender(readSavedSender()), []);
+  useEffect(() => {
+    const saved = readSavedSender();
+    if (saved) setSender(saved);
+    else if (presetDemo) setSender(PRESET_DEMO_SENDER_ALIAS);
+    if (presetDemo) setGuardian((current) => current || PRESET_DEMO_GUARDIAN_NAME);
+  }, [presetDemo]);
 
   const submit = async () => {
     setBusy(true);

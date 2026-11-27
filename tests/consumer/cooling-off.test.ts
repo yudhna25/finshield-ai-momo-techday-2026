@@ -9,17 +9,31 @@ import {
 import { DEMO_PRESETS, getMockVerdict } from '@/shared/mocks';
 
 describe('Cognitive cooling-off (15s brake)', () => {
-  it('is offered from COOLING_OFF_15S upwards, never for a clean transfer', () => {
+  it('is offered on non-receipt risky verdicts (>= CAUTION), never for SAFE or RECEIPT_CHECK', () => {
+    expect(shouldOfferCoolingOff({ recommendedAction: 'PROCEED', riskLevel: 'SAFE' })).toBe(false);
     expect(shouldOfferCoolingOff({ recommendedAction: 'PROCEED' })).toBe(false);
-    expect(shouldOfferCoolingOff({ recommendedAction: 'COOLING_OFF_15S' })).toBe(true);
-    expect(shouldOfferCoolingOff({ recommendedAction: 'REQUIRE_GUARDIAN_COSIGN' })).toBe(true);
-    expect(shouldOfferCoolingOff({ recommendedAction: 'BLOCK_RECOMMENDED' })).toBe(true);
+    expect(shouldOfferCoolingOff({ recommendedAction: 'COOLING_OFF_15S', riskLevel: 'CAUTION' })).toBe(true);
+    expect(shouldOfferCoolingOff({ recommendedAction: 'REQUIRE_GUARDIAN_COSIGN', riskLevel: 'HIGH' })).toBe(true);
+    expect(shouldOfferCoolingOff({ recommendedAction: 'BLOCK_RECOMMENDED', riskLevel: 'CRITICAL' })).toBe(true);
+    // RECEIPT_CHECK / FAKE_RECEIPT hides pre-transfer questions
+    expect(
+      shouldOfferCoolingOff(
+        { recommendedAction: 'COOLING_OFF_15S', riskLevel: 'CRITICAL', typology: 'FAKE_RECEIPT' },
+        'RECEIPT_CHECK',
+      ),
+    ).toBe(false);
+    expect(
+      shouldOfferCoolingOff({ recommendedAction: 'BLOCK_RECOMMENDED', riskLevel: 'HIGH' }, 'RECEIPT_CHECK'),
+    ).toBe(false);
 
-    const offered = DEMO_PRESETS.map((p) => [p.id, shouldOfferCoolingOff(getMockVerdict(p.request))]);
+    const offered = DEMO_PRESETS.map((p) => [
+      p.id,
+      shouldOfferCoolingOff(getMockVerdict(p.request), p.request.channel),
+    ]);
     expect(Object.fromEntries(offered)).toEqual({
       'shipper-4m-vneid': true,
       'quishing-qr': true,
-      'fake-bill-8m5': true,
+      'fake-bill-8m5': false,
       'clean-lunch-250k': false,
     });
   });

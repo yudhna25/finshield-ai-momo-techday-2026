@@ -50,6 +50,22 @@ const AGENT_META: Record<
   },
 };
 
+function formatOpsCostVnd(costVnd: number): string {
+  if (!Number.isFinite(costVnd) || costVnd <= 0) return '0đ';
+  if (costVnd < 1) return '< 1đ';
+  return `~${Math.round(costVnd).toLocaleString('vi-VN')}đ`;
+}
+
+export function formatOpsFallbackNotice(steps: AgentTraceStep[]): string {
+  const fallbackAgents = steps
+    .filter((step) => step.status === 'FALLBACK')
+    .map((step) => AGENT_META[step.agentName]?.label ?? step.agentName);
+  if (fallbackAgents.length > 0) {
+    return `${fallbackAgents.join(', ')} dùng phân tích dự phòng do phản hồi AI không hợp lệ hoặc quá thời gian.`;
+  }
+  return 'Một bước điều tra dùng phân tích dự phòng do phản hồi AI không hợp lệ hoặc quá thời gian.';
+}
+
 export function AgentTraceStream({
   selectedAlert,
   traces,
@@ -215,12 +231,12 @@ export function AgentTraceStream({
                     {investigation.caseId}
                   </span>
                   <span>{investigation.telemetry.totalMs}ms</span>
-                  <span>{investigation.telemetry.estimatedCostVnd}đ</span>
+                  <span>{formatOpsCostVnd(investigation.telemetry.estimatedCostVnd)}</span>
                 </div>
               </div>
               {investigation.telemetry.fallbackUsed && (
                 <div className="font-mono text-[10.5px] text-[var(--fs-warn-ink)]">
-                  Chế độ dự phòng xác định (Layer 1 + Mule Graph cục bộ — tự động kích hoạt khi DeepSeek API chưa cấu hình hoặc gián đoạn)
+                  {formatOpsFallbackNotice(investigation.traces.length > 0 ? investigation.traces : traces)}
                 </div>
               )}
             </li>

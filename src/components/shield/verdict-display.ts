@@ -1,6 +1,30 @@
-import type { ForensicsSignal, RiskVerdict } from '@/shared/types';
+import type { ForensicsSignal, RiskVerdict, ScanChannel } from '@/shared/types';
 
 export const POLICY_FAST_BLOCK_LABEL = 'Chặn ngay bằng luật phòng vệ — 0đ, không cần gọi AI';
+export const RECEIPT_CHECK_PRIMARY_ACTION_VI =
+  'Không hoàn tiền — mở app ngân hàng kiểm tra biến động số dư';
+
+/**
+ * Định dạng chi phí AI theo đồng nguyên (VNĐ) để tránh hiểu nhầm số thập phân
+ * (vd 23.666đ trong locale vi-VN dễ đọc nhầm thành 23 nghìn đồng).
+ */
+export function formatAiCostVnd(costVnd: number): string {
+  if (!Number.isFinite(costVnd) || costVnd <= 0) return '0đ';
+  if (costVnd < 1) return '< 1đ';
+  return `~${Math.round(costVnd).toLocaleString('vi-VN')}đ`;
+}
+
+/**
+ * Đúng khi người dùng đang kiểm tra biên lai nhận tiền có rủi ro (chủ shop/người nhận),
+ * không phải người sắp chuyển tiền.
+ */
+export function isReceiptCheckVerdict(
+  verdict: Pick<RiskVerdict, 'riskLevel' | 'typology'>,
+  channel?: ScanChannel,
+): boolean {
+  if (verdict.riskLevel === 'SAFE') return false;
+  return channel === 'RECEIPT_CHECK' || verdict.typology === 'FAKE_RECEIPT';
+}
 
 /**
  * Tách các tín hiệu từ tầng `VISION_AI` (ưu tiên `id === 'ai-reason'` lên đầu)
