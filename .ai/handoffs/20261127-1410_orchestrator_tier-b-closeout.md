@@ -2,8 +2,8 @@
 
 - **From:** Claude (Opus 5.5), Orchestrator.
 - **To:** Team Lead + Codex + Antigravity.
-- **main:** `b4f281e`. Merge Codex `242f5ca` → merge Antigravity `eaa6557` → sửa của Orchestrator `b4f281e`.
-- **Production:** `dpl_H9R9g5RZMnJZjesZWMqM8D78jBQp` @ `b4f281e` (xem §Production).
+- **main:** `b405e0f`. Merge Codex `242f5ca` → merge Antigravity `eaa6557` → sửa của Orchestrator `b4f281e`, `3247155`, `b405e0f`.
+- **Production:** https://finshield-ai-phi.vercel.app @ `b405e0f` (`dpl_56FMGJzqDicMwUN5hBrzEQJrbjCT`, READY, `sin1`). Report: [tier-b-closeout](../reports/20261127-1410_orchestrator_tier-b-closeout.md).
 
 ## Đã xong
 
@@ -25,7 +25,14 @@
 - Dev deterministic: 8/8 ca mua bán đúng kỳ vọng; FPR 1/27 chỉ `clean-13` (đã có từ trước).
 - Preset #5 (chỉ tầng 1): **CRITICAL 85** — hối thúc "15 phút" + 4 tín hiệu mua bán → khuyến nghị dừng giao dịch. Tin rao chỉ có 1–2 dấu hiệu vẫn ở CAUTION.
 
+## Production (`b405e0f`)
+
+- Health `ok`/`supabase`/`warnings: []`; `/trust` và `/story` hiện HIGH **15/20 · 75%** (live holdout 27/11 14:09).
+- Preset #5 với Vision thật: **95/100 CRITICAL**, Kill-Chain **3/4 pha** (Mồi nhử 2 · Cô lập 2 · Hối thúc 2), bằng chứng hiện cụm từ khớp ("rẻ bất thường", "không cho cod", "chuyển tiền đặt cọc", "nhắn zalo"), ~9 s.
+
 ## Lưu ý / P2
+
+- Nhãn loại lừa đảo của preset #5 hiện "Giả danh Shipper / Tổng đài / Người quen hối chuyển gấp" (vì tin rao dùng typology `URGENCY_IMPERSONATION`, chưa có typology mua bán riêng trong `src/shared`). Có thể đổi nhãn ở tầng UI khi có tín hiệu `psych-marketplace-*`.
 
 - Đọc chữ từ ảnh tin rao mới thử bằng phản hồi Vision giả lập; cần xem trên production với DeepSeek thật.
 - Lời khuyên CRITICAL mặc định ("Liên hệ trực tiếp tổ chức qua kênh chính thức") chưa sát ngữ cảnh mua bán; có thể thêm lời khuyên theo typology ở đợt sau.
