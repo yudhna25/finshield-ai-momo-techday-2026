@@ -117,6 +117,25 @@ export async function analyzeShieldInput(req: AnalyzeRequest,
       }
     }
   }
+  if (entities.recipientAccountHash) {
+    try {
+      const alerts = await deps.repos.alerts.listAlerts(500);
+      const count = alerts.filter(alert => alert.verdictId !== verdict.verdictId
+        && alert.recipientAccountHash === entities.recipientAccountHash).length;
+      // Chỉ bổ sung bằng chứng để tránh tạo thêm cảnh báo từ chính số đếm cộng đồng.
+      if (count > 0) {
+        verdict.signals.push({
+          id: 'community-cluster', layer: 'THREAT_KB', category: 'MULE_GRAPH',
+          severity: count >= 3 ? 'HIGH' : 'CAUTION',
+          title: 'Cộng đồng đã cảnh báo tài khoản này',
+          evidence: `Tài khoản nhận nằm trong cụm ${count} cảnh báo ẩn danh (định danh HMAC, không lộ số tài khoản).`,
+          scoreDelta: count >= 3 ? 25 : 10,
+        });
+      }
+    } catch {
+      // Mất kết nối với kho cảnh báo vẫn trả kết quả phân tích.
+    }
+  }
   if (deps.persistAlert !== false && verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD) {
     try {
       await deps.repos.alerts.upsertAlert({
