@@ -1,0 +1,95 @@
+import { describe, expect, it, vi } from 'vitest';
+import { hashDeviceId } from '@/lib/community/device';
+import { moderateComment, moderatePost } from '@/lib/community/moderation';
+import { redactPii } from '@/lib/detectors/pii-redactor';
+
+const hmacSecret = 'synthetic-moderation-test-key';
+const post = { title: 'Tin nhắn lạ', body: 'Mình nhận tin nhắn đòi chuyển tiền gấp.' };
+const deps = { hmacSecret, classify: async () => ({ flags: [] }) };
+
+describe('community device identity', () => {
+  it('uses the same device-scoped HMAC as the existing redactor', () => {
+    const id = '9edae247-19a7-42f2-bfe5-862d6459c981';
+    const hash = hashDeviceId(id, hmacSecret);
+    expect(hash).toMatch(/^[a-f0-9]{64}$/);
+    expect(hash).toBe(redactPii({ clientSessionId: id }, hmacSecret).deviceHash);
+    expect(hashDeviceId(id, 'different-secret')).not.toBe(hash);
+  });
+
+  it.each(['a'.repeat(15), 'a'.repeat(65), 'device_id_with_underscores', ' leading-space-1234', 'trailing-newline-1234\n'])(
+    'rejects malformed device id %j',
+    (id) => expect(() => hashDeviceId(id, hmacSecret)).toThrow(),
+  );
+});
+
+describe('community moderation', () => {
+  it('masks phone and account numbers in any spacing', async () => {
+    const numbers = ['0912.345.678', '+84 912 345 678', '1903 6543 2109 88', '0912\t  345–678'];
+    const account = numbers[2];
+    const classify = vi.fn(async (_text: string) => ({ flags: [] }));
+    const result = await moderatePost({
+      title: `Số ${numbers[0]}`,
+      body: numbers.join(', '),
+      account,
+    }, { hmacSecret, classify });
+    for (const number of numbers) {
+      expect(result.title).not.toContain(number);
+      expect(result.body).not.toContain(number);
+      expect(classify.mock.calls[0]?.[0]).not.toContain(number);
+    }
+    expect(result.body).toContain('***0988');
+    expect(result.maskedAccount).toMatch(/^\*\*\*\d{4}$/);
+    expect(result.clusterKey).toBe(redactPii({ recipientAccount: '19036543210988' }, hmacSecret).recipientAccountHash);
+  });
+
+  it('falls back to PENDING_REVIEW when the model throws', async () => {
+    const result = await moderatePost({ ...post, body: `${post.body} Gọi 0912.345.678.` }, {
+      hmacSecret,
+      classify: async () => { throw new Error('Synthetic timeout'); },
+    });
+    expect(result).toMatchObject({ status: 'PENDING_REVIEW', aiFlags: ['AI_UNAVAILABLE'] });
+    expect(result.body).not.toContain('0912.345.678');
+  });
+
+  it('falls back to PENDING_REVIEW when no classifier is available', async () => {
+    expect(await moderatePost(post, { hmacSecret })).toMatchObject({
+      status: 'PENDING_REVIEW', aiFlags: ['AI_UNAVAILABLE'],
+    });
+  });
+
+  it('publishes clean posts as UNVERIFIED', async () => {
+    expect(await moderatePost(post, deps)).toMatchObject({ ...post, status: 'UNVERIFIED', aiFlags: [] });
+  });
+
+  it('holds accusations without evidence', async () => {
+    expect(await moderatePost(post, { hmacSecret, classify: async () => ({ flags: ['ACCUSATION_NO_EVIDENCE'] }) }))
+      .toMatchObject({ status: 'PENDING_REVIEW', aiFlags: ['ACCUSATION_NO_EVIDENCE'] });
+  });
+
+  it('keeps the domain as evidence', async () => {
+    const result = await moderatePost({ ...post, url: 'https://tongdai-huygoi.example/x' }, deps);
+    expect(result.domainNormalized).toBe('tongdai-huygoi.example');
+    expect(result.clusterKey).toBe('tongdai-huygoi.example');
+  });
+
+  it('strips URL credentials, paths and parameters and redacts labeled personal details', async () => {
+    const result = await moderatePost({
+      title: 'Xem https://demo:detai@tongdai-huygoi.example/ho-so?id=mail@example.test',
+      body: 'Họ tên: Nguyễn Ví Dụ. Địa chỉ: Một Địa Chỉ Mẫu\nCần cảnh giác giao dịch.',
+    }, deps);
+    expect(result.title).toContain('tongdai-huygoi.example');
+    for (const text of ['detai', 'ho-so', 'mail@example.test']) expect(result.title).not.toContain(text);
+    for (const text of ['Nguyễn Ví Dụ', 'Một Địa Chỉ Mẫu']) expect(result.body).not.toContain(text);
+    expect(result.body).toContain('Cần cảnh giác giao dịch.');
+  });
+
+  it('uses the same masking and review gate for free-text comments', async () => {
+    const body = 'Mình nhận tin từ 0912.345.678.';
+    const classify = vi.fn(async (_text: string) => ({ flags: ['INSULT'] }));
+    const pending = await moderateComment(body, { hmacSecret, classify });
+    expect(pending).toMatchObject({ status: 'PENDING_REVIEW', aiFlags: ['INSULT'] });
+    expect(pending.body).not.toContain('0912.345.678');
+    expect(classify.mock.calls[0]?.[0]).toBe(pending.body);
+    expect((await moderateComment(body, deps)).status).toBe('VISIBLE');
+  });
+});
