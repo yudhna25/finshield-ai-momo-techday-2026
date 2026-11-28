@@ -73,7 +73,49 @@ function mapComment(row: PostCommentRow): PostComment {
   };
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SUPABASE_PAGE_SIZE = 1000;
+
+function isUuid(value: string): boolean {
+  return UUID_PATTERN.test(value);
+}
+
+function quotePostgrestValue(value: string): string {
+  return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
+}
+
+async function fetchAllPages<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{
+    data: T[] | null;
+    count: number | null;
+    error: { code?: string; message: string } | null;
+  }>,
+  errorPrefix: string,
+): Promise<T[]> {
+  const results: T[] = [];
+  let offset = 0;
+  while (true) {
+    const { data, count, error } = await fetchPage(offset, offset + SUPABASE_PAGE_SIZE - 1);
+    if (error?.code === '22P02') return [];
+    if (error) throw new Error(`${errorPrefix}: ${error.message}`);
+    const page = data ?? [];
+    if (page.length === 0) break;
+    results.push(...page);
+    offset += page.length;
+    if (typeof count === 'number' && Number.isFinite(count) && offset >= count) break;
+  }
+  return results;
+}
+
 export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
+  async function getPost(id: string): Promise<CommunityPost | null> {
+    if (!isUuid(id)) return null;
+    const { data, error } = await client.from('community_posts').select('*').eq('id', id).maybeSingle<CommunityPostRow>();
+    if (error?.code === '22P02') return null;
+    if (error) throw new Error(`Failed to fetch community post: ${error.message}`);
+    return data ? mapPost(data) : null;
+  }
+
   return {
     async createPost(input) {
       const { data, error } = await client.from('community_posts').insert({
@@ -93,11 +135,7 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
       if (error) throw new Error(`Failed to create community post: ${error.message}`);
       return mapPost(data);
     },
-    async getPost(id) {
-      const { data, error } = await client.from('community_posts').select('*').eq('id', id).maybeSingle<CommunityPostRow>();
-      if (error) throw new Error(`Failed to fetch community post: ${error.message}`);
-      return data ? mapPost(data) : null;
-    },
+    getPost,
     async listCandidates(sinceIso, limit) {
       const { data, error } = await client.from('community_posts').select('*')
         .in('status', ['PENDING_REVIEW', 'UNVERIFIED', 'VERIFIED']).gte('created_at', sinceIso)
@@ -116,6 +154,12 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
       return data.map(mapPost);
     },
     async addReport(postId, deviceHash, ipHash, kind) {
+      if (!isUuid(postId)) throw new Error('Community post not found.');
+      if (kind === 'THANKS') {
+        const post = await getPost(postId);
+        if (!post) throw new Error('Community post not found.');
+        return post;
+      }
       const { data, error } = await client.rpc('community_add_report', {
         p_post_id: postId, p_device_hash: deviceHash, p_ip_hash: ipHash, p_kind: kind,
       }).single<CommunityPostRow>();
@@ -131,11 +175,19 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
       return count ?? 0;
     },
     async recentReportIpHashes(postId, sinceIso) {
-      const { data, error } = await client.from('post_reports').select('ip_hash')
-        .eq('post_id', postId).gte('created_at', sinceIso).order('created_at').order('device_hash')
-        .returns<{ ip_hash: string }[]>();
-      if (error) throw new Error(`Failed to list recent report hashes: ${error.message}`);
-      return data.map((row) => row.ip_hash);
+      if (!isUuid(postId)) return [];
+      const rows = await fetchAllPages<{ ip_hash: string }>(
+        (from, to) => client.from('post_reports')
+          .select('ip_hash', { count: 'exact' })
+          .eq('post_id', postId)
+          .gte('created_at', sinceIso)
+          .order('created_at')
+          .order('device_hash')
+          .range(from, to)
+          .returns<{ ip_hash: string }[]>(),
+        'Failed to list recent report hashes',
+      );
+      return rows.map((row) => row.ip_hash);
     },
     async addComment(input) {
       const { data, error } = await client.from('post_comments').insert({
@@ -149,39 +201,47 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
       return mapComment(data);
     },
     async listComments(postId, viewerDeviceHash) {
-      const query = () => client.from('post_comments').select('*').eq('post_id', postId)
-        .order('created_at').order('id');
-      const [visible, pending] = await Promise.all([
-        query().eq('status', 'VISIBLE').returns<PostCommentRow[]>(),
-        viewerDeviceHash === undefined
-          ? null
-          : query().eq('status', 'PENDING_REVIEW').eq('device_hash', viewerDeviceHash).returns<PostCommentRow[]>(),
-      ]);
-      const error = visible.error ?? pending?.error;
-      if (error) throw new Error(`Failed to list post comments: ${error.message}`);
-      // Moderation can move a comment between the two reads.
-      const rows = new Map((pending?.data ?? []).map((row) => [row.id, row]));
-      for (const row of visible.data ?? []) rows.set(row.id, row);
-      return [...rows.values()]
+      if (!isUuid(postId)) return [];
+      const rows = await fetchAllPages<PostCommentRow>(
+        (from, to) => {
+          const base = client.from('post_comments')
+            .select('*', { count: 'exact' })
+            .eq('post_id', postId);
+          const scoped = viewerDeviceHash === undefined
+            ? base.eq('status', 'VISIBLE')
+            : base.or(`status.eq.VISIBLE,and(status.eq.PENDING_REVIEW,device_hash.eq.${quotePostgrestValue(viewerDeviceHash)})`);
+          return scoped.order('created_at').order('id').range(from, to).returns<PostCommentRow[]>();
+        },
+        'Failed to list post comments',
+      );
+      const unique = new Map<string, PostCommentRow>();
+      for (const row of rows) unique.set(row.id, row);
+      return [...unique.values()]
         .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
         .map(mapComment);
     },
     async setPostStatus(id, status, rejectReason) {
+      if (!isUuid(id)) return null;
       const { data, error } = await client.from('community_posts')
         .update({ status, reject_reason: rejectReason ?? null, reviewed_at: new Date().toISOString() })
         .eq('id', id).select('*').maybeSingle<CommunityPostRow>();
+      if (error?.code === '22P02') return null;
       if (error) throw new Error(`Failed to update community post status: ${error.message}`);
       return data ? mapPost(data) : null;
     },
     async setCommentStatus(id, status) {
+      if (!isUuid(id)) return null;
       const { data, error } = await client.from('post_comments').update({ status }).eq('id', id)
         .select('*').maybeSingle<PostCommentRow>();
+      if (error?.code === '22P02') return null;
       if (error) throw new Error(`Failed to update post comment status: ${error.message}`);
       return data ? mapComment(data) : null;
     },
     async getSummary(postId) {
+      if (!isUuid(postId)) return null;
       const { data, error } = await client.from('post_summaries').select('*').eq('post_id', postId)
         .maybeSingle<PostSummaryRow>();
+      if (error?.code === '22P02') return null;
       if (error) throw new Error(`Failed to fetch post summary: ${error.message}`);
       return data ? {
         postId: data.post_id, summary: data.summary, commentCountAt: data.comment_count_at, createdAt: data.created_at,

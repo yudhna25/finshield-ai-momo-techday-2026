@@ -25,7 +25,7 @@ CREATE TABLE public.post_reports (
   post_id UUID NOT NULL REFERENCES public.community_posts(id) ON DELETE CASCADE,
   device_hash TEXT NOT NULL,
   ip_hash TEXT NOT NULL,
-  kind TEXT NOT NULL CHECK (kind IN ('AGREE', 'SAME_CALL', 'SAME_MESSAGE', 'ALMOST_LOST', 'LOST_MONEY', 'THANKS')),
+  kind TEXT NOT NULL CHECK (kind IN ('AGREE', 'SAME_CALL', 'SAME_MESSAGE', 'ALMOST_LOST', 'LOST_MONEY')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
   UNIQUE (post_id, device_hash)
 );
@@ -62,6 +62,7 @@ REVOKE ALL ON TABLE public.community_posts, public.post_reports, public.post_com
   FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.community_posts, public.post_reports, public.post_comments, public.post_summaries
   TO service_role;
+GRANT DELETE ON TABLE public.post_summaries TO service_role;
 
 -- A unique-key conflict aborts the whole RPC, including any counter change.
 CREATE FUNCTION public.community_add_report(p_post_id UUID, p_device_hash TEXT, p_ip_hash TEXT, p_kind TEXT)
@@ -70,6 +71,10 @@ LANGUAGE plpgsql
 SET search_path = ''
 AS $$
 BEGIN
+  IF p_kind = 'THANKS' THEN
+    RETURN QUERY SELECT * FROM public.community_posts WHERE id = p_post_id;
+    RETURN;
+  END IF;
   INSERT INTO public.post_reports (post_id, device_hash, ip_hash, kind)
     VALUES (p_post_id, p_device_hash, p_ip_hash, p_kind);
   RETURN QUERY
@@ -83,7 +88,7 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.community_add_report(UUID, TEXT, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.community_add_report(UUID, TEXT, TEXT, TEXT) TO service_role;
 
--- Keep the public comment count in sync when a comment enters or leaves VISIBLE.
+-- Keep the public comment count in sync and invalidate cached summaries when a comment leaves VISIBLE.
 CREATE FUNCTION public.community_update_comment_count()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -99,6 +104,9 @@ BEGIN
     UPDATE public.community_posts
     SET comment_count = comment_count + delta
     WHERE id = NEW.post_id;
+  END IF;
+  IF TG_OP = 'UPDATE' AND OLD.status = 'VISIBLE' AND NEW.status <> 'VISIBLE' THEN
+    DELETE FROM public.post_summaries WHERE post_id = NEW.post_id;
   END IF;
   RETURN NEW;
 END;
