@@ -302,12 +302,56 @@ describe('community API', () => {
     expect((await deps.repos.community.getPost(orphan.id))?.reviewedAt).toBeDefined();
     expect(await deps.repos.community.listStagedPosts()).toEqual([]);
 
-    // Also verify handleFeed automatically recovers an interrupted staged post whose alert exists.
+    // A feed pass leaves a freshly interrupted draft alone, then recovers it once it is stale.
     vi.spyOn(deps.repos.community, 'publishPost').mockRejectedValueOnce(new Error('Second synthetic interruption'));
     expect((await handleCreatePost({ ...input, title: 'Bài tự phục hồi' }, deps)).status).toBe(503);
-    const feedRes = await handleFeed({ deviceId: viewer }, deps);
+    const freshFeed = await (await handleFeed({ deviceId: viewer }, deps)).json();
+    expect(freshFeed.posts.some((item: { title: string }) => item.title === 'Bài tự phục hồi')).toBe(false);
+    const later = new Date(Date.now() + 61_000);
+    const feedRes = await handleFeed({ deviceId: viewer }, { ...deps, now: () => later });
     const { posts } = await feedRes.json();
     expect(posts).toContainEqual(expect.objectContaining({ title: 'Bài tự phục hồi', status: 'UNVERIFIED' }));
+  });
+
+  it('returns 201 without a duplicate when a recovery pass publishes the draft mid-create', async () => {
+    const deps = makeDeps();
+    const upsertAlert = deps.repos.alerts.upsertAlert.bind(deps.repos.alerts);
+    vi.spyOn(deps.repos.alerts, 'upsertAlert').mockImplementationOnce(async (alertInput) => {
+      const alert = await upsertAlert(alertInput);
+      // A concurrent feed request runs the recovery pass and publishes the staged draft.
+      await recoverStagedCommunityPosts(deps.repos, { staleBeforeMs: 0 });
+      return alert;
+    });
+
+    const res = await handleCreatePost(input, deps);
+    expect(res.status).toBe(201);
+    const { post } = await res.json();
+    expect(post.status).toBe('UNVERIFIED');
+
+    const candidates = await deps.repos.community.listCandidates(new Date(0).toISOString(), 100);
+    expect(candidates.filter((item) => item.title === input.title)).toHaveLength(1);
+    expect((await deps.repos.alerts.listAlerts()).filter((alert) => alert.verdictId === post.id)).toHaveLength(1);
+  });
+
+  it('omits sourceVerdictId from create, feed, and detail responses and exposes only a fromCheck flag', async () => {
+    const deps = makeDeps();
+    const sourceVerdictId = '00112233-4455-4677-8899-aabbccddeeff';
+    const createRes = await handleCreatePost({ ...input, sourceVerdictId }, deps);
+    expect(createRes.status).toBe(201);
+    const { post: created } = await createRes.json();
+
+    const { posts } = await (await handleFeed({ deviceId: viewer }, deps)).json();
+    const fromFeed = posts.find((item: { id: string }) => item.id === created.id);
+    const detailRes = await handleGetPost(created.id, viewer, deps);
+    expect(detailRes.status).toBe(200);
+    const { post: fromDetail } = await detailRes.json();
+
+    for (const payload of [created, fromFeed, fromDetail]) {
+      expect(payload).toBeDefined();
+      expect(Object.hasOwn(payload, 'sourceVerdictId')).toBe(false);
+      expect(payload.fromCheck).toBe(true);
+    }
+    expect((await deps.repos.community.getPost(created.id))?.sourceVerdictId).toBe(sourceVerdictId);
   });
 
   it('does not increment reportCount when a quick reply fails to persist and still allows commenting after prior agree', async () => {

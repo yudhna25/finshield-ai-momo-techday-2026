@@ -41,13 +41,12 @@ export type PublicCommunityPost = Pick<
   | 'status'
   | 'rejectReason'
   | 'aiFlags'
-  | 'sourceVerdictId'
   | 'reportCount'
   | 'commentCount'
   | 'isSeed'
   | 'createdAt'
   | 'reviewedAt'
->;
+> & { fromCheck?: boolean };
 
 export type PublicPostComment = Pick<
   PostComment,
@@ -105,7 +104,8 @@ function publicPost(post: CommunityPost): PublicCommunityPost {
     status: post.status,
     ...(post.rejectReason !== undefined ? { rejectReason: post.rejectReason } : {}),
     aiFlags: post.aiFlags,
-    ...(post.sourceVerdictId !== undefined ? { sourceVerdictId: post.sourceVerdictId } : {}),
+    // Never expose the linked check id; a boolean is enough for the UI to mark its origin.
+    ...(post.sourceVerdictId !== undefined ? { fromCheck: true } : {}),
     reportCount: post.reportCount,
     commentCount: post.commentCount,
     isSeed: post.isSeed,
@@ -169,11 +169,14 @@ export async function handleCreatePost(body: unknown, deps: CommunityDeps) {
   }
   try {
     const published = await deps.repos.community.publishPost(draft.id, moderated.status);
-    if (!published) return json({ error: 'Chưa hoàn tất đăng bài. Vui lòng thử lại.' }, 503);
-    return json({ post: publicPost(published) }, 201);
+    if (published) return json({ post: publicPost(published) }, 201);
   } catch {
-    return json({ error: 'Chưa hoàn tất đăng bài. Vui lòng thử lại.' }, 503);
+    // Fall through to the re-read: a transient error can still follow a committed publish.
   }
+  // A concurrent feed-time recovery pass may have published the draft already.
+  const current = await deps.repos.community.getPost(draft.id).catch(() => null);
+  if (current && isPublic(current)) return json({ post: publicPost(current) }, 201);
+  return json({ error: 'Chưa hoàn tất đăng bài. Vui lòng thử lại.' }, 503);
 }
 
 export async function recoverStagedCommunityPosts(
@@ -192,6 +195,8 @@ export async function recoverStagedCommunityPosts(
   const closed: string[] = [];
 
   for (const draft of staged) {
+    // Skip fresh drafts in both branches: their create request may still be mid-flight.
+    if (nowMs - Date.parse(draft.createdAt) < staleBeforeMs) continue;
     const hasAlert = alertsRepo.getByVerdictId
       ? (await alertsRepo.getByVerdictId(draft.id)) !== null
       : fallbackVerdictIds!.has(draft.id);
@@ -199,7 +204,7 @@ export async function recoverStagedCommunityPosts(
       const targetStatus = draft.aiFlags.length > 0 ? 'PENDING_REVIEW' : 'UNVERIFIED';
       const updated = await repos.community.publishPost(draft.id, targetStatus);
       if (updated) published.push(updated.id);
-    } else if (nowMs - Date.parse(draft.createdAt) >= staleBeforeMs) {
+    } else {
       const finalized = await repos.community.setPostStatus(draft.id, 'HIDDEN');
       if (finalized) closed.push(finalized.id);
     }
