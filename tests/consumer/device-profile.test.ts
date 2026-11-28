@@ -60,6 +60,71 @@ describe('device profile', () => {
     expect(() => setGroup('STUDENT', throwingStorage)).not.toThrow();
   });
 
+  describe.each([
+    { name: 'empty storage', raw: null, interests: ['CHARITY_SCAM', 'FAKE_RECEIPT'], seen: ['post-2', 'post-1'] },
+    {
+      name: 'an existing profile',
+      raw: JSON.stringify({
+        group: 'WORKER',
+        interests: ['PHISHING_QR_URL'],
+        seen: ['old-post'],
+        onboarded: false,
+      }),
+      interests: ['PHISHING_QR_URL', 'CHARITY_SCAM', 'FAKE_RECEIPT'],
+      seen: ['old-post', 'post-2', 'post-1'],
+    },
+  ])('when writes fail with $name', ({ raw, interests, seen }) => {
+    it.each(['SENIOR', undefined] as const)('retains group %s and sequential profile updates', (group) => {
+      const s = fakeStorage();
+      if (raw !== null) s.setItem('finshield.profile.v1', raw);
+      s.setItem = () => { throw new DOMException('Storage is full', 'QuotaExceededError'); };
+
+      setGroup(group, s);
+      expect(readProfile(s)).toMatchObject({ group, onboarded: true });
+
+      recordInterest('FAKE_RECEIPT', s);
+      markSeen('post-1', s);
+      recordInterest('CHARITY_SCAM', s);
+      markSeen('post-2', s);
+      recordInterest('FAKE_RECEIPT', s);
+      markSeen('post-1', s);
+      expect(readProfile(s)).toEqual({ group, interests, seen, onboarded: true });
+    });
+  });
+
+  it('keeps failed-write snapshots separate from other storage', () => {
+    const first = fakeStorage();
+    const second = fakeStorage();
+    const healthy = fakeStorage();
+    first.setItem = second.setItem = () => { throw new DOMException('Storage is full', 'QuotaExceededError'); };
+
+    setGroup('SENIOR', first);
+    setGroup('WORKER', second);
+    recordInterest('CHARITY_SCAM', first);
+    markSeen('second-post', second);
+    expect(readProfile(first)).toEqual({ group: 'SENIOR', interests: ['CHARITY_SCAM'], seen: [], onboarded: true });
+    expect(readProfile(second)).toEqual({ group: 'WORKER', interests: [], seen: ['second-post'], onboarded: true });
+    expect(readProfile(healthy)).toEqual({ group: undefined, interests: [], seen: [], onboarded: false });
+    setGroup('STUDENT', healthy);
+    expect(readProfile(first).group).toBe('SENIOR');
+    expect(readProfile(second).group).toBe('WORKER');
+  });
+
+  it('uses stored data again after a write succeeds', () => {
+    const s = fakeStorage();
+    const save = s.setItem;
+    s.setItem = () => { throw new DOMException('Storage is full', 'QuotaExceededError'); };
+    setGroup('SENIOR', s);
+
+    s.setItem = save;
+    recordInterest('FAKE_RECEIPT', s);
+    expect(JSON.parse(s.getItem('finshield.profile.v1')!)).toEqual({
+      group: 'SENIOR', interests: ['FAKE_RECEIPT'], seen: [], onboarded: true,
+    });
+    s.clear();
+    expect(readProfile(s)).toEqual({ group: undefined, interests: [], seen: [], onboarded: false });
+  });
+
   it('caps seen posts at FEED_SEEN_MAX, keeping the latest', () => {
     const s = fakeStorage();
     for (let i = 0; i < FEED_SEEN_MAX + 5; i += 1) markSeen(`p${i}`, s);

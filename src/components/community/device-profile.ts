@@ -32,6 +32,7 @@ const LEGACY_GROUPS: Record<string, UserGroup> = {
 
 let memoryId: string | null = null;
 let memoryProfile: DeviceProfile | null = null;
+const failedWriteProfiles = new WeakMap<Storage, DeviceProfile>();
 
 function defaultStorage(): Storage | undefined {
   try {
@@ -88,6 +89,8 @@ export function getOrCreateDeviceId(storage: Storage | undefined = defaultStorag
 export function readProfile(storage: Storage | undefined = defaultStorage()): DeviceProfile {
   try {
     if (!storage) return memoryProfile ? { ...memoryProfile } : freshProfile();
+    const snapshot = failedWriteProfiles.get(storage);
+    if (snapshot) return { ...snapshot };
     const profile = freshProfile();
     const raw = storage.getItem(PROFILE_KEY);
     const parsed = parseJson(raw);
@@ -116,8 +119,10 @@ function writeProfile(profile: DeviceProfile, storage: Storage | undefined): voi
   memoryProfile = profile;
   try {
     storage?.setItem(PROFILE_KEY, JSON.stringify(profile));
+    if (storage) failedWriteProfiles.delete(storage);
   } catch {
     // Chỉ giữ trong bộ nhớ.
+    if (storage) failedWriteProfiles.set(storage, profile);
   }
 }
 
