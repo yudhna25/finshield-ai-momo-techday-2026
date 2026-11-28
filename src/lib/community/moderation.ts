@@ -20,31 +20,40 @@ const flagsForReview = new Set(['REAL_NAME', 'FULL_PHONE', 'INSULT', 'ACCUSATION
 const groupedNumber = /\+?\d(?:(?:[\s.()–—·-]*|,)\d){7,}/g;
 const groupedNumberInHost = /\d(?:[.-]*\d){7,}/;
 const nameInProse = /(?<!\p{L})(?:Nguyễn|Trần|Lê|Phạm|Hoàng|Huỳnh|Phan|Vũ|Võ|Đặng|Bùi|Đỗ|Hồ|Ngô|Dương|Lý|Đinh|Trịnh|Đoàn|Mai|Trương|Đào|Cao|Lưu)[ \t]+(?:\p{Lu}\p{L}+[ \t]+){0,2}\p{Lu}\p{L}+(?!\p{L})/gu;
-const introducedName = /(?<!\p{L})(?:(?:họ[ \t]+)?tên(?:[ \t]+(?:tôi|mình|em))? là|chủ tài khoản là|người nhận là)[ \t]+[^.,;!?\n]+/giu;
-// Pronouns and common verbs also follow Vietnamese forms of address in ordinary prose.
+// Without the i flag: \p{Lu} and \p{Ll} stay case-sensitive (the i flag would case-fold them).
+const lowercaseSurname = String.raw`(?:nguyễn|trần|lê|phạm|hoàng|huỳnh|phan|vũ|võ|đặng|bùi|đỗ|hồ|ngô|dương|lý|đinh|trịnh|đoàn|mai|trương|đào|cao|lưu)`;
+const nameWordStop = String.raw`(?:đã|đang|sẽ|vừa|bị|và|ở|tại|thì|mà|là|có|được|không|chưa|rồi|nữa|đâu|đó|này|ấy|kia|vậy|nhé|ạ|ơi|nói|bảo|kêu|đòi|gọi|cho|nhận|chuyển|gửi|hẹn|gặp|muốn|cần|phải|nên|vẫn|cũng|chỉ|mới|lại|đi|đến|về|ra|vào|lên|xuống|người|tiền)`;
+const nameSpanLower = String.raw`${lowercaseSurname}(?:[ \t]+(?!${nameWordStop}(?!\p{L}))\p{Ll}+){1,3}`;
+// Lowercase names are masked only after an explicit naming cue; a bare pronoun is left for the AI layer.
+const introducedName = new RegExp(
+  String.raw`(?<!\p{L})((?:[Hh]ọ[ \t]+tên|[Tt]ên(?:[ \t]+(?:tôi|mình|em|nó|thật))?[ \t]+là|[Tt]ự[ \t]+xưng[ \t]+là|[Xx]ưng[ \t]+là|[Cc]hủ tài khoản là|[Nn]gười nhận là|[Tt]in nhắn của)[ \t]+)` +
+  nameSpanLower,
+  'gu',
+);
+// A capitalized name-like span right after a pronoun is masked; lowercase prose stays intact.
 const cuedName = new RegExp(
-  String.raw`(?<!\p{L})((?:tin nhắn của|anh|chị|ông|bà|em)[ \t]+)` +
-  String.raw`(?!(?:ấy|này|kia|ta|tôi|mình|em|trai|gái|ơi|đã|đang|sẽ|vừa|có|bị|được|không|chưa|chỉ|cũng|phải|nên|nói|bảo|gửi|gọi|cho|nhận|chuyển|ngân hàng|người lạ)(?!\p{L}))` +
-  String.raw`\p{L}+(?:[ \t]+(?!(?:đã|đang|sẽ|vừa|bị|và|ở|tại)(?!\p{L}))\p{L}+)*`,
-  'giu',
+  String.raw`(?<!\p{L})((?:[Aa]nh|[Cc]hị|[Ôô]ng|[Bb]à|[Ee]m|[Cc]ô|[Cc]hú)[ \t]+)\p{Lu}\p{Ll}*(?:[ \t]+\p{Lu}\p{Ll}*){0,2}`,
+  'gu',
 );
 const houseNumber = String.raw`(?:số[ \t]+)?\d+[a-z]?(?:[/-]\d+[a-z]?)*`;
-const streetLabel = String.raw`ngõ|ngách|hẻm|kiệt|phố|quốc lộ|tỉnh lộ|đường(?![ \t]+(?:dẫn|link|dây|truyền)(?!\p{L}))`;
+const streetLabel = String.raw`[Nn]gõ|[Nn]gách|[Hh]ẻm|[Kk]iệt|[Pp]hố|[Qq]uốc lộ|[Tt]ỉnh lộ|[Đđ]ường(?![ \t]+(?:dẫn|link|dây|truyền)(?!\p{L}))`;
 // A street introduced by a number or location cue can include unmarked comma-separated parts.
 const streetAddress = new RegExp(
-  String.raw`(?<![\p{L}\d])(?:${houseNumber}|ở|tại)[ \t]+(?:${streetLabel})[ \t]+[^.;!?\r\n]+`,
-  'giu',
+  String.raw`(?<![\p{L}\d])(?:${houseNumber}|[ởỞ]|[Tt]ại)[ \t]+(?:${streetLabel})[ \t]+[^.;!?\r\n]+`,
+  'gu',
 );
+const addressCode = String.raw`(?:\d+[a-zA-Z]?(?:[/-]\d+[a-zA-Z]?)*|[A-Z]-?\d*(?:[/-][A-Z\d]+)*)`;
 const addressLabel = [
+  String.raw`[Cc]hung cư|[Cc]ăn hộ|[Ss]ố nhà|[Pp]hường|[Qq]uận|[Hh]uyện`,
   streetLabel,
-  'số nhà|phường|xã|quận|huyện',
-  String.raw`căn hộ|căn(?=[ \t]+[a-z]?-?\d)|lô(?![ \t]+hàng(?!\p{L}))|chung cư|tòa|toà|block|tầng`,
-  String.raw`phòng(?![ \t]+(?:chống|tránh|ngừa)(?!\p{L}))`,
+  String.raw`[Ll]ô(?![ \t]+hàng(?!\p{L}))|[Cc]ăn|[Tt]òa|[Tt]oà|[Bb]lock|[Tt]ầng|[Xx]ã|[Ss]ố`,
+  String.raw`[Pp]hòng(?![ \t]+(?:chống|tránh|ngừa)(?!\p{L}))`,
 ].join('|');
+// Only a dedicated label plus a number/code or a capitalized name is masked, never common words
+// like "mạng xã hội", "tòa án", "đề phòng", "văn phòng" or "block số".
 const residentialAddress = new RegExp(
-  String.raw`(?<![\p{L}\d])(?:${houseNumber}[ \t]+)?(?:${addressLabel})[ \t]+` +
-  String.raw`[\p{L}\d](?:[^.,;!?\r\n]|(?<=\w)\.(?=\d))*`,
-  'giu',
+  String.raw`(?<![\p{L}\d])(?:${addressLabel})[ \t]+(?:${addressCode}|\p{Lu}\p{Ll}*(?:[ \t]+\p{Lu}\p{Ll}*){0,2})`,
+  'gu',
 );
 const unlabelledAddress = /((?<!\p{L})(?:[Ởở]|[Tt]ại|[Ss]ố)[ \t]+)\d+[a-zA-Z]?(?:[/-]\d+[a-zA-Z]?)*[ \t]+\p{Lu}[^.;!?\n]*/gu;
 const privateText = '[Đã ẩn thông tin cá nhân]';

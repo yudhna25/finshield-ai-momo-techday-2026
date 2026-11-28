@@ -133,8 +133,8 @@ describe('community moderation', () => {
     ['căn 12, lô B, chung cư Mẫu', /căn 12|lô B|chung cư Mẫu/i],
     ['số nhà 12A, ngõ 4, ngách 6, hẻm 8, kiệt 10, đường Mẫu, phố Hư Cấu, phường Mẫu, xã Thử, quận Mẫu, huyện Hư Cấu',
       /12A|ngõ 4|ngách 6|hẻm 8|kiệt 10|đường Mẫu|phố Hư Cấu|phường Mẫu|xã Thử|quận Mẫu|huyện Hư Cấu/i],
-    ['căn hộ B-1208, tòa hoa mẫu, block C, tầng 12, phòng hoa thử',
-      /B-1208|hoa mẫu|block C|tầng 12|hoa thử/i],
+    ['căn hộ B-1208, tòa B2, block C, tầng 12, phòng 1203',
+      /B-1208|tòa B2|block C|tầng 12|phòng 1203/i],
     ['12 đường Hư Cấu, Khu Thử', /Hư Cấu|Khu Thử/i],
   ])('redacts each part of a residential address before publishing: %s', async (address, privateParts) => {
     const classify = vi.fn(async (_text: string) => ({ flags: [] }));
@@ -152,7 +152,7 @@ describe('community moderation', () => {
     'Tôi nhận tin nhắn của nguyễn minh ví.',
     'Họ nói tên tôi là nguyễn minh ví.',
     'Họ nói tên là nguyễn minh ví.',
-    'Họ bảo chị nguyễn minh ví đã nhận tiền.',
+    'Họ nói tên nó là nguyễn minh ví đã nhận tiền.',
   ])('redacts a lowercase name with a cue before publishing the comment: %s', async (text) => {
     const classify = vi.fn(async (_text: string) => ({ flags: [] }));
     const result = await moderateComment(`${text} Tôi giữ lại bằng chứng.`, { hmacSecret, classify });
@@ -161,6 +161,66 @@ describe('community moderation', () => {
     expect(result.body).not.toContain('nguyễn minh ví');
     expect(result.body).toContain('Tôi giữ lại bằng chứng.');
     expect(classify.mock.calls[0]?.[0]).not.toContain('nguyễn minh ví');
+  });
+
+  it('masks only the name span after a naming cue, not the whole clause', async () => {
+    const result = await moderateComment('Họ nói tên nó là nguyễn minh ví đã nhận tiền.', deps);
+    expect(result).toMatchObject({ status: 'VISIBLE' });
+    expect(result.body).not.toContain('nguyễn minh ví');
+    expect(result.body).toContain('đã nhận tiền.');
+  });
+
+  it('masks a capitalized name after a pronoun without eating the clause', async () => {
+    const result = await moderateComment('Cuộc gọi tự xưng ông Beckham Smith đòi chuyển tiền.', deps);
+    expect(result).toMatchObject({ status: 'VISIBLE' });
+    expect(result.body).not.toContain('Beckham Smith');
+    expect(result.body).toContain('đòi chuyển tiền.');
+  });
+
+  it('leaves a lowercase name after a bare pronoun for the AI layer', async () => {
+    const body = 'Họ bảo chị nguyễn minh ví đã nhận tiền.';
+    expect(await moderateComment(body, deps)).toMatchObject({ body, status: 'VISIBLE' });
+  });
+
+  it.each([
+    'Em mới nhận được tin nhắn giả danh ngân hàng yêu cầu cập nhật thông tin.',
+    'Kẻ gian xin anh chị cung cấp mã OTP để hủy giao dịch.',
+    'Ông bà mình nhận cuộc gọi tự xưng công an yêu cầu chuyển tiền.',
+    'Đối tượng gọi cho bà con trong xóm đòi tiền phạt.',
+    'Cảm ơn anh chia sẻ, mình suýt mất tiền.',
+    'Mẹ em mất 10 triệu vì tin cuộc gọi đó.',
+    'Anh vào trang tongdai-huygoi.example để nhận quà.',
+    'Tôi nhận tin nhắn của Vietcombank giả mạo.',
+    'Tôi thấy trên mạng xã hội rồi bị lừa chuyển 5 triệu.',
+    'Họ giả danh công an, viện kiểm sát, tòa án để đe dọa.',
+    'Mọi người đề phòng nhé, kẻ lạ đang gọi.',
+    'Tôi đã block số đó và báo ngân hàng.',
+    'Tôi gặp nhân viên phòng giao dịch ngân hàng.',
+    'Họ giả làm văn phòng luật sư đòi phí.',
+  ])('keeps ordinary warning prose intact: %s', async (body) => {
+    const classify = vi.fn(async (_text: string) => ({ flags: [] }));
+    const result = await moderateComment(body, { hmacSecret, classify });
+    expect(result).toMatchObject({ body, status: 'VISIBLE' });
+    expect(classify.mock.calls[0]?.[0]).toContain(body);
+  });
+
+  it.each([
+    ['số 12', /số 12/i],
+    ['ngõ 34', /ngõ 34/i],
+    ['hẻm 5/2', /hẻm 5\/2/i],
+    ['phòng 1203', /phòng 1203/i],
+    ['tầng 5', /tầng 5/i],
+    ['tòa B2', /tòa B2/i],
+    ['căn hộ A-1203', /căn hộ A-1203/i],
+    ['chung cư Mẫu', /chung cư Mẫu/i],
+    ['phường Mẫu', /phường Mẫu/i],
+    ['quận 7', /quận 7/i],
+  ])('masks the exact coded address span only: %s', async (address, privatePart) => {
+    const result = await moderatePost({ ...post, body: `Họ hẹn tôi đến ${address} để nhận quà. Họ đòi chuyển tiền trước.` }, deps);
+    expect(result).toMatchObject({ status: 'UNVERIFIED', aiFlags: [] });
+    expect(result.body).not.toMatch(privatePart);
+    expect(result.body).toContain('để nhận quà.');
+    expect(result.body).toContain('Họ đòi chuyển tiền trước.');
   });
 
   it('keeps common non-address and non-name phrases in public prose', async () => {
