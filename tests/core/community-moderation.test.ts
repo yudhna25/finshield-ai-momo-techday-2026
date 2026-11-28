@@ -83,6 +83,53 @@ describe('community moderation', () => {
     expect(result.body).toContain('Cần cảnh giác giao dịch.');
   });
 
+  it('redacts a name and house address in a narrative before publishing the post', async () => {
+    const name = 'Nguyễn Minh Ví';
+    const address = '12 đường Hư Cấu, phường Mẫu, quận Thử';
+    const classify = vi.fn(async (_text: string) => ({ flags: [] }));
+    const result = await moderatePost({
+      title: `Mình gặp ${name}`,
+      body: `${name} hẹn mình ở ${address}. Họ đòi chuyển tiền trước.`,
+    }, { hmacSecret, classify });
+
+    expect(result.status).toBe('UNVERIFIED');
+    expect(result.title).not.toContain(name);
+    expect(result.body).not.toContain(name);
+    expect(result.body).not.toContain(address);
+    expect(result.body).not.toContain('quận Thử');
+    expect(result.body).toContain('Họ đòi chuyển tiền trước.');
+    expect(classify.mock.calls[0]?.[0]).not.toMatch(/Nguyễn Minh Ví|Hư Cấu|quận Thử/);
+  });
+
+  it('redacts a name and an address without a street label before publishing the comment', async () => {
+    const result = await moderateComment(
+      'Chị Lê Hư Cấu hẹn mình tại 8A Lối Mẫu. Tin nhắn đến lúc tối.',
+      deps,
+    );
+    expect(result).toMatchObject({ status: 'VISIBLE' });
+    expect(result.body).not.toMatch(/Lê Hư Cấu|8A Lối Mẫu/);
+    expect(result.body).toContain('Tin nhắn đến lúc tối.');
+  });
+
+  it('holds the post and removes both text fields when a flagged name has no location', async () => {
+    const result = await moderatePost({
+      title: 'Tôi nhận tin nhắn từ người xưng là alex mẫu',
+      body: 'Họ tự ký alex mẫu ở cuối tin.',
+    }, { hmacSecret, classify: async () => ({ flags: ['REAL_NAME'] }) });
+
+    expect(result).toMatchObject({ status: 'PENDING_REVIEW', aiFlags: ['REAL_NAME'] });
+    expect(result.title).not.toContain('alex mẫu');
+    expect(result.body).not.toContain('alex mẫu');
+  });
+
+  it('holds the comment and removes text when a flagged name has no location', async () => {
+    const result = await moderateComment('Mình thấy họ ký alex mẫu.', {
+      hmacSecret, classify: async () => ({ flags: ['REAL_NAME'] }),
+    });
+    expect(result).toMatchObject({ status: 'PENDING_REVIEW', aiFlags: ['REAL_NAME'] });
+    expect(result.body).not.toContain('alex mẫu');
+  });
+
   it('uses the same masking and review gate for free-text comments', async () => {
     const body = 'Mình nhận tin từ 0912.345.678.';
     const classify = vi.fn(async (_text: string) => ({ flags: ['INSULT'] }));
