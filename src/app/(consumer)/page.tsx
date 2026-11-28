@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { CheckCircle2, RotateCcw, ShieldCheck } from 'lucide-react';
 import type { PreparedImage } from '@/components/consumer/ImageCompressor';
 import { UniversalShieldBox } from '@/components/consumer/UniversalShieldBox';
@@ -15,15 +16,8 @@ import {
   presetToForm,
   type ShieldFormValues,
 } from '@/components/consumer/build-request';
-import { AnalysisStreamCard } from '@/components/shield/AnalysisStreamCard';
-import { VerdictHeroCard } from '@/components/shield/VerdictHeroCard';
-import { ReceiptForensicsOverlay } from '@/components/shield/ReceiptForensicsOverlay';
 import { ReliefStage, type ReliefHandle } from '@/components/shield/ReliefStage';
-import {
-  CognitiveCoolingOffModal,
-  CoolingOffStatus,
-  type CoolingOffOutcome,
-} from '@/components/shield/CognitiveCoolingOffModal';
+import type { CoolingOffOutcome } from '@/components/shield/CognitiveCoolingOffModal';
 import { shouldOfferCoolingOff } from '@/components/shield/cooling-off';
 import { ActiveSafetyLockBanner, SafetyLockCard, useSafetyLock } from '@/components/shield/SafetyLockCard';
 import { shouldOfferSafetyLock } from '@/components/shield/safety-lock';
@@ -33,26 +27,46 @@ import { describeMatchedPolicies } from '@/components/shield/policy-names';
 import { useActivePolicies } from '@/components/shield/useActivePolicies';
 import { RealtimePolicyBanner } from '@/components/consumer/RealtimePolicyBanner';
 import { ShieldPulseHero } from '@/components/consumer/ShieldPulseHero';
-import { GuardianCoSign } from '@/components/shield/GuardianCoSignDrawer';
-import { ReportToOpsButton } from '@/components/shield/ReportToOpsButton';
 import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
 import { RISK_AUTO_SIGNAL_THRESHOLD } from '@/shared/constants';
 import type { DemoPreset } from '@/shared/types';
 
+/*
+ * Hiệu năng: phần chỉ dùng ở màn kết quả (GSAP, thẻ phán quyết, phân tích ảnh, phanh, người thân, báo Ops)
+ * tải tách riêng — màn chờ nhẹ hơn; các phần này được nạp sẵn ngầm khi trình duyệt rảnh (xem preloadResultUi).
+ */
+const loadVerdictHero = () => import('@/components/shield/VerdictHeroCard');
+const loadStreamCard = () => import('@/components/shield/AnalysisStreamCard');
+const loadForensics = () => import('@/components/shield/ReceiptForensicsOverlay');
+const loadCoolingOff = () => import('@/components/shield/CognitiveCoolingOffModal');
+const loadGuardian = () => import('@/components/shield/GuardianCoSignDrawer');
+const loadReportOps = () => import('@/components/shield/ReportToOpsButton');
+const VerdictHeroCard = dynamic(() => loadVerdictHero().then((m) => m.VerdictHeroCard));
+const AnalysisStreamCard = dynamic(() => loadStreamCard().then((m) => m.AnalysisStreamCard));
+const ReceiptForensicsOverlay = dynamic(() => loadForensics().then((m) => m.ReceiptForensicsOverlay));
+const CognitiveCoolingOffModal = dynamic(() => loadCoolingOff().then((m) => m.CognitiveCoolingOffModal));
+const CoolingOffStatus = dynamic(() => loadCoolingOff().then((m) => m.CoolingOffStatus));
+const GuardianCoSign = dynamic(() => loadGuardian().then((m) => m.GuardianCoSign));
+const ReportToOpsButton = dynamic(() => loadReportOps().then((m) => m.ReportToOpsButton));
+
+function preloadResultUi() {
+  void Promise.all([loadVerdictHero(), loadStreamCard(), loadForensics(), loadCoolingOff(), loadGuardian(), loadReportOps()]);
+}
+
 /* Bốn tầng soi — số đo lấy từ đánh giá đã công bố (Trust Center / holdout 27/11). */
 const LAYERS = [
-  { tag: 'L1', name: 'Lọc nhanh', body: 'Luật xác định đọc VietQR, link, cụm từ thao túng. Giao dịch sạch dừng ở đây.', measure: '< 1 ms · 0đ' },
-  { tag: 'L2', name: 'Kho mối đe doạ', body: 'Đối chiếu tài khoản, tên miền với cụm cảnh báo ẩn danh từ cộng đồng (băm HMAC).', measure: 'băm · không lộ STK' },
-  { tag: 'L3', name: 'Vision AI', body: 'Chỉ gọi khi cần: đọc ảnh chat, bill và giải thích bằng tiếng Việt dễ hiểu.', measure: '~11đ / ca' },
-  { tag: 'L4', name: 'Luật phòng vệ', body: 'Luật do chuyên viên Ops duyệt, áp dụng ngay cho ứng dụng và API đối tác.', measure: 'người duyệt · realtime' },
+  { tag: '1', name: 'Kiểm tra nhanh', body: 'Đọc mã QR, đường link và những câu dọa dẫm, thúc giục quen thuộc. Giao dịch bình thường xong ngay ở bước này.', measure: 'dưới 1 giây · miễn phí' },
+  { tag: '2', name: 'So với vụ lừa đã biết', body: 'So tài khoản nhận tiền và trang web với các báo cáo lừa đảo của cộng đồng.', measure: 'số tài khoản được giữ kín' },
+  { tag: '3', name: 'AI đọc ảnh và tin nhắn', body: 'Chỉ dùng khi cần: đọc ảnh đoạn chat, ảnh bill và giải thích bằng tiếng Việt dễ hiểu.', measure: 'khoảng 11đ mỗi lần' },
+  { tag: '4', name: 'Quy tắc của chuyên gia', body: 'Chuyên viên chống lừa đảo duyệt quy tắc chặn mới; quy tắc có hiệu lực ngay cho mọi người.', measure: 'có người duyệt' },
 ] as const;
 
 const HOLDOUT = [
-  { value: '6/6', label: 'CRITICAL bắt đúng', lime: true },
-  { value: '0/17', label: 'Chặn nhầm giao dịch sạch' },
-  { value: '15/20', label: 'HIGH bắt đúng (75%)' },
-  { value: '4/4', label: 'Prompt injection bị chặn' },
-  { value: '~11đ', label: 'Chi phí AI mỗi ca' },
+  { value: '6/6', label: 'Ca rất nguy hiểm phát hiện đúng', lime: true },
+  { value: '0/17', label: 'Lần báo nhầm giao dịch an toàn' },
+  { value: '15/20', label: 'Ca nguy hiểm phát hiện đúng' },
+  { value: '4/4', label: 'Lần bị cài câu đánh lừa AI vẫn bắt đúng' },
+  { value: '~11đ', label: 'Chi phí AI mỗi lần kiểm tra' },
 ] as const;
 
 export default function ConsumerShieldPage() {
@@ -68,6 +82,18 @@ export default function ConsumerShieldPage() {
   const streamStatus = analysis.status === 'idle' ? null : analysis.status;
   const verdict = analysis.verdict;
   const isActiveStage = Boolean(streamStatus || verdict);
+
+  // Nạp sẵn giao diện màn kết quả ngay khi người dùng bắt đầu thao tác (chạm, gõ, chọn mẫu) — không làm nặng lúc
+  // mở trang; thời gian chờ AI trả lời đủ để phần này tải xong.
+  useEffect(() => {
+    const events = ['pointerdown', 'keydown', 'focusin'] as const;
+    const once = () => {
+      events.forEach((e) => window.removeEventListener(e, once, true));
+      preloadResultUi();
+    };
+    events.forEach((e) => window.addEventListener(e, once, { capture: true, passive: true }));
+    return () => events.forEach((e) => window.removeEventListener(e, once, true));
+  }, []);
 
   useEffect(() => {
     if (verdict) {
@@ -229,12 +255,12 @@ export default function ConsumerShieldPage() {
                 Chỗ bị sửa sẽ <span className="text-[var(--fs-brand-ink)]">tự nổi lên.</span>
               </h1>
               <p className="mt-5 max-w-[52ch] text-[clamp(17px,1.35vw,20px)] leading-relaxed text-[var(--fs-ink-muted)]">
-                Dán tin nhắn, thả ảnh bill hay mã VietQR. FinShield soi qua 4 tầng; vùng có dấu hiệu lừa đảo dựng thành
-                khối — càng cao càng nguy hiểm.
+                Trước khi chuyển tiền, hãy dán tin nhắn, đường link hoặc ảnh (bill, đoạn chat, mã QR) vào đây. FinShield chỉ
+                ra chỗ đáng ngờ — cột càng cao càng nguy hiểm.
               </p>
               <div className="mt-7">{composer(false)}</div>
               <p className="mt-4 text-[15px] text-[var(--fs-ink-muted)]">
-                Vì sao cần soi bằng chứng?{' '}
+                Vì sao nên kiểm tra trước khi chuyển?{' '}
                 <Link href="/story" className="font-semibold text-[var(--fs-brand-ink)] underline underline-offset-4">
                   Đọc câu chuyện 80 giây →
                 </Link>
@@ -245,27 +271,26 @@ export default function ConsumerShieldPage() {
                 loop
                 labelTop={64}
                 className="absolute inset-0"
-                ariaLabel="Minh hoạ bàn soi: bill mẫu 8,5 triệu (hư cấu), vùng số tiền bị sửa nổi khối"
+                ariaLabel="Ảnh minh hoạ: bill mẫu 8,5 triệu (không có thật), chỗ số tiền bị sửa nổi lên thành cột"
               />
               <div className="pointer-events-none absolute inset-x-5 top-5 flex items-start justify-between gap-3 whitespace-nowrap">
                 <span className="fs-measure">
-                  <span className="sm:hidden">Bàn soi</span>
-                  <span className="hidden sm:inline">Bàn soi · bill mẫu 8,5 triệu</span>
+                  <span className="sm:hidden">Ví dụ</span>
+                  <span className="hidden sm:inline">Ví dụ · bill 8,5 triệu</span>
                 </span>
                 <span className="fs-measure rounded-md border border-[var(--fs-warn-border)] px-2.5 py-1 text-[var(--fs-warn-ink)]">
-                  <span className="sm:hidden">Minh hoạ · hư cấu</span>
-                  <span className="hidden sm:inline">Minh hoạ · ảnh hư cấu</span>
+                  <span className="sm:hidden">Ảnh minh hoạ</span>
+                  <span className="hidden sm:inline">Ảnh minh hoạ · không có thật</span>
                 </span>
               </div>
               <div className="absolute bottom-12 left-5 right-5 sm:right-auto">
                 <ShieldPulseHero isRunning={false} riskLevel={null} isOnSuspiciousCall={form.isOnSuspiciousCall} compact />
               </div>
               <div className="fs-ruler pointer-events-none" aria-hidden="true">
-                <span>0</span>
-                <span>L1 &lt; 1 ms</span>
-                <span className="hidden sm:inline">Kho mối đe doạ</span>
-                <span>Vision AI</span>
-                <span>Luật</span>
+                <span>Kiểm tra nhanh</span>
+                <span className="hidden sm:inline">Vụ lừa đã biết</span>
+                <span>AI đọc ảnh</span>
+                <span>Quy tắc chặn</span>
               </div>
             </div>
           </section>
@@ -274,7 +299,7 @@ export default function ConsumerShieldPage() {
 
           <section aria-labelledby="layers-h" className="pt-20">
             <h2 id="layers-h" className="fs-display max-w-[24ch] text-[clamp(30px,3.4vw,50px)] text-[var(--fs-ink-strong)]">
-              Bốn tầng soi, mỗi tầng để lại một bằng chứng.
+              Kiểm tra qua 4 bước, bước nào cũng nói rõ lý do.
             </h2>
             <ol className="relative mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0">
               <span className="absolute left-0 right-0 top-[11px] hidden h-px bg-[var(--fs-border-strong)] lg:block" aria-hidden="true" />
@@ -297,10 +322,10 @@ export default function ConsumerShieldPage() {
           >
             <div>
               <h2 id="proof-h" className="fs-heading text-[clamp(21px,1.9vw,27px)] text-[var(--fs-ink-strong)]">
-                Đo trên tập holdout độc lập, chạy live.
+                Kết quả thử nghiệm trên 43 tình huống mới.
               </h2>
               <p className="mt-2 text-[14px] text-[var(--fs-ink-muted)]">
-                27/11/2026 · số liệu chỉ lấy từ holdout, không chỉnh theo tập dev.{' '}
+                Thử ngày 27/11/2026 trên các tình huống chưa từng dùng để tinh chỉnh.{' '}
                 <Link href="/trust" className="underline underline-offset-4">Trust Center</Link>
               </p>
             </div>
@@ -325,9 +350,9 @@ export default function ConsumerShieldPage() {
             className="mt-16 grid overflow-hidden rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-border-pale)] [gap:1px] md:grid-cols-3"
           >
             {[
-              { title: 'Phanh 15 giây', body: 'Chỉ bật khi bạn bấm “Tiếp tục chuyển” — bằng chứng vẫn hiện nguyên, khối nguội dần trong lúc bạn suy nghĩ.', href: '/story#gia-dinh', cta: 'Xem câu chuyện' },
-              { title: 'Người thân đồng duyệt', body: 'Gửi một đường link; người thân thấy đúng bằng chứng và bấm khuyên dừng hoặc xác nhận đã gọi.', href: '/story#gia-dinh', cta: 'Xem cách hoạt động' },
-              { title: 'Chuyên viên duyệt luật', body: '3 AI agent điều tra cụm tài khoản; con người giữ quyền ký duyệt luật mới.', href: '/ops', cta: 'Vào Ops' },
+              { title: 'Phanh 15 giây', body: 'Chỉ bật khi bạn bấm “Tiếp tục chuyển”: 15 giây để bình tĩnh, bằng chứng vẫn hiện ngay bên cạnh.', href: '/story#gia-dinh', cta: 'Xem câu chuyện' },
+              { title: 'Nhờ người thân xem giúp', body: 'Gửi một đường link; người thân thấy đúng bằng chứng và khuyên bạn dừng hoặc xác nhận đã gọi.', href: '/story#gia-dinh', cta: 'Xem cách hoạt động' },
+              { title: 'Chuyên gia duyệt quy tắc', body: 'AI hỗ trợ điều tra các tài khoản đáng ngờ; con người quyết định quy tắc chặn mới.', href: '/ops', cta: 'Xem trang chuyên viên' },
             ].map((h) => (
               <Link key={h.title} href={h.href} className="zen-focus grid gap-2.5 bg-[var(--fs-canvas)] p-6 hover:bg-[var(--fs-surface)]">
                 <b className="fs-heading text-[20px] text-[var(--fs-ink-strong)]">{h.title}</b>
@@ -346,7 +371,7 @@ export default function ConsumerShieldPage() {
               className="pressable zen-focus inline-flex min-h-[40px] items-center gap-2 rounded-[var(--fs-radius-control)] px-1 text-[15px] font-medium text-[var(--fs-ink-base)] hover:text-[var(--fs-ink-strong)]"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
-              Soi nội dung khác
+              Kiểm tra nội dung khác
             </button>
             <ShieldPulseHero
               isRunning={isRunning}
@@ -359,7 +384,7 @@ export default function ConsumerShieldPage() {
           {!verdict ? (
             <div className="grid grid-cols-1 gap-6 pt-6 lg:grid-cols-12">
               <div className="relative min-h-[320px] lg:col-span-7 lg:min-h-[460px]">
-                <ReliefStage scanning className="absolute inset-0" ariaLabel="Đang soi bằng chứng qua 4 tầng" />
+                <ReliefStage scanning className="absolute inset-0" ariaLabel="Đang kiểm tra qua 4 bước" />
               </div>
               <div className="space-y-4 lg:col-span-5">
                 {streamStatus && (
@@ -388,10 +413,10 @@ export default function ConsumerShieldPage() {
                         ref={reliefRef}
                         verdict={verdict}
                         className="absolute inset-0"
-                        ariaLabel={`Bản đồ bằng chứng: mỗi cụm khối là một tín hiệu, chiều cao theo mức nghiêm trọng (${verdict.signals.length} tín hiệu)`}
+                        ariaLabel={`Những điểm đáng ngờ: mỗi cột là một dấu hiệu, càng cao càng nguy hiểm (${verdict.signals.length} dấu hiệu)`}
                       />
                       <div className="pointer-events-none absolute inset-x-5 top-5 flex justify-between gap-3">
-                        <span className="fs-measure">Bản đồ bằng chứng · {verdict.signals.length} tín hiệu</span>
+                        <span className="fs-measure">Điểm đáng ngờ · {verdict.signals.length}</span>
                       </div>
                     </div>
                     {inspectedImage && (
@@ -473,7 +498,7 @@ export default function ConsumerShieldPage() {
                 />
               )}
 
-              <section aria-label="Soi nội dung khác" className="mt-14 grid gap-6 border-t border-[var(--fs-border-pale)] pt-8 lg:grid-cols-12">
+              <section aria-label="Kiểm tra nội dung khác" className="mt-14 grid gap-6 border-t border-[var(--fs-border-pale)] pt-8 lg:grid-cols-12">
                 <div className="lg:col-span-5">{composer(true)}</div>
                 <div className="lg:col-span-7">
                   <QuickSampleStrip onSelectPreset={(p) => void runPreset(p)} disabled={isRunning || loadingPreset} compact />

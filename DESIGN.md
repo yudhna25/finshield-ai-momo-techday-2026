@@ -266,7 +266,7 @@ The default world is dark (`data-theme="dark"` on `<html>`). A light "porcelain 
 A near-black forensic palette lit by two instrument lights (UV violet, lime fluorescence) and a separate three-step risk scale.
 
 ### Primary
-- **Acid Lime Fluorescence** (`lime-glow`): the one primary action per screen ("Soi nổi khối", "Dừng chuyển · cúp máy", the Ops gate submit), the lit cells of the brand mark, text selection, the L1–L4 layer squares, and the "lit" relief cells. Text on lime is always carbon (`on-lime`). On the light bench, lime text becomes **Olive Ink** (`olive-ink`) because lime fails contrast on porcelain; the lime fill itself stays.
+- **Acid Lime Fluorescence** (`lime-glow`): the one primary action per screen ("Kiểm tra ngay", "Dừng chuyển · cúp máy", the Ops gate submit), the lit cells of the brand mark, text selection, the L1–L4 layer squares, and the "lit" relief cells. Text on lime is always carbon (`on-lime`). On the light bench, lime text becomes **Olive Ink** (`olive-ink`) because lime fails contrast on porcelain; the lime fill itself stays.
 - **Lime Ink** (`lime-ink`): inline links and "→" follow-ups on dark ("Soi mẫu →", "Đọc câu chuyện 80 giây →"), and the highlighted half of the hero headline.
 
 ### Secondary
@@ -313,7 +313,7 @@ All three load through `next/font` with the `vietnamese` subset.
 - **Body** (400, 15px, 1.625): explanations and evidence, max 46–62ch. Evidence titles step up to 15.5px/600.
 - **Button** (700, 16–17px): primary and ghost labels.
 - **Label** (700, 13px): risk chips.
-- **Measure** (JetBrains Mono 500, 12px, 0.12em, uppercase): instrument captions attached to a reading: the stage HUD ("Bàn soi · bill mẫu 8,5 triệu"), "Độ nổi rủi ro" above the score, table column heads.
+- **Measure** (JetBrains Mono 500, 12px, 0.12em, uppercase): instrument captions attached to a reading: the stage HUD ("Ví dụ · bill 8,5 triệu"), "Mức nguy hiểm" above the score, table column heads.
 - **Numeral / Countdown** (JetBrains Mono 700, 56–96px / 72–112px, 0.9): the risk score "/100" and the brake countdown.
 
 ### Named Rules
@@ -353,9 +353,9 @@ Corners are firmly rounded but never pill-shaped for actions: 12px on controls a
 ### Buttons
 Tactile, square-shouldered instrument keys.
 - **Shape:** 12px corners (`rounded.control`).
-- **Primary:** lime fill, carbon text, 700 weight, 56px tall, full width in the composer. A 10px carbon square glyph leads the label ("Soi nổi khối", "Dừng chuyển · cúp máy"), echoing a voxel cell. While loading, a spinner replaces the glyph and the label becomes "Đang soi qua 4 tầng…".
+- **Primary:** lime fill, carbon text, 700 weight, 56px tall, full width in the composer. A 10px carbon square glyph leads the label ("Kiểm tra ngay", "Dừng chuyển · cúp máy"), echoing a voxel cell. While loading, a spinner replaces the glyph and the label becomes "Đang soi qua 4 tầng…".
 - **Hover / Focus / Active:** hover lightens the lime; focus shows a 2px UV outline 3px off; press moves the key down 1px and scales it to 0.99 in 120ms. Disabled drops to 55% opacity.
-- **Ghost:** carbon fill, 1px `border-strong`, bone text, 52px. Used for the human-in-the-loop actions "Nhờ người thân xem giúp" and "Báo cho chuyên viên Ops".
+- **Ghost:** carbon fill, 1px `border-strong`, bone text, 52px. Used for the human-in-the-loop actions "Nhờ người thân xem giúp" and "Báo cáo lừa đảo".
 - **Text action:** muted, underlined with a `border-strong` underline at 4px offset, 44px hit area. "Tiếp tục chuyển" is a text action on purpose, so it reads as the least prominent choice.
 
 ### Chips
@@ -384,13 +384,13 @@ The bench: a 16px card with a radial violet-to-carbon glow, corner brackets, a m
 The verdict sentence in Display Verdict coloured by risk, a 46ch headline, the advice, and "Khuyến nghị:" with the action in risk ink. On the right is a 20-cell stacked meter (a vertical 44×200px column at `lg`, a horizontal strip on mobile) filled along the same ramp as the stage, with cells staggered in 35ms steps. The score counts up in mono over 1100ms (outExpo), followed by the risk chip.
 
 ### Evidence Rows
-A 44px mono layer badge (L1–L4) on an elevated fill, the title at 15.5/600, the muted evidence, and the latency in mono on the right ("12 ms"), separated by `border-pale` top rules.
+A 44px mono step badge (1–4) on an elevated fill, the title at 15.5/600, the muted evidence, and the plain source name on the right ("Kiểm tra nhanh", "Vụ lừa đã biết", "AI đọc ảnh", "Quy tắc chặn"), separated by `border-pale` top rules. Titles and evidence always pass through `plainTitle` / `plainEvidence` (`src/components/shared/plain-copy.ts`).
 
 ### Evidence Ledger (sample strip)
-Numbered rows ("01"–"05", mono) with title and subtitle, eight 12px relief bars (`lg` only), the expected-risk chip and "Soi mẫu →" in lime ink. Hover washes the row with UV soft.
+Numbered rows ("01"–"05", mono) with title and subtitle, eight 12px relief bars (`lg` only), the expected-risk chip and "Thử ngay →" in lime ink. Sample names are shown in plain words (`PLAIN_SAMPLE`). Hover washes the row with UV soft.
 
 ### Result Action Bar and 15-Second Brake
-- **Action bar:** sticky to the bottom of the result, fading up from carbon (72%) to transparent. It holds the lime "Dừng chuyển · cúp máy", the ghosts "Nhờ người thân xem giúp" and "Báo cho chuyên viên Ops", and the text action "Tiếp tục chuyển", the only trigger of the brake. On mobile, the primary spans both columns.
+- **Action bar:** sticky to the bottom of the result, fading up from carbon (72%) to transparent. It holds the lime "Dừng chuyển · cúp máy", the ghosts "Nhờ người thân xem giúp" and "Báo cáo lừa đảo", and the text action "Tiếp tục chuyển", the only trigger of the brake. On mobile, the primary spans both columns.
 - **Brake sheet:** a right-side sheet 460px wide and full height on `lg`, a bottom sheet (max 512px, 88dvh) on smaller screens. The evidence stays visible behind a light 35% scrim. It contains a Tektur title, a huge UV-ink mono countdown (72px, 112px at `lg`) with "giây", two Yes/No self-check questions, a red warning if any answer is Yes, a lime "Dừng chuyển" with autofocus, and a 48px ghost "Tôi vẫn muốn chuyển · mở sau N giây" that unlocks at zero. "Bỏ qua đếm ngược" appears after 3 seconds (owner decision, ADR-007/008).
 
 ### Safety Lock Card
@@ -402,6 +402,7 @@ A compact status chip: a small SVG ring indicator plus a 14px/600 state label. R
 ## Do's and Don'ts
 
 ### Do:
+- **Do** write consumer surfaces (`/`, the result screen, `/guardian`) for students and older people: plain Vietnamese, no ELA, EXIF, HMAC, PII, SHA-256, VietQR/EMVCo, L1–L4, "Vision AI", holdout, prompt injection, Kill-Chain, mã luật BASE-…, or millisecond timings. Route detector/API strings through `src/components/shared/plain-copy.ts` (`plainTitle`, `plainEvidence`, `plainTypology`, `plainPulse`, `plainFreeText`); keep the technical originals for `/ops`, `/developers` and `/trust`.
 - **Do** keep exactly one lime-filled action per screen; make every other action a ghost (1px `border-strong`, carbon fill) or a text action.
 - **Do** put risk colour only on chips, tags, the verdict word, icons and the call-switch state; aside panels use `charcoal-surface` with a 1px `border-pale` hairline.
 - **Do** set every heading in Tektur (Display 700 / Title 650), including sheet titles and aside panel heads.

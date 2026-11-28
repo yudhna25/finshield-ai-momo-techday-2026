@@ -38,14 +38,13 @@ export function ReportToOpsButton({ verdict }: { verdict: RiskVerdict }) {
       <p className="flex items-start gap-2.5 leading-relaxed text-[var(--fs-ink-base)]">
         <RadioTower className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-ink-muted)]" aria-hidden="true" />
         <span>
-          Tín hiệu ẩn danh (đã che SĐT, CCCD, số tài khoản) đã tự động đồng bộ tới Mạng lưới Phòng vệ để bảo vệ cộng
-          đồng.
+          Cảnh báo này đã được gửi ẩn danh để bảo vệ người khác (số điện thoại, CCCD và số tài khoản đã được che).
         </span>
       </p>
 
       <details className="group mt-2.5">
         <summary className="cursor-pointer select-none text-xs font-semibold text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]">
-          Xem trước dữ liệu đã che PII
+          Xem nội dung đã gửi (đã che thông tin cá nhân)
         </summary>
         <p className="mt-2 whitespace-pre-wrap break-words rounded-xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-3 font-mono text-[11.5px] leading-relaxed text-[var(--fs-ink-base)]">
           {verdict.piiRedactedPreview || '(không có nội dung chữ)'}
@@ -57,13 +56,13 @@ export function ReportToOpsButton({ verdict }: { verdict: RiskVerdict }) {
           <div className="flex flex-wrap items-center gap-3">
             <p role="status" className="inline-flex items-center gap-1.5 font-semibold text-[var(--fs-safe-ink)]">
               <Check className="h-4 w-4 text-[var(--fs-safe)]" aria-hidden="true" />
-              Đã gắn cờ Ưu tiên tới Đội An ninh!
+              Đã báo cho chuyên viên chống lừa đảo.
             </p>
             <Link
               href="/ops"
               className="pressable zen-focus inline-flex items-center gap-1 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--fs-ink-strong)] hover:border-[var(--fs-border-strong)]"
             >
-              Theo dõi xử lý tại Trung tâm Ops
+              Xem trang chuyên viên
               <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fs-brand)]" aria-hidden="true" />
             </Link>
           </div>
@@ -79,7 +78,7 @@ export function ReportToOpsButton({ verdict }: { verdict: RiskVerdict }) {
             ) : (
               <Flag className="h-3.5 w-3.5 text-[var(--fs-danger)]" aria-hidden="true" />
             )}
-            Báo cáo ưu tiên cho Đội An ninh Ops
+            Báo cho chuyên viên chống lừa đảo
           </button>
         )}
         {error && (

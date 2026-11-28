@@ -115,7 +115,7 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
   const status = processing ? (
     <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[var(--fs-ink-muted)]" aria-live="polite">
       <LoaderCircle className="h-3.5 w-3.5 animate-spin text-[var(--fs-brand)]" aria-hidden="true" />
-      Đang đọc EXIF, giải mã QR &amp; tối ưu ảnh…
+      Đang đọc ảnh…
     </p>
   ) : error ? (
     <p role="alert" className="mt-2 text-xs font-medium text-[var(--fs-danger-ink)]">
@@ -144,13 +144,13 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
               <p className="text-[13px] font-semibold text-[var(--fs-ink-strong)]">
-                {highlight ? 'Thả ảnh mới để thay thế' : 'Đã gắn ảnh kiểm định'}
+                {highlight ? 'Thả ảnh mới để thay thế' : 'Đã thêm ảnh'}
               </p>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--fs-safe-soft)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--fs-safe-ink)]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--fs-safe-soft)] px-2 py-0.5 text-[12px] font-medium text-[var(--fs-safe-ink)]">
                 <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                 {meta.wasReencoded
                   ? `${formatBytes(meta.originalBytes)} → ${formatBytes(image.sentBytes)}`
-                  : `${formatBytes(meta.originalBytes)} · Bảo toàn ELA`}
+                  : formatBytes(meta.originalBytes)}
               </span>
             </div>
             {image.decodedQrPayload ? (
@@ -159,8 +159,8 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
                 <span className="truncate font-mono">{image.decodedQrPayload.slice(0, 96)}</span>
               </p>
             ) : (
-              <p className="mt-0.5 text-[11.5px] text-[var(--fs-ink-muted)]">
-                Sẵn sàng soi X-Ray (EXIF, ELA 8×8 &amp; Vision AI)
+              <p className="mt-0.5 text-[13px] text-[var(--fs-ink-muted)]">
+                Sẵn sàng kiểm tra ảnh
               </p>
             )}
           </div>
@@ -194,7 +194,7 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
         {processing ? (
           <>
             <LoaderCircle className="h-4 w-4 animate-spin text-[var(--fs-brand)]" aria-hidden="true" />
-            <span>Đang đọc ảnh &amp; giải mã QR…</span>
+            <span>Đang đọc ảnh…</span>
           </>
         ) : (
           <>
@@ -207,7 +207,7 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
               ) : (
                 <>
                   Tải hoặc kéo thả ảnh chụp{' '}
-                  <span className="font-normal text-[var(--fs-ink-muted)]">(chat Zalo, bill, mã VietQR · Ctrl+V)</span>
+                  <span className="font-normal text-[var(--fs-ink-muted)]">(ảnh đoạn chat, bill hoặc mã QR)</span>
                 </>
               )}
             </span>

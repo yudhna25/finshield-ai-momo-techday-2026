@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Hourglass, KeyRound, PhoneOff, ShieldAlert } from 'lucide-react';
 import type { RiskVerdict } from '@/shared/types';
 import { buildScamKillChain, type KillChainPhase, type KillChainPhaseId } from './kill-chain';
+import { PLAIN_PHASE, plainEvidence, plainTitle } from '@/components/shared/plain-copy';
 
 function PhaseIcon({ id, className }: { id: KillChainPhaseId; className?: string }) {
   switch (id) {
@@ -47,20 +48,18 @@ export function ScamKillChainBar({ verdict }: ScamKillChainBarProps) {
 
   return (
     <div
-      aria-label="Chuỗi thao túng tâm lý 4 pha (Scam Kill-Chain)"
-      className="rounded-2xl border border-[var(--fs-danger-border)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-1)]"
+      aria-label="Kẻ gian đang ở bước nào: 4 bước lừa đảo thường gặp"
+      className="rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-5"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="text-[11.5px] font-semibold uppercase tracking-[0.04em] text-[var(--fs-danger-ink)]">
-            Chuỗi lừa đảo (Scam Kill-Chain)
-          </p>
-          <p className="mt-0.5 text-[12px] text-[var(--fs-ink-muted)]">
-            Tiến trình thao túng tâm lý phát hiện trong nội dung &amp; ngữ cảnh cuộc gọi
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="fs-heading text-[17px] text-[var(--fs-ink-strong)]">Kẻ gian đang ở bước nào?</p>
+          <p className="mt-1 text-[14px] leading-snug text-[var(--fs-ink-muted)]">
+            4 bước kẻ gian thường làm. Bước tô đỏ là đã thấy trong tin nhắn hoặc cuộc gọi của bạn.
           </p>
         </div>
-        <span className="rounded-full border border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)] px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--fs-danger-ink)]">
-          {summary.activeCount}/4 pha kích hoạt
+        <span className="shrink-0 rounded-md border border-[var(--fs-danger-border)] px-2 py-0.5 text-[13px] font-semibold text-[var(--fs-danger-ink)]">
+          Đã thấy {summary.activeCount}/4 bước
         </span>
       </div>
 
@@ -94,29 +93,27 @@ export function ScamKillChainBar({ verdict }: ScamKillChainBarProps) {
                   >
                     <PhaseIcon id={phase.id} className="h-3.5 w-3.5" />
                   </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold uppercase text-[var(--fs-ink-muted)]">
+                  <span className="inline-flex items-center gap-1 text-[12px] font-semibold text-[var(--fs-ink-muted)]">
                     {isHighest && (
                       <span
                         className="inline-block h-1.5 w-1.5 rounded-full bg-[var(--fs-danger)]"
                         aria-hidden="true"
                       />
                     )}
-                    Pha {phase.step}
+                    Bước {phase.step}
                   </span>
                 </div>
 
                 <span
-                  className={`mt-2 text-[13px] font-semibold leading-tight ${
+                  className={`mt-2 text-[14.5px] font-semibold leading-tight ${
                     phase.active ? 'text-[var(--fs-danger-ink)]' : 'text-[var(--fs-ink-muted)]'
                   }`}
                 >
-                  {phase.label}
+                  {PLAIN_PHASE[phase.id].label}
                 </span>
 
-                <span className="mt-1 line-clamp-2 text-[11px] leading-snug text-[var(--fs-ink-muted)]">
-                  {phase.active
-                    ? `${phase.matchedSignals.length} dấu hiệu khớp`
-                    : 'Chưa phát hiện'}
+                <span className="mt-1 line-clamp-2 text-[12.5px] leading-snug text-[var(--fs-ink-muted)]">
+                  {phase.active ? `${phase.matchedSignals.length} dấu hiệu` : 'Chưa thấy'}
                 </span>
               </button>
             </li>
@@ -126,18 +123,19 @@ export function ScamKillChainBar({ verdict }: ScamKillChainBarProps) {
 
       {/* Active Phase Detail Strip */}
       {selectedPhase && (
-        <div className="mt-3 rounded-xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3 text-[12.5px]">
+        <div className="mt-3 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3.5 text-[14px]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="font-semibold text-[var(--fs-ink-strong)]">
-              Pha {selectedPhase.step}: {selectedPhase.label} — {selectedPhase.shortDesc}
+              Bước {selectedPhase.step} · {PLAIN_PHASE[selectedPhase.id].label}: {PLAIN_PHASE[selectedPhase.id].desc}
             </p>
           </div>
-          <ul className="mt-1.5 space-y-1 text-[12px] text-[var(--fs-ink-base)]">
+          <ul className="mt-2 space-y-1.5 text-[14px] text-[var(--fs-ink-base)]">
             {selectedPhase.matchedSignals.map((sig) => (
               <li key={sig.id} className="flex items-start gap-1.5">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fs-danger)]" aria-hidden="true" />
                 <span className="min-w-0 break-words">
-                  <strong className="font-semibold text-[var(--fs-ink-strong)]">{sig.title}:</strong> {sig.evidence}
+                  <strong className="font-semibold text-[var(--fs-ink-strong)]">{plainTitle(sig.title)}</strong>
+                  {sig.evidence && sig.evidence.trim() !== sig.title.trim() ? ` — ${plainEvidence(sig.evidence)}` : ''}
                 </span>
               </li>
             ))}

@@ -15,6 +15,7 @@ import {
 import type { GuardianDecision, GuardianPublicView } from '@/app/api/shield/_lib/guardian';
 import { describeAgo, describeSentTime, ON_CALL_SUMMARY_LINE } from './guardian-message';
 import { GUARDIAN_NUDGE_CODES, nudgeButtonLabel, type GuardianNudge, type GuardianNudgeCode } from './guardian-nudges';
+import { plainTitle } from '@/components/shared/plain-copy';
 
 type PageState =
   | { kind: 'loading' }
@@ -212,7 +213,7 @@ function GuardianBody({
     return (
       <p className="mt-10 flex items-center gap-3 text-[var(--fs-ink-muted)]">
         <LoaderCircle className="h-6 w-6 animate-spin text-[var(--fs-brand)]" aria-hidden="true" />
-        Đang mở yêu cầu đồng duyệt…
+        Đang mở yêu cầu…
       </p>
     );
   }
@@ -340,7 +341,7 @@ function GuardianBody({
             <p className="mt-4 text-[16px] font-semibold text-[var(--fs-ink-strong)]">Dấu hiệu phát hiện được:</p>
             <ul className="mt-2 list-disc space-y-1.5 pl-6 text-[16.5px] text-[var(--fs-ink-base)]">
               {evidence.map((line, i) => (
-                <li key={i}>{line}</li>
+                <li key={i}>{plainTitle(line)}</li>
               ))}
             </ul>
           </>

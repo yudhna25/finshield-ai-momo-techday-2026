@@ -195,10 +195,6 @@ export function GuardianCoSign({
         <div className="max-h-[88dvh] overflow-y-auto p-5 sm:p-6">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <p className="inline-flex items-center gap-1.5 rounded-full bg-[var(--fs-brand-soft)] px-2.5 py-0.5 text-[11.5px] font-semibold text-[var(--fs-brand-ink)]">
-                <Users className="h-3.5 w-3.5 text-[var(--fs-brand)]" aria-hidden="true" />
-                Người thân Đồng duyệt 1 chạm
-              </p>
               <h2
                 id="guardian-title"
                 className="mt-2 text-[20px] font-semibold leading-snug tracking-[-0.025em] text-[var(--fs-ink-strong)]"
@@ -287,8 +283,8 @@ function GuardianStatusBlock({
         {expired
           ? 'Link nhờ người thân đã hết hạn. Tạo link mới nếu bạn vẫn cần tham khảo.'
           : link
-            ? `Đang chờ ${link.guardianName} phản hồi Realtime…`
-            : '89% nạn nhân chỉ kể với người thân sau khi đã mất tiền. Tạo link + mã đối chiếu gửi người thân kiểm chứng ngay.'}
+            ? `Đang chờ ${link.guardianName} trả lời…`
+            : 'Đa số nạn nhân chỉ kể với người thân khi đã mất tiền. Gửi một đường link để người thân xem bằng chứng giúp bạn.'}
       </p>
       <button
         type="button"
@@ -296,7 +292,7 @@ function GuardianStatusBlock({
         className="pressable zen-focus inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-4 py-2 text-[14.5px] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)] sm:ml-auto"
       >
         <Users className="h-4 w-4" aria-hidden="true" />
-        {expired ? 'Tạo link mới' : link ? 'Xem link & QR' : 'Nhờ người thân duyệt'}
+        {expired ? 'Tạo link mới' : link ? 'Xem link & mã QR' : 'Nhờ người thân xem'}
       </button>
     </div>
   );
@@ -415,7 +411,7 @@ function CreateForm({
         className="pressable zen-focus inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-[15px] font-semibold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-40"
       >
         {busy ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
-        Tạo link &amp; mã đối chiếu Realtime
+        Tạo link gửi người thân
       </button>
     </form>
   );
@@ -516,7 +512,7 @@ function LinkPanel({ link, wait }: { link: CreatedLink; wait: ReturnType<typeof 
                 rel="noopener noreferrer"
                 className="pressable zen-focus inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] px-3.5 py-2 text-xs font-semibold text-[var(--fs-brand-ink)]"
               >
-                Mở thử góc nhìn Người thân
+                Xem thử trang người thân sẽ thấy
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
             </div>
@@ -534,7 +530,7 @@ function LinkPanel({ link, wait }: { link: CreatedLink; wait: ReturnType<typeof 
         ) : (
           <p className="flex items-center gap-2 text-[var(--fs-ink-base)]">
             <LoaderCircle className="h-3.5 w-3.5 animate-spin text-[var(--fs-brand)]" aria-hidden="true" />
-            Đang chờ {link.guardianName} trả lời Realtime · hiệu lực còn khoảng{' '}
+            Đang chờ {link.guardianName} trả lời · link còn hiệu lực khoảng{' '}
             <strong className="font-mono tabular-nums">{minutesLeft} phút</strong>
           </p>
         )}

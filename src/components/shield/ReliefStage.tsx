@@ -4,6 +4,7 @@ import React, { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } fr
 import { animate, type JSAnimation } from 'animejs';
 import type { RiskLevel, RiskVerdict } from '@/shared/types';
 import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
+import { plainTitle } from '@/components/shared/plain-copy';
 
 /**
  * Bàn soi "nổi khối" (ADR-009): bằng chứng nằm trên một tấm phẳng; tia UV quét qua,
@@ -54,9 +55,15 @@ function rng(seed: number) {
   let s = seed >>> 0;
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
+const SHADE_CACHE = new Map<string, string>();
 function shade(hex: string, f: number) {
+  const key = `${hex}|${f}`;
+  const hit = SHADE_CACHE.get(key);
+  if (hit) return hit;
   const n = parseInt(hex.slice(1), 16);
-  return `rgb(${Math.round((n >> 16) * f)},${Math.round(((n >> 8) & 255) * f)},${Math.round((n & 255) * f)})`;
+  const out = `rgb(${Math.round((n >> 16) * f)},${Math.round(((n >> 8) & 255) * f)},${Math.round((n & 255) * f)})`;
+  SHADE_CACHE.set(key, out);
+  return out;
 }
 function pick(ramp: readonly (readonly [number, string])[], v: number) {
   let c = ramp[0][1];
@@ -106,8 +113,8 @@ function demoBill(): Field {
   return {
     C, R, h,
     labels: [
-      { i: 18, j: 9, text: 'ELA 75/100 · vùng số tiền 8.500.000đ', tone: 'lime', dock: 'r', row: 0 },
-      { i: 5, j: 2, text: 'EXIF: Adobe Photoshop', tone: 'uv', dock: 'l', row: 1 },
+      { i: 18, j: 9, text: 'Số tiền 8.500.000đ có dấu hiệu bị sửa', tone: 'lime', dock: 'r', row: 0 },
+      { i: 5, j: 2, text: 'Ảnh từng mở bằng Photoshop', tone: 'uv', dock: 'l', row: 1 },
     ],
   };
 }
@@ -144,11 +151,11 @@ function evidenceField(verdict: RiskVerdict): Field {
   });
   const labels: Label[] =
     ranked.length === 0
-      ? [{ i: 16, j: 8, text: `Không vùng nào nổi · lọc nhanh ${verdict.telemetry.fastFilterMs} ms`, tone: 'safe', dock: 'r', row: 0 }]
+      ? [{ i: 16, j: 8, text: 'Không thấy điểm nào đáng ngờ', tone: 'safe', dock: 'r', row: 0 }]
       : ranked.slice(0, 2).map((s, k) => ({
           i: SLOTS[k][0],
           j: SLOTS[k][1],
-          text: clip(s.title),
+          text: clip(plainTitle(s.title)),
           tone: s.severity === 'CRITICAL' || s.severity === 'HIGH' ? 'danger' : 'uv',
           dock: k === 0 ? 'r' : 'l',
           row: k,
@@ -165,7 +172,7 @@ export const ReliefStage = forwardRef<ReliefHandle, ReliefStageProps>(function R
   const { theme } = useFinShieldTheme();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const state = useRef({ sweep: -3, heat: 1 });
-  const drawRef = useRef<() => void>(() => {});
+  const drawRef = useRef<(hq?: boolean) => void>(() => {});
   const heatAnim = useRef<JSAnimation | null>(null);
 
   const field = useMemo<Field>(() => {
@@ -184,10 +191,13 @@ export const ReliefStage = forwardRef<ReliefHandle, ReliefStageProps>(function R
     const monoFamily =
       getComputedStyle(document.documentElement).getPropertyValue('--font-jetbrains-mono').trim() || 'monospace';
     let W = 0, H = 0, cw = 10, ch = 6, ox = 0, oy = 0;
+    // Nhãn đã ngắt dòng, tính lại mỗi khi khung đổi cỡ (không đo chữ ở từng khung hình).
+    let labelLines: string[][] = [];
 
     const fit = () => {
       const rect = canvas.getBoundingClientRect();
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      // Hiệu năng: giới hạn mật độ điểm ảnh 1.5× (canvas 2× tốn gấp ~1.8 lần mà mắt khó phân biệt).
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       W = rect.width;
       H = rect.height;
       canvas.width = Math.max(1, W * dpr);
@@ -216,20 +226,68 @@ export const ReliefStage = forwardRef<ReliefHandle, ReliefStageProps>(function R
         const room = H - 12 - (oy + span * ch + ch);
         if (need > 0) oy += Math.min(need, Math.max(0, room));
       }
+      ctx.font = `600 12.5px ${monoFamily}`;
+      const maxLabelW = Math.min(W * 0.7, 440) - 16;
+      labelLines = field.labels.map((L) => wrapLabel(ctx, L.text, maxLabelW));
     };
 
-    const prism = (X: number, Y: number, hpx: number, top: string) => {
-      ctx.fillStyle = shade(top, 0.5);
-      ctx.beginPath(); ctx.moveTo(X - cw, Y); ctx.lineTo(X, Y + ch); ctx.lineTo(X, Y + ch - hpx); ctx.lineTo(X - cw, Y - hpx); ctx.fill();
-      ctx.fillStyle = shade(top, 0.72);
-      ctx.beginPath(); ctx.moveTo(X + cw, Y); ctx.lineTo(X, Y + ch); ctx.lineTo(X, Y + ch - hpx); ctx.lineTo(X + cw, Y - hpx); ctx.fill();
-      ctx.fillStyle = top;
-      ctx.beginPath(); ctx.moveTo(X, Y - ch - hpx); ctx.lineTo(X + cw, Y - hpx); ctx.lineTo(X, Y + ch - hpx); ctx.lineTo(X - cw, Y - hpx); ctx.fill();
+    const prismOn = (c: CanvasRenderingContext2D, X: number, Y: number, hpx: number, top: string) => {
+      c.fillStyle = shade(top, 0.5);
+      c.beginPath(); c.moveTo(X - cw, Y); c.lineTo(X, Y + ch); c.lineTo(X, Y + ch - hpx); c.lineTo(X - cw, Y - hpx); c.fill();
+      c.fillStyle = shade(top, 0.72);
+      c.beginPath(); c.moveTo(X + cw, Y); c.lineTo(X, Y + ch); c.lineTo(X, Y + ch - hpx); c.lineTo(X + cw, Y - hpx); c.fill();
+      c.fillStyle = top;
+      c.beginPath(); c.moveTo(X, Y - ch - hpx); c.lineTo(X + cw, Y - hpx); c.lineTo(X, Y + ch - hpx); c.lineTo(X - cw, Y - hpx); c.fill();
+    };
+    const prism = (X: number, Y: number, hpx: number, top: string) => prismOn(ctx, X, Y, hpx, top);
+    const floorOn = (c: CanvasRenderingContext2D, X: number, Y: number) => {
+      c.fillStyle = mode === 'dark' ? '#111115' : '#dcddd8';
+      c.beginPath(); c.moveTo(X, Y - ch); c.lineTo(X + cw, Y); c.lineTo(X, Y + ch); c.lineTo(X - cw, Y); c.fill();
     };
 
-    const draw = () => {
+    /*
+     * Hiệu năng: khối thấp (≤ 2.5) không đổi theo tia quét/độ nóng → vẽ sẵn một lần vào lớp tĩnh.
+     * Mỗi khung hình chỉ vẽ lại khối "động" và khối thấp nằm ngay trước khối động (để giữ đúng thứ tự che khuất).
+     */
+    const isAnimated = (i: number, j: number) => i >= 0 && j >= 0 && i < field.C && j < field.R && field.h[i][j] > 2.5;
+    const redraw: boolean[][] = field.h.map((col, i) =>
+      col.map((raw, j) =>
+        raw > 2.5 || (raw > 0 && (isAnimated(i - 1, j) || isAnimated(i, j - 1) || isAnimated(i - 1, j - 1))),
+      ),
+    );
+    let staticLayer: HTMLCanvasElement | null = null;
+    const buildStaticLayer = () => {
+      const layer = document.createElement('canvas');
+      layer.width = canvas.width;
+      layer.height = canvas.height;
+      const sc = layer.getContext('2d');
+      if (!sc) { staticLayer = null; return; }
+      sc.setTransform(canvas.width / Math.max(1, W), 0, 0, canvas.height / Math.max(1, H), 0, 0);
+      const unit = cw * 0.055;
+      for (let s = 0; s < field.C + field.R; s++) {
+        for (let i = 0; i < field.C; i++) {
+          const j = s - i;
+          if (j < 0 || j >= field.R) continue;
+          const raw = field.h[i][j];
+          if (raw > 2.5) continue;
+          const X = ox + (i - j) * cw;
+          const Y = oy + (i + j) * ch;
+          if (raw === 0) floorOn(sc, X, Y);
+          else prismOn(sc, X, Y, 1.5 + raw * unit * 3.2, pick(ramp, raw));
+        }
+      }
+      staticLayer = layer;
+    };
+
+    /**
+     * `hq` = khung "đứng yên": vẽ quầng sáng (shadowBlur) cho khối cao. Trong lúc hoạt ảnh chạy, bỏ quầng sáng
+     * vì shadowBlur làm mờ Gaussian từng khối — đây là nguyên nhân chính gây giật trên máy yếu.
+     */
+    const draw = (hq = false) => {
       const { sweep, heat } = state.current;
       ctx.clearRect(0, 0, W, H);
+      ctx.shadowBlur = 0;
+      if (staticLayer) ctx.drawImage(staticLayer, 0, 0, W, H);
       const unit = cw * 0.055;
       const heightOf = (raw: number, i: number) => {
         const rev = Math.max(0, Math.min(1, (sweep - i) / 3));
@@ -240,18 +298,18 @@ export const ReliefStage = forwardRef<ReliefHandle, ReliefStageProps>(function R
         for (let i = 0; i < field.C; i++) {
           const j = s - i;
           if (j < 0 || j >= field.R) continue;
+          if (staticLayer && !redraw[i][j]) continue;
           const raw = field.h[i][j];
           const X = ox + (i - j) * cw;
           const Y = oy + (i + j) * ch;
           if (raw === 0) {
             ctx.shadowBlur = 0;
-            ctx.fillStyle = mode === 'dark' ? '#111115' : '#dcddd8';
-            ctx.beginPath(); ctx.moveTo(X, Y - ch); ctx.lineTo(X + cw, Y); ctx.lineTo(X, Y + ch); ctx.lineTo(X - cw, Y); ctx.fill();
+            floorOn(ctx, X, Y);
             continue;
           }
           const v = heightOf(raw, i);
           const top = pick(ramp, v);
-          if (v > 36 && mode === 'dark') { ctx.shadowColor = top; ctx.shadowBlur = 14; } else ctx.shadowBlur = 0;
+          if (hq && v > 36 && mode === 'dark') { ctx.shadowColor = top; ctx.shadowBlur = 14; } else ctx.shadowBlur = 0;
           prism(X, Y, 1.5 + v * unit * 3.2, top);
         }
       }
@@ -262,18 +320,18 @@ export const ReliefStage = forwardRef<ReliefHandle, ReliefStageProps>(function R
         const hgt = cw * 9;
         ctx.fillStyle = mode === 'dark' ? 'rgba(123,92,255,.14)' : 'rgba(91,63,224,.10)';
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.lineTo(b.x, b.y - hgt); ctx.lineTo(a.x, a.y - hgt); ctx.fill();
-        ctx.strokeStyle = LASER[mode]; ctx.lineWidth = 2; ctx.shadowColor = LASER[mode]; ctx.shadowBlur = 16;
+        ctx.strokeStyle = LASER[mode]; ctx.lineWidth = 2; ctx.shadowColor = LASER[mode]; ctx.shadowBlur = 10;
         ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
         ctx.shadowBlur = 0;
       }
       ctx.font = `600 12.5px ${monoFamily}`;
-      // Nhãn xếp dưới dải HUD, rộng tối đa 70% khung, ngắt 2 dòng thay vì cắt cụt.
+      // Nhãn xếp dưới dải HUD, rộng tối đa 70% khung, ngắt 2 dòng thay vì cắt cụt (đã ngắt sẵn trong fit()).
       // Hai lượt: vẽ hết đường dẫn trước, rồi mới vẽ hộp nhãn đặc lên trên để đường không cắt qua chữ.
-      const maxTextW = Math.min(W * 0.7, 440) - 16;
       let boxTop = labelTopRef.current;
       const placed: Array<{ lines: string[]; bx: number; top: number; w: number; h: number; col: string; rev: number }> = [];
-      for (const L of field.labels) {
-        const lines = wrapLabel(ctx, L.text, maxTextW);
+      for (let li = 0; li < field.labels.length; li++) {
+        const L = field.labels[li];
+        const lines = labelLines[li] ?? [L.text];
         const boxH = 10 + lines.length * 16;
         const top = boxTop;
         boxTop += boxH + 10;
@@ -315,15 +373,17 @@ export const ReliefStage = forwardRef<ReliefHandle, ReliefStageProps>(function R
     drawRef.current = draw;
 
     fit();
-    const ro = new ResizeObserver(() => { fit(); draw(); });
+    buildStaticLayer();
+    const ro = new ResizeObserver(() => { fit(); buildStaticLayer(); draw(true); });
     ro.observe(canvas);
 
     const span = field.C + 6;
     state.current.heat = 1;
     let sweepAnim: JSAnimation | null = null;
+    let io: IntersectionObserver | null = null;
     if (reduce) {
       state.current.sweep = span;
-      draw();
+      draw(true);
     } else {
       state.current.sweep = -3;
       const level = verdict?.riskLevel;
@@ -334,11 +394,26 @@ export const ReliefStage = forwardRef<ReliefHandle, ReliefStageProps>(function R
         ease: scanning ? 'linear' : 'outQuad',
         loop: scanning || loop,
         loopDelay: scanning ? 0 : 2800,
-        onUpdate: draw,
+        onUpdate: () => draw(false),
+        onLoop: () => draw(true),
+        onComplete: () => draw(true),
       });
+      // Hiệu năng: dừng hoạt ảnh khi bàn soi khuất khỏi màn hình (cuộn đi chỗ khác), chạy tiếp khi quay lại.
+      if (typeof IntersectionObserver !== 'undefined') {
+        io = new IntersectionObserver(
+          ([entry]) => {
+            if (!sweepAnim || sweepAnim.completed) return;
+            if (entry.isIntersecting) sweepAnim.resume();
+            else sweepAnim.pause();
+          },
+          { threshold: 0.05 },
+        );
+        io.observe(canvas);
+      }
     }
     return () => {
       ro.disconnect();
+      io?.disconnect();
       sweepAnim?.pause();
       heatAnim.current?.pause();
     };
@@ -348,12 +423,18 @@ export const ReliefStage = forwardRef<ReliefHandle, ReliefStageProps>(function R
     cool(ms: number) {
       heatAnim.current?.pause();
       const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduce) { state.current.heat = 0.12; drawRef.current(); return; }
-      heatAnim.current = animate(state.current, { heat: 0.12, duration: ms, ease: 'linear', onUpdate: () => drawRef.current() });
+      if (reduce) { state.current.heat = 0.12; drawRef.current(true); return; }
+      heatAnim.current = animate(state.current, {
+        heat: 0.12, duration: ms, ease: 'linear',
+        onUpdate: () => drawRef.current(false), onComplete: () => drawRef.current(true),
+      });
     },
     warm() {
       heatAnim.current?.pause();
-      heatAnim.current = animate(state.current, { heat: 1, duration: 500, ease: 'outCubic', onUpdate: () => drawRef.current() });
+      heatAnim.current = animate(state.current, {
+        heat: 1, duration: 500, ease: 'outCubic',
+        onUpdate: () => drawRef.current(false), onComplete: () => drawRef.current(true),
+      });
     },
   }), []);
 

@@ -20,6 +20,8 @@ import {
   type ElaHeatmapResult,
 } from './ela-heatmap';
 
+import { plainEvidence, plainTitle } from '@/components/shared/plain-copy';
+
 export interface ReceiptForensicsOverlayProps {
   image: PreparedImage;
   isScanning: boolean;
@@ -28,10 +30,11 @@ export interface ReceiptForensicsOverlayProps {
 
 type OverlayViewMode = 'ela' | 'boxes' | 'raw';
 
+/** Nhãn ngắn cho vùng khoanh trên ảnh — lời thường, không viết tắt kỹ thuật. */
 function formatBboxBadge(sig: ForensicsSignal): string {
-  if (sig.id.includes('ela')) return 'ELA 8×8';
-  if (sig.layer === 'VISION_AI') return 'ELA / Vision';
-  return 'EXIF';
+  if (sig.id.includes('ela')) return 'nghi bị sửa';
+  if (sig.layer === 'VISION_AI') return 'AI phát hiện';
+  return 'thông tin ảnh';
 }
 
 export function normalizeBboxStyle(bbox: NonNullable<ForensicsSignal['bboxZone']>) {
@@ -104,7 +107,7 @@ export function ReceiptForensicsOverlay({
 
   return (
     <section
-      aria-label="Khung soi pháp y hình ảnh (Forensic X-Ray)"
+      aria-label="Kiểm tra ảnh bạn gửi"
       className="zen-card animate-zen-fade-up overflow-hidden"
     >
       {/* Header Bar */}
@@ -126,12 +129,10 @@ export function ReceiptForensicsOverlay({
             )}
           </span>
           <div>
-            <h2 className="text-[13px] font-semibold tracking-[-0.015em] text-[var(--fs-ink-strong)]">
-              Soi pháp y hình ảnh (X-Ray)
-            </h2>
-            <p className="font-mono text-[10.5px] text-[var(--fs-ink-muted)]">
-              {meta.width}×{meta.height}px · {formatBytes(meta.originalBytes)} ·{' '}
-              {meta.wasReencoded ? 'Tối ưu nén' : 'Nguyên byte ELA'}
+            <h2 className="fs-heading text-[17px] text-[var(--fs-ink-strong)]">Kiểm tra ảnh</h2>
+            <p className="text-[13px] text-[var(--fs-ink-muted)]">
+              Ảnh {formatBytes(meta.originalBytes)}
+              {meta.wasReencoded ? ' · đã bị nén lại trước khi gửi' : ''}
             </p>
           </div>
         </div>
@@ -139,8 +140,8 @@ export function ReceiptForensicsOverlay({
         {showToggle && (
           <div
             role="tablist"
-            aria-label="Chế độ xem pháp y ảnh"
-            className="inline-flex flex-wrap items-center rounded-full border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-0.5 text-[11px]"
+            aria-label="Cách xem ảnh"
+            className="inline-flex flex-wrap items-center rounded-full border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-0.5 text-[13px]"
           >
             <button
               type="button"
@@ -153,8 +154,8 @@ export function ReceiptForensicsOverlay({
                   : 'text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]'
               }`}
             >
-              <Flame className="h-3 w-3" aria-hidden="true" />
-              Heatmap ELA
+              <Flame className="h-3.5 w-3.5" aria-hidden="true" />
+              Tô màu vùng nghi sửa
             </button>
             {boxedSignals.length > 0 && (
               <button
@@ -168,8 +169,8 @@ export function ReceiptForensicsOverlay({
                     : 'text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]'
                 }`}
               >
-                <Eye className="h-3 w-3" aria-hidden="true" />
-                Vùng ({boxedSignals.length})
+                <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                Khoanh vùng ({boxedSignals.length})
               </button>
             )}
             <button
@@ -183,7 +184,7 @@ export function ReceiptForensicsOverlay({
                   : 'text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]'
               }`}
             >
-              <EyeOff className="h-3 w-3" aria-hidden="true" />
+              <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
               Ảnh gốc
             </button>
           </div>
@@ -195,8 +196,9 @@ export function ReceiptForensicsOverlay({
         <div className="relative inline-block max-w-full overflow-hidden rounded-xl ring-1 ring-white/10">
           <img
             src={image.imageBase64}
-            alt="Ảnh đang được soi pháp y"
-            className="block max-h-[380px] w-auto max-w-full object-contain"
+            alt="Ảnh bạn gửi để kiểm tra"
+            decoding="async"
+            className="block max-h-[300px] w-auto max-w-full object-contain sm:max-h-[380px]"
           />
 
           {/* A5: Client-side Multi-Cell ELA Heatmap Grid + Subtle X-Ray Scanline */}
@@ -270,7 +272,7 @@ export function ReceiptForensicsOverlay({
                     data-fs-overlay="true"
                     onClick={() => setActiveSignalId(sig.id)}
                     style={style}
-                    aria-label={`Vùng nghi vấn ${idx + 1}: ${sig.title}`}
+                    aria-label={`Vùng nghi vấn ${idx + 1}: ${plainTitle(sig.title)}`}
                     className={`zen-focus group absolute rounded-md border-2 transition-all ${
                       isHigh
                         ? isSelected
@@ -282,7 +284,7 @@ export function ReceiptForensicsOverlay({
                     }`}
                   >
                     <span
-                      className={`absolute -top-6 left-0 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold text-white shadow-sm ${
+                      className={`absolute -top-6 left-0 inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-semibold text-white shadow-sm ${
                         isHigh ? 'bg-[#D9381E]' : 'bg-[#C26D00]'
                       }`}
                     >
@@ -299,7 +301,7 @@ export function ReceiptForensicsOverlay({
           <div className="zen-glass absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full border border-white/15 px-3.5 py-1.5 font-mono text-[11px] font-medium text-white">
             <span className="inline-flex items-center gap-1.5">
               <Sparkles className="h-3.5 w-3.5 text-[#F263CA]" aria-hidden="true" />
-              Đang kiểm định EXIF · ELA 8×8 · Vision AI...
+              Đang kiểm tra ảnh…
             </span>
           </div>
         )}
@@ -307,18 +309,16 @@ export function ReceiptForensicsOverlay({
 
       {/* Client ELA Heatmap Legend Bar */}
       {showHeatmap && heatmap && (
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3.5 py-2 font-mono text-[10.5px] text-[var(--fs-ink-muted)]">
-          <div className="flex items-center gap-2">
-            <span className="font-semibold text-[var(--fs-ink-strong)]">
-              ELA Client ({heatmap.cols}×{heatmap.rows} · JPEG Q90)
-            </span>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3.5 py-2.5 text-[13px] text-[var(--fs-ink-muted)]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="font-semibold text-[var(--fs-ink-strong)]">Màu càng đỏ, chỗ đó càng có thể đã bị sửa</span>
             {meta.wasReencoded ? (
-              <span>Ảnh đã nén trước · chỉ tham khảo</span>
+              <span>Ảnh đã bị nén trước nên chỉ để tham khảo</span>
             ) : (
-              <span className="tabular-nums">Độ lệch cục bộ {heatmap.elaScore}/100</span>
+              <span className="fs-num">Mức nghi bị sửa {heatmap.elaScore}/100</span>
             )}
           </div>
-          <div className="flex items-center gap-1.5" aria-label="Thang màu sai khác ELA">
+          <div className="flex items-center gap-1.5" aria-label="Thang màu mức nghi bị sửa">
             <span>Thấp</span>
             <span
               className="inline-block h-2 w-16 rounded-full"
@@ -345,7 +345,7 @@ export function ReceiptForensicsOverlay({
                   role="tab"
                   aria-selected={active}
                   onClick={() => setActiveSignalId(sig.id)}
-                  className={`pressable zen-focus inline-flex items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[10.5px] font-semibold ${
+                  className={`pressable zen-focus inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[12.5px] font-semibold ${
                     active
                       ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger)] text-[var(--fs-on-danger)]'
                       : 'border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]'
@@ -362,43 +362,37 @@ export function ReceiptForensicsOverlay({
         {selectedSignal && !isScanning && (
           <div className="rounded-xl border border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)] p-3">
             <div className="flex items-start justify-between gap-2">
-              <p className="flex items-start gap-1.5 text-xs font-semibold text-[var(--fs-danger-ink)]">
-                <ShieldAlert className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--fs-danger)]" aria-hidden="true" />
-                {selectedSignal.title}
+              <p className="flex items-start gap-1.5 text-[14.5px] font-semibold text-[var(--fs-danger-ink)]">
+                <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-danger)]" aria-hidden="true" />
+                {plainTitle(selectedSignal.title)}
               </p>
-              <span className="shrink-0 rounded-full bg-[var(--fs-surface)] px-2 py-0.5 font-mono text-[10px] font-semibold tabular-nums text-[var(--fs-danger)]">
-                +{selectedSignal.scoreDelta} điểm
+              <span className="fs-num shrink-0 rounded-full bg-[var(--fs-surface)] px-2 py-0.5 text-[12px] font-semibold text-[var(--fs-danger)]">
+                +{selectedSignal.scoreDelta} điểm nguy hiểm
               </span>
             </div>
-            <p className="mt-1 text-[12px] leading-relaxed text-[var(--fs-ink-base)]">
-              {selectedSignal.evidence}
+            <p className="mt-1 text-[14px] leading-relaxed text-[var(--fs-ink-base)]">
+              {plainEvidence(selectedSignal.evidence)}
             </p>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10.5px]">
+        <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
           {meta.softwareTag ? (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)] px-2.5 py-1 text-[var(--fs-danger-ink)]">
-              <ShieldAlert className="h-3 w-3" aria-hidden="true" />
-              EXIF: {meta.softwareTag}
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-danger-border)] px-3 py-1 text-[var(--fs-danger-ink)]">
+              <ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />
+              Ảnh từng mở bằng: {meta.softwareTag}
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-2.5 py-1 text-[var(--fs-ink-muted)]">
-              <ShieldCheck className="h-3 w-3 text-[var(--fs-safe)]" aria-hidden="true" />
-              Không có chữ ký phần mềm sửa ảnh
-            </span>
-          )}
-
-          {meta.imageSha256 && (
-            <span className="rounded-full border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-2.5 py-1 text-[var(--fs-ink-muted)]">
-              SHA-256: {meta.imageSha256.slice(0, 12)}…
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-border-pale)] px-3 py-1 text-[var(--fs-ink-muted)]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[var(--fs-safe)]" aria-hidden="true" />
+              Không thấy dấu vết phần mềm sửa ảnh
             </span>
           )}
 
           {image.decodedQrPayload && (
-            <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] px-2.5 py-1 text-[var(--fs-info-ink)]">
-              <QrCode className="h-3 w-3 shrink-0" aria-hidden="true" />
-              <span className="truncate">QR: {image.decodedQrPayload.slice(0, 48)}</span>
+            <span className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-[var(--fs-info-border)] px-3 py-1 text-[var(--fs-info-ink)]">
+              <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="truncate">Mã QR dẫn tới: {image.decodedQrPayload.slice(0, 48)}</span>
             </span>
           )}
         </div>

@@ -279,7 +279,7 @@ describe('A5: Client-side ELA Heatmap calculation (JPEG Q≈90)', () => {
   it('integrates client ELA heatmap and scanline into ReceiptForensicsOverlay', () => {
     const src = readFileSync(join(process.cwd(), 'src/components/shield/ReceiptForensicsOverlay.tsx'), 'utf8');
     expect(src).toContain('computeClientElaFromDataUrl');
-    expect(src).toContain('Heatmap ELA');
+    expect(src).toContain('Tô màu vùng nghi sửa');
     expect(src).toContain('animate-zen-scan');
   });
 });

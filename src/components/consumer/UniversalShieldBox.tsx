@@ -98,7 +98,7 @@ export function UniversalShieldBox({
 
       <div className="relative">
         <label htmlFor={`${ids}-content`} className="sr-only">
-          Dán tin nhắn, đường link hoặc chuỗi mã VietQR nghi ngờ
+          Dán tin nhắn, đường link hoặc mã QR nghi ngờ
         </label>
         {hasAnyValue && !isLoading && (
           <button
@@ -131,7 +131,7 @@ export function UniversalShieldBox({
         }}
         rows={3}
         maxLength={8000}
-        placeholder={'Dán tin nhắn, link hoặc mã VietQR nghi ngờ. Ví dụ: "Anh vừa đăng ký nhầm gói hội viên 4 triệu/tháng, chuyển 15 triệu vào tài khoản xác minh để hủy..."'}
+        placeholder={'Dán tin nhắn, đường link hoặc mã QR nghi ngờ. Ví dụ: "Anh vừa đăng ký nhầm gói hội viên 4 triệu/tháng, chuyển 15 triệu vào tài khoản xác minh để hủy..."'}
         className="min-h-[112px] w-full resize-y rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3.5 text-[15px] leading-relaxed text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-input)] outline-none transition placeholder:text-[var(--fs-ink-subtle)] focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)] focus:ring-4 focus:ring-[var(--fs-neutral-soft)]"
       />
       </div>
@@ -195,19 +195,19 @@ export function UniversalShieldBox({
         {isLoading ? (
           <>
             <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" />
-            <span>Đang soi qua 4 tầng…</span>
+            <span>Đang kiểm tra…</span>
           </>
         ) : (
           <>
             <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--fs-on-brand)]" aria-hidden="true" />
-            <span>Soi nổi khối</span>
+            <span>Kiểm tra ngay</span>
           </>
         )}
       </button>
 
       <p className="-mt-1 flex items-center justify-center gap-1.5 text-center text-[12px] text-[var(--fs-ink-muted)]">
         <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
-        <span>Tự động che SĐT, CCCD, STK trước khi đẩy tín hiệu ẩn danh · Không lưu ảnh cá nhân.</span>
+        <span>Số điện thoại, CCCD, số tài khoản được tự động che · Không lưu ảnh của bạn.</span>
       </p>
     </form>
   );

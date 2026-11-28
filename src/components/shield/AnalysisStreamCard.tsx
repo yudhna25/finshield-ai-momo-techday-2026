@@ -19,23 +19,23 @@ type StageEvent = Extract<AnalyzeStreamEvent, { type: 'stage' }>;
 const STAGE_ORDER: { stage: StageEvent['stage']; label: string; sub: string }[] = [
   {
     stage: 'LAYER1',
-    label: 'Tầng 1 · Lọc xác định (<200ms, 0đ)',
-    sub: 'Giải mã VietQR EMVCo, kiểm định link/APK, EXIF & tín hiệu tâm lý VN',
+    label: 'Bước 1 · Kiểm tra nhanh',
+    sub: 'Đọc mã QR, đường link, file đính kèm và những câu dọa dẫm, thúc giục',
   },
   {
     stage: 'THREAT_KB',
-    label: 'Tầng 2 · Đối chiếu Kho thủ đoạn VN',
-    sub: 'So khớp Postgres Full-Text & pg_trgm với mẫu lừa đảo A05/NCA',
+    label: 'Bước 2 · So với các vụ lừa đã biết',
+    sub: 'So với các mẫu lừa đảo đã được báo cáo ở Việt Nam',
   },
   {
     stage: 'VISION_AI',
-    label: 'Tầng 3 · Vision & Ngữ cảnh AI',
-    sub: 'Phân tích đa phương thức biên lai, đoạn chat & bối cảnh cuộc gọi',
+    label: 'Bước 3 · AI đọc ảnh và tin nhắn',
+    sub: 'Đọc ảnh bill, ảnh đoạn chat và hoàn cảnh cuộc gọi',
   },
   {
     stage: 'POLICY_CHECK',
-    label: 'Tầng 4 · Thực thi Luật Phòng vệ Realtime',
-    sub: 'Đánh giá PolicyRuleAST đang hiệu lực từ Trung tâm Vận hành /ops',
+    label: 'Bước 4 · Quy tắc chặn của chuyên gia',
+    sub: 'Áp các quy tắc chặn mới nhất do chuyên gia duyệt',
   },
 ];
 
@@ -70,7 +70,7 @@ export function AnalysisStreamCard({ status, stages, verdict, error, onRetry }: 
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
           </span>
           <h2 className="text-[13px] font-semibold tracking-[-0.015em] text-[var(--fs-ink-strong)]">
-            {status === 'running' ? 'Đang chạy đường ống kiểm định AI' : 'Tiến trình kiểm định minh bạch'}
+            {status === 'running' ? 'Đang kiểm tra qua 4 bước' : 'Các bước đã kiểm tra'}
           </h2>
         </div>
 
@@ -82,7 +82,7 @@ export function AnalysisStreamCard({ status, stages, verdict, error, onRetry }: 
         ) : (
           stages.length > 0 && (
             <span className="rounded-full bg-[var(--fs-surface-subtle)] px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--fs-ink-muted)]">
-              {rows.length} tầng · {formatMs(totalMs)}
+              {rows.length} bước · {formatMs(totalMs)}
             </span>
           )
         )}

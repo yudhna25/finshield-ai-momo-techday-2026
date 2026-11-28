@@ -38,16 +38,25 @@ const BAR_TONE: Record<string, string> = {
   u: 'bg-[var(--fs-uv)]',
 };
 
-/** Sổ ghi vật chứng mẫu (dữ liệu hư cấu): bấm một dòng để soi ngay. */
+/** Tên & mô tả mẫu bằng lời thường (dữ liệu gốc trong extra-presets / shared giữ nguyên). */
+const PLAIN_SAMPLE: Record<string, { label: string; subtitle: string }> = {
+  'shipper-4m-vneid': { label: 'Giả shipper / tổng đài: “hủy gói 4 triệu”', subtitle: 'Ép chuyển tiền gấp trong lúc bạn đang nghe máy người lạ' },
+  'quishing-qr': { label: 'Mã QR giả dán đè, dẫn tới app VNeID giả', subtitle: 'Quét mã là bị dẫn đi tải file cài đặt giả mạo dịch vụ công' },
+  'fake-bill-8m5': { label: 'Bill chuyển khoản 8,5 triệu bị chỉnh sửa', subtitle: 'Số tiền trên ảnh bill đã bị sửa bằng Photoshop' },
+  'clean-lunch-250k': { label: 'Chuyển 250.000đ tiền ăn trưa', subtitle: 'Ví dụ một giao dịch bình thường, an toàn' },
+  'marketplace-cheap-deposit': { label: 'Rao bán điện thoại rẻ bất thường, ép đặt cọc', subtitle: 'Giảm 75%, không cho kiểm hàng, ép nhắn Zalo riêng để chuyển cọc trước' },
+};
+
+/** Danh sách tình huống mẫu (dữ liệu giả lập): bấm một dòng để kiểm tra ngay. */
 export function QuickSampleStrip({ onSelectPreset, disabled, compact = false }: QuickSampleStripProps) {
   const presets = CONSUMER_DEMO_PRESETS;
   return (
     <section aria-labelledby="samples-h" className={compact ? '' : 'mt-4'}>
       <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[var(--fs-border-strong)] pb-3">
         <h2 id="samples-h" className="fs-heading text-[clamp(19px,1.7vw,24px)] text-[var(--fs-ink-strong)]">
-          {compact ? 'Hoặc soi một vật chứng mẫu' : `Chưa có ảnh thật? Soi thử ${presets.length} vật chứng mẫu`}
+          {compact ? 'Hoặc thử một tình huống mẫu' : `Chưa có gì để kiểm tra? Thử ${presets.length} tình huống mẫu`}
         </h2>
-        <span className="text-[13.5px] text-[var(--fs-ink-muted)]">Kịch bản phổ biến tại Việt Nam · dữ liệu hư cấu</span>
+        <span className="text-[13.5px] text-[var(--fs-ink-muted)]">Tình huống lừa đảo hay gặp ở Việt Nam · dữ liệu giả lập</span>
       </div>
       <ul>
         {presets.map((preset, index) => {
@@ -66,8 +75,8 @@ export function QuickSampleStrip({ onSelectPreset, disabled, compact = false }: 
                   {String(index + 1).padStart(2, '0')}
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[16.5px] font-semibold leading-snug text-[var(--fs-ink-strong)]">{preset.label}</span>
-                  <span className="mt-0.5 block text-[14.5px] leading-relaxed text-[var(--fs-ink-muted)]">{preset.subtitle}</span>
+                  <span className="block text-[16.5px] font-semibold leading-snug text-[var(--fs-ink-strong)]">{PLAIN_SAMPLE[preset.id]?.label ?? preset.label}</span>
+                  <span className="mt-0.5 block text-[14.5px] leading-relaxed text-[var(--fs-ink-muted)]">{PLAIN_SAMPLE[preset.id]?.subtitle ?? preset.subtitle}</span>
                 </span>
                 {!compact && RELIEF_BARS[preset.id] && (
                   <span className="hidden h-9 items-end gap-[4px] lg:flex" aria-hidden="true">
@@ -82,7 +91,7 @@ export function QuickSampleStrip({ onSelectPreset, disabled, compact = false }: 
                   </span>
                 )}
                 <span className="hidden justify-self-end whitespace-nowrap text-[14.5px] font-semibold text-[var(--fs-brand-ink)] sm:inline">
-                  Soi mẫu →
+                  Thử ngay →
                 </span>
               </button>
             </li>

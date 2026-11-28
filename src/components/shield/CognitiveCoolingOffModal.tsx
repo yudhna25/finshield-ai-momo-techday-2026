@@ -77,7 +77,7 @@ export function CoolingOffStatus({
         )}
         {onReportOps && (
           <button type="button" onClick={onReportOps} className={ghost}>
-            Báo cho chuyên viên Ops
+            Báo cáo lừa đảo
           </button>
         )}
         {outcome !== 'continued' && (

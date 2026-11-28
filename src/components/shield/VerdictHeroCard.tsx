@@ -9,13 +9,12 @@ import { adviceVi, typologyLabelVi } from '@/lib/typology-display';
 import type { ForensicsSignal, RiskLevel, RiskVerdict, ScanChannel } from '@/shared/types';
 import type { PublicPolicySummary } from '@/app/api/shield/_lib/policies';
 import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
+import { plainDuration, plainEvidence, plainFreeText, plainTitle, plainTypology } from '@/components/shared/plain-copy';
 import { describeMatchedPolicies } from './policy-names';
 import { ScamKillChainBar } from './ScamKillChainBar';
 import {
-  POLICY_FAST_BLOCK_LABEL,
   RECEIPT_CHECK_PRIMARY_ACTION_VI,
   extractCommunityClusterCount,
-  formatAiCostVnd,
   getCommunityClusterSignal,
   getNonVisionSignals,
   getVisionAiSignals,
@@ -52,11 +51,12 @@ const ACTION_LABEL_VI: Record<RiskVerdict['recommendedAction'], string> = {
   BLOCK_RECOMMENDED: 'Tuyệt đối KHÔNG chuyển tiền',
 };
 
+/** Nguồn của từng lý do, bằng lời thường (thay cho L1–L4). */
 const LAYER_TAG: Record<ForensicsSignal['layer'], { tag: string; name: string }> = {
-  DETERMINISTIC: { tag: 'L1', name: 'Lọc nhanh' },
-  THREAT_KB: { tag: 'L2', name: 'Kho thủ đoạn' },
-  VISION_AI: { tag: 'L3', name: 'Vision AI' },
-  POLICY_ENGINE: { tag: 'L4', name: 'Luật Ops' },
+  DETERMINISTIC: { tag: '1', name: 'Kiểm tra nhanh' },
+  THREAT_KB: { tag: '2', name: 'Vụ lừa đã biết' },
+  VISION_AI: { tag: '3', name: 'AI đọc ảnh' },
+  POLICY_ENGINE: { tag: '4', name: 'Quy tắc chặn' },
 };
 
 /** Thang chồng khối cùng dải màu với bàn soi (tối/sáng). */
@@ -96,7 +96,7 @@ function RiskStack({ score, level, typology }: { score: number; level: RiskLevel
   }, [score]);
 
   return (
-    <div className="flex flex-col gap-3 lg:items-end" aria-label={`Độ nổi rủi ro ${score} trên 100`}>
+    <div className="flex flex-col gap-3 lg:items-end" aria-label={`Mức nguy hiểm ${score} trên 100`}>
       <div className="flex w-full gap-[3px] lg:h-[200px] lg:w-[44px] lg:flex-col-reverse" aria-hidden="true">
         {Array.from({ length: 20 }, (_, k) => {
           const v = k * 5 + 5;
@@ -112,7 +112,7 @@ function RiskStack({ score, level, typology }: { score: number; level: RiskLevel
         })}
       </div>
       <div className="lg:text-right">
-        <span className="fs-measure">Độ nổi rủi ro</span>
+        <span className="fs-measure">Mức nguy hiểm</span>
         <p className="fs-num mt-1 text-[clamp(56px,6vw,96px)] font-bold leading-[0.9] text-[var(--fs-ink-strong)]">
           <span ref={numRef}>{score}</span>
           <span className="text-[24px] text-[var(--fs-ink-muted)]">/100</span>
@@ -137,12 +137,10 @@ function EvidenceRow({ signal }: { signal: ForensicsSignal }) {
         {layer.tag}
       </span>
       <div className="min-w-0">
-        <p className="text-[15.5px] font-semibold leading-snug text-[var(--fs-ink-strong)]">{signal.title}</p>
-        <p className="mt-1 break-words text-[14.5px] leading-relaxed text-[var(--fs-ink-muted)]">{signal.evidence}</p>
+        <p className="text-[15.5px] font-semibold leading-snug text-[var(--fs-ink-strong)]">{plainTitle(signal.title)}</p>
+        <p className="mt-1 break-words text-[14.5px] leading-relaxed text-[var(--fs-ink-muted)]">{plainEvidence(signal.evidence)}</p>
       </div>
-      <span className="fs-num whitespace-nowrap pt-0.5 text-[12px] text-[var(--fs-ink-muted)]">
-        {typeof signal.latencyMs === 'number' && signal.latencyMs > 0 ? `${signal.latencyMs} ms` : layer.name}
-      </span>
+      <span className="whitespace-nowrap pt-0.5 text-[12.5px] text-[var(--fs-ink-muted)]">{layer.name}</span>
     </li>
   );
 }
@@ -204,7 +202,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
             </b>
           </p>
         </div>
-        <RiskStack score={verdict.riskScore} level={level} typology={safe ? null : typologyLabelVi(verdict)} />
+        <RiskStack score={verdict.riskScore} level={level} typology={safe ? null : plainTypology(typologyLabelVi(verdict))} />
       </header>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
@@ -224,9 +222,9 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
                 {visionSignals.map((signal) => (
                   <div key={signal.id}>
                     {signal.title && signal.title !== 'AI giải thích' && (
-                      <p className="text-[15px] font-semibold leading-snug text-[var(--fs-ink-strong)]">{signal.title}</p>
+                      <p className="text-[15px] font-semibold leading-snug text-[var(--fs-ink-strong)]">{plainTitle(signal.title)}</p>
                     )}
-                    <p className="break-words text-[15.5px] leading-relaxed text-[var(--fs-ink-base)]">{signal.evidence}</p>
+                    <p className="break-words text-[15.5px] leading-relaxed text-[var(--fs-ink-base)]">{plainFreeText(signal.evidence)}</p>
                   </div>
                 ))}
               </div>
@@ -248,14 +246,14 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
                         : 'border-[var(--fs-warn-border)] text-[var(--fs-warn-ink)]'
                     }`}
                   >
-                    cụm {communityClusterCount} cảnh báo
+                    {communityClusterCount} lần bị báo cáo
                   </span>
                 )}
               </div>
-              <p className="mt-2 break-words text-[14.5px] leading-relaxed text-[var(--fs-ink-base)]">{communitySignal.evidence}</p>
+              <p className="mt-2 break-words text-[14.5px] leading-relaxed text-[var(--fs-ink-base)]">{plainEvidence(communitySignal.evidence)}</p>
               <p className="fs-num mt-2.5 inline-flex items-center gap-1.5 text-[12.5px] text-[var(--fs-ink-muted)]">
                 <Lock className="h-3.5 w-3.5 text-[var(--fs-safe)]" aria-hidden="true" />
-                Trí tuệ cộng đồng ẩn danh · HMAC · không lộ STK
+                Trí tuệ cộng đồng · báo cáo ẩn danh, số tài khoản được giữ kín
               </p>
             </div>
           )}
@@ -272,10 +270,10 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
 
           {matchedPolicies.length > 0 && (
             <div className="rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-5 text-[14.5px] text-[var(--fs-ink-base)]">
-              <p className="fs-heading text-[17px] text-[var(--fs-ink-strong)]">Đã khớp luật phòng vệ do chuyên viên Ops duyệt</p>
+              <p className="fs-heading text-[17px] text-[var(--fs-ink-strong)]">Trùng với quy tắc chặn do chuyên gia duyệt</p>
               <ul className="mt-2 list-disc space-y-1 pl-5 marker:text-[var(--fs-brand-ink)]">
                 {matchedPolicies.map((p) => (
-                  <li key={p.id}>{p.name}</li>
+                  <li key={p.id}>{plainFreeText(p.name)}</li>
                 ))}
               </ul>
             </div>
@@ -284,7 +282,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
           {evidenceSignals.length > 0 && (
             <div className="zen-card px-5 pb-2 pt-4">
               <h3 className="pb-2 text-[15px] font-bold text-[var(--fs-ink-strong)]">
-                {safe ? 'Tín hiệu đã kiểm định' : `Bằng chứng theo tầng (${evidenceSignals.length})`}
+                {safe ? 'Những gì đã kiểm tra' : `Lý do cảnh báo (${evidenceSignals.length})`}
               </h3>
               <ul>
                 {evidenceSignals.map((signal) => (
@@ -298,7 +296,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
             <div className="zen-card p-5 text-[14.5px]">
               <p className="flex items-center gap-2 font-bold text-[var(--fs-ink-strong)]">
                 <QrCode className="h-4 w-4 text-[var(--fs-info)]" aria-hidden="true" />
-                Thông tin VietQR giải mã được (EMVCo)
+                Thông tin đọc được từ mã QR chuyển khoản
               </p>
               <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[var(--fs-ink-base)]">
                 {verdict.decodedQr.bankName && (
@@ -342,19 +340,17 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
             </button>
           )}
 
-          <div className="fs-num flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--fs-border-pale)] pt-3 text-[12.5px] text-[var(--fs-ink-muted)]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--fs-border-pale)] pt-3 text-[13px] text-[var(--fs-ink-muted)]">
             {policyFastBlocked ? (
-              <span className="font-sans font-semibold text-[var(--fs-safe-ink)]">{POLICY_FAST_BLOCK_LABEL}</span>
+              <span className="font-semibold text-[var(--fs-safe-ink)]">Đã chặn ngay bằng quy tắc có sẵn</span>
             ) : (
-              <>
-                <span>Tổng {verdict.telemetry.totalMs} ms</span>
-                <span>Lọc nhanh {verdict.telemetry.fastFilterMs} ms</span>
-                <span>Chi phí AI {formatAiCostVnd(verdict.telemetry.estimatedCostVnd)}</span>
-              </>
+              <span>Kiểm tra xong trong {plainDuration(verdict.telemetry.totalMs)}</span>
             )}
-            {verdict.telemetry.fallbackUsed && <span className="text-[var(--fs-warn-ink)]">Chế độ dự phòng</span>}
+            {verdict.telemetry.fallbackUsed && (
+              <span className="text-[var(--fs-warn-ink)]">AI tạm thời không phản hồi — kết quả từ kiểm tra cơ bản</span>
+            )}
             {isSimulated && (
-              <span className="font-sans font-semibold text-[var(--fs-warn-ink)]">Dữ liệu mô phỏng (chờ nối AI thật)</span>
+              <span className="font-semibold text-[var(--fs-warn-ink)]">Dữ liệu mô phỏng (chưa nối AI thật)</span>
             )}
           </div>
         </div>

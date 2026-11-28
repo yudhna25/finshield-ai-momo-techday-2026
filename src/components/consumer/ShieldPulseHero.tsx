@@ -4,6 +4,7 @@ import React from 'react';
 import type { RiskLevel } from '@/shared/types';
 import { resolveShieldPulse } from './shield-pulse';
 import styles from './ShieldPulse.module.css';
+import { plainPulse } from '@/components/shared/plain-copy';
 
 interface ShieldPulseHeroProps {
   isRunning: boolean;
@@ -47,7 +48,7 @@ export function ShieldPulseHero({
         viewBox="0 0 64 64"
         className={compact ? 'h-10 w-10 shrink-0' : 'h-12 w-12 shrink-0'}
         role="img"
-        aria-label={`Trạng thái nhịp lá chắn: ${spec.labelVi}`}
+        aria-label={`Trạng thái: ${plainPulse(spec.labelVi)}`}
       >
         <circle
           cx="32"
@@ -105,10 +106,10 @@ export function ShieldPulseHero({
           style={{ color: spec.inkVar }}
           className="block text-[14px] font-semibold leading-tight tracking-[-0.01em]"
         >
-          {spec.labelVi}
+          {plainPulse(spec.labelVi)}
         </span>
         {!compact && (
-          <span className="mt-0.5 block text-[12.5px] leading-snug text-[var(--fs-ink-muted)]">{spec.sublabelVi}</span>
+          <span className="mt-0.5 block text-[12.5px] leading-snug text-[var(--fs-ink-muted)]">{plainPulse(spec.sublabelVi)}</span>
         )}
       </div>
     </div>

@@ -14,8 +14,8 @@ export { resolveSurfaceTheme };
 const NAV_ITEMS = [
   { href: '/', label: 'Kiểm tra', icon: ScanLine },
   { href: '/story', label: 'Câu chuyện', icon: BookOpen },
-  { href: '/ops', label: 'Vận hành Ops', icon: Radar },
-  { href: '/developers', label: 'API đối tác', icon: Code2 },
+  { href: '/ops', label: 'Chuyên viên', icon: Radar },
+  { href: '/developers', label: 'Doanh nghiệp', icon: Code2 },
 ] as const;
 
 function isActive(pathname: string | null, href: string): boolean {
@@ -43,7 +43,7 @@ export function Navbar() {
     return () => window.removeEventListener('keydown', onKey);
   }, [menuOpen]);
 
-  const rulesLabel = livePolicyCount !== null ? `${livePolicyCount} luật đang bảo vệ` : 'Lá chắn trực tuyến';
+  const rulesLabel = livePolicyCount !== null ? `${livePolicyCount} quy tắc đang bật` : 'Đang bảo vệ';
 
   const easyReadButton = (
     <button
@@ -66,7 +66,7 @@ export function Navbar() {
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={theme === 'dark' ? 'Chuyển sang bàn soi sáng' : 'Chuyển sang bàn soi tối'}
+      aria-label={theme === 'dark' ? 'Chuyển sang nền sáng' : 'Chuyển sang nền tối'}
       className="pressable zen-focus flex h-9 w-9 items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)]"
     >
       {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}

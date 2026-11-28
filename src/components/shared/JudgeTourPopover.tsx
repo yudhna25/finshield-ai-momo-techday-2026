@@ -25,34 +25,34 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: 'scan_consumer',
     order: '01',
-    title: 'Quét lừa đảo thật hoặc 1 trong 4 mẫu VN',
-    hint: 'Thả ảnh bill/chat/QR thật hoặc chọn mẫu "Bill 8,5tr" / "Shipper 4tr" tại trang chủ.',
+    title: 'Kiểm tra một tin nhắn hoặc ảnh',
+    hint: 'Thả ảnh bill, đoạn chat, mã QR thật — hoặc chọn một tình huống mẫu ở trang chủ (ví dụ “Bill 8,5 triệu”).',
     href: '/',
-    ctaLabel: 'Mở /',
+    ctaLabel: 'Mở trang chủ',
   },
   {
     id: 'guardian_or_brake',
     order: '02',
-    title: 'Trải nghiệm Phanh 15s & Người thân Đồng duyệt',
-    hint: 'Tương tác 2 câu hỏi tỉnh táo, mở Link Người thân ở tab mới và bấm "DỪNG giao dịch" Realtime.',
+    title: 'Thử Phanh 15 giây và nhờ người thân xem',
+    hint: 'Trả lời 2 câu hỏi tỉnh táo; mở link người thân ở tab mới và bấm “DỪNG giao dịch”.',
     href: '/',
-    ctaLabel: 'Tại /',
+    ctaLabel: 'Tại trang chủ',
   },
   {
     id: 'ops_investigate_approve',
     order: '03',
-    title: 'Chạy 3 AI Agents & Duyệt Luật HITL trên /ops',
-    hint: 'Chọn cảnh báo vừa đẩy về -> bấm "Điều tra 3 AI Agents" -> xem Đồ thị Mule -> Duyệt luật phát về /.',
+    title: 'Xem chuyên viên điều tra và duyệt quy tắc',
+    hint: 'Chọn cảnh báo vừa gửi → để 3 trợ lý AI điều tra các tài khoản liên quan → duyệt quy tắc chặn mới.',
     href: '/ops',
-    ctaLabel: 'Mở /ops',
+    ctaLabel: 'Mở trang chuyên viên',
   },
   {
     id: 'api_v1_test',
     order: '04',
-    title: 'Gọi thật Public Shield API v1 tại /developers',
-    hint: 'Gửi request thật với Sandbox Key để xem JSON phản hồi, độ trễ ms & Xem trước UI Đối tác.',
+    title: 'Thử kết nối cho doanh nghiệp',
+    hint: 'Gửi một yêu cầu thật bằng khoá dùng thử để xem kết quả trả về và giao diện mẫu cho ví / ngân hàng.',
     href: '/developers',
-    ctaLabel: 'Mở /developers',
+    ctaLabel: 'Mở trang doanh nghiệp',
   },
 ];
 
@@ -92,7 +92,7 @@ export function JudgeTourPopover() {
         className="pressable zen-focus inline-flex h-9 items-center gap-2 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] px-3 text-[13.5px] font-medium text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)]"
       >
         <Compass className="h-4 w-4 text-[var(--fs-brand-ink)]" aria-hidden="true" />
-        <span className="whitespace-nowrap">Tour</span>
+        <span className="whitespace-nowrap">Hướng dẫn</span>
         <span className="font-mono text-[12px] font-semibold tabular-nums text-[var(--fs-ink-strong)]">
           {doneCount}/4
         </span>
@@ -111,7 +111,7 @@ export function JudgeTourPopover() {
                 Lộ trình thử nghiệm 3 phút
               </p>
               <h3 className="mt-0.5 text-sm font-semibold tracking-[-0.02em] text-[var(--fs-ink-strong)]">
-                Vòng lặp Khép kín Consumer ↔ Ops ↔ API
+                Người dùng ↔ Chuyên viên ↔ Doanh nghiệp
               </h3>
             </div>
             <button
