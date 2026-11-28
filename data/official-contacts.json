@@ -1,0 +1,190 @@
+[
+  {
+    "id": "vietcombank",
+    "kind": "BANK",
+    "name": "Vietcombank",
+    "phone": "1900 545413",
+    "url": "https://www.vietcombank.com.vn/vi-VN/KHCN/Lien-he-va-ho-tro/Lien-he-Cham-soc-khach-hang",
+    "note": "Hỗ trợ 24/24h; email lienhe@vietcombank.com.vn",
+    "sourceUrl": "https://www.vietcombank.com.vn/vi-VN/KHCN/Lien-he-va-ho-tro/Lien-he-Cham-soc-khach-hang",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "vietinbank",
+    "kind": "BANK",
+    "name": "VietinBank",
+    "phone": "1900 558 868",
+    "url": "https://vietinbank.vn/vi/lien-he-cham-soc-khach-hang",
+    "note": "Khách hàng cá nhân trong nước; quốc tế (84) 24 3941 8868; tổng đài dự phòng 1900 6658",
+    "sourceUrl": "https://vietinbank.vn/vi/lien-he-cham-soc-khach-hang",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "bidv",
+    "kind": "BANK",
+    "name": "BIDV",
+    "phone": "1900 9247",
+    "url": "https://bidv.com.vn/vn/ca-nhan/lien-he",
+    "note": "Hỗ trợ 24/7; số cố định 024 2220 0588; email bidv247khcn@bidv.com.vn",
+    "sourceUrl": "https://bidv.com.vn/vn/ca-nhan/lien-he",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "agribank",
+    "kind": "BANK",
+    "name": "Agribank",
+    "phone": "1900 558818",
+    "url": "https://www.agribank.com.vn/vn/lien-he",
+    "note": "Số cố định hỗ trợ 024 3205 3205; email cskh@agribank.com.vn",
+    "sourceUrl": "https://www.agribank.com.vn/vn/lien-he",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "techcombank",
+    "kind": "BANK",
+    "name": "Techcombank",
+    "phone": "1800 588 822",
+    "url": "https://techcombank.com/lien-he",
+    "note": "Khách hàng cá nhân & hộ kinh doanh 24/7 miễn phí; có phí/quốc tế +84 24 3944 6699",
+    "sourceUrl": "https://techcombank.com/lien-he",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "mb",
+    "kind": "BANK",
+    "name": "MB Bank",
+    "phone": "1900 545426",
+    "url": "https://www.mbbank.com.vn/lien-he",
+    "note": "Trung tâm MB247 khách hàng cá nhân 24/7; quốc tế (84-24) 3767 4050; email mb247@mbbank.com.vn",
+    "sourceUrl": "https://www.mbbank.com.vn/lien-he",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "acb",
+    "kind": "BANK",
+    "name": "ACB",
+    "phone": "1900 54 54 86",
+    "url": "https://acb.com.vn/lien-he",
+    "note": "Hỗ trợ 24/7; số cố định (028) 38 247 247; email acb@acb.com.vn",
+    "sourceUrl": "https://acb.com.vn/lien-he",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "vpbank",
+    "kind": "BANK",
+    "name": "VPBank",
+    "phone": "1900 545 415",
+    "url": "https://cskh.vpbank.com.vn/contact",
+    "note": "Khách hàng cá nhân 24/7; quốc tế +84 24 3928 8880; khách hàng ưu tiên 1800 545 415",
+    "sourceUrl": "https://cskh.vpbank.com.vn/contact",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "sacombank",
+    "kind": "BANK",
+    "name": "Sacombank",
+    "phone": "1800 5858 88",
+    "url": "https://www.sacombank.com.vn/trang-chu/lien-he.html",
+    "note": "KHCN/KHDN 1800 5858 88; khách hàng ưu tiên 1800 5858 23; quốc tế +84 28 3526 6060",
+    "sourceUrl": "https://www.sacombank.com.vn/trang-chu/lien-he.html",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "tpbank",
+    "kind": "BANK",
+    "name": "TPBank",
+    "phone": "1900 58 58 85",
+    "url": "https://tpb.vn/lien-he-thong-tin",
+    "note": "Hỗ trợ 24/7 (kèm đầu số 1900 60 36); quốc tế +84 2437 683 683",
+    "sourceUrl": "https://tpb.vn/lien-he-thong-tin",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "momo",
+    "kind": "WALLET",
+    "name": "MoMo",
+    "phone": "1900 54 54 41",
+    "url": "https://www.momo.vn/hoi-dap",
+    "note": "Hỗ trợ 24/7 (1.000đ/phút); bấm phím 1 báo khóa tài khoản khẩn cấp",
+    "sourceUrl": "https://www.momo.vn/hoi-dap",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "zalopay",
+    "kind": "WALLET",
+    "name": "ZaloPay",
+    "phone": "1900 545 436",
+    "url": "https://zalopay.vn/so-tong-dai-goi-ra-va-voice-call-duy-nhat-tu-vi-zalopay-4054",
+    "note": "Hotline gọi đến (1.000đ/phút); tổng đài gọi ra: 028 7307 7068, 028 7307 5068; email hotro@zalopay.vn",
+    "sourceUrl": "https://zalopay.vn/so-tong-dai-goi-ra-va-voice-call-duy-nhat-tu-vi-zalopay-4054",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "vnpay",
+    "kind": "WALLET",
+    "name": "Ví điện tử VNPAY",
+    "phone": "1900 55 55 77",
+    "url": "https://vnpay.vn/",
+    "note": "Email hỗ trợ hotrovnpay@vnpay.vn",
+    "sourceUrl": "https://vnpay.vn/",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "shopeepay",
+    "kind": "WALLET",
+    "name": "ShopeePay",
+    "phone": "1900 6906",
+    "url": "https://shopeepay.vn/lien-he-chung-toi",
+    "note": "Tổng đài CSKH (1.000đ/phút); hỗ trợ trực tuyến qua help.cs.shopeepay.vn",
+    "sourceUrl": "https://shopeepay.vn/lien-he-chung-toi",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "viettelmoney",
+    "kind": "WALLET",
+    "name": "Viettel Money",
+    "phone": "1800 9000",
+    "url": "https://viettelmoney.vn/",
+    "note": "Tổng đài hỗ trợ miễn phí",
+    "sourceUrl": "https://viettelmoney.vn/",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "police-113",
+    "kind": "POLICE",
+    "name": "Cảnh sát phản ứng nhanh 113",
+    "phone": "113",
+    "url": "https://bocongan.gov.vn/bai-viet/bac-ninh-canh-sat-113-diem-tua-trong-nhung-tinh-huong-khan-cap-1783907449",
+    "note": "Số khẩn cấp trực 24/24 giờ cho tình huống khẩn cấp; trình báo lừa đảo tại Công an xã/phường hoặc Cơ quan CSĐT Công an tỉnh/thành phố",
+    "sourceUrl": "https://bocongan.gov.vn/bai-viet/bac-ninh-canh-sat-113-diem-tua-trong-nhung-tinh-huong-khan-cap-1783907449",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "vncert-156",
+    "kind": "REPORT_PORTAL",
+    "name": "Hệ thống tiếp nhận phản ánh cuộc gọi rác, tin nhắn rác, lừa đảo (Bộ Công an - Cục An ninh mạng)",
+    "phone": "156",
+    "url": "https://nospam.vncert.vn/",
+    "note": "Tiếp nhận phản ánh cuộc gọi/tin nhắn rác và lừa đảo qua gọi miễn phí 156, nhắn tin 5656 (cú pháp: LD [SĐT nguồn phát tán] [nội dung]), hoặc biểu mẫu trên nospam.vncert.vn",
+    "sourceUrl": "https://nospam.vncert.vn/",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "bocongan-togiactoipham",
+    "kind": "REPORT_PORTAL",
+    "name": "Cổng Thông tin điện tử Bộ Công an — Tố giác tội phạm",
+    "url": "https://bocongan.gov.vn/hoi-dap/bo-voi-cong-dan",
+    "note": "Tiếp nhận đơn tố giác tội phạm công nghệ cao lừa tiền qua mục 'Bộ với Công dân / Gửi nội dung tố giác về tội phạm' (email tiepnhantogiactoipham@mps.gov.vn), ứng dụng VNeID, hoặc nộp trực tiếp Công an địa phương",
+    "sourceUrl": "https://bocongan.gov.vn/hoi-dap/chi-tiet-cau-hoi/40c0ef98-8cf0-445b-8586-68732b6540c9",
+    "checkedAt": "2026-11-28"
+  },
+  {
+    "id": "tinnhiemmang-report",
+    "kind": "REPORT_PORTAL",
+    "name": "Tín Nhiệm Mạng — Báo cáo website giả mạo, lừa đảo (NCA)",
+    "url": "https://tinnhiemmang.vn/website-lua-dao",
+    "note": "Trung tâm An ninh mạng Quốc gia (NCA): tiếp nhận báo cáo website lừa đảo, trang giả mạo tổ chức và tra cứu danh sách đen tên miền giả mạo",
+    "sourceUrl": "https://tinnhiemmang.vn/website-lua-dao",
+    "checkedAt": "2026-11-28"
+  }
+]
