@@ -34,3 +34,10 @@ Tạo bởi `impeccable-documenter` từ code đã ship: frontmatter 41 màu · 
 - Lệch nhỏ documenter ghi nhận, chưa sửa: nhãn chữ hoa kiểu eyebrow ở JudgeTourPopover / ScamKillChainBar / GuardianCoSignDrawer / SimoInterbankCard; ScamKillChainBar + ActiveSafetyLockBanner còn viền/nền đỏ + bóng; đầu mục "AI giải thích", "Bằng chứng theo tầng" chưa dùng Tektur; nút "Xóa hết" dạng viên thuốc.
 - Nit reviewer: thẻ Shield Pulse ở màn chờ 375 hơi chạm đáy tấm bill.
 - Dữ liệu thử phát sinh khi chụp trên production (3 lượt phân tích, 2 quyết định) → `T-021`.
+
+## 6. Cập nhật tài liệu sau khi Team Lead nhắc (`28/11`)
+- `README.md`: trạng thái từ "Phase 3" → hiện trạng `28/11` (production, live eval, UI `ADR-009`, 369 test); thêm bảng các trang, số liệu holdout, ngôn ngữ thiết kế + link `PRODUCT.md`/`DESIGN.md`; quy tắc deploy chủ động; dòng ZEN Kaiz ghi rõ chỉ còn là tham khảo lịch sử; mô tả Tailwind; khai báo Impeccable ở mục công cụ AI; bộ eval **116 ca (73 dev / 43 holdout)** thay "82".
+- `.ai/STATE.md`: Current Phase → `Phase 5 — Feature Freeze & Deliverables`, Next Gate theo backlog còn lại.
+- `AGENTS.md`: thêm `PRODUCT.md`, `DESIGN.md`, `docs/design/` vào sơ đồ thư mục + quy tắc "giao diện theo DESIGN.md".
+- `design-system/finshield-ai/MASTER.md`: gắn nhãn LỖI THỜI, trỏ sang `DESIGN.md`.
+- `/trust`: "108 ca" → "116 ca: 73 dev, 43 holdout" (đúng với `data/eval-cases.json`; số liệu holdout công bố không đổi).

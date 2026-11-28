@@ -1,5 +1,7 @@
 # FinShield AI — World-Class Design System (`MASTER.md`)
 
+> ⚠️ **ĐÃ LỖI THỜI (`28/11/2026`):** tài liệu này mô tả giao diện ZEN Kaiz (`ADR-006`), đã được thay bằng ngôn ngữ *"Bằng chứng nổi khối"* (`ADR-009`). Chuẩn hiện hành: [`DESIGN.md`](../../DESIGN.md). Giữ lại chỉ để tra lịch sử.
+
 > **Version:** `2.0 (ADR-006 — ZEN Kaiz Architecture × International Fintech Benchmark)`  
 > **Project:** FinShield AI — MoMo Tech Contest 2026 (*Imagine The Future Workspace: Human Centered. AI Powered*)  
 > **Design Intelligence:** Synthesized via **UI/UX Pro Max** + **ZEN Kaiz Design System (`Designathon 2026 · v1.0`)** token architecture + Global Fintech Benchmarks (**Revolut, Monzo, Wise, Mercury, Linear, Stripe Radar, Sardine, Chainalysis, Norton Genie**).  

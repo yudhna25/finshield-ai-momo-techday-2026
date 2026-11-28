@@ -81,6 +81,7 @@ Khi bất kỳ agent nào trong nhóm xoay vòng (**Claude**, **Codex**, **Antig
   - Công cụ & mô hình AI đã dùng (Điều 28.4).
 - **Cấm bí mật trong Git:** Tuyệt đối không commit API key, `.env`, token AWS/Kiro, hay thông tin cá nhân thật (CCCD, SĐT, email cá nhân không cần thiết).
 - **Đóng băng sau hạn nộp (`23:59:59 03/12/2026`):** Không sửa code, slide hay sản phẩm live tại link đã nộp sau deadline (Điều 10.5 & 31.4).
+- **Giao diện theo `DESIGN.md` (`ADR-009`, từ `28/11`):** mọi màn/thành phần mới dùng token `--fs-*` và quy tắc trong `DESIGN.md` (một nút chanh mỗi màn, màu rủi ro chỉ ở nhãn/chip, Tektur cho tiêu đề, mono chỉ cho số đo/mã). `design-system/finshield-ai/` (ZEN Kaiz, `ADR-006`) đã lỗi thời — không dùng làm chuẩn.
 
 ---
 
@@ -92,6 +93,8 @@ Khi bất kỳ agent nào trong nhóm xoay vòng (**Claude**, **Codex**, **Antig
 ├── CLAUDE.md                 # Entry point & resume rules cho Claude (Opus 5.5)
 ├── GEMINI.md                 # Entry point cho Antigravity (Neon) & Gemini 4 Hydrogen
 ├── README.md                 # README chuẩn nộp bài MoMo Tech Contest 2026
+├── PRODUCT.md                # Sự thật sản phẩm, người dùng, giọng văn (nguồn cho mọi nội dung)
+├── DESIGN.md                 # Chuẩn thiết kế "Bằng chứng nổi khối" (ADR-009) + sidecar .impeccable/design.json
 ├── .gitignore
 ├── .ai/                      # Hạ tầng điều phối đa-agent
 │   ├── ROSTER.md             # Danh sách agent, vai trò, lịch sử thay phiên (override)
@@ -109,6 +112,7 @@ Khi bất kỳ agent nào trong nhóm xoay vòng (**Claude**, **Codex**, **Antig
 │   │   ├── RULES_COMPLIANCE.md # Quy định thể lệ & checklist tránh bị loại
 │   │   └── TOPIC_DEEP_ANALYSIS.md # Phân tích sâu đề bài & 5 hướng giải pháp
 │   ├── research/             # Báo cáo nghiên cứu của Hydrogen & Lead Eng
+│   ├── design/               # UI brief, mockup HTML, ảnh trước/sau redesign (T-042)
 │   └── architecture/         # Thiết kế hệ thống, API spec, eval plan
 ├── src/                      # Mã nguồn sản phẩm
 ├── data/                     # Dữ liệu mô phỏng hợp pháp + metadata nguồn

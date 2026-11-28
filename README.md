@@ -2,7 +2,7 @@
 
 > **Chủ đề:** *Imagine The Future Workspace (Human Centered. AI Powered)*  
 > **Chủ đề dự thi (`ADR-001`):** **Chống lừa đảo** × **Trợ lý AI (Thanh toán & Tài chính)** × **An ninh mạng**  
-> **Trạng thái hiện tại:** Hoàn tất Phase 3 trên `main` — đã hợp nhất đủ cả **3 Swimlanes** (Lane 1 AI Core + Public API v1 + Evals, Lane 2 Consumer Shield + Family Guardian, Lane 3 Ops Workspace + Supabase DB/Realtime) và nâng cấp giao diện ZEN Kaiz (`ADR-006`). Sẵn sàng bước sang Phase 4 (Full-project review, Production Deploy Supabase/Vercel & Live DeepSeek Eval).
+> **Trạng thái hiện tại (`28/11/2026`):** Hoàn tất **Phase 4** — sản phẩm **đang chạy production** tại https://finshield-ai-phi.vercel.app (Supabase + DeepSeek thật), đã qua Full-project review, live eval trên tập holdout độc lập, Phase 4c (Tier A) và Tier B, và **làm lại toàn bộ giao diện theo ngôn ngữ "Bằng chứng nổi khối"** (`ADR-009`, thay `ADR-006`; finish review độc lập kết luận *ship*, chuẩn thiết kế ở [`DESIGN.md`](./DESIGN.md)). `main`: 53 file / **369 test** đạt, `tsc` 0 lỗi, `next build` đạt. Việc còn lại: smoke test & Feature Freeze `01/12`, Slide / Video / Hướng dẫn sử dụng, nộp bài trước `18:00 03/12`.
 
 ---
 
@@ -14,7 +14,17 @@
   2. **Agentic Fintech Fraud & SecOps Investigation Workspace (Hướng B):** Nhận tín hiệu cảnh báo ẩn danh theo thời gian thực; đội ngũ **3 AI Agents** tự động truy vết đồ thị tài khoản mule (Entity Graph) và đề xuất chính sách phòng vệ; **Chuyên viên Fintech duyệt 1-click (Human-in-the-Loop)** để đẩy luật bảo vệ mới trực tiếp ngược về Consumer Shield qua Realtime channel.
 - **Đối tượng người dùng mục tiêu:** Người dùng ví điện tử / thanh toán số tại Việt Nam (đặc biệt nhóm dễ tổn thương) **và** Đội ngũ Vận hành An ninh mạng / Chống gian lận (Fraud & SecOps) tại các tổ chức fintech.
 - **Link sản phẩm trực tuyến (Live URL):** **https://finshield-ai-phi.vercel.app** (Vercel Hobby, region `sin1`, Supabase Singapore). Trang Chuyên viên `/ops` dùng mã truy cập ghi trong Hướng dẫn sử dụng (PDF) nộp kèm.
-- **Chế độ dùng thử cho BGK:** Hỗ trợ **1-Click Demo Sandbox** (không cần đăng ký tài khoản phức tạp) + cho phép nhập/tải lên dữ liệu thực tế bất kỳ.
+- **Chế độ dùng thử cho BGK:** Hỗ trợ **1-Click Demo Sandbox** (không cần đăng ký tài khoản phức tạp) + cho phép nhập/tải lên dữ liệu thực tế bất kỳ; nút **Tour 4 bước** trên thanh điều hướng dẫn qua toàn bộ vòng lặp trong ~3 phút.
+- **Các trang của sản phẩm:**
+
+  | Đường dẫn | Dành cho | Nội dung chính |
+  | :--- | :--- | :--- |
+  | `/` | Người dùng | Dán tin nhắn / thả ảnh bill, chat, mã VietQR → soi qua 4 tầng; vùng nghi vấn "nổi khối" trên bàn soi; phán quyết + bằng chứng theo tầng; thanh hành động *Dừng chuyển · Nhờ người thân · Báo Ops*; **Phanh nhận thức 15 giây** chỉ bật khi bấm "Tiếp tục chuyển"; **Khoá chuyển tiền 30 phút** (mô phỏng, chỉ khi CRITICAL + đang nghe máy lạ) |
+  | `/guardian/[token]` | Người thân | Trang sáng, chữ lớn: xem đúng bằng chứng, khuyên dừng hoặc xác nhận đã gọi (Realtime) |
+  | `/ops` | Chuyên viên Fraud/SecOps | Hàng đợi cảnh báo, điều tra 3 AI agent, đồ thị tài khoản mule, duyệt/thu hồi luật (phiên ký HttpOnly, mã truy cập trong Hướng dẫn sử dụng) |
+  | `/developers` | Đối tác ví/ngân hàng | Public API v1 `POST /api/v1/shield/check`, bàn thử request thật, snippet cURL/TS/Python, định dạng tín hiệu liên ngân hàng **đề xuất (SIMO-ready, chưa tích hợp)** |
+  | `/story` · `/trust` · `/status` | BGK & công chúng | Câu chuyện 5 chương · Trust Center & AI Model Card · trạng thái hệ thống |
+- **Kết quả đánh giá live trên tập holdout độc lập** (43 tình huống không dùng để tinh chỉnh, `27/11/2026`, chi tiết tại [`EVAL_RESULTS.holdout.md`](./docs/research/EVAL_RESULTS.holdout.md)): Recall CRITICAL **6/6** · báo nhầm ca an toàn **0/17** · nhóm HIGH nâng đúng mức **15/20 (75%)** · chống prompt injection **4/4** · bản nháp luật Ops hợp lệ **6/6** · chi phí AI ~**11 đ/ca**.
 
 ---
 
@@ -27,6 +37,8 @@
   4. *Deterministic Policy AST Engine & Human-in-the-Loop Gatekeeper:* Kiểm soát chặt chẽ, AI không tự khóa tài khoản hay phát hành rule khi chưa có con người phê duyệt.
   5. *Closed-Loop Realtime Propagation:* Supabase Realtime phát luật mới về Consumer Shield tức thì.
 - **Hạ tầng:** Next.js (App Router, TypeScript, Tailwind CSS) trên **Vercel Hobby** (region `sin1`) + **Supabase Free** (Postgres + `pg_trgm` + Realtime + Daily Cron keep-alive). Không dùng vector embedding (`$0` Embedding-Free Threat KB).
+- **Ngôn ngữ thiết kế (`ADR-009`, `27–28/11`):** *"Bằng chứng nổi khối"* — bàn soi pháp y dưới đèn UV: nền carbon, chanh `#C6FF3D` cho hành động chính, tím UV `#7B5CFF` cho tia quét; chữ Tektur / Be Vietnam Pro / JetBrains Mono; bàn soi isometric vẽ bằng canvas (anime.js), chuyển động lõi GSAP, tắt khi `prefers-reduced-motion`; `/guardian` luôn nền sáng; có chế độ **Dễ đọc**.
+- **Tài liệu thiết kế & sản phẩm:** [PRODUCT.md](./PRODUCT.md) (sự thật sản phẩm & giọng văn) · [DESIGN.md](./DESIGN.md) + `.impeccable/design.json` (token & quy tắc giao diện, sinh từ code đã ship) · [UI_REDESIGN_BRIEF.md](./docs/design/UI_REDESIGN_BRIEF.md) · mockup HTML `docs/design/mockups/` · ảnh trước/sau `docs/design/baseline-20261127/`, `docs/design/after-20261128/`.
 - **Tài liệu phối hợp & nghiên cứu:**
   - [TEAM_WORKFLOW.md](./docs/architecture/TEAM_WORKFLOW.md) — Chia việc 3 thành viên × 4 AI Agents không đè file
   - [R01_domain_vietnam_scam_and_ops.md](./docs/research/R01_domain_vietnam_scam_and_ops.md) — Nghiên cứu bối cảnh lừa đảo tại Việt Nam
@@ -75,7 +87,7 @@ npm run dev          # mở http://localhost:3000
 ### 3.C. Kiểm thử & đánh giá
 
 ```bash
-npm test                                   # Vitest — toàn bộ unit/integration test
+npm test                                   # Vitest — 53 file / 369 test (máy yếu: thêm -- --no-file-parallelism)
 npm run typecheck                          # tsc --noEmit
 npm run build                              # next build
 npm run eval -- --mode=deterministic       # Eval $0 trên data/eval-cases.json, ghi docs/research/EVAL_RESULTS.md
@@ -86,13 +98,15 @@ npx tsx --env-file=.env.local tests/evals/run-eval.ts --mode=live   # Eval live 
 
 Import repo vào Vercel (Framework Next.js; region `sin1` đã khai báo trong `vercel.json`), nạp các biến ở bảng 3.B cho môi trường **Production**, deploy, rồi mở `/api/health` bằng tab ẩn danh để xác nhận `dbMode: "supabase"`. Vercel Cron gọi `/api/health` hằng ngày để giữ Supabase hoạt động và dọn luật thử nghiệm hết hạn.
 
+Bản online hiện tại không tự deploy khi push `main`: production chỉ đổi khi đội chủ động deploy (Vercel dashboard hoặc Vercel API) sau khi `npm test` / `npm run build` đạt; sau hạn nộp sẽ khoá hẳn (Freeze Mode, Điều 10.5 & 31.4).
+
 ---
 
 ## 4. Khai báo Tài sản có sẵn (Pre-existing Assets — Điều 12.5, 28.1 & 31.7 Thể lệ)
 
 | Tên tài sản | Nguồn / Tác giả | Giấy phép | Phạm vi sử dụng trong dự án |
 | :--- | :--- | :--- | :--- |
-| Nguyên lý hệ thống thiết kế & cấu trúc token tham chiếu từ **ZEN Kaiz Design System** (`Designathon 2026`) | Dizai Studio / ZEN Kaiz (`https://zen-kaiz-ds.vercel.app`) | Free Reference / Tham khảo thiết kế | Tham khảo triết lý hệ màu Light/Carbon Dark, cấu trúc 5 mode token, typography 3-weight & chuyển động spring; **100% mã nguồn CSS, React components và SVG Brand Mark trong `src/` do đội thi tự viết mới hoàn toàn** (`ADR-006`). |
+| Nguyên lý hệ thống thiết kế & cấu trúc token tham chiếu từ **ZEN Kaiz Design System** (`Designathon 2026`) | Dizai Studio / ZEN Kaiz (`https://zen-kaiz-ds.vercel.app`) | Free Reference / Tham khảo thiết kế | Chỉ dùng ở giao diện giai đoạn `26–27/11` (`ADR-006`): tham khảo triết lý hệ màu Light/Carbon Dark, cấu trúc mode token & chuyển động spring. Từ `27–28/11` giao diện được **làm lại hoàn toàn** theo ngôn ngữ riêng *"Bằng chứng nổi khối"* (`ADR-009`); trong mã chỉ còn tên một số lớp tiện ích kế thừa (`zen-card`, `zen-focus`). **100% mã nguồn CSS, React components, bàn soi canvas và Brand Mark trong `src/` do đội thi tự viết.** |
 | Bảng tra mã BIN ngân hàng (`data/napas-bins.json`) | [VietQR Kit by Casso, danh sách BIN công khai](https://api.vietqr.io/v2/banks) | Nguồn công khai, điều khoản theo nhà cung cấp | 15 mã BIN và tên hiển thị để giải mã VietQR cục bộ (Layer 1 Deterministic Forensics). |
 
 ---
@@ -104,7 +118,7 @@ Import repo vào Vercel (Framework Next.js; region `sin1` đã khai báo trong `
 | `next` | `15.5.29` | MIT | Web framework full-stack (App Router, API Routes, SSR/SSE) |
 | `react` / `react-dom` | `19.3.1` | MIT | Xây dựng giao diện tương tác người dùng |
 | `typescript` | `5.9.3` | Apache-2.0 | Kiểm tra kiểu tĩnh toàn bộ mã nguồn |
-| `tailwindcss` / `@tailwindcss/postcss` | `4.3.5` | MIT | Hệ thống thiết kế Dual-Surface (Light B2C / Dark Ops) |
+| `tailwindcss` / `@tailwindcss/postcss` | `4.3.5` | MIT | Hệ token `--fs-*` của "Bằng chứng nổi khối": nền tối mặc định, `/guardian` & chủ đề sáng porcelain (`ADR-009`) |
 | `@supabase/supabase-js` | `2.119.2` | MIT | Kết nối Postgres, Full-Text Search & Realtime Broadcast |
 | `openai` | `4.104.0` | Apache-2.0 | SDK tương thích OpenAI gọi DeepSeek-V4.1-Flash chính chủ |
 | `zod` | `3.25.76` | MIT | Xác thực dữ liệu đầu vào API & PolicyRuleAST |
@@ -128,7 +142,8 @@ Import repo vào Vercel (Framework Next.js; region `sin1` đã khai báo trong `
 ### 6.1. Công cụ AI hỗ trợ phát triển (Development AI Agents)
 | Công cụ / Mô hình AI | Vai trò trong quy trình phát triển | Ghi chú |
 | :--- | :--- | :--- |
-| Claude (`Opus 5.5`, `medium–xhigh`) qua Claude Code | Orchestrator & Independent Full-Project Reviewer | Hết usage `25/11`–`27/11/2026` (Antigravity tạm thay); nhận lại vai trò từ `27/11/2026` |
+| Claude (`Opus 5.5`, `medium–xhigh`) qua Claude Code | Orchestrator & Independent Full-Project Reviewer; làm lại giao diện `T-042` (`ADR-009`) | Hết usage `25/11`–`27/11/2026` (Antigravity tạm thay); nhận lại vai trò từ `27/11/2026` |
+| Impeccable (skill thiết kế cho Claude Code, kèm subagent *finish reviewer* & *documenter*) | Quy trình thiết kế giao diện `T-042` | Chọn hướng thị giác, rà soát độc lập bản build theo ảnh chụp, sinh `DESIGN.md` từ code đã ship; mọi quyết định thiết kế do Team Lead duyệt |
 | Codex (`GPT Sol 6.2`, `xhigh`) | Lead Engineer & Independent Reviewer | Thiết kế kiến trúc, review độc lập Plan 3, security, evals |
 | Antigravity (`Gemini 4 Neon`, `xhigh`) | Lead Developer & Acting Orchestrator | Điều phối tạm thời, nghiên cứu, UI/UX & full-stack |
 | Gemini Pro (`Subagent Reviewer`) | Fresh-Context Branch Code Reviewer | Rà soát độc lập diff toàn nhánh cho Plan 0 và Plan 3 |
@@ -147,6 +162,6 @@ Import repo vào Vercel (Framework Next.js; region `sin1` đã khai báo trong `
 | :--- | :--- | :--- | :--- |
 | Dữ liệu tổng hợp kịch bản lừa đảo, 20 mẫu Threat KB & 6 cảnh báo lịch sử (`supabase/migrations/001_init.sql`, `src/shared/mocks.ts`, `src/shared/in-memory-repos.ts`) | Đội thi tự tổng hợp dựa trên các hình thái lừa đảo do Bộ Công an (A05) & Hiệp hội An ninh mạng Quốc gia (NCA) công bố | Mô phỏng giao dịch, ảnh bill giả, QR/URL phishing, tra cứu Threat KB & đồ thị Mule trong cuộc thi | 100% dữ liệu hư cấu tự sinh, không chứa thông tin cá nhân (PII) hay dữ liệu giao dịch thật |
 | File CSV mẫu tiếng Việt 5 dòng & 3 kịch bản diễn tập `SIMULATED_DRILL` (`src/components/ops/BatchUploadModal.tsx`, `src/app/api/ops/stress-test/route.ts`) | Đội thi tự biên soạn trong phiên Plan 3 | Kiểm thử tính năng tải lô CSV/JSON (`$0`) và diễn tập tải Đồ thị Mule (`MULE_RING`, `QUISHING_WAVE`, `ATO_BURST`) trên `/ops` | 100% dữ liệu hư cấu sử dụng tên miền `.example` chuẩn RFC 2606 và số tài khoản giả lập, không có PII thật |
-| Bộ dữ liệu kiểm chuẩn AI 82 tình huống & 6 mẫu tham khảo (`data/eval-cases.json`, `data/scam-patterns-seed.json`) | Đội thi tự biên soạn trong phiên Plan 1 (Lane 1) | Đánh giá Recall, FPR, độ trễ Layer 1, khả năng chống prompt injection và mô phỏng tác động luật Policy AST | 100% tình huống hư cấu sử dụng tên miền `.example`, không lấy dữ liệu khách hàng hoặc giao dịch thật |
+| Bộ dữ liệu kiểm chuẩn AI **116 tình huống** (73 dev để tinh chỉnh / 43 holdout chỉ để công bố số liệu, `ADR-007`) & 6 mẫu tham khảo (`data/eval-cases.json`, `data/scam-patterns-seed.json`) | Đội thi tự biên soạn từ Plan 1 (Lane 1), mở rộng ở Phase 4 & Tier B | Đánh giá Recall, FPR, độ trễ Layer 1, khả năng chống prompt injection và mô phỏng tác động luật Policy AST | 100% tình huống hư cấu sử dụng tên miền `.example`, không lấy dữ liệu khách hàng hoặc giao dịch thật |
 | 10 ảnh biên lai tổng hợp cho bộ eval (`data/eval-receipts/receipt-1..10.jpg`) | Codex (Lead Engineer) tự sinh bằng mã trong phiên `27/11` | Đánh giá nhánh biên lai giả (EXIF/ELA + Vision) trong `data/eval-cases.json` | 100% hình ảnh hư cấu sinh bằng mã, không chụp từ ứng dụng hay giao dịch thật |
 | 4 ảnh mẫu tổng hợp cho 1-Click Demo (`public/samples/sample-bill-tampered.jpg`, `sample-chat-shipper-4m.png`, `sample-quishing-qr.png`, `sample-marketplace-listing.png` — tin rao bán giá rẻ bất thường, Tier B) | Đội thi tự sinh bằng mã (`tests/consumer/generate-samples.ts`, dùng `sharp` + `qrcode`) | Kiểm thử soi EXIF/ELA, đọc QR và trải nghiệm demo 3 phút của BGK | 100% hình ảnh hư cấu (ngân hàng "DEMO Bank", tên/STK giả, domain `.example`), không chụp từ ứng dụng hay giao dịch thật |

@@ -48,7 +48,7 @@ const GUARDRAILS = [
 ];
 
 const LIMITS = [
-  'Bộ đánh giá là dữ liệu tổng hợp (108 ca, tách dev/holdout); hiệu năng trên dữ liệu thật cần kiểm chứng thêm.',
+  'Bộ đánh giá là dữ liệu tổng hợp (116 ca: 73 dev để tinh chỉnh, 43 holdout để công bố); hiệu năng trên dữ liệu thật cần kiểm chứng thêm.',
   'Phân tích ảnh bằng AI có thể dao động giữa các lần gọi; quyết định chặn mạnh luôn dựa trên luật xác định hoặc nhiều tín hiệu.',
   'Giới hạn tần suất hiện tính theo từng máy chủ; triển khai quy mô lớn cần bộ đếm dùng chung.',
   'Không thay thế xác thực sinh trắc học hay cảnh báo của ngân hàng/ví — FinShield là lớp "kiểm trước" bổ sung bằng bằng chứng.',

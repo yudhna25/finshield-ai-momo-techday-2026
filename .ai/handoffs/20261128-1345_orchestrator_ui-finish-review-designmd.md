@@ -15,5 +15,6 @@
 3. `T-021` dọn dữ liệu thử; Slide/Video (`T-017`..`T-019`) dùng ảnh `docs/design/after-20261128/`.
 
 ## 3. Lưu ý
+- `README.md`, `AGENTS.md`, `STATE.md` đã cập nhật theo hiện trạng `28/11` (report §6). Mỗi lần đóng task phải soát cả README (trạng thái, số test, số liệu) chứ không chỉ STATE/BACKLOG.
 - Deploy: push `main` không tự lên production (Vercel Hobby chặn tác giả Git); dùng Vercel MCP `create_deployment` với `gitSource {type: github, org: yudhna25, repo: finshield-ai-momo-techday-2026, ref: main, sha}`, `project: prj_46TQzqCgCNOIU9zCUSqZBC1fl1Qh`, `target: production`.
 - Khi máy bận, `tests/workspace/package-audit.test.ts` và `dev-route-isolation.test.ts` có thể hết giờ; xác nhận bằng `npx vitest run --no-file-parallelism` hoặc chạy riêng file.

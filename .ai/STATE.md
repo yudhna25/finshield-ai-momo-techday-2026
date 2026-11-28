@@ -6,8 +6,8 @@
 
 ## 1. Current Phase & Sprint Status
 
-- **Current Phase:** `Phase 4 — Production Deploy (T-014), Live Eval (T-015) & P1 Hardening (T-024..T-031)` *(cổng Full-Project Review: DONE `27/11 09:31`)*
-- **Next Gate:** **Human M3** tạo Supabase Free + Vercel Hobby + DeepSeek key → **`T-015A`** smoke DeepSeek (model id + Vision) → **`T-014`/`T-014A`** deploy có cổng `dbMode: supabase` → các lane sửa P1 (`T-024`..`T-030`) song song 28–29/11 → live eval trên holdout (`T-015`) → **`T-016`** Feature Freeze smoke `01/12`. Kết quả review: **3 cổng P0** (env/DB-mode, DeepSeek Vision, freeze auto-deploy), **9 P1**, **11 P2** — xem [Report Full-Project Review](./reports/20261127-0931_orchestrator_full-project-review.md). Trạng thái hợp nhất các lane:
+- **Current Phase:** `Phase 5 — Feature Freeze & Deliverables` *(Phase 4 DONE: production live `27/11`, live eval holdout, Phase 4c Tier A, Tier B, UI redesign `T-042` / `ADR-009` live + finish review `ship` `28/11 13:45`)*
+- **Next Gate:** Team Lead chạy bước tour `/ops` trên production → **`T-016`** smoke toàn vòng lặp + Feature Freeze `01/12` → **`T-021`** dọn dữ liệu thử production → **`T-017`/`T-018`/`T-019`** Slide PDF, Video MP4, Hướng dẫn sử dụng (ảnh `docs/design/after-20261128/`) → **`T-022`** nộp Google Form trước `18:00 03/12` → **`T-023`** Freeze Mode. Lịch sử hợp nhất các lane:
   - **Lane 1 (Khanh / M1):** `feat/lane-1-ai-core` (`d733ea3`) — **MERGED ON `main` (`7362230`) & WIRED END-TO-END**
   - **Lane 2 (Dương / M2):** `feat/consumer-shield-ui` (`e89351b`) — **MERGED ON `main` (`c76098e`)**
   - **Lane 3 (Team Lead / M3):** `feat/lane-3-ops-workspace` (`19d1085`) — **MERGED ON `main` (`54dc891`)**
