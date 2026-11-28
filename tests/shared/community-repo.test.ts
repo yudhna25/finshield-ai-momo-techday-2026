@@ -82,4 +82,71 @@ describe('in-memory CommunityRepo', () => {
     expect(ids).not.toContain(rejected.id);
     expect(ids).not.toContain(hidden.id);
   });
+
+  it('does not count THANKS as a report and still allows AGREE from the same device', async () => {
+    const repo = makeCommunity();
+    const post = await repo.createPost({
+      ...newPost, aiFlags: [], status: 'UNVERIFIED', clusterKey: 'thanks-cluster.example',
+    });
+
+    await repo.addComment({ postId: post.id, deviceHash: 'dev-a', quickReply: 'THANKS', status: 'VISIBLE' });
+    const afterThanks = await repo.addReport(post.id, 'dev-a', 'ip-thanks', 'THANKS');
+    expect(afterThanks.reportCount).toBe(0);
+    expect((await repo.getPost(post.id))?.reportCount).toBe(0);
+    expect(await repo.countReportsByCluster('thanks-cluster.example')).toBe(0);
+    expect(await repo.recentReportIpHashes(post.id, since)).toEqual([]);
+
+    const afterAgree = await repo.addReport(post.id, 'dev-a', 'ip-agree', 'AGREE');
+    expect(afterAgree.reportCount).toBe(1);
+    expect((await repo.getPost(post.id))?.reportCount).toBe(1);
+    expect(await repo.countReportsByCluster('thanks-cluster.example')).toBe(1);
+    expect(await repo.recentReportIpHashes(post.id, since)).toEqual(['ip-agree']);
+
+    await expect(repo.addReport(post.id, 'dev-a', 'ip-repeat', 'SAME_CALL')).rejects.toBeInstanceOf(DuplicateReportError);
+    const thanksAgain = await repo.addReport(post.id, 'dev-a', 'ip-thanks-2', 'THANKS');
+    expect(thanksAgain.reportCount).toBe(1);
+    expect(await repo.recentReportIpHashes(post.id, since)).toEqual(['ip-agree']);
+  });
+
+  it('invalidates the saved summary when a visible comment leaves VISIBLE with five visible comments left', async () => {
+    const repo = makeCommunity();
+    const post = await repo.createPost({ ...newPost, aiFlags: [], status: 'UNVERIFIED' });
+    const comments = [];
+    for (let i = 0; i < 6; i += 1) {
+      comments.push(await repo.addComment({
+        postId: post.id,
+        deviceHash: `dev-${i}`,
+        body: i === 0 ? 'Chi tiết nhạy cảm cần ẩn sau khi duyệt.' : `Bình luận số ${i}.`,
+        status: 'VISIBLE',
+      }));
+    }
+    expect((await repo.getPost(post.id))?.commentCount).toBe(6);
+
+    await repo.saveSummary({
+      postId: post.id,
+      summary: 'AI tóm tắt: Chi tiết nhạy cảm cần ẩn sau khi duyệt.',
+      commentCountAt: 6,
+      createdAt: since,
+    });
+    expect(await repo.getSummary(post.id)).not.toBeNull();
+
+    await repo.setCommentStatus(comments[0].id, 'HIDDEN');
+    expect((await repo.getPost(post.id))?.commentCount).toBe(5);
+    expect(await repo.getSummary(post.id)).toBeNull();
+
+    const refreshed = {
+      postId: post.id,
+      summary: 'AI tóm tắt mới sau khi ẩn bình luận.',
+      commentCountAt: 5,
+      createdAt: since,
+    };
+    await repo.saveSummary(refreshed);
+    await repo.setCommentStatus(comments[1].id, 'PENDING_REVIEW');
+    expect((await repo.getPost(post.id))?.commentCount).toBe(4);
+    expect(await repo.getSummary(post.id)).toBeNull();
+
+    await repo.saveSummary(refreshed);
+    await repo.setCommentStatus(comments[1].id, 'VISIBLE');
+    expect(await repo.getSummary(post.id)).toEqual(refreshed);
+  });
 });

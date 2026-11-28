@@ -360,6 +360,7 @@ function createInMemoryCommunityRepo(): CommunityRepo {
     },
     async addReport(postId, deviceHash, ipHash, kind) {
       const post = requirePost(postId);
+      if (kind === 'THANKS') return post;
       const postReports = reports.get(postId) ?? new Map();
       if (postReports.has(deviceHash)) throw new DuplicateReportError('Device already reported this post.');
       postReports.set(deviceHash, { ipHash, kind, createdAt: new Date().toISOString() });
@@ -405,6 +406,9 @@ function createInMemoryCommunityRepo(): CommunityRepo {
       const post = requirePost(comment.postId);
       const delta = Number(status === 'VISIBLE') - Number(comment.status === 'VISIBLE');
       posts.set(post.id, { ...post, commentCount: post.commentCount + delta });
+      if (comment.status === 'VISIBLE' && status !== 'VISIBLE') {
+        summaries.delete(comment.postId);
+      }
       const updated = { ...comment, status };
       comments.set(id, updated);
       return updated;
