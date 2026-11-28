@@ -1,9 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, QrCode, ShieldAlert, User } from 'lucide-react';
 import { useAppShell } from '@/components/shared/AppShell';
+import { OnboardingGroupSheet } from '@/components/community/OnboardingGroupSheet';
+import { readProfile, setGroup } from '@/components/community/device-profile';
 
 /**
  * Trang chủ tạm cho chế độ Người dùng trước khi bảng tin cộng đồng (Task 8) được ghép vào.
@@ -11,9 +13,21 @@ import { useAppShell } from '@/components/shared/AppShell';
  */
 export default function ConsumerHomePlaceholderPage() {
   const { openQrScanner } = useAppShell();
+  const [askGroup, setAskGroup] = useState(false);
+
+  useEffect(() => {
+    setAskGroup(!readProfile().onboarded);
+  }, []);
 
   return (
     <main className="mx-auto w-full max-w-[600px] px-4 py-6 sm:px-6 sm:py-8">
+      <OnboardingGroupSheet
+        open={askGroup}
+        onPick={(group) => {
+          setGroup(group);
+          setAskGroup(false);
+        }}
+      />
       <section className="zen-card p-5 sm:p-6">
         <h1 className="fs-display text-[clamp(30px,5vw,44px)] text-[var(--fs-ink-strong)]">
           Cộng đồng chống lừa đảo FinShield.

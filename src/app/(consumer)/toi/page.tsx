@@ -14,19 +14,18 @@ import {
   Sun,
 } from 'lucide-react';
 import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
-import type { RiskLevel } from '@/shared/types';
+import { readProfile, setGroup as saveGroup } from '@/components/community/device-profile';
+import type { RiskLevel, UserGroup } from '@/shared/types';
 
-const USER_GROUP_STORAGE_KEY = 'finshield.userGroup.v1';
 const LOCAL_HISTORY_KEY = 'finshield.recentChecks.v1';
 
 const USER_GROUPS = [
-  { id: 'student', label: 'Sinh viên', hint: 'Cảnh báo nhiều hơn về việc làm nhiệm vụ, học phí giả' },
-  { id: 'worker', label: 'Đi làm', hint: 'Cảnh báo giả ngân hàng, đầu tư, shipper đơn hàng' },
-  { id: 'older', label: 'Người lớn tuổi', hint: 'Cảnh báo giả công an, người thân cần gấp, cài ứng dụng lạ' },
-  { id: 'seller', label: 'Bán hàng online', hint: 'Cảnh báo ảnh biên lai giả, giả shipper, cọc mua hàng' },
+  { id: 'STUDENT', label: 'Sinh viên', hint: 'Cảnh báo nhiều hơn về việc làm nhiệm vụ, học phí giả' },
+  { id: 'WORKER', label: 'Đi làm', hint: 'Cảnh báo giả ngân hàng, đầu tư, shipper đơn hàng' },
+  { id: 'SENIOR', label: 'Người lớn tuổi', hint: 'Cảnh báo giả công an, người thân cần gấp, cài ứng dụng lạ' },
+  { id: 'ONLINE_SELLER', label: 'Bán hàng online', hint: 'Cảnh báo ảnh biên lai giả, giả shipper, cọc mua hàng' },
 ] as const;
 
-type UserGroupId = (typeof USER_GROUPS)[number]['id'];
 
 interface LocalCheckRecord {
   id: string;
@@ -78,15 +77,12 @@ const RESOURCE_LINKS = [
  */
 export default function ToiPage() {
   const { theme, config, toggleTheme, easyRead, toggleEasyRead } = useFinShieldTheme();
-  const [group, setGroup] = useState<UserGroupId | null>(null);
+  const [group, setGroup] = useState<UserGroup | null>(null);
   const [history, setHistory] = useState<LocalCheckRecord[]>([]);
 
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem(USER_GROUP_STORAGE_KEY);
-      if (USER_GROUPS.some((g) => g.id === saved)) {
-        setGroup(saved as UserGroupId);
-      }
+      setGroup(readProfile().group ?? null);
       const rawHistory = window.localStorage.getItem(LOCAL_HISTORY_KEY);
       if (rawHistory) {
         const parsed = JSON.parse(rawHistory) as unknown;
@@ -104,14 +100,9 @@ export default function ToiPage() {
     }
   }, []);
 
-  const selectGroup = (next: UserGroupId | null) => {
+  const selectGroup = (next: UserGroup | null) => {
     setGroup(next);
-    try {
-      if (next) window.localStorage.setItem(USER_GROUP_STORAGE_KEY, next);
-      else window.localStorage.removeItem(USER_GROUP_STORAGE_KEY);
-    } catch {
-      // Bỏ qua lỗi lưu trữ.
-    }
+    saveGroup(next ?? undefined);
   };
 
   return (
