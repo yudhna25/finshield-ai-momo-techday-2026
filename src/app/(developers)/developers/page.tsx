@@ -88,7 +88,7 @@ export default function DevelopersPortalPage() {
                   href="/trust"
                   className="zen-focus font-semibold text-[var(--fs-ink-strong)] underline decoration-[var(--fs-brand)] decoration-2 underline-offset-4 hover:decoration-[var(--fs-ink-strong)]"
                 >
-                  Trust Center &amp; AI Model Card →
+                  Trang minh bạch &amp; thông tin mô hình AI →
                 </Link>
               </li>
             </ul>

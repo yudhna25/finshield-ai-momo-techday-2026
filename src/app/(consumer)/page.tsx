@@ -53,7 +53,7 @@ function preloadResultUi() {
   void Promise.all([loadVerdictHero(), loadStreamCard(), loadForensics(), loadCoolingOff(), loadGuardian(), loadReportOps()]);
 }
 
-/* Bốn tầng soi — số đo lấy từ đánh giá đã công bố (Trust Center / holdout 27/11). */
+/* Bốn tầng soi — số đo lấy từ đánh giá đã công bố (Trang minh bạch /trust · holdout 27/11). */
 const LAYERS = [
   { tag: '1', name: 'Kiểm tra nhanh', body: 'Đọc mã QR, đường link và những câu dọa dẫm, thúc giục quen thuộc. Giao dịch bình thường xong ngay ở bước này.', measure: 'dưới 1 giây · miễn phí' },
   { tag: '2', name: 'So với vụ lừa đã biết', body: 'So tài khoản nhận tiền và trang web với các báo cáo lừa đảo của cộng đồng.', measure: 'số tài khoản được giữ kín' },
@@ -64,7 +64,7 @@ const LAYERS = [
 const HOLDOUT = [
   { value: '6/6', label: 'Ca rất nguy hiểm phát hiện đúng', lime: true },
   { value: '0/17', label: 'Lần báo nhầm giao dịch an toàn' },
-  { value: '15/20', label: 'Ca nguy hiểm phát hiện đúng' },
+  { value: '15/20', label: 'Ca nguy hiểm phát hiện đúng mức' },
   { value: '4/4', label: 'Lần bị cài câu đánh lừa AI vẫn bắt đúng' },
   { value: '~11đ', label: 'Chi phí AI mỗi lần kiểm tra' },
 ] as const;
@@ -326,7 +326,7 @@ export default function ConsumerShieldPage() {
               </h2>
               <p className="mt-2 text-[14px] text-[var(--fs-ink-muted)]">
                 Thử ngày 27/11/2026 trên các tình huống chưa từng dùng để tinh chỉnh.{' '}
-                <Link href="/trust" className="underline underline-offset-4">Trust Center</Link>
+                <Link href="/trust" className="underline underline-offset-4">Xem Trang minh bạch</Link>
               </p>
             </div>
             <dl className="grid grid-cols-2 gap-y-5 sm:grid-cols-5">

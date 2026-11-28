@@ -5,7 +5,7 @@ import { StoryExperience } from '@/components/consumer/StoryExperience';
 export const metadata: Metadata = {
   title: 'Câu chuyện — FinShield AI',
   description:
-    'Hành trình 5 chương về FinShield AI: vấn đề thao túng tâm lý, bằng chứng X-Ray & Kill-Chain, mạng an toàn gia đình, vòng lặp Agentic Ops và Trust Center.',
+    'Câu chuyện 5 chương về FinShield AI: vì sao người bị lừa vẫn tự chuyển tiền, cách chỉ rõ lý do cảnh báo, người thân cùng xem, chuyên viên chặn kẻ gian và kết quả thử nghiệm.',
 };
 
 export default function StoryPage() {

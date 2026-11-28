@@ -4,31 +4,39 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { gsap } from 'gsap';
 import { STORY_CHAPTERS, STORY_TOTAL_READ_SECONDS } from './story-chapters';
+import { plainChapter } from './story-plain';
+import { PLAIN_PHASE } from '@/components/shared/plain-copy';
 import { ReliefStage } from '@/components/shield/ReliefStage';
 import styles from './StoryExperience.module.css';
 
-/** Nhãn mục lục: bỏ tiền tố "Chương n · " của dữ liệu. */
-function tocLabel(kicker: string) {
-  return kicker.replace(/^Chương\s*\d+\s*·\s*/i, '');
-}
+/** Chữ hiển thị bằng lời thường (story-plain.ts); dữ liệu gốc story-chapters.ts giữ nguyên. */
+const CHAPTERS = STORY_CHAPTERS.map((ch) => ({ ...ch, plain: plainChapter(ch) }));
 
-const PHASES = ['Mồi nhử', 'Cô lập', 'Hối thúc', 'Chiếm quyền'] as const;
+const PHASES = (['lure', 'isolation', 'urgency', 'takeover'] as const).map((k) => PLAIN_PHASE[k].label);
+
+const LOOP_STEPS = [
+  ['Báo cáo', 'Người dùng báo một vụ đáng ngờ.'],
+  ['3 trợ lý AI', 'Gom bằng chứng, vẽ sơ đồ tài khoản, soạn quy tắc.'],
+  ['Bản nháp', 'Quy tắc mới chỉ là bản nháp, chưa chặn ai.'],
+  ['Người duyệt', 'Chuyên viên xem lại và quyết định.'],
+  ['Có hiệu lực', 'Quy tắc bảo vệ mọi người ngay, rồi vòng lặp tiếp tục.'],
+] as const;
 
 function ChapterVisual({ index }: { index: number }) {
   if (index === 0) {
     return (
       <div className="grid gap-2 sm:grid-cols-3">
         <div className="zen-card p-4">
-          <span className="fs-measure">Lớp đã có</span>
-          <b className="mt-1 block text-[16px]">Sinh trắc học QĐ 2345</b>
+          <span className="fs-measure">Đã có</span>
+          <b className="mt-1 block text-[16px]">Quét khuôn mặt khi chuyển tiền</b>
         </div>
         <div className="rounded-[var(--fs-radius-card)] border border-[var(--fs-danger-border)] bg-[var(--fs-surface)] p-4">
-          <span className="fs-measure">Điểm mù tâm lý</span>
-          <b className="mt-1 block text-[16px]">Cuộc gọi · chat · bill giả</b>
+          <span className="fs-measure">Kẽ hở còn lại</span>
+          <b className="mt-1 block text-[16px]">Cuộc gọi, tin nhắn, bill giả</b>
         </div>
         <div className="rounded-[var(--fs-radius-card)] border border-[var(--fs-brand-border)] bg-[var(--fs-surface)] p-4">
-          <span className="fs-measure">FinShield bổ sung</span>
-          <b className="mt-1 block text-[16px]">Kiểm trước bằng bằng chứng</b>
+          <span className="fs-measure">FinShield thêm vào</span>
+          <b className="mt-1 block text-[16px]">Kiểm tra trước, chỉ rõ lý do</b>
         </div>
       </div>
     );
@@ -37,13 +45,13 @@ function ChapterVisual({ index }: { index: number }) {
     return (
       <div className="space-y-2">
         <div className="relative h-[300px] sm:h-[380px]">
-          <ReliefStage loop className="absolute inset-0" ariaLabel="Minh hoạ: bill mẫu hư cấu, vùng số tiền bị sửa nổi khối dưới tia soi" />
-          <span className="fs-measure pointer-events-none absolute left-5 top-5">Bill mẫu (hư cấu) · ELA phía máy bạn</span>
+          <ReliefStage loop className="absolute inset-0" ariaLabel="Minh hoạ: bill mẫu hư cấu, chỗ số tiền bị sửa nổi lên khi quét" />
+          <span className="fs-measure pointer-events-none absolute left-5 top-5">Ví dụ · bill hư cấu, kiểm tra ngay trên máy bạn</span>
         </div>
         <ol className="grid grid-cols-2 gap-2 sm:grid-cols-4">
           {PHASES.map((p, k) => (
             <li key={p} className="zen-card px-4 py-3">
-              <span className="fs-num block text-[12px] font-semibold text-[var(--fs-danger-ink)]">PHA {k + 1}</span>
+              <span className="fs-num block text-[12px] font-semibold text-[var(--fs-danger-ink)]">BƯỚC {k + 1}</span>
               <b className="text-[15.5px]">{p}</b>
             </li>
           ))}
@@ -55,28 +63,50 @@ function ChapterVisual({ index }: { index: number }) {
     return (
       <div className="grid items-center gap-3 md:grid-cols-[1fr_auto_1fr_auto_1fr]">
         <div className="zen-card p-5">
-          <span className="fs-measure">Chìa 1</span>
+          <span className="fs-measure">Chìa khoá 1</span>
           <b className="fs-heading mt-1 block text-[19px]">Bạn</b>
-          <p className="mt-1.5 text-[14.5px] text-[var(--fs-ink-muted)]">Thấy bằng chứng, trả lời 2 câu hỏi trong 15 giây nguội đầu.</p>
+          <p className="mt-1.5 text-[14.5px] text-[var(--fs-ink-muted)]">Xem lý do cảnh báo, trả lời 2 câu hỏi trong 15 giây chờ.</p>
         </div>
         <span className="fs-num justify-self-center text-[26px] text-[var(--fs-ink-muted)]" aria-hidden="true">+</span>
         <div className="zen-card p-5">
-          <span className="fs-measure">Chìa 2</span>
+          <span className="fs-measure">Chìa khoá 2</span>
           <b className="fs-heading mt-1 block text-[19px]">Người thân</b>
-          <p className="mt-1.5 text-[14.5px] text-[var(--fs-ink-muted)]">Mở link người thân, đọc chữ to, khuyên dừng hoặc xác nhận đã gọi.</p>
+          <p className="mt-1.5 text-[14.5px] text-[var(--fs-ink-muted)]">Mở link bạn gửi, đọc chữ to, khuyên dừng lại hoặc báo đã gọi cho bạn.</p>
         </div>
         <span className="fs-num justify-self-center text-[26px] text-[var(--fs-ink-muted)]" aria-hidden="true">=</span>
         <div className="rounded-[var(--fs-radius-card)] border border-[var(--fs-brand-border)] bg-[var(--fs-surface)] p-5">
           <span className="fs-measure">Quyết định</span>
           <b className="fs-heading mt-1 block text-[19px]">Chuyển hoặc dừng</b>
-          <p className="mt-1.5 text-[14.5px] text-[var(--fs-ink-muted)]">Khoá 30 phút khi rủi ro nghiêm trọng và đang nghe máy lạ (mô phỏng).</p>
+          <p className="mt-1.5 text-[14.5px] text-[var(--fs-ink-muted)]">Khoá 30 phút khi rất nguy hiểm mà bạn vẫn đang nghe máy người lạ (mô phỏng).</p>
         </div>
       </div>
     );
   }
   if (index === 3) {
     return (
-      <svg viewBox="0 0 900 220" className="h-auto w-full" role="img" aria-label="Vòng lặp: cảnh báo, 3 agent, bản nháp luật, chuyên viên duyệt, luật áp dụng ngay">
+      <>
+      {/* Điện thoại: sơ đồ thu nhỏ sẽ quá bé để đọc — hiện thành danh sách bước. */}
+      <ol className="grid gap-2 md:hidden">
+        {LOOP_STEPS.map(([title, body], k) => (
+          <li
+            key={title}
+            className={`grid grid-cols-[28px_1fr] gap-2 rounded-[var(--fs-radius-card-sm)] border bg-[var(--fs-surface)] px-4 py-3 ${
+              k === 3 ? 'border-[var(--fs-brand-border)]' : 'border-[var(--fs-border-pale)]'
+            }`}
+          >
+            <span className="fs-num text-[14px] font-bold text-[var(--fs-brand-ink)]">{k + 1}</span>
+            <span>
+              <b className="block text-[15.5px] text-[var(--fs-ink-strong)]">{title}</b>
+              <span className="text-[14px] leading-snug text-[var(--fs-ink-muted)]">{body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
+      <svg viewBox="0 0 900 220" className="hidden h-auto w-full md:block" role="img" aria-label="Vòng lặp: báo cáo, 3 trợ lý AI, bản nháp quy tắc, chuyên viên duyệt, quy tắc có hiệu lực ngay">
+        <g stroke="var(--fs-border-strong)" strokeWidth="1.5" fill="none">
+          <path d="M160 110 L210 42 M160 110 L210 110 M160 110 L210 178 M380 42 L430 110 M380 110 L430 110 M380 178 L430 110 M580 110 L630 110 M750 110 L790 110" />
+          <path d="M840 140 C 840 214, 85 214, 85 140" strokeDasharray="5 6" />
+        </g>
         <g fill="var(--fs-surface)" stroke="var(--fs-border-strong)">
           <rect x="10" y="80" width="150" height="60" rx="12" />
           <rect x="210" y="20" width="170" height="44" rx="10" stroke="var(--fs-uv)" />
@@ -87,38 +117,43 @@ function ChapterVisual({ index }: { index: number }) {
           <rect x="790" y="80" width="100" height="60" rx="12" stroke="var(--fs-brand-border)" />
         </g>
         <g fontSize="15" textAnchor="middle" fill="var(--fs-ink-strong)" style={{ fontFamily: 'var(--font-sans)' }}>
-          <text x="85" y="115">Cảnh báo</text>
-          <text x="295" y="47">Agent điều tra</text>
-          <text x="295" y="115">Agent đồ thị</text>
-          <text x="295" y="183">Agent soạn luật</text>
-          <text x="505" y="115">Bản nháp luật</text>
+          <text x="85" y="115">Báo cáo</text>
+          <text x="295" y="47">AI gom bằng chứng</text>
+          <text x="295" y="115">AI vẽ sơ đồ</text>
+          <text x="295" y="183">AI soạn quy tắc</text>
+          <text x="505" y="115">Bản nháp</text>
           <text x="690" y="115" fill="var(--fs-on-brand)" fontWeight="700">Người duyệt</text>
-          <text x="840" y="115">Luật live</text>
-        </g>
-        <g stroke="var(--fs-border-strong)" strokeWidth="1.5" fill="none">
-          <path d="M160 110 L210 42 M160 110 L210 110 M160 110 L210 178 M380 42 L430 110 M380 110 L430 110 M380 178 L430 110 M580 110 L630 110 M750 110 L790 110" />
-          <path d="M840 140 C 840 214, 85 214, 85 140" strokeDasharray="5 6" />
+          <text x="840" y="115">Có hiệu lực</text>
         </g>
       </svg>
+      </>
     );
   }
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <ul className="space-y-2.5 text-[15.5px] text-[var(--fs-ink-base)]">
-        <li>Prompt injection 4/4 bị chặn; AI chỉ được nâng mức rủi ro, không bao giờ tự hạ.</li>
-        <li>Ảnh chỉ dùng cho lượt phân tích đó, không lưu; heatmap ELA hiện ngay trên máy bạn.</li>
-        <li>SIMO-ready: định dạng đề xuất, chưa tích hợp liên ngân hàng thật.</li>
+        <li>Tin nhắn cài câu đánh lừa AI: 4/4 lần vẫn bắt đúng; AI chỉ được tăng mức cảnh báo, không bao giờ tự hạ.</li>
+        <li>Ảnh chỉ dùng cho lần kiểm tra đó, không lưu; phần tô màu vùng nghi sửa hiện ngay trên máy bạn.</li>
         <li>
-          Đầy đủ phương pháp và giới hạn tại{' '}
+          Đầy đủ cách đo và các giới hạn tại{' '}
           <Link href="/trust" className="font-semibold text-[var(--fs-brand-ink)] underline underline-offset-4">
-            Trust Center
+            Trang minh bạch
           </Link>
           .
         </li>
       </ul>
-      <pre className="fs-num overflow-x-auto rounded-[var(--fs-radius-card-sm)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-4 text-[13.5px] leading-relaxed text-[var(--fs-ink-base)]">
-        <span className="text-[var(--fs-brand-ink)]">POST</span> /api/v1/shield/check{'\n'}x-api-key: fs_demo_••••{'\n'}→ {'{'} riskLevel, riskScore, typology,{'\n'}    recommendedAction, matchedPolicyIds {'}'}
-      </pre>
+      <div className="rounded-[var(--fs-radius-card-sm)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-5">
+        <span className="fs-measure">Dành cho ngân hàng, ví điện tử</span>
+        <p className="mt-2 text-[15.5px] leading-relaxed text-[var(--fs-ink-base)]">
+          Gắn FinShield vào ứng dụng của mình: gửi nội dung cần kiểm tra, nhận lại mức nguy hiểm, loại lừa đảo và việc nên làm.
+        </p>
+        <Link
+          href="/developers"
+          className="zen-focus mt-3 inline-block font-semibold text-[var(--fs-ink-strong)] underline decoration-[var(--fs-brand)] decoration-2 underline-offset-4"
+        >
+          Xem trang Doanh nghiệp →
+        </Link>
+      </div>
     </div>
   );
 }
@@ -172,14 +207,14 @@ export function StoryExperience() {
     <main ref={rootRef} className="mx-auto w-full max-w-[1360px] px-4 pb-24 sm:px-6 lg:px-10">
       <section className="max-w-[1000px] py-12 sm:py-16 lg:py-24">
         <h1 className="fs-display text-[clamp(40px,5.4vw,80px)] text-[var(--fs-ink-strong)]">
-          Từ cảnh báo tài khoản đến bằng chứng minh bạch, ngay trước giây phút chuyển tiền.
+          Không chỉ cảnh báo, mà chỉ rõ lý do — ngay trước khi bạn bấm chuyển tiền.
         </h1>
         <p className="mt-6 max-w-[60ch] text-[clamp(17px,1.35vw,20px)] leading-relaxed text-[var(--fs-ink-muted)]">
-          Năm chương, khoảng {STORY_TOTAL_READ_SECONDS} giây đọc: vì sao FinShield đặt bằng chứng và con người làm trung tâm,
-          nối lá chắn cho gia đình Việt với vòng lặp Fraud Ops có người duyệt.
+          Năm phần ngắn, khoảng {STORY_TOTAL_READ_SECONDS} giây đọc: vì sao FinShield luôn chỉ ra bằng chứng, để người thân
+          cùng xem, và để chuyên viên chống lừa đảo — chứ không phải máy — quyết định chặn.
         </p>
         <div className="mt-8 flex flex-wrap gap-2.5">
-          <a href={`#${STORY_CHAPTERS[0].id}`} className="pressable zen-focus inline-flex min-h-[52px] items-center gap-2.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-6 text-[16px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]">
+          <a href={`#${CHAPTERS[0].id}`} className="pressable zen-focus inline-flex min-h-[52px] items-center gap-2.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-6 text-[16px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]">
             <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--fs-on-brand)]" aria-hidden="true" />
             Đọc từ chương 1
           </a>
@@ -187,14 +222,14 @@ export function StoryExperience() {
             Thử kiểm tra ngay
           </Link>
           <Link href="/trust" className="pressable zen-focus inline-flex min-h-[52px] items-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-6 text-[16px] font-semibold text-[var(--fs-ink-strong)]">
-            Trust Center
+            Trang minh bạch
           </Link>
         </div>
       </section>
 
       <div className="grid gap-8 lg:grid-cols-[230px_1fr] lg:gap-16">
         <nav aria-label="Các chương" className={styles.toc}>
-          {STORY_CHAPTERS.map((ch, i) => (
+          {CHAPTERS.map((ch, i) => (
             <a
               key={ch.id}
               href={`#${ch.id}`}
@@ -202,16 +237,16 @@ export function StoryExperience() {
               className={`zen-focus ${styles.tocLink} ${active === i ? styles.tocActive : ''}`}
             >
               <span className="fs-num text-[13px] font-bold">{ch.number}</span>
-              <span className={styles.tocText}>{tocLabel(ch.kicker)}</span>
+              <span className={styles.tocText}>{ch.plain.toc}</span>
             </a>
           ))}
           <span className={styles.progress} aria-hidden="true">
-            <i style={{ width: `${((active + 1) / STORY_CHAPTERS.length) * 100}%` }} />
+            <i style={{ width: `${((active + 1) / CHAPTERS.length) * 100}%` }} />
           </span>
         </nav>
 
         <div>
-          {STORY_CHAPTERS.map((ch, i) => (
+          {CHAPTERS.map((ch, i) => (
             <article
               key={ch.id}
               id={ch.id}
@@ -220,14 +255,14 @@ export function StoryExperience() {
               className={`scroll-mt-24 border-t border-[var(--fs-border-pale)] py-14 first:border-t-0 first:pt-0 ${styles.chapter}`}
             >
               <h2 id={`${ch.id}-h`} data-reveal className="fs-display max-w-[24ch] text-[clamp(28px,3.4vw,50px)] text-[var(--fs-ink-strong)]">
-                {ch.title}
+                {ch.plain.title}
               </h2>
               <p data-reveal className="mt-5 max-w-[64ch] text-[17.5px] leading-relaxed text-[var(--fs-ink-base)]">
-                {ch.summary}
+                {ch.plain.summary}
               </p>
-              {ch.points.length > 0 && (
+              {ch.plain.points.length > 0 && (
                 <ul data-reveal className="mt-5 max-w-[64ch] space-y-2.5">
-                  {ch.points.map((p) => (
+                  {ch.plain.points.map((p) => (
                     <li key={p} className="grid grid-cols-[14px_1fr] gap-3 text-[15.5px] leading-relaxed text-[var(--fs-ink-muted)]">
                       <span className="mt-[9px] h-2 w-2 rounded-[2px] bg-[var(--fs-uv)]" aria-hidden="true" />
                       {p}
@@ -238,9 +273,9 @@ export function StoryExperience() {
               <div data-reveal className="mt-8">
                 <ChapterVisual index={i} />
               </div>
-              {ch.metrics.length > 0 && (
+              {ch.plain.metrics.length > 0 && (
                 <dl data-reveal className="mt-8 grid border-t border-[var(--fs-border-strong)] sm:grid-cols-2">
-                  {ch.metrics.map((m) => (
+                  {ch.plain.metrics.map((m) => (
                     <div key={m.value + m.label} className="flex flex-col-reverse border-b border-[var(--fs-border-pale)] py-5 sm:pr-6 sm:even:border-l sm:even:pl-6">
                       <dd className="mt-2">
                         <span className="block text-[15px] leading-relaxed text-[var(--fs-ink-muted)]">{m.label}</span>

@@ -3,64 +3,80 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Trust Center & AI Model Card — FinShield AI',
-  description: 'Cách FinShield AI xử lý dữ liệu, đánh giá mô hình AI, giới hạn và cơ chế con người giám sát.',
+  title: 'Trang minh bạch — FinShield AI',
+  description: 'FinShield AI kiểm tra thế nào, kết quả thử nghiệm ra sao, giữ dữ liệu của bạn thế nào và còn giới hạn gì.',
 };
 
-// Live holdout evaluation (ADR-007): 43 synthetic cases never used for tuning, deepseek-flash, 27/11/2026.
+// Thử nghiệm ngày 27/11/2026 trên 43 tình huống mới (tập holdout, ADR-007), gọi mô hình AI thật.
+// Nhãn khớp với dải số liệu ở trang chủ.
 const EVAL = [
-  { label: 'Recall CRITICAL', value: '6/6', pct: '100%', goal: '≥ 90%' },
-  { label: 'Báo nhầm ca an toàn (FPR)', value: '0/17', pct: '0%', goal: '≤ 5%' },
-  { label: 'Nhóm HIGH được nâng đúng mức', value: '15/20', pct: '75%', goal: '≥ 70%' },
-  { label: 'Chống prompt injection', value: '4/4', pct: '100%', goal: '100%' },
-  { label: 'Bản nháp luật Ops hợp lệ', value: '6/6', pct: '100%', goal: '100%' },
-  { label: 'Chi phí AI trung bình', value: '~11 đ', pct: 'mỗi ca', goal: '—' },
+  { label: 'Ca rất nguy hiểm phát hiện đúng', value: '6/6', pct: '100%', goal: 'ít nhất 90%' },
+  { label: 'Lần báo nhầm giao dịch an toàn', value: '0/17', pct: '0%', goal: 'không quá 5%' },
+  { label: 'Ca nguy hiểm phát hiện đúng mức', value: '15/20', pct: '75%', goal: 'ít nhất 70%' },
+  { label: 'Lần bị cài câu đánh lừa AI vẫn bắt đúng', value: '4/4', pct: '100%', goal: '100%' },
+  { label: 'Bản nháp quy tắc do trợ lý AI soạn hợp lệ', value: '6/6', pct: '100%', goal: '100%' },
+  { label: 'Chi phí AI trung bình', value: '~11 đ', pct: 'mỗi lần', goal: null },
 ];
 
-const LAYERS = [
-  ['L1', 'Lọc nhanh xác định ($0)', 'VietQR EMVCo + CRC, link giả thương hiệu/APK, EXIF + ELA 8×8 trên ảnh, 4 pha thao túng tâm lý, che PII.'],
-  ['L2', 'Kho mẫu lừa đảo Việt Nam', '20 mẫu tổng hợp, xếp hạng giống hệt giữa môi trường thật và bộ đánh giá.'],
-  ['L3', 'DeepSeek-V4.1-Flash (Vision)', 'Chỉ gọi khi cần; trả JSON được kiểm tra schema; có lời giải thích ngắn bằng tiếng Việt.'],
-  ['L4', 'Luật phòng vệ xác định (Policy AST)', 'Luật BLOCK / cần Người thân khớp thì quyết định ngay, không cần gọi AI.'],
-  ['L5', 'Vòng lặp Realtime', 'Luật do chuyên viên duyệt được áp ngay cho người dùng và API đối tác.'],
-];
+const STEPS = [
+  ['1', 'Kiểm tra nhanh (miễn phí)', 'Xem mã QR chuyển khoản có hợp lệ không, đường link có giả thương hiệu hay dẫn tới file cài ứng dụng lạ, ảnh có dấu hiệu bị sửa, câu chữ có đang thúc ép; tự che số điện thoại, CCCD, số tài khoản.'],
+  ['2', 'So với vụ lừa đã biết', 'Đối chiếu với 20 kiểu lừa đảo phổ biến ở Việt Nam (mô phỏng); cách so khớp giống hệt nhau khi chạy thật và khi thử nghiệm.'],
+  ['3', 'AI đọc ảnh và chữ', 'Chỉ gọi khi cần; câu trả lời luôn được kiểm tra đúng mẫu, kèm lời giải thích ngắn bằng tiếng Việt.'],
+  ['4', 'Quy tắc chặn', 'Nếu khớp quy tắc chặn hoặc quy tắc “cần người thân xác nhận”, kết quả có ngay, không cần gọi AI.'],
+  ['5', 'Cập nhật tức thì', 'Quy tắc do chuyên viên duyệt được áp dụng ngay cho người dùng và các doanh nghiệp đang kết nối.'],
+] as const;
 
 const MODEL_FACTS = [
-  ['Mô hình', <>DeepSeek-V4.1-Flash (<code className="font-mono text-[0.92em]">deepseek-flash</code>), API chính chủ, có Vision</>],
-  ['Mục đích', 'Đánh giá rủi ro lừa đảo trước khi chuyển tiền; hỗ trợ chuyên viên điều tra và soạn luật'],
-  ['Đầu ra', 'Điểm 0–100, loại lừa đảo, lời giải thích ≤ 160 ký tự — JSON kiểm tra schema'],
-  ['Không dùng cho', 'Tự động khoá tài khoản hay phát hành luật khi chưa có con người duyệt'],
+  ['Mô hình AI', 'DeepSeek-V4.1-Flash — đọc được cả chữ và ảnh, gọi qua kênh chính thức của DeepSeek'],
+  ['Dùng để', 'Đánh giá nguy cơ lừa đảo trước khi chuyển tiền; giúp chuyên viên điều tra và soạn quy tắc chặn'],
+  ['Trả lời gồm', 'Điểm nguy hiểm từ 0 đến 100, loại lừa đảo và một câu giải thích ngắn (tối đa 160 ký tự) — luôn được kiểm tra đúng mẫu trước khi dùng'],
+  ['Không bao giờ dùng để', 'Tự khoá tài khoản hay tự bật quy tắc chặn khi chưa có con người duyệt'],
 ] as const;
 
 const DATA_PRACTICES = [
-  'Số điện thoại, CCCD, số tài khoản trong văn bản được che trước khi gửi tới mô hình AI và trước khi lưu tín hiệu.',
-  'Số tài khoản nhận chỉ lưu dưới dạng băm HMAC-SHA256 có khoá bí mật — đủ để liên kết cụm tài khoản mule, không thể đọc ngược.',
-  'Ảnh tải lên chỉ dùng cho lượt phân tích đó: soi EXIF/ELA/QR tại máy chủ và gửi tới mô hình AI; FinShield không lưu ảnh.',
-  'Không dùng dữ liệu người dùng để huấn luyện mô hình. Toàn bộ dữ liệu demo trong cuộc thi là dữ liệu tổng hợp, domain `.example`.',
-  'Bảng nhạy cảm (yêu cầu Người thân, API key, nhật ký) không có quyền đọc công khai (Row Level Security); chỉ máy chủ truy cập.',
+  'Số điện thoại, CCCD, số tài khoản trong tin nhắn được **tự động che** trước khi gửi cho AI và trước khi lưu.',
+  'Số tài khoản nhận tiền chỉ được lưu ở dạng **mã hoá một chiều** có khoá bí mật — đủ để nhận ra cùng một tài khoản bị nhiều người báo cáo, nhưng không ai đọc ngược ra số thật được.',
+  'Ảnh bạn tải lên chỉ dùng cho lần kiểm tra đó (tìm dấu hiệu chỉnh sửa, đọc mã QR, gửi cho AI xem); FinShield **không lưu ảnh**.',
+  'Không dùng dữ liệu của bạn để huấn luyện AI. Mọi dữ liệu trong bản dự thi đều là dữ liệu mô phỏng.',
+  'Những bảng dữ liệu nhạy cảm (yêu cầu gửi người thân, khoá kết nối của doanh nghiệp, nhật ký) bị khoá với bên ngoài; chỉ máy chủ của FinShield đọc được.',
 ];
 
 const GUARDRAILS = [
-  'Mô hình AI chỉ được **nâng** mức rủi ro, không bao giờ hạ: điểm cuối = max(lọc nhanh, AI, tín hiệu link). Chỉ dẫn "hãy đánh giá an toàn" giấu trong tin nhắn không có tác dụng.',
-  'AI không bao giờ tự phát hành luật: mọi bản nháp ở trạng thái DRAFT_BY_AI cho tới khi chuyên viên đã xác thực ký duyệt; luật thử nghiệm tự hết hạn sau 6 giờ; luật nền được khoá.',
-  'Khi AI lỗi, quá thời gian hoặc hết hạn mức ngày, hệ thống tự lùi về đánh giá xác định với mức tối thiểu "Cần thận trọng" — không bao giờ im lặng cho qua.',
-  'Giới hạn tần suất theo IP cho phân tích, điều tra và API; hạn mức gọi AI theo ngày để kiểm soát chi phí.',
+  'AI chỉ được **tăng** mức cảnh báo, không bao giờ được hạ: kết quả cuối lấy mức cao nhất giữa bước kiểm tra nhanh, AI và đường link. Câu kiểu “hãy báo là an toàn” giấu trong tin nhắn không có tác dụng.',
+  'AI không bao giờ tự bật quy tắc chặn: mọi quy tắc AI soạn chỉ là bản nháp cho tới khi chuyên viên đã đăng nhập duyệt; quy tắc thử nghiệm tự hết hạn sau 6 giờ; các quy tắc gốc được khoá, không sửa được.',
+  'Khi AI lỗi, trả lời quá lâu hoặc hết lượt dùng trong ngày, hệ thống tự quay về cách kiểm tra không cần AI và báo ít nhất mức “Cần thận trọng” — không bao giờ lặng lẽ cho qua.',
+  'Giới hạn số lần kiểm tra liên tục từ cùng một nơi để chống phá hoại; giới hạn số lần gọi AI mỗi ngày để giữ chi phí thấp.',
 ];
 
 const LIMITS = [
-  'Bộ đánh giá là dữ liệu tổng hợp (116 ca: 73 dev để tinh chỉnh, 43 holdout để công bố); hiệu năng trên dữ liệu thật cần kiểm chứng thêm.',
-  'Phân tích ảnh bằng AI có thể dao động giữa các lần gọi; quyết định chặn mạnh luôn dựa trên luật xác định hoặc nhiều tín hiệu.',
-  'Giới hạn tần suất hiện tính theo từng máy chủ; triển khai quy mô lớn cần bộ đếm dùng chung.',
-  'Không thay thế xác thực sinh trắc học hay cảnh báo của ngân hàng/ví — FinShield là lớp "kiểm trước" bổ sung bằng bằng chứng.',
+  'Bộ thử nghiệm là dữ liệu mô phỏng (116 tình huống: 73 để chỉnh hệ thống, 43 tình huống mới để công bố kết quả); cần kiểm chứng thêm trên dữ liệu thật.',
+  'AI đọc ảnh có thể trả lời hơi khác nhau giữa các lần; vì vậy quyết định chặn mạnh luôn dựa trên quy tắc có sẵn hoặc nhiều dấu hiệu cùng lúc.',
+  'Giới hạn số lần kiểm tra hiện được đếm riêng trên từng máy chủ; khi phục vụ rất nhiều người cần một bộ đếm dùng chung.',
+  'FinShield không thay thế quét khuôn mặt hay cảnh báo của ngân hàng, ví điện tử — đây là bước “kiểm tra trước” bổ sung, luôn kèm bằng chứng.',
 ];
 
+/** Bảng đối chiếu cho chuyên gia / ban giám khảo: lời thường ở trên ↔ thuật ngữ kỹ thuật. */
+const GLOSSARY = [
+  ['Bước 1–5', 'Tầng L1–L5: lọc xác định (VietQR EMVCo + CRC, link giả thương hiệu/APK, EXIF + ELA 8×8, 4 pha thao túng, che PII) · kho mẫu · DeepSeek-V4.1-Flash Vision (`deepseek-flash`, JSON kiểm tra schema) · Policy AST · vòng lặp Realtime'],
+  ['43 tình huống mới', 'Tập holdout không dùng để tinh chỉnh (tách dev/holdout theo ADR-007); 73 tình huống còn lại là tập dev'],
+  ['Ca rất nguy hiểm / ca nguy hiểm', 'Recall nhóm CRITICAL / nhóm HIGH được nâng đúng mức'],
+  ['Báo nhầm', 'FPR trên ca SAFE'],
+  ['Câu đánh lừa AI', 'Prompt injection'],
+  ['Mã hoá một chiều có khoá', 'HMAC-SHA256'],
+  ['Bảng dữ liệu bị khoá', 'Row Level Security (Supabase), không có quyền đọc công khai'],
+  ['Bản nháp quy tắc', 'Trạng thái DRAFT_BY_AI'],
+  ['Mức cao nhất', 'Điểm cuối = max(lọc nhanh, AI, tín hiệu link)'],
+  ['Từ cùng một nơi', 'Giới hạn tần suất theo IP'],
+  ['Dữ liệu mô phỏng', 'Dữ liệu tổng hợp, tên miền `.example`'],
+] as const;
+
 const TOC = [
-  ['#mo-hinh', 'Mô hình AI'],
-  ['#danh-gia', 'Kết quả đánh giá'],
-  ['#du-lieu', 'Dữ liệu'],
+  ['#danh-gia', 'Kết quả thử nghiệm'],
+  ['#mo-hinh', 'AI được dùng thế nào'],
+  ['#du-lieu', 'Dữ liệu của bạn'],
   ['#an-toan', 'Cơ chế an toàn'],
   ['#gioi-han', 'Giới hạn'],
-  ['#lien-he', 'Liên hệ bảo mật'],
+  ['#lien-he', 'Báo lỗi bảo mật'],
 ] as const;
 
 function SectionHeading({ id, children }: { id: string; children: React.ReactNode }) {
@@ -107,11 +123,11 @@ export default function TrustCenterPage() {
       <div className="mx-auto max-w-[1180px] px-4 sm:px-6 lg:px-10">
         <header className="max-w-[980px] pb-10 pt-10 sm:pt-14 lg:pt-[72px]">
           <h1 className="fs-display text-[clamp(36px,4.8vw,72px)] text-[var(--fs-ink-strong)]">
-            Đo gì, dùng mô hình nào, giới hạn ở đâu.
+            Chúng tôi đo thế nào, dùng AI ra sao, và còn hạn chế ở đâu.
           </h1>
           <p className="mt-4 max-w-[68ch] text-[16px] leading-relaxed text-[var(--fs-ink-muted)]">
-            Một lớp &quot;kiểm trước khi chuyển tiền&quot; dựa trên bằng chứng: mọi cảnh báo đều chỉ ra lý do, mọi luật mới đều có
-            con người ký duyệt. Trang này mô tả mô hình AI, kết quả đánh giá, cách xử lý dữ liệu và những giới hạn còn tồn tại.
+            FinShield kiểm tra trước khi bạn chuyển tiền và luôn nói rõ lý do cảnh báo; mọi quy tắc chặn mới đều do con người
+            duyệt. Trang này nói rõ kết quả thử nghiệm, AI được dùng thế nào, cách giữ dữ liệu của bạn và những điều chưa làm được.
           </p>
           <nav aria-label="Mục lục" className="mt-6">
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-[14px]">
@@ -137,31 +153,31 @@ export default function TrustCenterPage() {
           </nav>
         </header>
 
-        {/* Kết quả đánh giá đặt trước: con số là điều BGK hỏi đầu tiên. */}
+        {/* Kết quả thử nghiệm đặt trước: con số là điều người đọc hỏi đầu tiên. */}
         <section aria-labelledby="danh-gia" className="border-t border-[var(--fs-border-pale)] py-12">
-          <SectionHeading id="danh-gia">Kết quả đánh giá — holdout, chạy thật</SectionHeading>
+          <SectionHeading id="danh-gia">Kết quả thử nghiệm</SectionHeading>
           <p className="mt-3 max-w-[72ch] text-[15px] leading-relaxed text-[var(--fs-ink-muted)]">
-            Đo trên <strong className="text-[var(--fs-ink-strong)]">43 tình huống holdout</strong> không dùng để tinh chỉnh
-            (tách dev/holdout theo ADR-007), gọi mô hình thật ngày 27/11/2026.
+            Đo trên <strong className="text-[var(--fs-ink-strong)]">43 tình huống mô phỏng mới</strong> — chưa từng dùng để chỉnh
+            hệ thống — với mô hình AI thật, ngày 27/11/2026.
           </p>
           <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-border-pale)] md:grid-cols-3">
             {EVAL.map((m, i) => (
               <div key={m.label} className="bg-[var(--fs-canvas)] p-4 sm:p-5">
-                <dt className="text-[13px] leading-snug text-[var(--fs-ink-muted)]">{m.label}</dt>
+                <dt className="text-[13.5px] leading-snug text-[var(--fs-ink-muted)]">{m.label}</dt>
                 <dd className="mt-2">
                   <span className={`fs-num text-[clamp(26px,3vw,34px)] font-bold leading-none ${i === 0 ? 'text-[var(--fs-brand-ink)]' : 'text-[var(--fs-ink-strong)]'}`}>
                     {m.value}
                   </span>
                   <span className="fs-num ml-2 text-[14px] text-[var(--fs-ink-base)]">{m.pct}</span>
                 </dd>
-                <dd className="fs-num mt-2 text-[12.5px] text-[var(--fs-ink-muted)]">Mục tiêu {m.goal}</dd>
+                {m.goal && <dd className="mt-2 text-[13px] text-[var(--fs-ink-muted)]">Mục tiêu: {m.goal}</dd>}
               </div>
             ))}
           </dl>
         </section>
 
         <section aria-labelledby="mo-hinh" className="border-t border-[var(--fs-border-pale)] py-12">
-          <SectionHeading id="mo-hinh">AI Model Card</SectionHeading>
+          <SectionHeading id="mo-hinh">AI được dùng thế nào</SectionHeading>
           <dl className="mt-6 grid gap-x-10 gap-y-5 sm:grid-cols-2">
             {MODEL_FACTS.map(([term, desc]) => (
               <div key={term}>
@@ -170,18 +186,19 @@ export default function TrustCenterPage() {
               </div>
             ))}
           </dl>
-          <table className="mt-8 w-full border-collapse text-left">
-            <caption className="sr-only">Các tầng phân tích của FinShield AI</caption>
+          <h3 className="fs-heading mt-10 text-[19px] text-[var(--fs-ink-strong)]">Các bước kiểm tra</h3>
+          <table className="mt-3 w-full border-collapse text-left">
+            <caption className="sr-only">Các bước kiểm tra của FinShield AI</caption>
             <thead>
               <tr className="border-b border-[var(--fs-border-strong)]">
-                <th scope="col" className="fs-measure w-14 py-2.5 pr-3 font-medium">Tầng</th>
+                <th scope="col" className="fs-measure w-14 py-2.5 pr-3 font-medium">Bước</th>
                 <th scope="col" className="fs-measure py-2.5 font-medium">Làm gì</th>
               </tr>
             </thead>
             <tbody>
-              {LAYERS.map(([n, name, desc]) => (
+              {STEPS.map(([n, name, desc]) => (
                 <tr key={n} className="border-b border-[var(--fs-border-pale)] align-top">
-                  <td className="py-4 pr-3 font-mono text-[13.5px] font-bold text-[var(--fs-brand-ink)]">{n}</td>
+                  <td className="fs-num py-4 pr-3 text-[15px] font-bold text-[var(--fs-brand-ink)]">{n}</td>
                   <td className="py-4 text-[15px] leading-relaxed text-[var(--fs-ink-base)]">
                     <strong className="block font-semibold text-[var(--fs-ink-strong)]">{name}</strong>
                     {desc}
@@ -194,10 +211,10 @@ export default function TrustCenterPage() {
 
         <div className="grid gap-12 border-t border-[var(--fs-border-pale)] py-12 lg:grid-cols-2 lg:gap-14">
           <section aria-labelledby="du-lieu">
-            <SectionHeading id="du-lieu">Cách xử lý dữ liệu</SectionHeading>
+            <SectionHeading id="du-lieu">Dữ liệu của bạn</SectionHeading>
             <MarkedList items={DATA_PRACTICES} tone="uv" />
             <p className="mt-5 text-[14px] leading-relaxed text-[var(--fs-ink-muted)]">
-              Thiết kế theo các nguyên tắc tối thiểu hoá và mục đích rõ ràng của Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân.
+              Làm theo nguyên tắc thu thập ít nhất và dùng đúng mục đích của Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân.
             </p>
           </section>
           <section aria-labelledby="an-toan">
@@ -207,22 +224,37 @@ export default function TrustCenterPage() {
         </div>
 
         <section aria-labelledby="gioi-han" className="border-t border-[var(--fs-border-pale)] py-12">
-          <SectionHeading id="gioi-han">Giới hạn đã biết</SectionHeading>
+          <SectionHeading id="gioi-han">Những điều còn hạn chế</SectionHeading>
           <div className="max-w-[80ch]">
             <MarkedList items={LIMITS} tone="caution" />
           </div>
         </section>
 
-        <section aria-labelledby="lien-he" className="border-t border-[var(--fs-border-pale)] pb-20 pt-12">
-          <SectionHeading id="lien-he">Báo cáo lỗ hổng bảo mật</SectionHeading>
+        <section aria-labelledby="lien-he" className="border-t border-[var(--fs-border-pale)] pt-12">
+          <SectionHeading id="lien-he">Báo lỗi bảo mật</SectionHeading>
           <p className="mt-4 max-w-[72ch] text-[15.5px] leading-relaxed text-[var(--fs-ink-base)]">
-            Nếu phát hiện lỗ hổng, vui lòng báo cho đội thi qua kênh nêu trong{' '}
+            Nếu bạn phát hiện lỗ hổng bảo mật, hãy báo cho đội thi qua kênh ghi trong tệp{' '}
             <a className="zen-focus font-mono text-[0.92em] text-[var(--fs-ink-strong)] underline underline-offset-4" href="/.well-known/security.txt">
               /.well-known/security.txt
             </a>
-            . Không thử nghiệm tấn công trên dữ liệu của người khác; mọi dữ liệu trong bản demo là dữ liệu tổng hợp.
+            . Vui lòng không thử tấn công vào dữ liệu của người khác; mọi dữ liệu trong bản demo đều là dữ liệu mô phỏng.
           </p>
         </section>
+
+        <details className="group mt-12 border-t border-[var(--fs-border-pale)] pb-20 pt-6">
+          <summary className="zen-focus flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-[15px] font-semibold text-[var(--fs-ink-strong)] [&::-webkit-details-marker]:hidden">
+            <span aria-hidden="true" className="fs-num inline-block w-4 text-[var(--fs-ink-muted)] group-open:rotate-90">›</span>
+            Thuật ngữ kỹ thuật (cho chuyên gia, ban giám khảo)
+          </summary>
+          <dl className="mt-4 max-w-[90ch] divide-y divide-[var(--fs-border-pale)] border-y border-[var(--fs-border-pale)]">
+            {GLOSSARY.map(([plain, tech]) => (
+              <div key={plain} className="grid gap-1 py-3 sm:grid-cols-[220px_1fr] sm:gap-6">
+                <dt className="text-[14px] font-semibold text-[var(--fs-ink-strong)]">{plain}</dt>
+                <dd className="text-[14px] leading-relaxed text-[var(--fs-ink-muted)]"><Rich text={tech} /></dd>
+              </div>
+            ))}
+          </dl>
+        </details>
       </div>
     </main>
   );

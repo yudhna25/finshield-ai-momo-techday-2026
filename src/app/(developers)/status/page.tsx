@@ -183,7 +183,7 @@ export default function StatusPage() {
           </div>
           <p className="mt-3 text-[13.5px] text-[var(--fs-ink-muted)]">
             <span className="fs-num">{passedCount}/{history.length}</span> lần đạt · chỉ tính trong phiên trình duyệt này, không phải
-            lịch sử uptime. <Link href="/trust" className="zen-focus underline underline-offset-4">Xem Trust Center</Link>.
+            lịch sử uptime. <Link href="/trust" className="zen-focus underline underline-offset-4">Xem Trang minh bạch</Link>.
           </p>
         </section>
       </div>
