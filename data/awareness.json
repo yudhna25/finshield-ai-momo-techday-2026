@@ -29,12 +29,17 @@
       "tips": [
         "Không bấm vào đường link hay mã QR lạ do người tự xưng cán bộ, thuế hay ngân hàng gửi qua tin nhắn, mạng xã hội.",
         "Chỉ tải và cập nhật ứng dụng từ Google Play hoặc App Store, kiểm tra đúng tên cơ quan hoặc ngân hàng phát hành trước khi cài.",
-        "Ứng dụng giả chứa mã độc có thể đọc trộm mã OTP, lấy dữ liệu khuôn mặt và tự chuyển tiền; nếu lỡ cài, hãy tắt nguồn hoặc ngắt mạng, gọi ngân hàng khóa tài khoản và báo công an."
+        "Ứng dụng giả chứa mã độc có thể đọc trộm mã OTP, lấy dữ liệu khuôn mặt và tự chuyển tiền; nếu lỡ cài, hãy tắt máy hoặc ngắt mạng ngay, rồi dùng một điện thoại khác gọi ngay tổng đài chính thức của ngân hàng để yêu cầu khóa tài khoản và báo công an."
       ],
       "sources": [
         {
           "name": "Cổng TTĐT Bộ Công an — Cảnh báo thủ đoạn lừa đảo cài ứng dụng VNeID giả mạo",
           "url": "https://bocongan.gov.vn/bai-viet/canh-bao-thu-doan-lua-dao-cai-ung-dung-vneid-gia-mao-d104-t45880",
+          "checkedAt": "2026-11-28"
+        },
+        {
+          "name": "Công an tỉnh Ninh Bình — Cảnh báo thủ đoạn giả danh nhân viên điện, nước đến nhà yêu cầu cài ứng dụng để lừa đảo và chiếm đoạt tài sản",
+          "url": "https://congan.ninhbinh.gov.vn/canh-bao-thu-doan-gia-danh-nhan-vien-dien-nuoc-den-nha-yeu-cau-cai-ung-dung-de-lua-dao-va-chiem-doat-tai-san",
           "checkedAt": "2026-11-28"
         },
         {
@@ -76,7 +81,7 @@
       "title": "Giả shipper báo “bấm nhầm gói hội viên”",
       "summary": "Kẻ gian giả làm người giao hàng gọi lúc bạn vắng nhà kêu chuyển trước tiền đơn, rồi dọa bạn đã bấm nhầm gói hội viên bị trừ tiền hàng tháng để dụ bấm link lạ.",
       "tips": [
-        "Các đơn vị vận chuyển uy tín không tự phát hành gói hội viên trừ tiền tự động hàng tháng hay yêu cầu bấm đường link lạ để hủy gói.",
+        "Dấu hiệu lừa đảo thường gặp là người lạ bất ngờ gọi báo bạn đã đăng ký nhầm gói hội viên sắp bị trừ tiền rồi đòi mở đường dẫn hoặc cài ứng dụng để hủy; cách an toàn là tự kiểm tra trong ứng dụng chính thức hoặc gọi tổng đài chính thức để xác minh.",
         "Không chuyển khoản trước cho cuộc gọi lạ khi bạn không đặt hàng hoặc chưa nhờ người thân nhận kiểm tra trực tiếp.",
         "Không cung cấp mã OTP, thông tin thẻ ngân hàng qua điện thoại; hãy tự xem trạng thái đơn trên ứng dụng mua hàng hoặc hỏi tổng đài chính thức của đơn vị giao hàng."
       ],
@@ -89,6 +94,11 @@
         {
           "name": "Công an tỉnh Lâm Đồng — Cảnh báo thủ đoạn giả danh shipper lừa đảo",
           "url": "https://congan.lamdong.gov.vn/canh-bao-thu-doan-gia-danh-shipper-lua-dao-chiem-doat-tai-san-N817.aspx",
+          "checkedAt": "2026-11-28"
+        },
+        {
+          "name": "Công an tỉnh Đồng Nai — Cảnh giác thủ đoạn giả danh shipper để lừa đảo, chiếm đoạt tài sản",
+          "url": "https://congan.dongnai.gov.vn/pages/newsdetail.aspx?CatId=109&NewsId=31840",
           "checkedAt": "2026-11-28"
         }
       ]
@@ -193,7 +203,7 @@
         "Chuyển một khoản phí nhỏ theo lời họ để khóa gói hội viên"
       ],
       "correctIndex": 2,
-      "explain": "Đơn vị giao hàng uy tín không có chuyện tự trừ tiền gói hội viên hay bắt cài ứng dụng từ đường link lạ. Ứng dụng ngoài Google Play hoặc App Store có thể đánh cắp tài khoản."
+      "explain": "Việc người lạ bất ngờ gọi báo bạn đã đăng ký nhầm gói hội viên rồi đòi mở đường dẫn hoặc cài ứng dụng để hủy là dấu hiệu lừa đảo. Hãy tự kiểm tra trong ứng dụng chính thức hoặc gọi tổng đài chính thức; ứng dụng ngoài Google Play hoặc App Store có thể đánh cắp tài khoản."
     },
     {
       "id": "quiz-fake-bill",

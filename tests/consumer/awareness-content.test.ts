@@ -171,4 +171,39 @@ describe('data/awareness.json content and safety checks', () => {
       expect(plainFreeText(text)).toBe(text.trim());
     }
   });
+
+  it('keeps I1/I2 advisory regressions: separate phone after fake app install and accurate shipper membership signs', () => {
+    const data = readAwarenessData();
+
+    const fakeAppLesson = data.lessons.find((l) => l.id === 'fake-app-link');
+    expect(fakeAppLesson).toBeDefined();
+    const fakeAppTips = fakeAppLesson!.tips.join(' ').toLowerCase();
+    expect(fakeAppTips).toMatch(/tắt máy|ngắt mạng/);
+    expect(fakeAppTips).toContain('điện thoại khác');
+    expect(fakeAppTips).toContain('tổng đài chính thức');
+    expect(fakeAppTips).toContain('khóa tài khoản');
+
+    const shipperLesson = data.lessons.find((l) => l.id === 'fake-shipper-membership');
+    expect(shipperLesson).toBeDefined();
+    const shipperTips = shipperLesson!.tips.join(' ').toLowerCase();
+    expect(shipperTips).not.toMatch(/không (?:tự phát hành|có) gói hội viên|không có chuyện tự trừ tiền gói hội viên/);
+    expect(shipperTips).toContain('đăng ký nhầm');
+    expect(shipperTips).toContain('ứng dụng chính thức');
+    expect(shipperTips).toContain('tổng đài chính thức');
+
+    const shipperQuiz = data.quiz.find((q) => q.id === 'quiz-fake-app-shipper');
+    expect(shipperQuiz).toBeDefined();
+    const shipperExplain = shipperQuiz!.explain.toLowerCase();
+    expect(shipperExplain).not.toMatch(/không (?:tự phát hành|có) gói hội viên|không có chuyện tự trừ tiền gói hội viên/);
+    expect(shipperExplain).toContain('đăng ký nhầm');
+    expect(shipperExplain).toContain('ứng dụng chính thức');
+    expect(shipperExplain).toContain('tổng đài chính thức');
+
+    for (const lesson of data.lessons) {
+      for (const source of lesson.sources) {
+        const host = new URL(source.url).hostname.toLowerCase();
+        expect(host === 'grab.com' || host.endsWith('.grab.com')).toBe(false);
+      }
+    }
+  });
 });
