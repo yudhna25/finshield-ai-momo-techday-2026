@@ -145,7 +145,8 @@ Bản online hiện tại không tự deploy khi push `main`: production chỉ �
 | :--- | :--- | :--- |
 | Claude (`Opus 5.5`, `medium–xhigh`) qua Claude Code | Orchestrator & Independent Full-Project Reviewer; làm lại giao diện `T-042` (`ADR-009`) | Hết usage `25/11`–`27/11/2026` (Antigravity tạm thay); nhận lại vai trò từ `27/11/2026` |
 | Impeccable (skill thiết kế cho Claude Code, kèm subagent *finish reviewer* & *documenter*) | Quy trình thiết kế giao diện `T-042` | Chọn hướng thị giác, rà soát độc lập bản build theo ảnh chụp, sinh `DESIGN.md` từ code đã ship; mọi quyết định thiết kế do Team Lead duyệt |
-| Codex (`GPT Sol 6.2`, `xhigh`) | Lead Engineer & Independent Reviewer | Thiết kế kiến trúc, review độc lập Plan 3, security, evals |
+| Codex (`GPT Sol 6.1`, `xhigh`; trước `29/11/2026` dùng `GPT Sol 6.2` / `Astra 6.2`) | Lead Engineer & Independent Reviewer | Thiết kế kiến trúc, review độc lập Plan 3 và các task `T-048`, security, evals |
+| Kimi Code CLI (`Kimi K3`, `high`) | Dự phòng chung khi agent khác hết usage (Acting Lead Engineer / Lead Developer / Independent Reviewer) | Dùng từ `29/11/2026` trong `T-048` |
 | Antigravity (`Gemini 4 Neon`, `xhigh`) | Lead Developer & Acting Orchestrator | Điều phối tạm thời, nghiên cứu, UI/UX & full-stack |
 | Gemini Pro (`Subagent Reviewer`) | Fresh-Context Branch Code Reviewer | Rà soát độc lập diff toàn nhánh cho Plan 0 và Plan 3 |
 | Gemini 4 Hydrogen (`xhigh`) | Code Worker & Researcher | Nghiên cứu dữ liệu, sinh synthetic test cases & viết module |

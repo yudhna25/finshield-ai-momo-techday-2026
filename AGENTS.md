@@ -23,7 +23,8 @@
 | Agent | Model & Effort | Primary Role | Current Active Role | Status | Rotates Across Leadership Roles? |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Claude** | `Opus 5.5` (`medium–xhigh`) | Orchestrator | **Orchestrator** | **ACTIVE** | Yes (rotates with Codex & Antigravity) |
-| **Codex** | `GPT Sol 6.2` (`xhigh`) | Lead Engineer | *(Paused)* | PAUSED (Out of Usage) | Yes (rotates with Claude & Antigravity) |
+| **Codex** | `GPT Sol 6.1` (`xhigh`; `codex exec -m gpt-6.1-sol`) | Lead Engineer | *(Paused)* | PAUSED (Out of Usage) | Yes (rotates with Claude & Antigravity) |
+| **Kimi** | `Kimi K3` (`high`; `kimi -m kimi-code/k3 -p`) | Reserve (failover) | Takes any role whose holder is out of usage, before Claude | ACTIVE | Yes (any role) |
 | **Antigravity** | `Gemini 4 Neon` (`xhigh`) | Lead Developer | **Acting Lead Engineer + Lead Developer** | **ACTIVE** | Yes (rotates with Claude & Codex) |
 | **Gemini 4 Hydrogen** | `Gemini 4 Hydrogen` (`xhigh`) | Code Worker & Researcher | Code Worker & Researcher | STANDBY | **NO — Strictly stays Code Worker & Researcher** |
 

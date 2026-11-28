@@ -12,7 +12,7 @@
 | Agent | Model & Effort | Primary Role | Current Active Role | Status | Can Rotate? | Phạm vi sở hữu chính |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Claude** | `Opus 5.5` (`medium–xhigh`) | `Orchestrator` | **`Orchestrator`** | **ACTIVE** (resumed `2026-11-27 09:19`) | **Yes** (with Codex, Antigravity) | Chiến lược tổng thể, quản lý backlog/timeline, điều phối đa-agent, chốt ADR, rà soát chất lượng bài thi & slide |
-| **Codex** | `GPT Sol 6.2` (`xhigh`) | `Lead Engineer` | **`Lead Engineer`** | **ACTIVE** | **Yes** (with Claude, Antigravity) | Kiến trúc hệ thống, AI/agent workflow & guardrails, backend/API, security, eval benchmarks, deployment/uptime |
+| **Codex** | `GPT Sol 6.1` (`xhigh`, `codex exec -m gpt-6.1-sol`) — đổi từ GPT Sol 6.2 ngày `2026-11-29` | `Lead Engineer` | **`Lead Engineer`** + Independent Reviewer | **PAUSED** (hết usage đến `04:34` 29/11; Kimi giữ thay, xem #9) | **Yes** (with Claude, Antigravity) | Kiến trúc hệ thống, AI/agent workflow & guardrails, backend/API, security, eval benchmarks, deployment/uptime |
 | **Antigravity** | `Gemini 4 Neon` (`xhigh`) | `Lead Developer` | **`Lead Developer`** | **ACTIVE** | **Yes** (with Claude, Codex) | Phát triển end-to-end ứng dụng và review nhánh Codex |
 | **Gemini 4 Hydrogen** | `Gemini 4 Hydrogen` (`xhigh`) | `Code Worker & Researcher` | `Code Worker & Researcher` | STANDBY | **NO (Fixed)** | Nghiên cứu tài liệu/dataset/công nghệ, sinh dữ liệu mô phỏng, viết module/component/unit test theo spec |
 | **Kimi** | `Kimi K3` (`high`, `kimi -m kimi-code/k3`) | `Reserve (failover)` | Acting Lead Engineer + Lead Developer + Independent Reviewer (xem #9) | **ACTIVE** (từ `2026-11-29 02:50`) | **Yes** (mọi vị trí, trước Claude) | Nhận tạm vị trí của model hết usage; trả lại khi model gốc hồi |
@@ -23,10 +23,10 @@
 
 | Vai trò bị trống | Thứ tự ưu tiên tiếp quản | Lưu ý khi kiêm nhiệm |
 | :--- | :--- | :--- |
-| `Orchestrator` | 1. **Antigravity** (`Gemini 4 Neon`) -> 2. **Codex** (`GPT Sol 6.2`) | Người kiêm nhiệm giữ cả quyền chốt backlog & điều phối handoff nhưng không tự viết code chồng chéo với lock của người khác. |
+| `Orchestrator` | 1. **Antigravity** (`Gemini 4 Neon`) -> 2. **Codex** (`GPT Sol 6.1`) | Người kiêm nhiệm giữ cả quyền chốt backlog & điều phối handoff nhưng không tự viết code chồng chéo với lock của người khác. |
 | `Lead Engineer` | 1. **Antigravity** (`Gemini 4 Neon`) -> 2. **Kimi** (`K3 high`) -> 3. **Claude** (`Opus 5.5`) | Ưu tiên giữ nguyên tiêu chuẩn kiến trúc, security & evals đã ghi trong `.ai/DECISIONS.md`. |
-| `Lead Developer` | 1. **Codex** (`GPT Sol 6.2`) -> 2. **Kimi** (`K3 high`) -> 3. **Claude** (`Opus 5.5`) | Giữ nguyên UX 3-minute demo & coding conventions đã thiết lập. |
-| `Independent Reviewer` | 1. **Codex** (`GPT Sol 6.2`) -> 2. **Kimi** (`K3 high`) -> 3. **Claude** (`Opus 5.5`) | Reviewer không được là model đã viết code của task đó. |
+| `Lead Developer` | 1. **Codex** (`GPT Sol 6.1`) -> 2. **Kimi** (`K3 high`) -> 3. **Claude** (`Opus 5.5`) | Giữ nguyên UX 3-minute demo & coding conventions đã thiết lập. |
+| `Independent Reviewer` | 1. **Codex** (`GPT Sol 6.1`) -> 2. **Kimi** (`K3 high`) -> 3. **Claude** (`Opus 5.5`) | Reviewer không được là model đã viết code của task đó. |
 | `Code Worker & Researcher` | **Không xoay vòng lên vai trò khác.** Nếu Hydrogen hết usage, Lead Dev/Lead Eng (hoặc **Kimi** khi họ cũng hết) làm phần còn lại hoặc tách task nhỏ hơn. | — |
 
 ---
@@ -44,3 +44,4 @@
 | 7 | `2026-11-29 01:35` | `Lead Engineer` (+ Independent Reviewer) | `Codex (GPT Sol 6.2, xhigh)` | `Antigravity (Gemini 4 Neon)` — chốt Task 3 vòng 2 (Codex viết code, chưa commit) + Task 4 vòng sửa 1; review độc lập tạm do **Claude Opus 5.5** (qua `agy --model claude-opus-5-5-high`; `agy` hết credit Claude lúc `01:40` → chuyển sang subagent Claude Opus 5.5 của phiên Orchestrator) | Codex hết usage lần 2 (đến `04:34` 29/11) giữa Task 3 vòng 2 và hai lượt re-review | **ACTIVE** | `.superpowers/sdd/2026-11-28-mobile-community-assistant-upgrade/progress.md` |
 | 8 | `2026-11-29 02:30` | `Lead Developer` (+ phần việc còn lại của `Code Worker`) | `Antigravity (Gemini 4 Neon)` / `Gemini 4 Hydrogen` | `Claude (Opus 5.5)` — subagent của phiên Orchestrator, làm nốt Task 11 (Hydrogen viết code, chưa commit) | `agy` hết AI credits (429 `RESOURCE_EXHAUSTED`) — Antigravity và Hydrogen đều không chạy được; Codex hết usage đến `04:34`. Hydrogen không xoay vai (quy tắc cứng) — phần việc của Hydrogen do Lead Developer làm nốt | **CLOSED** (`2026-11-29 02:50`, xem #9) | `.superpowers/sdd/2026-11-28-mobile-community-assistant-upgrade/progress.md` |
 | 9 | `2026-11-29 02:50` | `Lead Engineer` + `Lead Developer` + `Independent Reviewer` | Claude (subagent tạm, #7–#8) | **Kimi (K3, high)** | Team Lead thêm Kimi K3 làm dự phòng chung, đứng trước Claude. Codex hết usage đến `04:34`, `agy` hết credit (Antigravity, Hydrogen). Claude trở về chỉ làm `Orchestrator` | **ACTIVE** | `.superpowers/sdd/2026-11-28-mobile-community-assistant-upgrade/progress.md` |
+| 10 | `2026-11-29 03:15` | `Lead Engineer` + `Independent Reviewer` (model) | `Codex (GPT Sol 6.2, xhigh)` | `Codex (GPT Sol 6.1, xhigh)` | Team Lead đổi model Codex: **bỏ GPT Sol 6.2, dùng GPT Sol 6.1 xhigh**; vai trò giữ nguyên. Thử ngay: GPT Sol 6.1 cũng báo hết usage đến `04:34` (giới hạn chung tài khoản) → Kimi vẫn giữ thay (#9) đến khi Codex hồi | **ACTIVE** | `.superpowers/sdd/2026-11-28-mobile-community-assistant-upgrade/progress.md` |
