@@ -1,7 +1,8 @@
 import React from 'react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowRight, BookOpen, ShieldAlert } from 'lucide-react';
+import { BookOpen } from 'lucide-react';
+import { RecoveryPlan } from '@/components/assistant/RecoveryPlan';
 
 export const metadata: Metadata = {
   title: 'Tự vệ — FinShield AI',
@@ -9,39 +10,21 @@ export const metadata: Metadata = {
 };
 
 /**
- * Trang tạm tối giản cho tab "Tự vệ" (`/tu-ve`) — Task 14 sẽ thay bằng đầy đủ phần "Lỡ bị lừa?" và "Nhận biết".
+ * Trang tab "Tự vệ" (`/tu-ve`):
+ * - Thẻ đầu tiên là kế hoạch xử lý "Lỡ bị lừa?" (`RecoveryPlan`, Task 11).
+ * - Thẻ thứ hai là phần "Nhận biết chiêu lừa" (Task 14 sẽ mở rộng bài học & tự kiểm tra).
  */
-export default function TuVePlaceholderPage() {
+export default function TuVePage() {
   return (
     <main className="mx-auto w-full max-w-[600px] space-y-5 px-4 py-6 sm:px-6 sm:py-8">
       <header>
         <h1 className="fs-display text-[clamp(30px,5vw,42px)] text-[var(--fs-ink-strong)]">Tự vệ</h1>
         <p className="mt-2 text-base leading-relaxed text-[var(--fs-ink-muted)]">
-          Nơi lập danh sách việc cần làm ngay nếu bạn lỡ chuyển tiền và học cách nhận ra các chiêu lừa đảo mới.
+          Lập ngay danh sách việc cần làm nếu bạn lỡ chuyển tiền và học cách nhận ra các chiêu lừa đảo mới.
         </p>
       </header>
 
-      <section className="zen-card p-5">
-        <div className="flex items-start gap-3">
-          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-danger)]" aria-hidden="true" />
-          <div>
-            <h2 className="fs-heading text-[1.25rem] text-[var(--fs-ink-strong)]">Lỡ bị lừa hoặc lỡ chuyển tiền?</h2>
-            <p className="mt-1.5 text-base leading-relaxed text-[var(--fs-ink-muted)]">
-              Hướng dẫn xử lý từng bước (gọi ngân hàng, trình báo, lưu bằng chứng, tránh dịch vụ lấy lại tiền giả) đang
-              được hoàn thiện tại đây.
-            </p>
-          </div>
-        </div>
-        <div className="mt-4">
-          <Link
-            href="/kiem-tra"
-            className="pressable zen-focus inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
-          >
-            <span>Kiểm tra tin nhắn hoặc tài khoản ngay</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-        </div>
-      </section>
+      <RecoveryPlan />
 
       <section className="zen-card p-5">
         <div className="flex items-start gap-3">
