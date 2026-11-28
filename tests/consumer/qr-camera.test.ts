@@ -88,4 +88,29 @@ describe('Task 6: QR payload href builder and camera stream helpers', () => {
     expect(shellSrc).toContain("import('@/components/consumer/QrScannerSheet')");
     expect(shellSrc).toContain('dynamic(');
   });
+
+  it('keeps all QrScannerSheet text >= 16px and rem-based so Easy-Read scales outside <main>', () => {
+    const sheetSrc = readFileSync(
+      join(process.cwd(), 'src/components/consumer/QrScannerSheet.tsx'),
+      'utf8',
+    );
+    const cssSrc = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
+
+    // No hardcoded pixel font sizes (including <16px like 14.5px/15px/15.5px and fixed px like 16px/21px)
+    // and no sub-16px Tailwind utilities (text-xs / text-sm) that would break >= 16px or Easy-Read scaling.
+    expect(sheetSrc).not.toMatch(/\btext-\[\d+(?:\.\d+)?px\]/);
+    expect(sheetSrc).not.toMatch(/\btext-(?:xs|sm)\b/);
+
+    // Every explanatory slot uses rem-based text-base (1rem = 16px normal -> 18.24px in Easy-Read)
+    expect(sheetSrc).toContain('text-base');
+    expect(sheetSrc).toMatch(/text-base[^>]*>\s*<LoaderCircle[\s\S]*?Đang mở máy ảnh…/);
+    expect(sheetSrc).toMatch(/<p[^>]*text-base[^>]*>\s*Đưa mã QR chuyển khoản/);
+    expect(sheetSrc).toMatch(/<p[^>]*text-base[^>]*>\s*Máy ảnh đã tạm tắt/);
+    expect(sheetSrc).toMatch(/<p[^>]*text-base[^>]*>\{status\.message\}<\/p>/);
+    expect(sheetSrc).toMatch(/role="alert"[^>]*text-base/);
+    expect(sheetSrc).toMatch(/text-base[^>]*>\s*Hoặc dán nội dung \/ tải ảnh tại tab Kiểm tra/);
+
+    // Root Easy-Read scale applies across fixed overlays outside <main>
+    expect(cssSrc).toMatch(/html\.fs-easy-read\s*\{\s*font-size:\s*114%/);
+  });
 });

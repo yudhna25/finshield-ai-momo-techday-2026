@@ -303,7 +303,7 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
         <div className="flex items-center justify-between gap-3">
           <h2
             id="qr-scanner-title"
-            className="fs-heading inline-flex items-center gap-2 text-[21px] text-[var(--fs-ink-strong)]"
+            className="fs-heading inline-flex items-center gap-2 text-[1.3125rem] text-[var(--fs-ink-strong)]"
           >
             <QrCode className="h-5 w-5 text-[var(--fs-brand-ink)]" aria-hidden="true" />
             Quét mã QR kiểm tra
@@ -345,7 +345,7 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
 
             {status.kind === 'starting' && (
               <div
-                className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--fs-carbon)]/80 px-4 text-center text-[15px] font-medium text-[var(--fs-ink-inverse)]"
+                className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--fs-carbon)]/80 px-4 text-center text-base font-medium text-[var(--fs-ink-inverse)]"
                 aria-live="polite"
               >
                 <LoaderCircle className="h-6 w-6 animate-spin text-[var(--fs-brand)]" aria-hidden="true" />
