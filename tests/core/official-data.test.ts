@@ -191,5 +191,16 @@ describe('official-data sourced registries', () => {
     expect(mttqMb2025).toBeDefined();
     expect(mttqMb2025?.campaignEndsAt).toBeUndefined();
     expect(mttqMb2025?.note).toBeTruthy();
+
+    const qvnAccounts = accounts.filter((a) => a.id.startsWith('mttq-qvn-'));
+    expect(qvnAccounts).toHaveLength(5);
+    for (const qvn of qvnAccounts) {
+      expect(qvn.campaignEndsAt).toBeUndefined();
+      expect(qvn.note).toBeTruthy();
+      expect(qvn.note).not.toMatch(/2026|Tháng cao điểm/i);
+      expect(qvn.sourceUrl).toBe(
+        'https://m.mattran.org.vn/hoat-dong/thong-bao-ve-viec-dung-tiep-nhan-ung-ho-quy-ca-nuoc-chung-tay-xoa-nha-tam-nha-dot-nat-cho-ho-ngheo-ho-can-ngheo-65028.html',
+      );
+    }
   });
 });
