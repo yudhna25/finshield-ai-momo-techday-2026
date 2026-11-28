@@ -3,6 +3,7 @@ import { runDeterministicFilter } from '@/lib/detectors';
 import { analyzeMarketplaceCues } from '@/lib/detectors/psychology-cues';
 import { analyzeUrls } from '@/lib/detectors/url-analyzer';
 import { normalizeAccountOnlyKey, redactPii } from '@/lib/detectors/pii-redactor';
+import { charityModelContext, runCharityCheck } from '@/lib/detectors/charity';
 import { evaluatePolicies } from '@/lib/policy/evaluator';
 import { RISK_AUTO_SIGNAL_THRESHOLD, SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
 import type { FinShieldRepos } from '@/shared/db-interfaces';
@@ -61,7 +62,7 @@ export async function analyzeShieldInput(req: AnalyzeRequest,
       return overlaps.size >= 2 || layer.normalizedDomains.some(domain => p.patternText.toLowerCase().includes(domain));
     });
     stage('THREAT_KB', 'Tra cứu mẫu lừa đảo', kbStart);
-    const hasContentToAssess = (req.channel === 'CHAT_CHECK' || req.channel === 'RECEIPT_CHECK')
+    const hasContentToAssess = (req.channel === 'CHAT_CHECK' || req.channel === 'RECEIPT_CHECK' || req.channel === 'CHARITY_CHECK')
       && ((req.text?.trim().length ?? 0) >= 20 || (req.amountVnd ?? 0) >= 500_000);
     const needsModel = hasContentToAssess || req.imageBase64 || req.url || req.qrPayload || layer.normalizedDomains.length
       || layer.riskScore >= 15 || layer.cueScore || matched.length || patterns.length;
@@ -73,11 +74,13 @@ export async function analyzeShieldInput(req: AnalyzeRequest,
       let imageUsed = false;
       try {
         const response = await (deps.deepseekCall ?? callDeepSeekJson)<unknown>({
-          systemPrompt, imageBase64: layer.imageUnreadable ? undefined : req.imageBase64,
+          systemPrompt: systemPrompt + (layer.charity ? ' Với lời kêu gọi quyên góp, dùng kết quả đối chiếu charity làm bằng chứng; không tự viết số tài khoản, đường dẫn chính thức hoặc bảo đảm an toàn. Xem thêm tài khoản cá nhân xưng quỹ, tên không khớp, thúc giục, nhiều tài khoản, xin mã xác nhận và thiếu công khai thu chi.' : ''),
+          imageBase64: layer.imageUnreadable ? undefined : req.imageBase64,
           userPrompt: JSON.stringify({ channel: req.channel, text: layer.piiRedactedPreview,
             amountVnd: req.amountVnd ?? layer.decodedQr?.amountVnd, domains: layer.normalizedDomains,
             signals: layer.signals.map(s => ({ category: s.category, title: s.title, severity: s.severity })),
-            patterns: patterns.map(p => p.patternText) }),
+            patterns: patterns.map(p => p.patternText),
+            ...(layer.charity ? { charity: charityModelContext(layer.charity) } : {}) }),
         });
         verdict.telemetry.estimatedCostVnd = response.estimatedCostVnd;
         verdict.telemetry.cacheHit = response.usage.cachedTokens > 0;
@@ -91,8 +94,12 @@ export async function analyzeShieldInput(req: AnalyzeRequest,
         const text = [req.text, assessment.extractedText].filter(Boolean).join('\n');
         const marketplace = imageUsed && assessment.extractedText ? analyzeMarketplaceCues(text) : [];
         const marketplaceScore = marketplace.reduce((sum, signal) => sum + signal.scoreDelta, 0);
-        const typology = assessment.typology !== 'LEGITIMATE' ? assessment.typology
-          : layer.preliminaryTypology === 'LEGITIMATE' && marketplace.length ? 'URGENCY_IMPERSONATION' : layer.preliminaryTypology;
+        const imageCharity = imageUsed && assessment.extractedText ? runCharityCheck({ text,
+          accountNumber: req.recipientAccount ?? assessment.recipientAccount,
+          bankBin: req.bankCode ?? assessment.bankCode, recipientName: req.recipientName }, new Date(), undefined,
+        { force: req.channel === 'CHARITY_CHECK' }) : undefined;
+        const typology = layer.charity?.typology ?? imageCharity?.typology ?? (assessment.typology !== 'LEGITIMATE' ? assessment.typology
+          : layer.preliminaryTypology === 'LEGITIMATE' && marketplace.length ? 'URGENCY_IMPERSONATION' : layer.preliminaryTypology);
         const urls = analyzeUrls({ text: assessment.extractedText });
         const bankCode = req.bankCode ?? layer.decodedQr?.bankBin ?? assessment.bankCode;
         const extracted = redactPii({ recipientAccount: assessment.recipientAccount, bankCode }, deps.hmacSecret);
@@ -109,10 +116,11 @@ export async function analyzeShieldInput(req: AnalyzeRequest,
           hasApkDownload: [...layer.signals, ...urls.signals].some(s => s.id.startsWith('url-apk:')),
           recipientAccountHash: entities.recipientAccountHash, bankSuffix: bankCode, amountVnd: entities.amountVnd,
           isOnSuspiciousCall: req.isOnSuspiciousCall, imageSha256: req.clientImageMeta?.imageSha256,
-          typology: marketplace.length ? typology : assessment.typology }, policies);
+          typology: imageCharity?.typology || layer.charity?.typology || marketplace.length ? typology : assessment.typology }, policies);
         stage('POLICY_CHECK', 'Đối chiếu luật sau phân tích', policyStart);
         const allRules = [...new Set([...matched, ...post])];
         const signals = [...layer.signals];
+        for (const signal of imageCharity?.signals ?? []) if (!signals.some(s => s.id === signal.id)) signals.push(signal);
         for (const signal of urls.signals) if (!signals.some(s => s.id === signal.id)) signals.push(signal);
         for (const signal of marketplace) {
           if (!signals.some(s => s.id === signal.id || (s.id === 'psych-deposit' && signal.id === 'psych-marketplace-upfront'))) {
@@ -130,7 +138,9 @@ export async function analyzeShieldInput(req: AnalyzeRequest,
             title: 'Khớp luật sau phân tích', evidence: post.map(r => r.code).join(', '), scoreDelta: 0 });
         }
         const final = buildDeterministicFallbackVerdict({ ...layer, signals, preliminaryTypology: typology,
-          riskScore: Math.max(layer.riskScore, assessment.riskScore, marketplaceScore, ...urls.signals.map(s =>
+          riskScore: Math.max(layer.riskScore, assessment.riskScore, marketplaceScore,
+            (imageCharity?.signals ?? []).reduce((sum, signal) => sum + signal.scoreDelta, 0),
+            ...[...urls.signals, ...(imageCharity?.signals ?? [])].map(s =>
             s.severity === 'CRITICAL' ? 80 : s.severity === 'HIGH' ? 55 : s.scoreDelta)) }, allRules, false);
         final.telemetry = { ...verdict.telemetry, modelUsed: modelName(), fallbackUsed: false };
         verdict = final;

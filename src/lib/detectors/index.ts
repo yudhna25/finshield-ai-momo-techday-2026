@@ -2,6 +2,7 @@ import { decodeQrFromImageBase64, parseVietQrPayload } from './vietqr';
 import { analyzeUrls } from './url-analyzer';
 import { analyzeImageForensics } from './image-forensics';
 import { analyzePsychologyCues } from './psychology-cues';
+import { runCharityCheck, type CharityCheckResult } from './charity';
 import { normalizeAccountOnlyKey, redactDecodedQr, redactPii } from './pii-redactor';
 import { evaluatePolicies } from '@/lib/policy/evaluator';
 import type {
@@ -31,6 +32,7 @@ export interface DeterministicResult {
   matchedPolicyIds: string[];
   policyOverride?: 'BLOCK' | 'REQUIRE_GUARDIAN';
   imageUnreadable: boolean;
+  charity?: CharityCheckResult;
 }
 
 function toRiskLevel(score: number): RiskLevel {
@@ -43,7 +45,7 @@ function toRiskLevel(score: number): RiskLevel {
 const severityFloor: Record<RiskLevel, number> = { SAFE: 0, CAUTION: 25, HIGH: 55, CRITICAL: 80 };
 
 /**
- * Runs all 5 Layer 1 deterministic detectors in parallel under 200ms ($0).
+ * Runs the Layer 1 deterministic checks without a model call.
  */
 export async function runDeterministicFilter(
   req: AnalyzeRequest,
@@ -69,6 +71,11 @@ export async function runDeterministicFilter(
   });
 
   const psychResult = analyzePsychologyCues(req.text, req.isOnSuspiciousCall);
+  const charityText = [...new Set([req.text, req.url, qrResult?.decoded?.purpose, qrResult?.extractedUrl].filter(Boolean))].join('\n');
+  const charity = runCharityCheck({ text: charityText, bankBin: req.bankCode ?? qrResult?.decoded?.bankBin,
+    accountNumber: req.recipientAccount ?? qrResult?.decoded?.accountNumber,
+    recipientName: req.recipientName ?? qrResult?.decoded?.merchantName }, new Date(), undefined,
+  { force: req.channel === 'CHARITY_CHECK' });
 
   const piiResult = redactPii(
     {
@@ -85,6 +92,7 @@ export async function runDeterministicFilter(
     ...urlResult.signals,
     ...imageForensics.signals,
     ...psychResult.signals,
+    ...charity.signals,
   ];
 
   let preliminaryTypology = psychResult.preliminaryTypology;
@@ -99,6 +107,8 @@ export async function runDeterministicFilter(
   ) {
     preliminaryTypology = 'FAKE_RECEIPT';
   }
+
+  if (charity.typology) preliminaryTypology = charity.typology;
 
   const matchedPolicies = evaluatePolicies(
     {
@@ -153,5 +163,6 @@ export async function runDeterministicFilter(
     matchedPolicyIds: matchedPolicies.map(rule => rule.id),
     policyOverride,
     imageUnreadable: imageForensics.signals.some(signal => signal.id === 'img-unreadable'),
+    ...(charity.applies ? { charity } : {}),
   };
 }

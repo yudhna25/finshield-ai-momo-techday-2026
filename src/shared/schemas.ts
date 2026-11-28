@@ -18,6 +18,7 @@ const ScanChannelEnum = z.enum([
   'QR_SCAN',
   'CHAT_CHECK',
   'RECEIPT_CHECK',
+  'CHARITY_CHECK',
 ]);
 const PolicyEffectEnum = z.enum(['WARN', 'COOLING_OFF', 'REQUIRE_GUARDIAN', 'BLOCK']);
 const PolicyStatusEnum = z.enum(['DRAFT_BY_AI', 'ACTIVE', 'REVOKED', 'EXPIRED']);
