@@ -41,3 +41,4 @@ Tạo bởi `impeccable-documenter` từ code đã ship: frontmatter 41 màu · 
 - `AGENTS.md`: thêm `PRODUCT.md`, `DESIGN.md`, `docs/design/` vào sơ đồ thư mục + quy tắc "giao diện theo DESIGN.md".
 - `design-system/finshield-ai/MASTER.md`: gắn nhãn LỖI THỜI, trỏ sang `DESIGN.md`.
 - `/trust`: "108 ca" → "116 ca: 73 dev, 43 holdout" (đúng với `data/eval-cases.json`; số liệu holdout công bố không đổi).
+- Deploy lại sau khi sửa `/trust`: **`dpl_4nd2uqHQwTxXyqa5A9ZSY69KTK7i`** @ `341a014` (READY, `sin1`); production kiểm: health ok/supabase, `/trust` hiện "116 ca: 73 dev…, 43 holdout…", các trang chính 200.

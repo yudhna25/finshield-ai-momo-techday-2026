@@ -1,7 +1,7 @@
 # Handoff — T-042 đóng: finish review `ship`, DESIGN.md, production mới (`28/11 13:45`)
 
 - **Từ:** Claude (Opus 5.5) — Orchestrator · **Nhánh:** `main @ d3e3c57` (đã push).
-- **Production:** https://finshield-ai-phi.vercel.app — `dpl_8VUsWcHRGccfT389KFvwSsJQLnWB` (READY, `sin1`). Bản lùi gần nhất: `dpl_7yW7f1bjqs5QDk1KrZFm5U3xrrFt` (`9c1f495`); trước redesign: tag `pre-ui-redesign-20261127` / `dpl_2gdLqJvYJfxdfPeamiGMMrTEUnL9`.
+- **Production:** https://finshield-ai-phi.vercel.app — `dpl_4nd2uqHQwTxXyqa5A9ZSY69KTK7i` @ `341a014` (READY, `sin1`; thêm sửa số ca eval trên `/trust`). Bản ngay trước: `dpl_8VUsWcHRGccfT389KFvwSsJQLnWB` @ `d3e3c57`. Bản lùi gần nhất: `dpl_7yW7f1bjqs5QDk1KrZFm5U3xrrFt` (`9c1f495`); trước redesign: tag `pre-ui-redesign-20261127` / `dpl_2gdLqJvYJfxdfPeamiGMMrTEUnL9`.
 - **Report:** [ui-finish-review-designmd](../reports/20261128-1345_orchestrator_ui-finish-review-designmd.md) · thay cho [ui-redesign-shipped](./20261128-0035_orchestrator_ui-redesign-shipped.md).
 
 ## 1. Trạng thái
