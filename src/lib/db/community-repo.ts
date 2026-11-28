@@ -1,5 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { DuplicateReportError, type CommunityRepo } from '@/shared/db-interfaces';
+import {
+  CommentRateLimitError,
+  DuplicateReportError,
+  PostNotPublicError,
+  type CommunityRepo,
+} from '@/shared/db-interfaces';
 import type { CommunityPost, PostComment, PostSummary } from '@/shared/types';
 
 interface CommunityPostRow {
@@ -140,6 +145,27 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
       if (error) throw new Error(`Failed to create community post: ${error.message}`);
       return mapPost(data);
     },
+    async publishPost(id, status) {
+      if (!isUuid(id)) return null;
+      const { data, error } = await client.from('community_posts')
+        .update({ status })
+        .eq('id', id)
+        .eq('status', 'HIDDEN')
+        .is('reviewed_at', null)
+        .select('*').maybeSingle<CommunityPostRow>();
+      if (error?.code === '22P02') return null;
+      if (error) throw new Error(`Failed to publish community post: ${error.message}`);
+      return data ? mapPost(data) : null;
+    },
+    async listStagedPosts(limit = 100) {
+      const { data, error } = await client.from('community_posts').select('*')
+        .eq('status', 'HIDDEN')
+        .is('reviewed_at', null)
+        .order('created_at').order('id').limit(limit)
+        .returns<CommunityPostRow[]>();
+      if (error) throw new Error(`Failed to list staged community posts: ${error.message}`);
+      return data.map(mapPost);
+    },
     getPost,
     async listCandidates(sinceIso, limit) {
       const { data, error } = await client.from('community_posts').select('*')
@@ -159,16 +185,14 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
       return data.map(mapPost);
     },
     async addReport(postId, deviceHash, ipHash, kind) {
-      if (!isUuid(postId)) throw new Error('Community post not found.');
-      if (kind === 'THANKS') {
-        const post = await getPost(postId);
-        if (!post) throw new Error('Community post not found.');
-        return post;
-      }
+      if (!isUuid(postId)) throw new PostNotPublicError('Community post not found.');
       const { data, error } = await client.rpc('community_add_report', {
         p_post_id: postId, p_device_hash: deviceHash, p_ip_hash: ipHash, p_kind: kind,
       }).single<CommunityPostRow>();
       if (error?.code === '23505') throw new DuplicateReportError('Device already reported this post.');
+      if (error?.code === 'P0002' || error?.code === '23503') {
+        throw new PostNotPublicError('Community post is not open for interaction.');
+      }
       if (error) throw new Error(`Failed to report community post: ${error.message}`);
       return mapPost(data);
     },
@@ -195,6 +219,7 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
       return rows.map((row) => row.ip_hash);
     },
     async addComment(input) {
+      if (!isUuid(input.postId)) throw new PostNotPublicError('Community post not found.');
       const { data, error } = await client.from('post_comments').insert({
         post_id: input.postId,
         device_hash: input.deviceHash,
@@ -202,7 +227,43 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
         quick_reply_code: input.quickReply ?? null,
         status: input.status,
       }).select('*').single<PostCommentRow>();
+      if (error?.code === 'P0002' || error?.code === '23503') {
+        throw new PostNotPublicError('Community post is not open for interaction.');
+      }
       if (error) throw new Error(`Failed to create post comment: ${error.message}`);
+      return mapComment(data);
+    },
+    async countRecentDeviceComments(deviceHash, sinceIso) {
+      const { data, count, error } = await client.from('post_comments')
+        .select('created_at', { count: 'exact' })
+        .eq('device_hash', deviceHash)
+        .gt('created_at', sinceIso)
+        .order('created_at')
+        .limit(10)
+        .returns<{ created_at: string }[]>();
+      if (error) throw new Error(`Failed to count recent device comments: ${error.message}`);
+      return { count: count ?? data.length, oldestCreatedAt: data[0]?.created_at };
+    },
+    async submitComment(input) {
+      if (!isUuid(input.postId)) throw new PostNotPublicError('Community post not found.');
+      const { data, error } = await client.rpc('community_submit_comment', {
+        p_post_id: input.postId,
+        p_device_hash: input.deviceHash,
+        p_body: input.body ?? null,
+        p_quick_reply_code: input.quickReply ?? null,
+        p_status: input.status,
+        p_ip_hash: input.ipHash ?? null,
+        p_now: input.nowIso ?? null,
+        p_hourly_limit: input.hourlyLimit ?? null,
+      }).single<PostCommentRow>();
+      if (error?.code === 'P0002' || error?.code === '23503') {
+        throw new PostNotPublicError('Community post is not open for interaction.');
+      }
+      if (error?.code === 'P0001' && error.message.includes('COMMENT_RATE_LIMIT')) {
+        const retryAfter = Number.parseInt(String(error.details ?? ''), 10);
+        throw new CommentRateLimitError(Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 60);
+      }
+      if (error) throw new Error(`Failed to submit post comment: ${error.message}`);
       return mapComment(data);
     },
     async listComments(postId, viewerDeviceHash) {

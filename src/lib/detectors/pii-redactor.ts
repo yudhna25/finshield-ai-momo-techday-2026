@@ -24,6 +24,15 @@ function maskAccountNumber(account: string): string {
   return normalized.length >= 5 ? `***${normalized.slice(-4)}` : '***';
 }
 
+/**
+ * Shared normalization for account-only community cluster keys across Shield and Community.
+ * Keeps bank-scoped alert hashes unchanged inside redactPii.
+ */
+export function normalizeAccountOnlyKey(account?: string): string | undefined {
+  const normalized = account?.normalize('NFKC').replace(/[\s.()–—·,\p{Cf}-]+/gu, '');
+  return normalized && /^\d+$/.test(normalized) ? normalized : undefined;
+}
+
 function maskTextPii(text: string): string {
   return text.replace(/\+?\d(?:[ .-]?\d){7,}/g, (match) => {
     const digits = match.replace(/[ .-]/g, '');

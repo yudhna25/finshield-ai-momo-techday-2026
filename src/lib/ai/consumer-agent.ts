@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { runDeterministicFilter } from '@/lib/detectors';
 import { analyzeMarketplaceCues } from '@/lib/detectors/psychology-cues';
 import { analyzeUrls } from '@/lib/detectors/url-analyzer';
-import { redactPii } from '@/lib/detectors/pii-redactor';
+import { normalizeAccountOnlyKey, redactPii } from '@/lib/detectors/pii-redactor';
 import { evaluatePolicies } from '@/lib/policy/evaluator';
 import { RISK_AUTO_SIGNAL_THRESHOLD, SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
 import type { FinShieldRepos } from '@/shared/db-interfaces';
@@ -46,8 +46,10 @@ export async function analyzeShieldInput(req: AnalyzeRequest,
   const matched = policies.filter(rule => layer.matchedPolicyIds.includes(rule.id));
   const entities = { recipientAccountHash: layer.recipientAccountHash, maskedAccount: layer.maskedAccount,
     amountVnd: req.amountVnd ?? layer.decodedQr?.amountVnd, domainNormalized: layer.normalizedDomains[0] };
-  let communityAccountHash = redactPii({ recipientAccount: req.recipientAccount }, deps.hmacSecret).recipientAccountHash
-    ?? layer.qrAccountHashWithoutBank;
+  const normalizedReqAccount = normalizeAccountOnlyKey(req.recipientAccount);
+  let communityAccountHash = (normalizedReqAccount
+    ? redactPii({ recipientAccount: normalizedReqAccount }, deps.hmacSecret).recipientAccountHash
+    : undefined) ?? layer.qrAccountHashWithoutBank;
   let verdict = buildDeterministicFallbackVerdict(layer, matched, false);
   if (!layer.policyOverride) {
     const kbStart = performance.now();
@@ -94,7 +96,10 @@ export async function analyzeShieldInput(req: AnalyzeRequest,
         const urls = analyzeUrls({ text: assessment.extractedText });
         const bankCode = req.bankCode ?? layer.decodedQr?.bankBin ?? assessment.bankCode;
         const extracted = redactPii({ recipientAccount: assessment.recipientAccount, bankCode }, deps.hmacSecret);
-        communityAccountHash ??= redactPii({ recipientAccount: assessment.recipientAccount }, deps.hmacSecret).recipientAccountHash;
+        const normalizedExtractedAccount = normalizeAccountOnlyKey(assessment.recipientAccount);
+        communityAccountHash ??= normalizedExtractedAccount
+          ? redactPii({ recipientAccount: normalizedExtractedAccount }, deps.hmacSecret).recipientAccountHash
+          : undefined;
         entities.recipientAccountHash ??= extracted.recipientAccountHash;
         entities.maskedAccount ??= extracted.maskedAccount;
         entities.amountVnd ??= assessment.amountVnd;

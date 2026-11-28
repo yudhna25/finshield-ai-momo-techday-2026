@@ -6,7 +6,9 @@ import {
   GUARDIAN_TOKEN_TTL_MINUTES,
 } from './constants';
 import {
+  CommentRateLimitError,
   DuplicateReportError,
+  PostNotPublicError,
   ProtectedPolicyError,
   GuardianAlreadyRespondedError,
   GuardianExpiredError,
@@ -332,6 +334,14 @@ function createInMemoryCommunityRepo(): CommunityRepo {
     return post;
   }
 
+  function requirePublicPost(id: string): CommunityPost {
+    const post = posts.get(id);
+    if (!post || (post.status !== 'UNVERIFIED' && post.status !== 'VERIFIED')) {
+      throw new PostNotPublicError('Community post is not open for interaction.');
+    }
+    return post;
+  }
+
   return {
     async createPost(input) {
       const post: CommunityPost = {
@@ -340,6 +350,19 @@ function createInMemoryCommunityRepo(): CommunityRepo {
       };
       posts.set(post.id, post);
       return post;
+    },
+    async publishPost(id, status) {
+      const post = posts.get(id);
+      if (!post || post.status !== 'HIDDEN' || post.reviewedAt !== undefined) return null;
+      const updated: CommunityPost = { ...post, status };
+      posts.set(id, updated);
+      return updated;
+    },
+    async listStagedPosts(limit = 100) {
+      return [...posts.values()]
+        .filter((post) => post.status === 'HIDDEN' && post.reviewedAt === undefined)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
+        .slice(0, limit);
     },
     async getPost(id) {
       return posts.get(id) ?? null;
@@ -359,7 +382,7 @@ function createInMemoryCommunityRepo(): CommunityRepo {
         .slice(0, limit);
     },
     async addReport(postId, deviceHash, ipHash, kind) {
-      const post = requirePost(postId);
+      const post = requirePublicPost(postId);
       if (kind === 'THANKS') return post;
       const postReports = reports.get(postId) ?? new Map();
       if (postReports.has(deviceHash)) throw new DuplicateReportError('Device already reported this post.');
@@ -383,10 +406,56 @@ function createInMemoryCommunityRepo(): CommunityRepo {
         .map((report) => report.ipHash);
     },
     async addComment(input) {
-      const post = requirePost(input.postId);
+      const post = requirePublicPost(input.postId);
       const comment = { ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
       comments.set(comment.id, comment);
       if (comment.status === 'VISIBLE') posts.set(post.id, { ...post, commentCount: post.commentCount + 1 });
+      return comment;
+    },
+    async countRecentDeviceComments(deviceHash, sinceIso) {
+      const sinceMs = Date.parse(sinceIso);
+      const matching = [...comments.values()]
+        .filter((comment) => comment.deviceHash === deviceHash && Date.parse(comment.createdAt) > sinceMs)
+        .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+      return { count: matching.length, oldestCreatedAt: matching[0]?.createdAt };
+    },
+    async submitComment(input) {
+      const post = requirePublicPost(input.postId);
+      const nowIso = input.nowIso ?? new Date().toISOString();
+      const nowMs = Date.parse(nowIso);
+      if (input.hourlyLimit !== undefined) {
+        const cutoffMs = nowMs - 3_600_000;
+        const recent = [...comments.values()]
+          .filter((comment) => comment.deviceHash === input.deviceHash && Date.parse(comment.createdAt) > cutoffMs);
+        if (recent.length >= input.hourlyLimit) {
+          const oldestMs = Math.min(...recent.map((comment) => Date.parse(comment.createdAt)));
+          const retryAfter = Math.max(1, Math.ceil((oldestMs + 3_600_000 - nowMs) / 1000));
+          throw new CommentRateLimitError(retryAfter);
+        }
+      }
+      const comment: PostComment = {
+        id: crypto.randomUUID(),
+        postId: input.postId,
+        deviceHash: input.deviceHash,
+        body: input.body,
+        quickReply: input.quickReply,
+        status: input.status,
+        createdAt: nowIso,
+      };
+      let updatedPost = post;
+      if (comment.status === 'VISIBLE') {
+        updatedPost = { ...updatedPost, commentCount: updatedPost.commentCount + 1 };
+      }
+      if (input.quickReply && input.quickReply !== 'THANKS') {
+        const postReports = reports.get(input.postId) ?? new Map();
+        if (!postReports.has(input.deviceHash)) {
+          postReports.set(input.deviceHash, { ipHash: input.ipHash ?? '', kind: input.quickReply, createdAt: nowIso });
+          reports.set(input.postId, postReports);
+          updatedPost = { ...updatedPost, reportCount: updatedPost.reportCount + 1 };
+        }
+      }
+      comments.set(comment.id, comment);
+      if (updatedPost !== post) posts.set(post.id, updatedPost);
       return comment;
     },
     async listComments(postId, viewerDeviceHash) {

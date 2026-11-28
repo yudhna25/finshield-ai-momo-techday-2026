@@ -61,6 +61,32 @@ describe('community cluster evidence', () => {
     }));
   });
 
+  it('matches community feed reports when Shield receives non-space punctuation or fullwidth account digits', async () => {
+    await seedAlert('matching-bank-alert');
+    await seedAlert('other-bank', redactPii({ recipientAccount: account, bankCode: 'OTHER' }, hmacSecret).recipientAccountHash);
+    await addFeedReport('1234,5678(9012)');
+
+    const manualVerdict = await analyzeShieldInput(
+      { channel: 'TRANSFER', recipientAccount: '１２３４–５６７８·９０１２', bankCode },
+      { repos, hmacSecret, deepseekCall: null },
+    );
+    expect(manualVerdict.signals).toContainEqual(expect.objectContaining({
+      id: 'community-cluster', severity: 'CAUTION', evidence: expect.stringContaining('cụm 1 cảnh báo'),
+    }));
+
+    const model = vi.fn().mockResolvedValue({
+      data: { riskScore: 60, typology: 'FAKE_RECEIPT', recipientAccount: '(1234),5678–9012', bankCode },
+      usage: { cachedTokens: 0 }, estimatedCostVnd: 3,
+    });
+    const ocrVerdict = await analyzeShieldInput(
+      { channel: 'RECEIPT_CHECK', text: 'Kiểm tra ảnh chuyển khoản có số tài khoản.' },
+      { repos, hmacSecret, deepseekCall: model },
+    );
+    expect(ocrVerdict.signals).toContainEqual(expect.objectContaining({
+      id: 'community-cluster', severity: 'CAUTION', evidence: expect.stringContaining('cụm 1 cảnh báo'),
+    }));
+  });
+
   it('counts feed reports for a recipient identified only by the VietQR payload', async () => {
     const qrPayload = '00020101021238540010A00000072701240006970436011001234567890208QRIBFTTA530370454068500005802VN62200816Lienhe090123456763048A19';
     await addFeedReport('0123456789');

@@ -5,9 +5,15 @@ import { hashDeviceId } from '@/lib/community/device';
 import { moderateComment, moderatePost } from '@/lib/community/moderation';
 import { rankFeed } from '@/lib/community/ranking';
 import { getServerRepos, resolveRuntimeHmacSecret } from '@/lib/db';
+import type { ServerAlertsRepo } from '@/lib/db/alerts-repo';
 import { createIpRateLimiter, rateLimitMessageVi } from '@/lib/security/rate-limit';
 import { COMMENT_MAX, COMMUNITY_BODY_MAX, COMMUNITY_TITLE_MAX, FEED_WINDOW_DAYS } from '@/shared/constants';
-import { DuplicateReportError, type FinShieldRepos } from '@/shared/db-interfaces';
+import {
+  CommentRateLimitError,
+  DuplicateReportError,
+  PostNotPublicError,
+  type FinShieldRepos,
+} from '@/shared/db-interfaces';
 import {
   CommunityCommentSchema,
   CommunityDeviceIdSchema,
@@ -24,10 +30,33 @@ type CommunityDeps = {
   now?: () => Date;
 };
 
+export type PublicCommunityPost = Pick<
+  CommunityPost,
+  | 'id'
+  | 'title'
+  | 'body'
+  | 'typology'
+  | 'maskedAccount'
+  | 'domainNormalized'
+  | 'status'
+  | 'rejectReason'
+  | 'aiFlags'
+  | 'sourceVerdictId'
+  | 'reportCount'
+  | 'commentCount'
+  | 'isSeed'
+  | 'createdAt'
+  | 'reviewedAt'
+>;
+
+export type PublicPostComment = Pick<
+  PostComment,
+  'id' | 'postId' | 'body' | 'quickReply' | 'status' | 'createdAt'
+>;
+
 const ipLimits = { post: createIpRateLimiter(5), report: createIpRateLimiter(30), comment: createIpRateLimiter(10) };
 const commentWindowMs = 60 * 60_000;
-const commentHits = new Map<string, number[]>();
-let nextCommentSweep = 0;
+const commentsPerHourLimit = 10;
 
 function json(body: unknown, status = 200, headers?: Record<string, string>) {
   return Response.json(body, { status, headers: { 'Cache-Control': 'no-store', ...headers } });
@@ -40,20 +69,6 @@ const rateLimited = (seconds: number) => json({ error: rateLimitMessageVi }, 429
 export function limitCommunityRequest(kind: keyof typeof ipLimits, request: Request, now?: number) {
   const { retryAfter } = ipLimits[kind](request, now);
   return retryAfter ? rateLimited(retryAfter) : undefined;
-}
-
-function reserveDeviceComment(deviceHash: string, now: number) {
-  const cutoff = now - commentWindowMs;
-  if (now >= nextCommentSweep) {
-    for (const [device, hits] of commentHits) {
-      if (hits[hits.length - 1] <= cutoff) commentHits.delete(device);
-    }
-    nextCommentSweep = now + commentWindowMs;
-  }
-  const activeHits = (commentHits.get(deviceHash) ?? []).filter((time) => time > cutoff);
-  if (activeHits.length >= 10) return rateLimited(Math.ceil((activeHits[0] - cutoff) / 1000));
-  activeHits.push(now);
-  commentHits.set(deviceHash, activeHits);
 }
 
 export function hashCommunityRequestIp(request: Request | undefined, hmacSecret: string) {
@@ -79,12 +94,35 @@ export function getCommunityDeps(): CommunityDeps {
   };
 }
 
-function publicPost({ authorDeviceHash: _authorDeviceHash, ...post }: CommunityPost) {
-  return post;
+function publicPost(post: CommunityPost): PublicCommunityPost {
+  return {
+    id: post.id,
+    title: post.title,
+    body: post.body,
+    typology: post.typology,
+    ...(post.maskedAccount !== undefined ? { maskedAccount: post.maskedAccount } : {}),
+    ...(post.domainNormalized !== undefined ? { domainNormalized: post.domainNormalized } : {}),
+    status: post.status,
+    ...(post.rejectReason !== undefined ? { rejectReason: post.rejectReason } : {}),
+    aiFlags: post.aiFlags,
+    ...(post.sourceVerdictId !== undefined ? { sourceVerdictId: post.sourceVerdictId } : {}),
+    reportCount: post.reportCount,
+    commentCount: post.commentCount,
+    isSeed: post.isSeed,
+    createdAt: post.createdAt,
+    ...(post.reviewedAt !== undefined ? { reviewedAt: post.reviewedAt } : {}),
+  };
 }
 
-function publicComment({ deviceHash: _deviceHash, ...comment }: PostComment) {
-  return comment;
+function publicComment(comment: PostComment): PublicPostComment {
+  return {
+    id: comment.id,
+    postId: comment.postId,
+    ...(comment.body !== undefined ? { body: comment.body } : {}),
+    ...(comment.quickReply !== undefined ? { quickReply: comment.quickReply } : {}),
+    status: comment.status,
+    createdAt: comment.createdAt,
+  };
 }
 
 function isPublic(post: CommunityPost | null): boolean {
@@ -96,6 +134,7 @@ export async function handleFeed(body: unknown, deps: CommunityDeps) {
   if (!parsed.success) return invalid();
   const { deviceId, group, interests = [], seen = [] } = parsed.data;
   const now = deps.now?.() ?? new Date();
+  await recoverStagedCommunityPosts(deps.repos, { now }).catch(() => undefined);
   const since = new Date(now.getTime() - FEED_WINDOW_DAYS * 86_400_000).toISOString();
   const candidates = await deps.repos.community.listCandidates(since, 1000);
   const posts = rankFeed(candidates, {
@@ -110,24 +149,62 @@ export async function handleCreatePost(body: unknown, deps: CommunityDeps) {
   const { deviceId, typology, sourceVerdictId } = parsed.data;
   const authorDeviceHash = hashDeviceId(deviceId, deps.hmacSecret);
   const moderated = await moderatePost(parsed.data, deps);
-  const post = await deps.repos.community.createPost({
-    ...moderated, typology, sourceVerdictId, authorDeviceHash,
+  // Stage as HIDDEN (reviewedAt unset) so readers never observe a post before its Ops alert exists.
+  const draft = await deps.repos.community.createPost({
+    ...moderated, status: 'HIDDEN', typology, sourceVerdictId, authorDeviceHash,
     title: moderated.title.slice(0, COMMUNITY_TITLE_MAX),
     body: moderated.body.slice(0, COMMUNITY_BODY_MAX),
   });
   try {
     await deps.repos.alerts.upsertAlert({
-      verdictId: post.id, typology, riskLevel: 'CAUTION', riskScore: 25, signals: [],
+      verdictId: draft.id, typology, riskLevel: 'CAUTION', riskScore: 25, signals: [],
       source: 'USER_REPORT', userReported: true, deviceHash: authorDeviceHash,
-      maskedAccount: post.maskedAccount, recipientAccountHash: post.maskedAccount ? post.clusterKey : undefined,
-      domainNormalized: post.domainNormalized, piiRedactedPreview: post.body,
+      maskedAccount: draft.maskedAccount, recipientAccountHash: draft.maskedAccount ? draft.clusterKey : undefined,
+      domainNormalized: draft.domainNormalized, piiRedactedPreview: draft.body,
     });
   } catch {
-    // The existing repositories persist these rows separately.
-    await deps.repos.community.setPostStatus(post.id, 'HIDDEN').catch(() => undefined);
+    // Mark failed draft closed if possible; even if this fails, the row stays HIDDEN.
+    await deps.repos.community.setPostStatus(draft.id, 'HIDDEN').catch(() => undefined);
     return json({ error: 'Chưa lưu được cảnh báo. Vui lòng thử lại.' }, 503);
   }
-  return json({ post: publicPost(post) }, 201);
+  try {
+    const published = await deps.repos.community.publishPost(draft.id, moderated.status);
+    if (!published) return json({ error: 'Chưa hoàn tất đăng bài. Vui lòng thử lại.' }, 503);
+    return json({ post: publicPost(published) }, 201);
+  } catch {
+    return json({ error: 'Chưa hoàn tất đăng bài. Vui lòng thử lại.' }, 503);
+  }
+}
+
+export async function recoverStagedCommunityPosts(
+  repos: FinShieldRepos,
+  options: { now?: Date; staleBeforeMs?: number; limit?: number } = {},
+): Promise<{ published: string[]; closed: string[] }> {
+  const staged = await repos.community.listStagedPosts(options.limit ?? 100);
+  if (staged.length === 0) return { published: [], closed: [] };
+  const alertsRepo = repos.alerts as ServerAlertsRepo;
+  const fallbackVerdictIds = alertsRepo.getByVerdictId
+    ? undefined
+    : new Set((await repos.alerts.listAlerts(500)).map((alert) => alert.verdictId));
+  const nowMs = (options.now ?? new Date()).getTime();
+  const staleBeforeMs = options.staleBeforeMs ?? 60_000;
+  const published: string[] = [];
+  const closed: string[] = [];
+
+  for (const draft of staged) {
+    const hasAlert = alertsRepo.getByVerdictId
+      ? (await alertsRepo.getByVerdictId(draft.id)) !== null
+      : fallbackVerdictIds!.has(draft.id);
+    if (hasAlert) {
+      const targetStatus = draft.aiFlags.length > 0 ? 'PENDING_REVIEW' : 'UNVERIFIED';
+      const updated = await repos.community.publishPost(draft.id, targetStatus);
+      if (updated) published.push(updated.id);
+    } else if (nowMs - Date.parse(draft.createdAt) >= staleBeforeMs) {
+      const finalized = await repos.community.setPostStatus(draft.id, 'HIDDEN');
+      if (finalized) closed.push(finalized.id);
+    }
+  }
+  return { published, closed };
 }
 
 export async function handleGetPost(postId: string, deviceId: string | undefined, deps: CommunityDeps) {
@@ -153,8 +230,9 @@ export async function handleReport(postId: string, body: unknown, deps: Communit
     );
     return json({ reportCount: post.reportCount });
   } catch (error) {
-    if (!(error instanceof DuplicateReportError)) throw error;
-    return json({ error: 'Bạn đã báo cáo bài này.' }, 409);
+    if (error instanceof PostNotPublicError) return notFound();
+    if (error instanceof DuplicateReportError) return json({ error: 'Bạn đã báo cáo bài này.' }, 409);
+    throw error;
   }
 }
 
@@ -175,21 +253,39 @@ export async function handleAddComment(postId: string, body: unknown, deps: Comm
   if (!isPublic(await deps.repos.community.getPost(postId))) return notFound();
   const { deviceId, body: text, quickReply } = parsed.data;
   const deviceHash = hashDeviceId(deviceId, deps.hmacSecret);
-  const limited = reserveDeviceComment(deviceHash, deps.now?.().getTime() ?? Date.now());
-  if (limited) return limited;
+  const nowDate = deps.now?.();
+  const nowMs = nowDate?.getTime() ?? Date.now();
 
-  if (quickReply && quickReply !== 'THANKS') {
-    const ipHash = deps.ipHash ?? hashCommunityRequestIp(undefined, deps.hmacSecret);
-    try {
-      await deps.repos.community.addReport(postId, deviceHash, ipHash, quickReply);
-    } catch (error) {
-      if (!(error instanceof DuplicateReportError)) throw error;
+  // Pre-check before spending a model moderation call on an already-capped device.
+  if (text) {
+    const cutoffIso = new Date(nowMs - commentWindowMs).toISOString();
+    const recent = await deps.repos.community.countRecentDeviceComments(deviceHash, cutoffIso);
+    if (recent.count >= commentsPerHourLimit) {
+      const oldestMs = recent.oldestCreatedAt ? Date.parse(recent.oldestCreatedAt) : nowMs;
+      const retryAfter = Math.max(1, Math.ceil((oldestMs + commentWindowMs - nowMs) / 1000));
+      return rateLimited(retryAfter);
     }
   }
+
   const moderated = text ? await moderateComment(text, deps) : undefined;
-  const comment = await deps.repos.community.addComment({
-    postId, deviceHash, quickReply,
-    body: moderated?.body.slice(0, COMMENT_MAX), status: moderated?.status ?? 'VISIBLE',
-  });
-  return json({ comment: publicComment(comment) }, 201);
+  const ipHash = quickReply && quickReply !== 'THANKS'
+    ? (deps.ipHash ?? hashCommunityRequestIp(undefined, deps.hmacSecret))
+    : undefined;
+  try {
+    const comment = await deps.repos.community.submitComment({
+      postId,
+      deviceHash,
+      quickReply,
+      body: moderated?.body.slice(0, COMMENT_MAX),
+      status: moderated?.status ?? 'VISIBLE',
+      ipHash,
+      nowIso: nowDate?.toISOString(),
+      hourlyLimit: commentsPerHourLimit,
+    });
+    return json({ comment: publicComment(comment) }, 201);
+  } catch (error) {
+    if (error instanceof PostNotPublicError) return notFound();
+    if (error instanceof CommentRateLimitError) return rateLimited(error.retryAfterSeconds);
+    throw error;
+  }
 }

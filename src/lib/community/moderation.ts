@@ -1,5 +1,5 @@
 import { normalizeDomain } from '@/lib/db/batch-scorer';
-import { redactPii } from '@/lib/detectors/pii-redactor';
+import { normalizeAccountOnlyKey, redactPii } from '@/lib/detectors/pii-redactor';
 
 export type ModerationResult = {
   title: string;
@@ -96,8 +96,7 @@ export async function moderatePost(
   input: { title: string; body: string; account?: string; url?: string },
   deps: ModerationDeps,
 ): Promise<ModerationResult> {
-  const normalizedAccount = input.account?.normalize('NFKC').replace(/[\s.()–—·,\p{Cf}-]+/gu, '');
-  const account = normalizedAccount && /^\d+$/.test(normalizedAccount) ? normalizedAccount : undefined;
+  const account = normalizeAccountOnlyKey(input.account);
   const { maskedAccount, recipientAccountHash } = redactPii({ recipientAccount: account }, deps.hmacSecret);
   const domainNormalized = publicDomain(input.url);
   const title = maskText(input.title, deps.hmacSecret, account);

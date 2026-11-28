@@ -50,8 +50,11 @@ CREATE TABLE public.post_summaries (
 
 CREATE INDEX idx_community_posts_created ON public.community_posts (created_at DESC);
 CREATE INDEX idx_community_posts_cluster ON public.community_posts (cluster_key);
+CREATE INDEX idx_community_posts_staged ON public.community_posts (created_at, id)
+  WHERE status = 'HIDDEN' AND reviewed_at IS NULL;
 CREATE INDEX idx_post_reports_post_created ON public.post_reports (post_id, created_at);
 CREATE INDEX idx_post_comments_post_created ON public.post_comments (post_id, created_at);
+CREATE INDEX idx_post_comments_device_created ON public.post_comments (device_hash, created_at);
 
 ALTER TABLE public.community_posts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.post_reports ENABLE ROW LEVEL SECURITY;
@@ -64,13 +67,22 @@ GRANT SELECT, INSERT, UPDATE ON TABLE public.community_posts, public.post_report
   TO service_role;
 GRANT DELETE ON TABLE public.post_summaries TO service_role;
 
--- A unique-key conflict aborts the whole RPC, including any counter change.
+-- A unique-key conflict or non-public post aborts the whole RPC, including any counter change.
 CREATE FUNCTION public.community_add_report(p_post_id UUID, p_device_hash TEXT, p_ip_hash TEXT, p_kind TEXT)
 RETURNS SETOF public.community_posts
 LANGUAGE plpgsql
 SET search_path = ''
 AS $$
+DECLARE
+  v_status TEXT;
 BEGIN
+  SELECT status INTO v_status
+  FROM public.community_posts
+  WHERE id = p_post_id
+  FOR UPDATE;
+  IF NOT FOUND OR v_status NOT IN ('UNVERIFIED', 'VERIFIED') THEN
+    RAISE EXCEPTION 'Community post is not open for interaction.' USING ERRCODE = 'P0002';
+  END IF;
   IF p_kind = 'THANKS' THEN
     RETURN QUERY SELECT * FROM public.community_posts WHERE id = p_post_id;
     RETURN;
@@ -87,6 +99,106 @@ $$;
 
 REVOKE EXECUTE ON FUNCTION public.community_add_report(UUID, TEXT, TEXT, TEXT) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.community_add_report(UUID, TEXT, TEXT, TEXT) TO service_role;
+
+-- Reject new comments against non-public posts at write time, serializing with status updates.
+CREATE FUNCTION public.community_assert_post_public()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  v_status TEXT;
+BEGIN
+  SELECT status INTO v_status
+  FROM public.community_posts
+  WHERE id = NEW.post_id
+  FOR UPDATE;
+  IF NOT FOUND OR v_status NOT IN ('UNVERIFIED', 'VERIFIED') THEN
+    RAISE EXCEPTION 'Community post is not open for interaction.' USING ERRCODE = 'P0002';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.community_assert_post_public() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.community_assert_post_public() TO service_role;
+
+CREATE TRIGGER post_comments_assert_post_public
+BEFORE INSERT ON public.post_comments
+FOR EACH ROW EXECUTE FUNCTION public.community_assert_post_public();
+
+-- Atomically enforce post visibility, per-device hourly comment limit, comment insert, and optional quick-reply report.
+CREATE FUNCTION public.community_submit_comment(
+  p_post_id UUID,
+  p_device_hash TEXT,
+  p_body TEXT,
+  p_quick_reply_code TEXT,
+  p_status TEXT,
+  p_ip_hash TEXT DEFAULT NULL,
+  p_now TIMESTAMPTZ DEFAULT NULL,
+  p_hourly_limit INTEGER DEFAULT NULL
+)
+RETURNS SETOF public.post_comments
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  v_now TIMESTAMPTZ := COALESCE(p_now, pg_catalog.now());
+  v_status TEXT;
+  v_recent_count INTEGER;
+  v_oldest TIMESTAMPTZ;
+  v_retry_after INTEGER;
+  v_comment public.post_comments%ROWTYPE;
+BEGIN
+  IF p_hourly_limit IS NOT NULL THEN
+    PERFORM pg_catalog.pg_advisory_xact_lock(
+      pg_catalog.hashtextextended('community_comment:' || p_device_hash, 0)
+    );
+  END IF;
+
+  SELECT status INTO v_status
+  FROM public.community_posts
+  WHERE id = p_post_id
+  FOR UPDATE;
+  IF NOT FOUND OR v_status NOT IN ('UNVERIFIED', 'VERIFIED') THEN
+    RAISE EXCEPTION 'Community post is not open for interaction.' USING ERRCODE = 'P0002';
+  END IF;
+
+  IF p_hourly_limit IS NOT NULL THEN
+    SELECT COUNT(*), MIN(created_at)
+    INTO v_recent_count, v_oldest
+    FROM public.post_comments
+    WHERE device_hash = p_device_hash
+      AND created_at > (v_now - INTERVAL '1 hour');
+    IF v_recent_count >= p_hourly_limit THEN
+      v_retry_after := GREATEST(1, CEIL(EXTRACT(EPOCH FROM (v_oldest + INTERVAL '1 hour' - v_now)))::INTEGER);
+      RAISE EXCEPTION 'COMMENT_RATE_LIMIT' USING ERRCODE = 'P0001', DETAIL = v_retry_after::TEXT;
+    END IF;
+  END IF;
+
+  INSERT INTO public.post_comments (post_id, device_hash, body, quick_reply_code, status, created_at)
+  VALUES (p_post_id, p_device_hash, p_body, p_quick_reply_code, p_status, v_now)
+  RETURNING * INTO v_comment;
+
+  IF p_quick_reply_code IN ('SAME_CALL', 'SAME_MESSAGE', 'ALMOST_LOST', 'LOST_MONEY') THEN
+    INSERT INTO public.post_reports (post_id, device_hash, ip_hash, kind, created_at)
+    VALUES (p_post_id, p_device_hash, COALESCE(p_ip_hash, ''), p_quick_reply_code, v_now)
+    ON CONFLICT (post_id, device_hash) DO NOTHING;
+    IF FOUND THEN
+      UPDATE public.community_posts
+      SET report_count = report_count + 1
+      WHERE id = p_post_id;
+    END IF;
+  END IF;
+
+  RETURN NEXT v_comment;
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.community_submit_comment(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TIMESTAMPTZ, INTEGER)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.community_submit_comment(UUID, TEXT, TEXT, TEXT, TEXT, TEXT, TIMESTAMPTZ, INTEGER)
+  TO service_role;
 
 -- Keep the public comment count in sync and invalidate cached summaries when a comment leaves VISIBLE.
 CREATE FUNCTION public.community_update_comment_count()

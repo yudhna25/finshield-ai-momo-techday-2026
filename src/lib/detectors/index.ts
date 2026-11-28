@@ -2,7 +2,7 @@ import { decodeQrFromImageBase64, parseVietQrPayload } from './vietqr';
 import { analyzeUrls } from './url-analyzer';
 import { analyzeImageForensics } from './image-forensics';
 import { analyzePsychologyCues } from './psychology-cues';
-import { redactDecodedQr, redactPii } from './pii-redactor';
+import { normalizeAccountOnlyKey, redactDecodedQr, redactPii } from './pii-redactor';
 import { evaluatePolicies } from '@/lib/policy/evaluator';
 import type {
   AnalyzeRequest,
@@ -144,9 +144,11 @@ export async function runDeterministicFilter(
     piiRedactedPreview: piiResult.piiRedactedPreview,
     maskedAccount: piiResult.maskedAccount,
     recipientAccountHash: piiResult.recipientAccountHash,
-    qrAccountHashWithoutBank: req.recipientAccount === undefined && qrResult?.decoded?.accountNumber
-      ? redactPii({ recipientAccount: qrResult.decoded.accountNumber }, hmacSecret).recipientAccountHash
-      : undefined,
+    qrAccountHashWithoutBank: (() => {
+      if (req.recipientAccount !== undefined) return undefined;
+      const qrAccount = normalizeAccountOnlyKey(qrResult?.decoded?.accountNumber);
+      return qrAccount ? redactPii({ recipientAccount: qrAccount }, hmacSecret).recipientAccountHash : undefined;
+    })(),
     deviceHash: piiResult.deviceHash,
     matchedPolicyIds: matchedPolicies.map(rule => rule.id),
     policyOverride,

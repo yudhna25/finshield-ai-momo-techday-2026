@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
 import { createCommunityRepo } from '@/lib/db/community-repo';
-import { DuplicateReportError } from '@/shared/db-interfaces';
+import { CommentRateLimitError, DuplicateReportError, PostNotPublicError } from '@/shared/db-interfaces';
 import { createInMemoryRepos } from '@/shared/in-memory-repos';
 
 type Row = Record<string, string | number | boolean | string[] | null>;
@@ -75,6 +75,7 @@ function matchesPostgrestExpr(row: Row, expr: string): boolean {
 interface FakeTransportOptions {
   maxRows?: number;
   omitContentRange?: boolean;
+  failCommentSubmit?: boolean;
   onAfterSelect?: (info: { table: string; method: string; url: URL; tables: Record<string, Row[]> }) => void;
 }
 
@@ -101,11 +102,14 @@ function createFakeSupabaseHarness(options: FakeTransportOptions = {}) {
     const post = (postId: string) => tables.community_posts.find((row) => row.id === postId)!;
     requests.push({ method, table, url });
 
+    const isPublicPost = (row: Row | undefined) => row?.status === 'UNVERIFIED' || row?.status === 'VERIFIED';
+
     if (table === 'community_add_report') {
       const { p_post_id, p_device_hash, p_ip_hash, p_kind } = payload;
       if (!UUID_RE.test(String(p_post_id))) return invalidUuid(String(p_post_id));
       const parent = post(p_post_id);
-      if (p_kind === 'THANKS') return json(parent ?? null);
+      if (!isPublicPost(parent)) return json({ code: 'P0002', message: 'Community post is not open for interaction.' }, 400);
+      if (p_kind === 'THANKS') return json(parent);
       if (tables.post_reports.some((row) => row.post_id === p_post_id && row.device_hash === p_device_hash)) {
         return json({ code: '23505', message: 'unique report' }, 409);
       }
@@ -116,6 +120,54 @@ function createFakeSupabaseHarness(options: FakeTransportOptions = {}) {
       return json(parent);
     }
 
+    if (table === 'community_submit_comment') {
+      const {
+        p_post_id, p_device_hash, p_body, p_quick_reply_code, p_status, p_ip_hash, p_now, p_hourly_limit,
+      } = payload;
+      if (!UUID_RE.test(String(p_post_id))) return invalidUuid(String(p_post_id));
+      const parent = post(p_post_id);
+      if (!isPublicPost(parent)) return json({ code: 'P0002', message: 'Community post is not open for interaction.' }, 400);
+      const nowIso = p_now ? String(p_now) : timestamp();
+      const nowMs = Date.parse(nowIso);
+      if (p_hourly_limit !== null && p_hourly_limit !== undefined) {
+        const cutoffMs = nowMs - 3_600_000;
+        const recent = tables.post_comments.filter((row) => row.device_hash === p_device_hash
+          && Date.parse(String(row.created_at)) > cutoffMs);
+        if (recent.length >= Number(p_hourly_limit)) {
+          const oldestMs = Math.min(...recent.map((row) => Date.parse(String(row.created_at))));
+          const retryAfter = Math.max(1, Math.ceil((oldestMs + 3_600_000 - nowMs) / 1000));
+          return json({ code: 'P0001', message: 'COMMENT_RATE_LIMIT', details: String(retryAfter) }, 400);
+        }
+      }
+      if (options.failCommentSubmit) {
+        return json({ code: '23514', message: 'synthetic comment constraint failure' }, 400);
+      }
+      const commentRow: Row = {
+        id: nextUuid(),
+        post_id: p_post_id,
+        device_hash: p_device_hash,
+        body: p_body ?? null,
+        quick_reply_code: p_quick_reply_code ?? null,
+        status: p_status,
+        created_at: nowIso,
+      };
+      tables.post_comments.push(commentRow);
+      if (commentRow.status === 'VISIBLE') {
+        parent.comment_count = Number(parent.comment_count) + 1;
+      }
+      if (['SAME_CALL', 'SAME_MESSAGE', 'ALMOST_LOST', 'LOST_MONEY'].includes(String(p_quick_reply_code))) {
+        const dup = tables.post_reports.some((row) => row.post_id === p_post_id && row.device_hash === p_device_hash);
+        if (!dup) {
+          tables.post_reports.push({
+            post_id: p_post_id, device_hash: p_device_hash, ip_hash: p_ip_hash ?? '',
+            kind: p_quick_reply_code, created_at: nowIso,
+          });
+          parent.report_count = Number(parent.report_count) + 1;
+        }
+      }
+      return json(commentRow);
+    }
+
     let rows = tables[table];
     if (!rows) throw new Error(`Unexpected database resource: ${table}`);
     if (method === 'POST') {
@@ -124,8 +176,11 @@ function createFakeSupabaseHarness(options: FakeTransportOptions = {}) {
         tables[table] = [...rows.filter((row) => row.post_id !== payload.post_id), payload];
         return new Response(null, { status: 201 });
       }
-      if (table === 'post_comments' && !UUID_RE.test(String(payload.post_id))) {
-        return invalidUuid(String(payload.post_id));
+      if (table === 'post_comments') {
+        if (!UUID_RE.test(String(payload.post_id))) return invalidUuid(String(payload.post_id));
+        if (!isPublicPost(post(String(payload.post_id)))) {
+          return json({ code: 'P0002', message: 'Community post is not open for interaction.' }, 400);
+        }
       }
       const row = {
         id: nextUuid(), created_at: timestamp(), ...payload,
@@ -148,6 +203,10 @@ function createFakeSupabaseHarness(options: FakeTransportOptions = {}) {
           ? post(String(row.post_id)).cluster_key : row[key]) === expected);
       } else if (value.startsWith('gte.')) {
         rows = rows.filter((row) => Date.parse(String(row[key])) >= Date.parse(value.slice(4)));
+      } else if (value.startsWith('gt.')) {
+        rows = rows.filter((row) => Date.parse(String(row[key])) > Date.parse(value.slice(3)));
+      } else if (value === 'is.null') {
+        rows = rows.filter((row) => row[key] === null || row[key] === undefined);
       } else if (value.startsWith('in.(')) {
         const values = value.slice(4, -1).split(',');
         if (uuidCols.has(key)) {
@@ -332,6 +391,63 @@ describe.each([
     await repo.setCommentStatus(comments[0].id, 'HIDDEN');
     expect(await repo.getSummary(post.id)).toBeNull();
   });
+
+  it('publishes only unreviewed staged drafts and rejects writes against non-public posts', async () => {
+    const repo = makeRepo();
+    const staged = await repo.createPost({ ...input, status: 'HIDDEN' });
+    const analystHidden = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    await repo.setPostStatus(analystHidden.id, 'HIDDEN');
+    const rejected = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    await repo.setPostStatus(rejected.id, 'REJECTED', 'NOT_SCAM');
+    const pending = await repo.createPost({ ...input, status: 'PENDING_REVIEW' });
+
+    expect((await repo.listStagedPosts()).map((item) => item.id)).toEqual([staged.id]);
+    expect(await repo.publishPost(analystHidden.id, 'UNVERIFIED')).toBeNull();
+
+    for (const closed of [staged, analystHidden, rejected, pending]) {
+      await expect(repo.addReport(closed.id, 'dev-x', 'ip-x', 'AGREE')).rejects.toBeInstanceOf(PostNotPublicError);
+      await expect(repo.addComment({ postId: closed.id, deviceHash: 'dev-x', quickReply: 'THANKS', status: 'VISIBLE' }))
+        .rejects.toBeInstanceOf(PostNotPublicError);
+      await expect(repo.submitComment({
+        postId: closed.id, deviceHash: 'dev-x', quickReply: 'SAME_CALL', status: 'VISIBLE', ipHash: 'ip-x',
+      })).rejects.toBeInstanceOf(PostNotPublicError);
+    }
+
+    const published = await repo.publishPost(staged.id, 'UNVERIFIED');
+    expect(published).toMatchObject({ id: staged.id, status: 'UNVERIFIED' });
+    expect(published?.reviewedAt).toBeUndefined();
+    expect(await repo.listStagedPosts()).toEqual([]);
+  });
+
+  it('enforces shared hourly comment limits and deduplicates quick-reply reports inside submitComment', async () => {
+    const repo = makeRepo();
+    const post = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    const baseMs = Date.parse('2026-11-29T10:00:00.000Z');
+
+    await repo.submitComment({
+      postId: post.id, deviceHash: 'dev-limit', quickReply: 'SAME_CALL', status: 'VISIBLE',
+      ipHash: 'ip-1', nowIso: new Date(baseMs).toISOString(), hourlyLimit: 2,
+    });
+    await repo.submitComment({
+      postId: post.id, deviceHash: 'dev-limit', quickReply: 'SAME_CALL', status: 'VISIBLE',
+      ipHash: 'ip-2', nowIso: new Date(baseMs + 60_000).toISOString(), hourlyLimit: 2,
+    });
+    expect(await repo.getPost(post.id)).toMatchObject({ commentCount: 2, reportCount: 1 });
+    expect(await repo.countRecentDeviceComments('dev-limit', new Date(baseMs - 1000).toISOString()))
+      .toEqual({ count: 2, oldestCreatedAt: new Date(baseMs).toISOString() });
+
+    await expect(repo.submitComment({
+      postId: post.id, deviceHash: 'dev-limit', quickReply: 'THANKS', status: 'VISIBLE',
+      nowIso: new Date(baseMs + 30 * 60_000).toISOString(), hourlyLimit: 2,
+    })).rejects.toBeInstanceOf(CommentRateLimitError);
+
+    const afterWindow = await repo.submitComment({
+      postId: post.id, deviceHash: 'dev-limit', quickReply: 'THANKS', status: 'VISIBLE',
+      nowIso: new Date(baseMs + 60 * 60_000).toISOString(), hourlyLimit: 2,
+    });
+    expect(afterWindow.quickReply).toBe('THANKS');
+    expect(await repo.getPost(post.id)).toMatchObject({ commentCount: 3, reportCount: 1 });
+  });
 });
 
 describe('Supabase CommunityRepo regressions', () => {
@@ -450,5 +566,16 @@ describe('Supabase CommunityRepo regressions', () => {
     expect(await repo.setCommentStatus(validMissingUuid, 'HIDDEN')).toBeNull();
     expect(await repo.getSummary(validMissingUuid)).toBeNull();
     expect(requests).toHaveLength(4);
+  });
+
+  it('keeps report_count unchanged when community_submit_comment fails before committing', async () => {
+    const { repo, tables } = createFakeSupabaseHarness({ failCommentSubmit: true });
+    const post = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    await expect(repo.submitComment({
+      postId: post.id, deviceHash: 'dev-fail', quickReply: 'SAME_CALL', status: 'VISIBLE', ipHash: 'ip-fail',
+    })).rejects.toThrow();
+    expect(tables.post_reports).toHaveLength(0);
+    expect((await repo.getPost(post.id))?.reportCount).toBe(0);
+    expect(await repo.countReportsByCluster(input.clusterKey)).toBe(0);
   });
 });
