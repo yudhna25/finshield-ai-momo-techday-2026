@@ -43,7 +43,8 @@ function assertValidSourceUrl(sourceUrl: string) {
 }
 
 describe('official-data sourced registries', () => {
-  const todayIso = new Date().toISOString().slice(0, 10);
+  // Checked dates are recorded in GMT+7 (Asia/Ho_Chi_Minh), matching team/contest timezone.
+  const todayIso = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   it('validates every entry in data/official-contacts.json', () => {
     expect(Array.isArray(officialContactsRaw)).toBe(true);
@@ -84,7 +85,7 @@ describe('official-data sourced registries', () => {
       }
 
       expect(parsed.bankBin).toMatch(/^\d{6}$/);
-      expect(parsed.accountNumber).toMatch(/^\d+$/);
+      expect(parsed.accountNumber).toMatch(/^[A-Za-z0-9]+$/);
 
       const pairKey = `${parsed.bankBin}:${parsed.accountNumber}`;
       expect(bankAccountPairs.has(pairKey)).toBe(false);
@@ -144,5 +145,51 @@ describe('official-data sourced registries', () => {
     expect(orgs.some((o) => o.includes('Chữ thập đỏ'))).toBe(true);
     expect(accounts.some((a) => !a.campaignEndsAt)).toBe(true);
     expect(accounts.some((a) => Boolean(a.campaignEndsAt))).toBe(true);
+  });
+
+  it('accepts ASCII alphanumeric accountNumber and rejects spaces, hyphens, dots, or accented letters', () => {
+    const base = {
+      id: 'sample-charity',
+      organization: 'Tổ chức mẫu',
+      campaign: 'Chiến dịch mẫu',
+      bankBin: '970436',
+      bankName: 'Vietcombank',
+      accountName: 'Tài khoản mẫu',
+      sourceUrl: 'https://redcross.org.vn/ung-ho',
+      checkedAt: '2026-11-29',
+    };
+
+    for (const validAccount of ['H2025', 'CT1111', '111602391111', 'ab12CD']) {
+      const parsed = CharityAccountSchema.safeParse({ ...base, accountNumber: validAccount });
+      expect(parsed.success, `Expected ${validAccount} to be accepted`).toBe(true);
+    }
+
+    for (const invalidAccount of ['', 'H 2025', '0011 001932418', '0011-001932418', '0011.00.1932418', 'H2025Đ', 'Á123']) {
+      const parsed = CharityAccountSchema.safeParse({ ...base, accountNumber: invalidAccount });
+      expect(parsed.success, `Expected ${invalidAccount} to be rejected`).toBe(false);
+    }
+  });
+
+  it('includes alphanumeric H2025 and CT1111 and omits campaignEndsAt on reusable multi-campaign accounts', () => {
+    const accounts = getCharityAccounts();
+
+    const h2025 = accounts.find((a) => a.bankBin === '970436' && a.accountNumber === 'H2025');
+    expect(h2025).toBeDefined();
+    expect(h2025?.campaign).toContain('Chung tay vượt lũ');
+    expect(h2025?.campaignEndsAt).toBeUndefined();
+
+    const ct1111 = accounts.find((a) => a.bankBin === '970415' && a.accountNumber === 'CT1111');
+    expect(ct1111).toBeDefined();
+    expect(ct1111?.campaignEndsAt).toBe('2024-12-08');
+
+    const mb2022 = accounts.find((a) => a.bankBin === '970422' && a.accountNumber === '2022');
+    expect(mb2022).toBeDefined();
+    expect(mb2022?.campaignEndsAt).toBeUndefined();
+    expect(mb2022?.note).toBeTruthy();
+
+    const mttqMb2025 = accounts.find((a) => a.bankBin === '970422' && a.accountNumber === '2025');
+    expect(mttqMb2025).toBeDefined();
+    expect(mttqMb2025?.campaignEndsAt).toBeUndefined();
+    expect(mttqMb2025?.note).toBeTruthy();
   });
 });
