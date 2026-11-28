@@ -2,7 +2,7 @@
 
 > **Chủ đề:** *Imagine The Future Workspace (Human Centered. AI Powered)*  
 > **Chủ đề dự thi (`ADR-001`):** **Chống lừa đảo** × **Trợ lý AI (Thanh toán & Tài chính)** × **An ninh mạng**  
-> **Trạng thái hiện tại (`28/11/2026`):** Hoàn tất **Phase 4** — sản phẩm **đang chạy production** tại https://finshield-ai-phi.vercel.app (Supabase + DeepSeek thật), đã qua Full-project review, live eval trên tập holdout độc lập, Phase 4c (Tier A), Tier B và **làm lại toàn bộ giao diện theo ngôn ngữ "Bằng chứng nổi khối"** (`ADR-009`, thay `ADR-006`; finish review độc lập kết luận *ship*, chuẩn thiết kế ở [`DESIGN.md`](./DESIGN.md)). Chiều `28/11`: **viết lại toàn bộ chữ trên màn người dùng bằng lời thường** cho sinh viên và người lớn tuổi (bỏ ELA, EXIF, HMAC, L1–L4, mã kỹ thuật…) và **tối ưu hiệu năng** (màn chờ trên điện thoại giả lập CPU chậm 4× từ 28 lên 60 khung hình/giây; JS tải lần đầu ở `/` từ 190 xuống 150 kB). `main`: 54 file / **372 test** đạt, `tsc` 0 lỗi, `next build` đạt. Việc còn lại: smoke test & Feature Freeze `01/12`, Slide / Video / Hướng dẫn sử dụng, nộp bài trước `18:00 03/12`.
+> **Trạng thái hiện tại (`28/11/2026`):** Hoàn tất **Phase 4** — sản phẩm **đang chạy production** tại https://finshield-ai-phi.vercel.app (Supabase + DeepSeek thật), đã qua Full-project review, live eval trên tập holdout độc lập, Phase 4c (Tier A), Tier B và **làm lại toàn bộ giao diện theo ngôn ngữ "Bằng chứng nổi khối"** (`ADR-009`, thay `ADR-006`; finish review độc lập kết luận *ship*, chuẩn thiết kế ở [`DESIGN.md`](./DESIGN.md)). Chiều `28/11`: **viết lại toàn bộ chữ trên màn người dùng bằng lời thường** cho sinh viên và người lớn tuổi (bỏ ELA, EXIF, HMAC, L1–L4, mã kỹ thuật…) và **tối ưu hiệu năng** (màn chờ trên điện thoại giả lập CPU chậm 4× từ 28 lên 60 khung hình/giây; JS tải lần đầu ở `/` từ 190 xuống 150 kB). Tối `28/11`: `/story` và `/trust` (đổi tên **Trang minh bạch**) cũng viết lại bằng lời thường, thuật ngữ kỹ thuật chỉ còn trong mục "Thuật ngữ kỹ thuật" thu gọn cho chuyên gia/BGK. `main`: 55 file / **375 test** đạt, `tsc` 0 lỗi, `next build` đạt. Việc còn lại: smoke test & Feature Freeze `01/12`, Slide / Video / Hướng dẫn sử dụng, nộp bài trước `18:00 03/12`.
 
 ---
 
@@ -23,7 +23,7 @@
   | `/guardian/[token]` | Người thân | Trang sáng, chữ lớn: xem đúng bằng chứng, khuyên dừng hoặc xác nhận đã gọi (Realtime) |
   | `/ops` | Chuyên viên Fraud/SecOps | Hàng đợi cảnh báo, điều tra 3 AI agent, đồ thị tài khoản mule, duyệt/thu hồi luật (phiên ký HttpOnly, mã truy cập trong Hướng dẫn sử dụng) |
   | `/developers` | Đối tác ví/ngân hàng | Public API v1 `POST /api/v1/shield/check`, bàn thử request thật, snippet cURL/TS/Python, định dạng tín hiệu liên ngân hàng **đề xuất (SIMO-ready, chưa tích hợp)** |
-  | `/story` · `/trust` · `/status` | BGK & công chúng | Câu chuyện 5 chương · Trust Center & AI Model Card · trạng thái hệ thống |
+  | `/story` · `/trust` · `/status` | BGK & công chúng | Câu chuyện 5 chương · Trang minh bạch (kết quả thử nghiệm, AI, dữ liệu, giới hạn) · trạng thái hệ thống |
 - **Kết quả đánh giá live trên tập holdout độc lập** (43 tình huống không dùng để tinh chỉnh, `27/11/2026`, chi tiết tại [`EVAL_RESULTS.holdout.md`](./docs/research/EVAL_RESULTS.holdout.md)): Recall CRITICAL **6/6** · báo nhầm ca an toàn **0/17** · nhóm HIGH nâng đúng mức **15/20 (75%)** · chống prompt injection **4/4** · bản nháp luật Ops hợp lệ **6/6** · chi phí AI ~**11 đ/ca**.
 
 ---
@@ -38,7 +38,7 @@
   5. *Closed-Loop Realtime Propagation:* Supabase Realtime phát luật mới về Consumer Shield tức thì.
 - **Hạ tầng:** Next.js (App Router, TypeScript, Tailwind CSS) trên **Vercel Hobby** (region `sin1`) + **Supabase Free** (Postgres + `pg_trgm` + Realtime + Daily Cron keep-alive). Không dùng vector embedding (`$0` Embedding-Free Threat KB).
 - **Ngôn ngữ thiết kế (`ADR-009`, `27–28/11`):** *"Bằng chứng nổi khối"* — bàn soi pháp y dưới đèn UV: nền carbon, chanh `#C6FF3D` cho hành động chính, tím UV `#7B5CFF` cho tia quét; chữ Tektur / Be Vietnam Pro / JetBrains Mono; bàn soi isometric vẽ bằng canvas (anime.js), chuyển động lõi GSAP, tắt khi `prefers-reduced-motion`; `/guardian` luôn nền sáng; có chế độ **Dễ đọc**.
-- **Lời thường cho người dùng phổ thông:** màn người dùng (`/`, kết quả, `/guardian`) không dùng thuật ngữ kỹ thuật; chữ do tầng phân tích sinh ra được chuyển sang lời thường qua `src/components/shared/plain-copy.ts` (có test `tests/shared/plain-copy.test.ts`). Trang chuyên viên `/ops`, `/developers`, `/trust` vẫn giữ chi tiết kỹ thuật.
+- **Lời thường cho người dùng phổ thông:** màn người dùng (`/`, kết quả, `/guardian`) không dùng thuật ngữ kỹ thuật; chữ do tầng phân tích sinh ra được chuyển sang lời thường qua `src/components/shared/plain-copy.ts` (có test `tests/shared/plain-copy.test.ts`). `/story` hiển thị qua lớp lời thường `src/components/consumer/story-plain.ts` (dữ liệu gốc `story-chapters.ts` giữ nguyên; test `tests/consumer/story-plain.test.ts`); `/trust` là **Trang minh bạch** viết bằng lời thường, cuối trang có bảng "Thuật ngữ kỹ thuật" thu gọn cho chuyên gia. Trang chuyên viên `/ops`, `/developers` vẫn giữ chi tiết kỹ thuật.
 - **Tài liệu thiết kế & sản phẩm:** [PRODUCT.md](./PRODUCT.md) (sự thật sản phẩm & giọng văn) · [DESIGN.md](./DESIGN.md) + `.impeccable/design.json` (token & quy tắc giao diện, sinh từ code đã ship) · [UI_REDESIGN_BRIEF.md](./docs/design/UI_REDESIGN_BRIEF.md) · mockup HTML `docs/design/mockups/` · ảnh trước/sau `docs/design/baseline-20261127/`, `docs/design/after-20261128/`.
 - **Tài liệu phối hợp & nghiên cứu:**
   - [TEAM_WORKFLOW.md](./docs/architecture/TEAM_WORKFLOW.md) — Chia việc 3 thành viên × 4 AI Agents không đè file
@@ -88,7 +88,7 @@ npm run dev          # mở http://localhost:3000
 ### 3.C. Kiểm thử & đánh giá
 
 ```bash
-npm test                                   # Vitest — 54 file / 372 test (máy yếu: thêm -- --no-file-parallelism)
+npm test                                   # Vitest — 55 file / 375 test (máy yếu: thêm -- --no-file-parallelism)
 npm run typecheck                          # tsc --noEmit
 npm run build                              # next build
 npm run eval -- --mode=deterministic       # Eval $0 trên data/eval-cases.json, ghi docs/research/EVAL_RESULTS.md
