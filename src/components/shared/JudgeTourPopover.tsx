@@ -31,7 +31,7 @@ const TOUR_STEPS: TourStep[] = [
     ctaLabel: 'Mở tab Kiểm tra',
   },
   {
-    id: 'guardian_or_brake',
+    id: 'community_feed',
     order: '02',
     title: 'Xem bảng tin cộng đồng chống lừa đảo',
     hint: 'Theo dõi các cảnh báo mới nhất tại Trang chủ, bấm Đồng tình khi gặp tình huống tương tự hoặc mở đường dẫn gửi người thân.',
@@ -79,7 +79,7 @@ export function JudgeTourPopover() {
     };
   }, [open]);
 
-  const doneCount = completedTourSteps.length;
+  const doneCount = TOUR_STEPS.filter((step) => completedTourSteps.includes(step.id)).length;
 
   return (
     <div ref={containerRef} className="relative">
@@ -89,7 +89,7 @@ export function JudgeTourPopover() {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label="Hướng dẫn trải nghiệm 3 phút cho Ban Giám khảo"
-        className="pressable zen-focus inline-flex min-h-[48px] items-center gap-2 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3 text-[13.5px] font-medium text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)] md:min-h-[40px]"
+        className="pressable zen-focus inline-flex min-h-[48px] items-center gap-2 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3 text-[13.5px] font-medium text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)] lg:min-h-[40px]"
       >
         <Compass className="h-4 w-4 text-[var(--fs-brand-ink)]" aria-hidden="true" />
         <span className="whitespace-nowrap">Hướng dẫn</span>
@@ -118,7 +118,7 @@ export function JudgeTourPopover() {
               type="button"
               onClick={() => setOpen(false)}
               aria-label="Đóng hướng dẫn"
-              className="pressable zen-focus flex h-7 w-7 items-center justify-center rounded-lg text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]"
+              className="pressable zen-focus flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)] lg:h-8 lg:w-8"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>

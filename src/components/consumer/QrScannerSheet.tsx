@@ -27,6 +27,7 @@ interface BarcodeDetectorCtor {
 interface QrScannerSheetProps {
   open: boolean;
   onClose: () => void;
+  returnFocusRef?: React.RefObject<HTMLElement | null>;
 }
 
 type SheetStatus =
@@ -45,7 +46,7 @@ const ACCEPT_QR_IMAGE = 'image/jpeg,image/png,image/webp';
  * - Khi bị từ chối quyền, không có camera hoặc thiếu HTTPS → hiện thông báo + nút "Chọn ảnh mã QR" (luồng tải ảnh sẵn có).
  * - Có bẫy focus (`useDialogA11y`) và nút đóng ≥ 48px.
  */
-export function QrScannerSheet({ open, onClose }: QrScannerSheetProps) {
+export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheetProps) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -54,6 +55,7 @@ export function QrScannerSheet({ open, onClose }: QrScannerSheetProps) {
   const streamRef = useRef<MediaStream | null>(null);
   const intervalRef = useRef<number | null>(null);
   const handledPayloadRef = useRef(false);
+  const navigatingAwayRef = useRef(false);
 
   const [status, setStatus] = useState<SheetStatus>({ kind: 'starting' });
   const [uploadBusy, setUploadBusy] = useState(false);
@@ -77,7 +79,10 @@ export function QrScannerSheet({ open, onClose }: QrScannerSheetProps) {
     onClose();
   }, [onClose, stopCamera]);
 
-  useDialogA11y(open, handleClose, dialogRef);
+  useDialogA11y(open, handleClose, dialogRef, {
+    returnFocusRef,
+    shouldRestoreFocus: () => !navigatingAwayRef.current,
+  });
 
   const navigateWithPayload = useCallback(
     (rawText: string) => {
@@ -85,6 +90,7 @@ export function QrScannerSheet({ open, onClose }: QrScannerSheetProps) {
       try {
         const href = checkHrefForPayload(rawText);
         handledPayloadRef.current = true;
+        navigatingAwayRef.current = true;
         stopCamera();
         onClose();
         router.push(href);
@@ -312,7 +318,7 @@ export function QrScannerSheet({ open, onClose }: QrScannerSheetProps) {
           </button>
         </div>
 
-        <p className="mt-2 text-[15.5px] leading-relaxed text-[var(--fs-ink-muted)]">
+        <p className="mt-2 text-base leading-relaxed text-[var(--fs-ink-muted)]">
           Đưa mã QR chuyển khoản hoặc đường link vào khung hình. FinShield sẽ tự kiểm tra trước khi bạn mở hay chuyển tiền.
         </p>
 
@@ -351,13 +357,13 @@ export function QrScannerSheet({ open, onClose }: QrScannerSheetProps) {
 
         {status.kind === 'paused' && (
           <div className="mt-4 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] p-4">
-            <p className="text-[15.5px] leading-relaxed text-[var(--fs-ink-base)]">
+            <p className="text-base leading-relaxed text-[var(--fs-ink-base)]">
               Máy ảnh đã tạm tắt khi bạn chuyển sang ứng dụng khác để tiết kiệm pin và bảo vệ riêng tư.
             </p>
             <button
               type="button"
               onClick={() => setRetryNonce((n) => n + 1)}
-              className="pressable zen-focus mt-3 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-4 text-[15.5px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
+              className="pressable zen-focus mt-3 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-4 text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
               Mở lại máy ảnh
@@ -373,13 +379,13 @@ export function QrScannerSheet({ open, onClose }: QrScannerSheetProps) {
           >
             <div className="flex items-start gap-3">
               <Camera className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
-              <p className="text-[15.5px] leading-relaxed text-[var(--fs-ink-strong)]">{status.message}</p>
+              <p className="text-base leading-relaxed text-[var(--fs-ink-strong)]">{status.message}</p>
             </div>
           </div>
         )}
 
         {uploadError && (
-          <p role="alert" className="mt-3 text-[14.5px] font-medium leading-snug text-[var(--fs-danger-ink)]">
+          <p role="alert" className="mt-3 text-base font-medium leading-snug text-[var(--fs-danger-ink)]">
             {uploadError}
           </p>
         )}
@@ -389,7 +395,7 @@ export function QrScannerSheet({ open, onClose }: QrScannerSheetProps) {
             type="button"
             disabled={uploadBusy}
             onClick={() => fileInputRef.current?.click()}
-            className={`pressable zen-focus inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] px-5 text-[16px] disabled:opacity-55 ${
+            className={`pressable zen-focus inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] px-5 text-base disabled:opacity-55 ${
               isFallback
                 ? 'bg-[var(--fs-brand)] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]'
                 : 'border border-[var(--fs-border-strong)] bg-[var(--fs-surface)] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)]'
@@ -410,8 +416,11 @@ export function QrScannerSheet({ open, onClose }: QrScannerSheetProps) {
 
           <Link
             href="/kiem-tra"
-            onClick={handleClose}
-            className="zen-focus inline-flex min-h-[48px] items-center justify-center text-[14.5px] font-medium text-[var(--fs-ink-muted)] underline underline-offset-4 hover:text-[var(--fs-ink-strong)]"
+            onClick={() => {
+              navigatingAwayRef.current = true;
+              handleClose();
+            }}
+            className="zen-focus inline-flex min-h-[48px] items-center justify-center text-base font-medium text-[var(--fs-ink-muted)] underline underline-offset-4 hover:text-[var(--fs-ink-strong)]"
           >
             Hoặc dán nội dung / tải ảnh tại tab Kiểm tra
           </Link>

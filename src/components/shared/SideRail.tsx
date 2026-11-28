@@ -38,7 +38,7 @@ const ICON_MAP: Record<NavIconName, React.ComponentType<{ className?: string; 'a
 interface SideRailProps {
   mode: AppMode;
   pathname: string | null;
-  onOpenQr: () => void;
+  onOpenQr: (event?: React.MouseEvent<HTMLButtonElement>) => void;
   livePolicyCount: number | null;
 }
 

@@ -3,7 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { CheckCircle2, RotateCcw, ShieldCheck } from 'lucide-react';
 import type { PreparedImage } from '@/components/consumer/ImageCompressor';
 import { UniversalShieldBox } from '@/components/consumer/UniversalShieldBox';
@@ -17,6 +17,12 @@ import {
   presetToForm,
   type ShieldFormValues,
 } from '@/components/consumer/build-request';
+import {
+  consumeQrQueryParam,
+  createQrIntakeTracker,
+  resetQrIntakeTracker,
+  stripQrQueryFromUrl,
+} from '@/components/consumer/qr-intake';
 import { ReliefStage, type ReliefHandle } from '@/components/shield/ReliefStage';
 import type { CoolingOffOutcome } from '@/components/shield/CognitiveCoolingOffModal';
 import { shouldOfferCoolingOff } from '@/components/shield/cooling-off';
@@ -92,9 +98,13 @@ const HOLDOUT = [
 ] as const;
 
 function ConsumerShieldCheckInner() {
+  const pathname = usePathname() || '/kiem-tra';
   const searchParams = useSearchParams();
   const qrParam = searchParams.get('qr');
+  const searchParamsString = searchParams.toString();
   const [form, setForm] = useState<ShieldFormValues>(EMPTY_FORM);
+  const formRef = useRef<ShieldFormValues>(form);
+  formRef.current = form;
   const [formKey, setFormKey] = useState(0);
   const [inspectedImage, setInspectedImage] = useState<PreparedImage | null>(null);
   const analysis = useShieldAnalysis();
@@ -103,28 +113,34 @@ function ConsumerShieldCheckInner() {
   const { markTourStep } = useFinShieldTheme();
   const resultRef = useRef<HTMLDivElement>(null);
   const reliefRef = useRef<ReliefHandle>(null);
-  const lastAutoQrRef = useRef<string | null>(null);
+  const qrIntakeTrackerRef = useRef(createQrIntakeTracker());
   const isRunning = analysis.status === 'running';
   const streamStatus = analysis.status === 'idle' ? null : analysis.status;
   const verdict = analysis.verdict;
   const isActiveStage = Boolean(streamStatus || verdict);
 
-  // Tự chạy kiểm tra khi được chuyển từ nút Quét QR (?qr=<payload>).
+  // Tự chạy kiểm tra khi được chuyển từ nút Quét QR (?qr=<payload>), giữ cờ cuộc gọi hiện tại (I1)
+  // và tiêu thụ ngay `?qr=` bằng history.replaceState (đồng bộ tức thì với useSearchParams của Next.js 15,
+  // không gọi thêm RSC) để quét lại cùng mã sau "Kiểm tra nội dung khác" luôn chạy lại (I2).
   useEffect(() => {
-    const trimmed = qrParam?.trim();
-    if (!trimmed || trimmed.length > 2048 || lastAutoQrRef.current === trimmed) return;
-    lastAutoQrRef.current = trimmed;
-    const nextForm: ShieldFormValues = { ...EMPTY_FORM, content: trimmed };
-    setForm(nextForm);
+    const intake = consumeQrQueryParam(
+      qrIntakeTrackerRef.current,
+      qrParam,
+      formRef.current,
+      getOrCreateClientSessionId(),
+    );
+    if (!intake) return;
+    formRef.current = intake.nextForm;
+    setForm(intake.nextForm);
     setFormKey((k) => k + 1);
     setInspectedImage(null);
-    const req = buildAnalyzeRequest(nextForm, getOrCreateClientSessionId());
-    if (!req.qrPayload) {
-      req.qrPayload = trimmed;
-      req.channel = 'QR_SCAN';
+    if (intake.shouldStripQuery && typeof window !== 'undefined') {
+      // Truyền `null` (không truyền `window.history.state` vốn chứa cờ nội bộ `__NA` của Next.js)
+      // để Next.js 15 đồng bộ ngay `useSearchParams()` về rỗng mà không tốn vòng gọi RSC.
+      window.history.replaceState(null, '', stripQrQueryFromUrl(pathname, searchParamsString));
     }
-    void analyzeFn(req);
-  }, [qrParam, analyzeFn]);
+    void analyzeFn(intake.request);
+  }, [qrParam, pathname, searchParamsString, analyzeFn]);
 
   // Nạp sẵn giao diện màn kết quả ngay khi người dùng bắt đầu thao tác (chạm, gõ, chọn mẫu) — không làm nặng lúc
   // mở trang; thời gian chờ AI trả lời đủ để phần này tải xong.
@@ -171,8 +187,14 @@ function ConsumerShieldCheckInner() {
     setLoadingPreset(false);
     analysis.reset();
     setInspectedImage(null);
+    formRef.current = EMPTY_FORM;
     setForm(EMPTY_FORM);
     setFormKey((k) => k + 1);
+    if (qrParam && typeof window !== 'undefined') {
+      window.history.replaceState(null, '', stripQrQueryFromUrl(pathname, searchParamsString));
+    } else {
+      resetQrIntakeTracker(qrIntakeTrackerRef.current);
+    }
   };
 
   /** Cuộn tới một khối hành động trong cột phải và đặt focus vào nút đầu tiên của nó. */
@@ -239,7 +261,6 @@ function ConsumerShieldCheckInner() {
   );
 
   const closeCoolingOff = (outcome: CoolingOffOutcome) => {
-    markTourStep('guardian_or_brake');
     setCoolingOff((c) => (c ? { ...c, open: false, outcome } : c));
     if (outcome === 'stopped') {
       recordConsumerDecision('STOPPED');
@@ -487,7 +508,6 @@ function ConsumerShieldCheckInner() {
                     <button
                       type="button"
                       onClick={() => {
-                        markTourStep('guardian_or_brake');
                         setReceiptConfirmed(true);
                         recordConsumerDecision('STOPPED');
                       }}
@@ -505,7 +525,6 @@ function ConsumerShieldCheckInner() {
                       isOnSuspiciousCall={Boolean(analysis.lastRequest?.isOnSuspiciousCall)}
                       lock={safetyLock}
                       onActivated={() => {
-                        markTourStep('guardian_or_brake');
                         recordConsumerDecision('STOPPED');
                       }}
                     />
@@ -516,7 +535,6 @@ function ConsumerShieldCheckInner() {
                           verdict={verdict}
                           senderOnCall={Boolean(analysis.lastRequest?.isOnSuspiciousCall)}
                           presetDemo={isPresetRun}
-                          onEngaged={() => markTourStep('guardian_or_brake')}
                           onRequested={() => recordConsumerDecision('GUARDIAN_REQUESTED')}
                         />
                       </div>
@@ -534,7 +552,6 @@ function ConsumerShieldCheckInner() {
                   outcome={coolingOff.outcome}
                   onOpen={() => setCoolingOff((c) => (c ? { ...c, open: true } : c))}
                   onStop={() => {
-                    markTourStep('guardian_or_brake');
                     setCoolingOff((c) => (c ? { ...c, open: false, outcome: 'stopped' } : c));
                     recordConsumerDecision('STOPPED');
                   }}

@@ -37,7 +37,7 @@ const ICON_MAP: Record<NavIconName, React.ComponentType<{ className?: string; 'a
 interface BottomNavProps {
   mode: AppMode;
   pathname: string | null;
-  onOpenQr: () => void;
+  onOpenQr: (event?: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
 /**

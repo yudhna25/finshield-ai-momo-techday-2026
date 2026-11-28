@@ -118,7 +118,7 @@ export default function ToiPage() {
     <main className="mx-auto w-full max-w-[600px] space-y-5 px-4 py-6 sm:px-6 sm:py-8">
       <header>
         <h1 className="fs-display text-[clamp(30px,5vw,42px)] text-[var(--fs-ink-strong)]">Tôi</h1>
-        <p className="mt-2 text-[16px] leading-relaxed text-[var(--fs-ink-muted)]">
+        <p className="mt-2 text-base leading-relaxed text-[var(--fs-ink-muted)]">
           Mọi tuỳ chọn và lịch sử đều lưu riêng trên thiết bị này — không cần tài khoản, không hỏi số điện thoại.
         </p>
       </header>
@@ -126,10 +126,10 @@ export default function ToiPage() {
       <section aria-labelledby="profile-group-heading" className="zen-card p-5">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="profile-group-heading" className="fs-heading text-[19px] text-[var(--fs-ink-strong)]">
+            <h2 id="profile-group-heading" className="fs-heading text-[1.1875rem] text-[var(--fs-ink-strong)]">
               Nhóm cảnh báo ưu tiên cho bạn
             </h2>
-            <p className="mt-1 text-[14.5px] leading-relaxed text-[var(--fs-ink-muted)]">
+            <p className="mt-1 text-base leading-relaxed text-[var(--fs-ink-muted)]">
               Giúp bảng tin ưu tiên các chiêu lừa hay nhắm tới nhóm của bạn. Bạn có thể đổi hoặc bỏ qua bất kỳ lúc nào.
             </p>
           </div>
@@ -137,7 +137,7 @@ export default function ToiPage() {
             <button
               type="button"
               onClick={() => selectGroup(null)}
-              className="pressable zen-focus min-h-[48px] shrink-0 px-2 text-[13.5px] font-medium text-[var(--fs-ink-muted)] underline underline-offset-4 hover:text-[var(--fs-ink-strong)]"
+              className="pressable zen-focus min-h-[48px] shrink-0 px-2 text-base font-medium text-[var(--fs-ink-muted)] underline underline-offset-4 hover:text-[var(--fs-ink-strong)]"
             >
               Bỏ chọn
             </button>
@@ -159,8 +159,8 @@ export default function ToiPage() {
                     : 'border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] hover:border-[var(--fs-border-strong)]'
                 }`}
               >
-                <span className="text-[15px] font-semibold text-[var(--fs-ink-strong)]">{item.label}</span>
-                <span className="mt-0.5 text-[13px] leading-snug text-[var(--fs-ink-muted)]">{item.hint}</span>
+                <span className="text-base font-semibold text-[var(--fs-ink-strong)]">{item.label}</span>
+                <span className="mt-1 text-base leading-snug text-[var(--fs-ink-muted)]">{item.hint}</span>
               </button>
             );
           })}
@@ -168,7 +168,7 @@ export default function ToiPage() {
       </section>
 
       <section aria-labelledby="display-prefs-heading" className="zen-card p-5">
-        <h2 id="display-prefs-heading" className="fs-heading text-[19px] text-[var(--fs-ink-strong)]">
+        <h2 id="display-prefs-heading" className="fs-heading text-[1.1875rem] text-[var(--fs-ink-strong)]">
           Hiển thị &amp; hỗ trợ đọc
         </h2>
         <div className="mt-3 grid gap-2.5">
@@ -178,17 +178,17 @@ export default function ToiPage() {
             aria-pressed={easyRead}
             className="pressable zen-focus flex min-h-[56px] w-full items-center justify-between gap-3 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] px-4 py-3 text-left hover:border-[var(--fs-border-strong)]"
           >
-            <span className="flex items-center gap-3">
-              <Eye className="h-5 w-5 shrink-0 text-[var(--fs-brand-ink)]" aria-hidden="true" />
+            <span className="flex items-start gap-3">
+              <Eye className="mt-1 h-5 w-5 shrink-0 text-[var(--fs-brand-ink)]" aria-hidden="true" />
               <span>
-                <strong className="block text-[15.5px] font-semibold text-[var(--fs-ink-strong)]">Chế độ Dễ đọc</strong>
-                <span className="block text-[13.5px] text-[var(--fs-ink-muted)]">
+                <strong className="block text-base font-semibold text-[var(--fs-ink-strong)]">Chế độ Dễ đọc</strong>
+                <span className="mt-0.5 block text-base leading-snug text-[var(--fs-ink-muted)]">
                   Chữ lớn hơn, độ tương phản cao, nút bấm rộng cho người lớn tuổi.
                 </span>
               </span>
             </span>
             <span
-              className={`shrink-0 rounded-full px-3 py-1 text-[12.5px] font-bold ${
+              className={`shrink-0 rounded-full px-3 py-1 text-[0.875rem] font-bold ${
                 easyRead
                   ? 'bg-[var(--fs-brand)] text-[var(--fs-on-brand)]'
                   : 'border border-[var(--fs-border-strong)] text-[var(--fs-ink-muted)]'
@@ -204,22 +204,22 @@ export default function ToiPage() {
               onClick={toggleTheme}
               className="pressable zen-focus flex min-h-[56px] w-full items-center justify-between gap-3 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] px-4 py-3 text-left hover:border-[var(--fs-border-strong)]"
             >
-              <span className="flex items-center gap-3">
+              <span className="flex items-start gap-3">
                 {theme === 'dark' ? (
-                  <Sun className="h-5 w-5 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
+                  <Sun className="mt-1 h-5 w-5 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
                 ) : (
-                  <Moon className="h-5 w-5 shrink-0 text-[var(--fs-uv)]" aria-hidden="true" />
+                  <Moon className="mt-1 h-5 w-5 shrink-0 text-[var(--fs-uv)]" aria-hidden="true" />
                 )}
                 <span>
-                  <strong className="block text-[15.5px] font-semibold text-[var(--fs-ink-strong)]">
+                  <strong className="block text-base font-semibold text-[var(--fs-ink-strong)]">
                     Màu nền giao diện
                   </strong>
-                  <span className="block text-[13.5px] text-[var(--fs-ink-muted)]">
+                  <span className="mt-0.5 block text-base leading-snug text-[var(--fs-ink-muted)]">
                     Hiện tại: {theme === 'dark' ? 'Nền tối' : 'Nền sáng'}
                   </span>
                 </span>
               </span>
-              <span className="shrink-0 rounded-full border border-[var(--fs-border-strong)] px-3 py-1 text-[12.5px] font-semibold text-[var(--fs-ink-strong)]">
+              <span className="shrink-0 rounded-full border border-[var(--fs-border-strong)] px-3 py-1 text-[0.875rem] font-semibold text-[var(--fs-ink-strong)]">
                 Đổi sang {theme === 'dark' ? 'sáng' : 'tối'}
               </span>
             </button>
@@ -229,20 +229,20 @@ export default function ToiPage() {
 
       <section aria-labelledby="local-history-heading" className="zen-card p-5">
         <div className="flex items-center justify-between gap-2">
-          <h2 id="local-history-heading" className="fs-heading inline-flex items-center gap-2 text-[19px] text-[var(--fs-ink-strong)]">
+          <h2 id="local-history-heading" className="fs-heading inline-flex items-center gap-2 text-[1.1875rem] text-[var(--fs-ink-strong)]">
             <History className="h-5 w-5 text-[var(--fs-ink-muted)]" aria-hidden="true" />
             Lịch sử kiểm tra trên máy này
           </h2>
           <Link
             href="/kiem-tra"
-            className="zen-focus inline-flex min-h-[48px] items-center text-[14px] font-semibold text-[var(--fs-brand-ink)] underline underline-offset-4"
+            className="zen-focus inline-flex min-h-[48px] items-center text-base font-semibold text-[var(--fs-brand-ink)] underline underline-offset-4"
           >
             Kiểm tra mới
           </Link>
         </div>
 
         {history.length === 0 ? (
-          <p className="mt-2 text-[15px] leading-relaxed text-[var(--fs-ink-muted)]">
+          <p className="mt-2 text-base leading-relaxed text-[var(--fs-ink-muted)]">
             Chưa có lượt kiểm tra nào trên thiết bị này. Khi bạn kiểm tra tin nhắn, ảnh bill hoặc mã QR ở tab Kiểm tra,
             mức rủi ro sẽ được ghi gọn lại tại đây.
           </p>
@@ -252,10 +252,10 @@ export default function ToiPage() {
               const badge = RISK_LABEL[item.riskLevel] ?? RISK_LABEL.CAUTION;
               return (
                 <li key={item.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <span className={`rounded-full px-3 py-1 text-[12.5px] font-bold ${badge.chipClass}`}>
+                  <span className={`rounded-full px-3 py-1 text-[0.875rem] font-bold ${badge.chipClass}`}>
                     {badge.text}
                   </span>
-                  <span className="fs-num text-[13px] text-[var(--fs-ink-muted)]">
+                  <span className="fs-num text-[0.9375rem] text-[var(--fs-ink-muted)]">
                     {item.riskScore}/100 · {new Date(item.checkedAt).toLocaleString('vi-VN')}
                   </span>
                 </li>
@@ -266,7 +266,7 @@ export default function ToiPage() {
       </section>
 
       <section aria-labelledby="resources-heading" className="zen-card p-5">
-        <h2 id="resources-heading" className="fs-heading text-[19px] text-[var(--fs-ink-strong)]">
+        <h2 id="resources-heading" className="fs-heading text-[1.1875rem] text-[var(--fs-ink-strong)]">
           Tìm hiểu thêm về FinShield
         </h2>
         <nav aria-label="Các trang thông tin FinShield" className="mt-3 grid gap-2">
@@ -279,12 +279,12 @@ export default function ToiPage() {
                 className="pressable zen-focus flex min-h-[56px] items-center justify-between gap-3 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-4 py-3 hover:border-[var(--fs-border-strong)]"
               >
                 <span className="flex items-start gap-3">
-                  <Icon className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-ink-muted)]" aria-hidden="true" />
+                  <Icon className="mt-1 h-5 w-5 shrink-0 text-[var(--fs-ink-muted)]" aria-hidden="true" />
                   <span>
-                    <strong className="block text-[15.5px] font-semibold text-[var(--fs-ink-strong)]">
+                    <strong className="block text-base font-semibold text-[var(--fs-ink-strong)]">
                       {item.title}
                     </strong>
-                    <span className="block text-[13.5px] leading-snug text-[var(--fs-ink-muted)]">
+                    <span className="mt-0.5 block text-base leading-snug text-[var(--fs-ink-muted)]">
                       {item.description}
                     </span>
                   </span>

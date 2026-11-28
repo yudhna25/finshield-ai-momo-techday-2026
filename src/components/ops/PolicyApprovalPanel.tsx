@@ -36,7 +36,7 @@ function formatCountdown(expiresAt?: string | null): string {
 /**
  * ZEN Kaiz `AIInsightCard` Human-in-the-Loop Governance Gatekeeper:
  * - Unmistakable visual shift from dashed DRAFT_BY_AI -> solid ACTIVE LIVE
- * - Contextual closed-loop verification links directly to `/` and `/developers` after approval.
+ * - Contextual closed-loop verification links directly to `/kiem-tra` and `/developers` after approval.
  */
 export function PolicyApprovalPanel({
   draftPolicy,
@@ -364,10 +364,10 @@ export function PolicyApprovalPanel({
             {/* Contextual Closed-Loop Bridges */}
             <div className="grid grid-cols-1 gap-1.5">
               <Link
-                href="/"
+                href="/kiem-tra"
                 className="pressable zen-focus inline-flex h-8 items-center justify-between rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3 text-[11.5px] font-semibold text-[var(--fs-ink-strong)] hover:border-[var(--fs-border-strong)]"
               >
-                <span>Kiểm chứng luật tại Consumer (/)</span>
+                <span>Kiểm chứng luật tại Consumer (/kiem-tra)</span>
                 <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fs-brand)]" aria-hidden="true" />
               </Link>
               <Link

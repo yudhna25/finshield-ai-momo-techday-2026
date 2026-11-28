@@ -26,7 +26,7 @@ export function ModeSwitch({ mode }: ModeSwitchProps) {
       <Link
         href="/"
         aria-current={isUser ? 'true' : undefined}
-        className={`pressable zen-focus inline-flex min-h-[48px] items-center justify-center whitespace-nowrap rounded-full px-3 text-[12.5px] font-semibold transition-colors md:min-h-[38px] md:px-3.5 md:text-[13px] ${
+        className={`pressable zen-focus inline-flex min-h-[48px] items-center justify-center whitespace-nowrap rounded-full px-3 text-[12.5px] font-semibold transition-colors lg:min-h-[38px] lg:px-3.5 lg:text-[13px] ${
           isUser
             ? 'bg-[var(--fs-neutral-solid)] text-[var(--fs-on-neutral)]'
             : 'text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]'
@@ -37,7 +37,7 @@ export function ModeSwitch({ mode }: ModeSwitchProps) {
       <Link
         href="/ops"
         aria-current={isSpecialist ? 'true' : undefined}
-        className={`pressable zen-focus inline-flex min-h-[48px] items-center justify-center whitespace-nowrap rounded-full px-3 text-[12.5px] font-semibold transition-colors md:min-h-[38px] md:px-3.5 md:text-[13px] ${
+        className={`pressable zen-focus inline-flex min-h-[48px] items-center justify-center whitespace-nowrap rounded-full px-3 text-[12.5px] font-semibold transition-colors lg:min-h-[38px] lg:px-3.5 lg:text-[13px] ${
           isSpecialist
             ? 'bg-[var(--fs-neutral-solid)] text-[var(--fs-on-neutral)]'
             : 'text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]'

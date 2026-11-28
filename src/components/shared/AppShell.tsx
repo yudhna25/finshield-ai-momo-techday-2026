@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -18,7 +18,7 @@ const QrScannerSheet = dynamic(
 );
 
 interface AppShellContextValue {
-  openQrScanner: () => void;
+  openQrScanner: (trigger?: React.SyntheticEvent | HTMLElement | null) => void;
   closeQrScanner: () => void;
   qrScannerOpen: boolean;
 }
@@ -71,8 +71,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { theme, config, toggleTheme, easyRead, toggleEasyRead, livePolicyCount } = useFinShieldTheme();
   const [qrScannerOpen, setQrScannerOpen] = useState(false);
+  const lastQrTriggerRef = useRef<HTMLElement | null>(null);
 
-  const openQrScanner = useCallback(() => setQrScannerOpen(true), []);
+  const openQrScanner = useCallback((trigger?: React.SyntheticEvent | HTMLElement | null) => {
+    const fromArg =
+      trigger instanceof HTMLElement
+        ? trigger
+        : trigger &&
+            typeof trigger === 'object' &&
+            'currentTarget' in trigger &&
+            trigger.currentTarget instanceof HTMLElement
+          ? trigger.currentTarget
+          : null;
+    if (fromArg) {
+      lastQrTriggerRef.current = fromArg;
+    } else if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      lastQrTriggerRef.current = document.activeElement;
+    } else {
+      lastQrTriggerRef.current = null;
+    }
+    setQrScannerOpen(true);
+  }, []);
   const closeQrScanner = useCallback(() => setQrScannerOpen(false), []);
 
   const shellValue = useMemo<AppShellContextValue>(
@@ -89,7 +108,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <AppShellContext.Provider value={shellValue}>
       <header className="sticky top-0 z-40 border-b border-[var(--fs-border-pale)] bg-[var(--fs-surface)]">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:px-5 md:min-h-[64px] md:flex-nowrap md:gap-4 md:py-0 lg:px-6">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:px-5 md:min-h-[64px] md:flex-nowrap md:gap-3 md:py-1.5 lg:gap-4 lg:px-6 lg:py-0">
           <div className="flex w-full items-center justify-between gap-2 md:w-auto md:justify-start md:gap-4">
             <Link
               href={mode === 'specialist' ? '/ops' : '/'}
@@ -107,7 +126,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               onClick={toggleEasyRead}
               aria-pressed={easyRead}
               aria-label={easyRead ? 'Tắt chế độ Dễ đọc' : 'Bật chế độ Dễ đọc (chữ lớn, tương phản cao)'}
-              className={`pressable zen-focus inline-flex min-h-[48px] items-center gap-1.5 rounded-[var(--fs-radius-control)] border px-3 text-[13.5px] font-semibold md:min-h-[40px] ${
+              className={`pressable zen-focus inline-flex min-h-[48px] items-center gap-1.5 rounded-[var(--fs-radius-control)] border px-3 text-[13.5px] font-semibold lg:min-h-[40px] ${
                 easyRead
                   ? 'border-[var(--fs-brand)] bg-[var(--fs-brand)] text-[var(--fs-on-brand)]'
                   : 'border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)]'
@@ -124,7 +143,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 type="button"
                 onClick={toggleTheme}
                 aria-label={theme === 'dark' ? 'Chuyển sang nền sáng' : 'Chuyển sang nền tối'}
-                className="pressable zen-focus inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)] md:min-h-[40px] md:min-w-[40px]"
+                className="pressable zen-focus inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)] lg:min-h-[40px] lg:min-w-[40px]"
               >
                 {theme === 'dark' ? (
                   <Sun className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -151,7 +170,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <BottomNav mode={mode} pathname={pathname} onOpenQr={openQrScanner} />
 
-      {qrScannerOpen && <QrScannerSheet open={qrScannerOpen} onClose={closeQrScanner} />}
+      {qrScannerOpen && (
+        <QrScannerSheet
+          open={qrScannerOpen}
+          onClose={closeQrScanner}
+          returnFocusRef={lastQrTriggerRef}
+        />
+      )}
     </AppShellContext.Provider>
   );
 }
