@@ -175,7 +175,11 @@ export async function handleCreatePost(body: unknown, deps: CommunityDeps) {
   }
   // A concurrent feed-time recovery pass may have published the draft already.
   const current = await deps.repos.community.getPost(draft.id).catch(() => null);
-  if (current && isPublic(current)) return json({ post: publicPost(current) }, 201);
+  // PENDING_REVIEW counts as created here (it is what the create flow would have set) but
+  // stays hidden in public reads, so this check must not reuse isPublic.
+  if (current && (isPublic(current) || current.status === 'PENDING_REVIEW')) {
+    return json({ post: publicPost(current) }, 201);
+  }
   return json({ error: 'Chưa hoàn tất đăng bài. Vui lòng thử lại.' }, 503);
 }
 

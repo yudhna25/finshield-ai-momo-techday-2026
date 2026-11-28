@@ -333,6 +333,27 @@ describe('community API', () => {
     expect((await deps.repos.alerts.listAlerts()).filter((alert) => alert.verdictId === post.id)).toHaveLength(1);
   });
 
+  it('returns 201 without a duplicate when a recovery pass publishes an AI-flagged draft mid-create', async () => {
+    const deps = makeDeps();
+    deps.classify.mockResolvedValue({ flags: ['INSULT'] });
+    const upsertAlert = deps.repos.alerts.upsertAlert.bind(deps.repos.alerts);
+    vi.spyOn(deps.repos.alerts, 'upsertAlert').mockImplementationOnce(async (alertInput) => {
+      const alert = await upsertAlert(alertInput);
+      // A concurrent feed request runs the recovery pass and publishes the staged draft.
+      await recoverStagedCommunityPosts(deps.repos, { staleBeforeMs: 0 });
+      return alert;
+    });
+
+    const res = await handleCreatePost(input, deps);
+    expect(res.status).toBe(201);
+    const { post } = await res.json();
+    expect(post.status).toBe('PENDING_REVIEW');
+
+    const candidates = await deps.repos.community.listCandidates(new Date(0).toISOString(), 100);
+    expect(candidates.filter((item) => item.title === input.title)).toHaveLength(1);
+    expect((await deps.repos.alerts.listAlerts()).filter((alert) => alert.verdictId === post.id)).toHaveLength(1);
+  });
+
   it('omits sourceVerdictId from create, feed, and detail responses and exposes only a fromCheck flag', async () => {
     const deps = makeDeps();
     const sourceVerdictId = '00112233-4455-4677-8899-aabbccddeeff';
