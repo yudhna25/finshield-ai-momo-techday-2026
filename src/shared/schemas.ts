@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_BASE64_CHARS, MAX_BATCH_CSV_ROWS } from './constants';
+import { COMMENT_MAX, COMMUNITY_BODY_MAX, COMMUNITY_TITLE_MAX, FEED_SEEN_MAX, MAX_BASE64_CHARS, MAX_BATCH_CSV_ROWS } from './constants';
 
 const RiskLevelEnum = z.enum(['SAFE', 'CAUTION', 'HIGH', 'CRITICAL']);
 const ScamTypologyEnum = z.enum([
@@ -9,6 +9,7 @@ const ScamTypologyEnum = z.enum([
   'PHISHING_QR_URL',
   'URGENCY_IMPERSONATION',
   'MONEY_MULE_RING',
+  'CHARITY_SCAM',
   'LEGITIMATE',
 ]);
 const ScanChannelEnum = z.enum([
@@ -144,6 +145,42 @@ export const GuardianRespondSchema = z.object({
 export const ReportEscalateSchema = z.object({
   verdictId: z.string().trim().min(1).max(128),
 });
+
+export const CommunityDeviceIdSchema = z.string().regex(/^[A-Za-z0-9-]{16,64}$/);
+const CommunityQuickReplyEnum = z.enum(['SAME_CALL', 'SAME_MESSAGE', 'ALMOST_LOST', 'LOST_MONEY', 'THANKS']);
+const CommunityTextSchema = (max: number) => z.string().trim().min(1).max(max)
+  .refine((value) => !value.includes('\0') && value.replace(/\p{Cf}/gu, '').trim().length > 0);
+
+export const CommunityFeedSchema = z.object({
+  deviceId: CommunityDeviceIdSchema,
+  group: z.enum(['STUDENT', 'WORKER', 'SENIOR', 'ONLINE_SELLER']).optional(),
+  interests: z.array(ScamTypologyEnum).optional(),
+  seen: z.preprocess(
+    (value) => Array.isArray(value) ? value.slice(0, FEED_SEEN_MAX) : value,
+    z.array(z.string().max(128)),
+  ).optional(),
+});
+
+export const CommunityPostSchema = z.object({
+  deviceId: CommunityDeviceIdSchema,
+  title: CommunityTextSchema(COMMUNITY_TITLE_MAX),
+  body: CommunityTextSchema(COMMUNITY_BODY_MAX),
+  typology: ScamTypologyEnum,
+  account: z.string().trim().max(64).optional(),
+  url: z.string().trim().max(2048).optional(),
+  sourceVerdictId: z.string().uuid().or(z.string().regex(/^vrd-[a-z0-9]{8}$/)).optional(),
+});
+
+export const CommunityReportSchema = z.object({
+  deviceId: CommunityDeviceIdSchema,
+  kind: z.union([z.literal('AGREE'), CommunityQuickReplyEnum]),
+});
+
+export const CommunityCommentSchema = z.object({
+  deviceId: CommunityDeviceIdSchema,
+  body: CommunityTextSchema(COMMENT_MAX).optional(),
+  quickReply: CommunityQuickReplyEnum.optional(),
+}).refine(({ body, quickReply }) => Boolean(body) !== Boolean(quickReply));
 
 export const BatchAlertRowSchema = z.object({
   text: z.string().max(4000).optional(),

@@ -4,6 +4,7 @@ import { createAlertsRepo, sanitizeAlert, type ServerAlertsRepo } from './alerts
 import { createApiKeysRepo } from './api-keys-repo';
 import { createAuditLogRepo } from './audit-repo';
 import { resolveRuntimeHmacSecret } from './batch-scorer';
+import { createCommunityRepo } from './community-repo';
 import { createEvalRunsRepo } from './eval-runs-repo';
 import {
   createGuardianRepo,
@@ -55,6 +56,7 @@ export function getServerRepos(): ServerRepos {
       evalRuns: createEvalRunsRepo(client),
       apiKeys: createApiKeysRepo(client),
       audit: createAuditLogRepo(client),
+      community: createCommunityRepo(client),
     };
     globalForRepos.__finshieldServerRepos = { repos, mode: 'supabase' };
     return repos;

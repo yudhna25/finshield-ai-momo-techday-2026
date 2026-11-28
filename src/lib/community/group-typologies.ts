@@ -1,0 +1,8 @@
+import type { ScamTypology, UserGroup } from '@/shared/types';
+
+export const GROUP_TYPOLOGIES: Record<UserGroup, ScamTypology[]> = {
+  STUDENT: ['INVESTMENT_TASK_SCAM', 'PHISHING_QR_URL'],
+  WORKER: ['PHISHING_QR_URL', 'MONEY_MULE_RING'],
+  SENIOR: ['AUTHORITY_IMPERSONATION', 'URGENCY_IMPERSONATION'],
+  ONLINE_SELLER: ['FAKE_RECEIPT', 'URGENCY_IMPERSONATION'],
+};

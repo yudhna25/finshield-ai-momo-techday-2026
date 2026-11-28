@@ -1,0 +1,581 @@
+import { createClient } from '@supabase/supabase-js';
+import { describe, expect, it } from 'vitest';
+import { createCommunityRepo } from '@/lib/db/community-repo';
+import { CommentRateLimitError, DuplicateReportError, PostNotPublicError } from '@/shared/db-interfaces';
+import { createInMemoryRepos } from '@/shared/in-memory-repos';
+
+type Row = Record<string, string | number | boolean | string[] | null>;
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_COLUMNS: Record<string, Set<string>> = {
+  community_posts: new Set(['id']),
+  post_reports: new Set(['post_id']),
+  post_comments: new Set(['id', 'post_id']),
+  post_summaries: new Set(['post_id']),
+};
+
+function splitTopLevelCommas(expr: string): string[] {
+  const parts: string[] = [];
+  let depth = 0;
+  let inQuotes = false;
+  let escaped = false;
+  let start = 0;
+  for (let i = 0; i < expr.length; i += 1) {
+    const ch = expr[i];
+    if (inQuotes) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inQuotes = false;
+      }
+      continue;
+    }
+    if (ch === '"') inQuotes = true;
+    else if (ch === '(') depth += 1;
+    else if (ch === ')') depth -= 1;
+    else if (ch === ',' && depth === 0) {
+      parts.push(expr.slice(start, i));
+      start = i + 1;
+    }
+  }
+  parts.push(expr.slice(start));
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+
+function unquotePostgrestValue(raw: string): string {
+  if (raw.startsWith('"') && raw.endsWith('"') && raw.length >= 2) {
+    return raw.slice(1, -1).replace(/\\(["\\])/g, '$1');
+  }
+  return raw;
+}
+
+function matchesPostgrestExpr(row: Row, expr: string): boolean {
+  const trimmed = expr.trim();
+  if (trimmed.startsWith('and(') && trimmed.endsWith(')')) {
+    return splitTopLevelCommas(trimmed.slice(4, -1)).every((part) => matchesPostgrestExpr(row, part));
+  }
+  if (trimmed.startsWith('or(') && trimmed.endsWith(')')) {
+    return splitTopLevelCommas(trimmed.slice(3, -1)).some((part) => matchesPostgrestExpr(row, part));
+  }
+  const firstDot = trimmed.indexOf('.');
+  const secondDot = trimmed.indexOf('.', firstDot + 1);
+  if (firstDot <= 0 || secondDot <= firstDot + 1) {
+    throw new Error(`Unsupported PostgREST filter expression: ${trimmed}`);
+  }
+  const column = trimmed.slice(0, firstDot);
+  const operator = trimmed.slice(firstDot + 1, secondDot);
+  const value = unquotePostgrestValue(trimmed.slice(secondDot + 1));
+  if (operator === 'eq') return String(row[column]) === value;
+  if (operator === 'gt') return String(row[column]) > value;
+  throw new Error(`Unsupported PostgREST filter operator: ${operator}`);
+}
+
+interface FakeTransportOptions {
+  maxRows?: number;
+  omitContentRange?: boolean;
+  failCommentSubmit?: boolean;
+  onAfterSelect?: (info: { table: string; method: string; url: URL; tables: Record<string, Row[]> }) => void;
+}
+
+function createFakeSupabaseHarness(options: FakeTransportOptions = {}) {
+  const maxRows = options.maxRows ?? 1000;
+  const tables: Record<string, Row[]> = { community_posts: [], post_comments: [], post_summaries: [], post_reports: [] };
+  const requests: { method: string; table: string; url: URL }[] = [];
+  let id = 0;
+  const nextUuid = () => `00000000-0000-4000-8000-${String(++id).padStart(12, '0')}`;
+  const timestamp = () => new Date(Date.UTC(2026, 10, 28, 0, 0, ++id)).toISOString();
+  const json = (data: unknown, status = 200, headers?: HeadersInit) => Response.json(data, { status, headers });
+  const invalidUuid = (value: string) => json({
+    code: '22P02',
+    message: `invalid input syntax for type uuid: "${value}"`,
+  }, 400);
+
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    const url = new URL(String(input));
+    const table = url.pathname.split('/').at(-1)!;
+    const method = init?.method ?? 'GET';
+    const params = url.searchParams;
+    const headers = new Headers(init?.headers);
+    const payload = JSON.parse(String(init?.body ?? '{}'));
+    const post = (postId: string) => tables.community_posts.find((row) => row.id === postId)!;
+    requests.push({ method, table, url });
+
+    const isPublicPost = (row: Row | undefined) => row?.status === 'UNVERIFIED' || row?.status === 'VERIFIED';
+
+    if (table === 'community_add_report') {
+      const { p_post_id, p_device_hash, p_ip_hash, p_kind } = payload;
+      if (!UUID_RE.test(String(p_post_id))) return invalidUuid(String(p_post_id));
+      const parent = post(p_post_id);
+      if (!isPublicPost(parent)) return json({ code: 'P0002', message: 'Community post is not open for interaction.' }, 400);
+      if (p_kind === 'THANKS') return json(parent);
+      if (tables.post_reports.some((row) => row.post_id === p_post_id && row.device_hash === p_device_hash)) {
+        return json({ code: '23505', message: 'unique report' }, 409);
+      }
+      tables.post_reports.push({
+        post_id: p_post_id, device_hash: p_device_hash, ip_hash: p_ip_hash, kind: p_kind, created_at: timestamp(),
+      });
+      parent.report_count = Number(parent.report_count) + 1;
+      return json(parent);
+    }
+
+    if (table === 'community_submit_comment') {
+      const {
+        p_post_id, p_device_hash, p_body, p_quick_reply_code, p_status, p_ip_hash, p_now, p_hourly_limit,
+      } = payload;
+      if (!UUID_RE.test(String(p_post_id))) return invalidUuid(String(p_post_id));
+      const parent = post(p_post_id);
+      if (!isPublicPost(parent)) return json({ code: 'P0002', message: 'Community post is not open for interaction.' }, 400);
+      const nowIso = p_now ? String(p_now) : timestamp();
+      const nowMs = Date.parse(nowIso);
+      if (p_hourly_limit !== null && p_hourly_limit !== undefined) {
+        const cutoffMs = nowMs - 3_600_000;
+        const recent = tables.post_comments.filter((row) => row.device_hash === p_device_hash
+          && Date.parse(String(row.created_at)) > cutoffMs);
+        if (recent.length >= Number(p_hourly_limit)) {
+          const oldestMs = Math.min(...recent.map((row) => Date.parse(String(row.created_at))));
+          const retryAfter = Math.max(1, Math.ceil((oldestMs + 3_600_000 - nowMs) / 1000));
+          return json({ code: 'P0001', message: 'COMMENT_RATE_LIMIT', details: String(retryAfter) }, 400);
+        }
+      }
+      if (options.failCommentSubmit) {
+        return json({ code: '23514', message: 'synthetic comment constraint failure' }, 400);
+      }
+      const commentRow: Row = {
+        id: nextUuid(),
+        post_id: p_post_id,
+        device_hash: p_device_hash,
+        body: p_body ?? null,
+        quick_reply_code: p_quick_reply_code ?? null,
+        status: p_status,
+        created_at: nowIso,
+      };
+      tables.post_comments.push(commentRow);
+      if (commentRow.status === 'VISIBLE') {
+        parent.comment_count = Number(parent.comment_count) + 1;
+      }
+      if (['SAME_CALL', 'SAME_MESSAGE', 'ALMOST_LOST', 'LOST_MONEY'].includes(String(p_quick_reply_code))) {
+        const dup = tables.post_reports.some((row) => row.post_id === p_post_id && row.device_hash === p_device_hash);
+        if (!dup) {
+          tables.post_reports.push({
+            post_id: p_post_id, device_hash: p_device_hash, ip_hash: p_ip_hash ?? '',
+            kind: p_quick_reply_code, created_at: nowIso,
+          });
+          parent.report_count = Number(parent.report_count) + 1;
+        }
+      }
+      return json(commentRow);
+    }
+
+    let rows = tables[table];
+    if (!rows) throw new Error(`Unexpected database resource: ${table}`);
+    if (method === 'POST') {
+      if (table === 'post_summaries') {
+        if (!UUID_RE.test(String(payload.post_id))) return invalidUuid(String(payload.post_id));
+        tables[table] = [...rows.filter((row) => row.post_id !== payload.post_id), payload];
+        return new Response(null, { status: 201 });
+      }
+      if (table === 'post_comments') {
+        if (!UUID_RE.test(String(payload.post_id))) return invalidUuid(String(payload.post_id));
+        if (!isPublicPost(post(String(payload.post_id)))) {
+          return json({ code: 'P0002', message: 'Community post is not open for interaction.' }, 400);
+        }
+      }
+      const row = {
+        id: nextUuid(), created_at: timestamp(), ...payload,
+        ...(table === 'community_posts' ? { is_seed: false, report_count: 0, comment_count: 0 } : {}),
+      };
+      rows.push(row);
+      if (table === 'post_comments' && row.status === 'VISIBLE') {
+        const parent = post(row.post_id);
+        parent.comment_count = Number(parent.comment_count) + 1;
+      }
+      return json(row, 201);
+    }
+
+    const uuidCols = UUID_COLUMNS[table] ?? new Set<string>();
+    for (const [key, value] of params) {
+      if (value.startsWith('eq.')) {
+        const expected = value.slice(3);
+        if (uuidCols.has(key) && !UUID_RE.test(expected)) return invalidUuid(expected);
+        rows = rows.filter((row) => String(key === 'community_posts.cluster_key'
+          ? post(String(row.post_id)).cluster_key : row[key]) === expected);
+      } else if (value.startsWith('gte.')) {
+        rows = rows.filter((row) => Date.parse(String(row[key])) >= Date.parse(value.slice(4)));
+      } else if (value.startsWith('gt.')) {
+        rows = rows.filter((row) => Date.parse(String(row[key])) > Date.parse(value.slice(3)));
+      } else if (value === 'is.null') {
+        rows = rows.filter((row) => row[key] === null || row[key] === undefined);
+      } else if (value.startsWith('in.(')) {
+        const values = value.slice(4, -1).split(',');
+        if (uuidCols.has(key)) {
+          const bad = values.find((candidate) => !UUID_RE.test(candidate));
+          if (bad !== undefined) return invalidUuid(bad);
+        }
+        rows = rows.filter((row) => values.includes(String(row[key])));
+      } else if (key === 'or' && value.startsWith('(') && value.endsWith(')')) {
+        rows = rows.filter((row) => matchesPostgrestExpr(row, `or${value}`));
+      }
+    }
+    if (method === 'HEAD') {
+      return new Response(null, { headers: { 'Content-Range': `*/${rows.length}` } });
+    }
+    if (method === 'PATCH') {
+      for (const row of rows) {
+        if (table === 'post_comments') {
+          const parent = post(String(row.post_id));
+          const delta = Number(payload.status === 'VISIBLE') - Number(row.status === 'VISIBLE');
+          parent.comment_count = Number(parent.comment_count) + delta;
+          if (row.status === 'VISIBLE' && payload.status !== 'VISIBLE') {
+            tables.post_summaries = tables.post_summaries.filter((summary) => summary.post_id !== row.post_id);
+          }
+        }
+        Object.assign(row, payload);
+      }
+    }
+    const order = params.get('order')?.split(',') ?? [];
+    const sorted = [...rows].sort((a, b) => {
+      for (const ordering of order) {
+        const [column, direction] = ordering.split('.');
+        const left = a[column];
+        const right = b[column];
+        const comparison = typeof left === 'number' ? left - Number(right) : String(left).localeCompare(String(right));
+        if (comparison !== 0) return direction === 'desc' ? -comparison : comparison;
+      }
+      return 0;
+    });
+    const total = sorted.length;
+    const offset = Number(params.get('offset') ?? 0);
+    if (offset > 0 && offset >= total && total > 0) {
+      return json({ code: 'PGRST103', message: 'Requested range not satisfiable' }, 416);
+    }
+    const requestedLimit = params.has('limit') ? Number(params.get('limit')) : maxRows;
+    const effectiveLimit = Math.min(requestedLimit, maxRows);
+    const page = sorted.slice(offset, offset + effectiveLimit);
+    const single = headers.get('accept') === 'application/vnd.pgrst.object+json';
+    const responseHeaders: Record<string, string> = {};
+    if (!options.omitContentRange && (headers.get('prefer') ?? '').includes('count=exact')) {
+      responseHeaders['Content-Range'] = page.length === 0 ? `*/${total}` : `${offset}-${offset + page.length - 1}/${total}`;
+    }
+    const response = json(single ? page[0] ?? null : page, 200, responseHeaders);
+    if (method === 'GET') {
+      options.onAfterSelect?.({ table, method, url, tables });
+    }
+    return response;
+  };
+
+  const repo = createCommunityRepo(createClient('https://db.example', 'synthetic-test-key', {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch },
+  }));
+
+  return { repo, tables, requests };
+}
+
+function supabaseRepoWithFakeTransport() {
+  return createFakeSupabaseHarness().repo;
+}
+
+describe.each([
+  ['in-memory', () => createInMemoryRepos().community],
+  ['Supabase', supabaseRepoWithFakeTransport],
+] as const)('CommunityRepo parity (%s)', (_name, makeRepo) => {
+  const since = '2000-01-01T00:00:00.000Z';
+  const input = {
+    title: 'Tin lạ', body: 'Một lời kêu gọi giả.', typology: 'CHARITY_SCAM' as const,
+    clusterKey: 'quyen-gop.test.example', domainNormalized: 'quyen-gop.test.example',
+    maskedAccount: '***0000', aiFlags: ['flag'], authorDeviceHash: 'author-a', sourceVerdictId: 'vrd-test',
+  };
+
+  it('round-trips posts and excludes rejected and hidden posts from candidates', async () => {
+    const repo = makeRepo();
+    const pending = await repo.createPost({ ...input, status: 'PENDING_REVIEW' });
+    const unverified = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    const hidden = await repo.createPost({ ...input, status: 'HIDDEN' });
+    expect(await repo.getPost(pending.id)).toEqual(pending);
+    expect(pending).toMatchObject(input);
+    expect(pending.isSeed).toBe(false);
+    expect((await repo.listForReview(1))[0].id).toBe(pending.id);
+    const rejected = await repo.setPostStatus(unverified.id, 'REJECTED', 'NO_EVIDENCE');
+    expect(rejected).toMatchObject({ status: 'REJECTED', rejectReason: 'NO_EVIDENCE', reviewedAt: expect.any(String) });
+    const candidates = (await repo.listCandidates(since, 100)).map((post) => post.id);
+    expect(candidates).toContain(pending.id);
+    expect(candidates).not.toContain(unverified.id);
+    expect(candidates).not.toContain(hidden.id);
+    expect(await repo.listCandidates('2100-01-01T00:00:00.000Z', 100)).toEqual([]);
+  });
+
+  it('counts real reports by cluster and rejects a duplicate with no counter drift', async () => {
+    const repo = makeRepo();
+    const a = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    const b = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    const replies = await Promise.allSettled([
+      repo.addReport(a.id, 'dev-a', 'ip-a', 'AGREE'),
+      repo.addReport(a.id, 'dev-a', 'ip-b', 'SAME_CALL'),
+    ]);
+    expect(replies.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+    expect(replies.find((result) => result.status === 'rejected')).toMatchObject({ reason: expect.any(DuplicateReportError) });
+    await repo.addReport(a.id, 'dev-b', 'ip-a', 'ALMOST_LOST');
+    await repo.addReport(b.id, 'dev-a', 'ip-b', 'LOST_MONEY');
+    expect((await repo.getPost(a.id))?.reportCount).toBe(2);
+    expect(await repo.countReportsByCluster(input.clusterKey)).toBe(3);
+    expect(await repo.recentReportIpHashes(b.id, since)).toEqual(['ip-b']);
+  });
+
+  it('keeps pending comments private and updates counts only when visibility changes', async () => {
+    const repo = makeRepo();
+    const post = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    const pending = await repo.addComment({ postId: post.id, deviceHash: 'dev-a', body: 'Mình cũng gặp.', status: 'PENDING_REVIEW' });
+    const visible = await repo.addComment({ postId: post.id, deviceHash: 'dev-b', quickReply: 'THANKS', status: 'VISIBLE' });
+    expect(await repo.listComments(post.id, 'dev-a')).toContainEqual(pending);
+    expect(await repo.listComments(post.id, 'dev-b')).toEqual([visible]);
+    expect(await repo.listComments(post.id)).toEqual([visible]);
+    expect((await repo.getPost(post.id))?.commentCount).toBe(1);
+    await repo.setCommentStatus(pending.id, 'VISIBLE');
+    await repo.setCommentStatus(pending.id, 'VISIBLE');
+    expect((await repo.getPost(post.id))?.commentCount).toBe(2);
+    await repo.setCommentStatus(pending.id, 'HIDDEN');
+    expect(await repo.listComments(post.id, 'dev-a')).toEqual([visible]);
+    expect((await repo.getPost(post.id))?.commentCount).toBe(1);
+    expect((await repo.getPost(post.id))?.reportCount).toBe(0);
+  });
+
+  it('upserts a summary for the same post', async () => {
+    const repo = makeRepo();
+    const post = await repo.createPost({ ...input, status: 'VERIFIED' });
+    const first = { postId: post.id, commentCountAt: 5, summary: 'Cùng nhận tin nhắn.', createdAt: since };
+    const second = { ...first, commentCountAt: 10, summary: 'Cùng nhận tin nhắn và cuộc gọi.' };
+    expect(await repo.getSummary(post.id)).toBeNull();
+    await repo.saveSummary(first);
+    await repo.saveSummary(second);
+    expect(await repo.getSummary(post.id)).toEqual(second);
+  });
+
+  it('returns null or empty for malformed ids and nonexistent valid UUIDs', async () => {
+    const repo = makeRepo();
+    const validMissingUuid = '00000000-0000-4000-8000-999999999999';
+    for (const id of ['missing-post', 'community-seed-999', validMissingUuid]) {
+      expect(await repo.getPost(id)).toBeNull();
+      expect(await repo.setPostStatus(id, 'VERIFIED')).toBeNull();
+      expect(await repo.setCommentStatus(id, 'HIDDEN')).toBeNull();
+      expect(await repo.getSummary(id)).toBeNull();
+      expect(await repo.listComments(id, 'dev-a')).toEqual([]);
+      expect(await repo.recentReportIpHashes(id, since)).toEqual([]);
+    }
+  });
+
+  it('keeps THANKS out of reports and invalidates summary when a visible comment is hidden', async () => {
+    const repo = makeRepo();
+    const post = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    await repo.addComment({ postId: post.id, deviceHash: 'dev-a', quickReply: 'THANKS', status: 'VISIBLE' });
+    const afterThanks = await repo.addReport(post.id, 'dev-a', 'ip-thanks', 'THANKS');
+    expect(afterThanks.reportCount).toBe(0);
+    expect(await repo.countReportsByCluster(input.clusterKey)).toBe(0);
+    expect(await repo.recentReportIpHashes(post.id, since)).toEqual([]);
+
+    const afterAgree = await repo.addReport(post.id, 'dev-a', 'ip-agree', 'AGREE');
+    expect(afterAgree.reportCount).toBe(1);
+    expect(await repo.recentReportIpHashes(post.id, since)).toEqual(['ip-agree']);
+
+    const comments = [];
+    for (let i = 0; i < 6; i += 1) {
+      comments.push(await repo.addComment({
+        postId: post.id,
+        deviceHash: `dev-c-${i}`,
+        body: `Bình luận ${i}`,
+        status: 'VISIBLE',
+      }));
+    }
+    await repo.saveSummary({ postId: post.id, commentCountAt: 7, summary: 'AI tóm tắt cũ', createdAt: since });
+    await repo.setCommentStatus(comments[0].id, 'HIDDEN');
+    expect(await repo.getSummary(post.id)).toBeNull();
+  });
+
+  it('publishes only unreviewed staged drafts and rejects writes against non-public posts', async () => {
+    const repo = makeRepo();
+    const staged = await repo.createPost({ ...input, status: 'HIDDEN' });
+    const analystHidden = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    await repo.setPostStatus(analystHidden.id, 'HIDDEN');
+    const rejected = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    await repo.setPostStatus(rejected.id, 'REJECTED', 'NOT_SCAM');
+    const pending = await repo.createPost({ ...input, status: 'PENDING_REVIEW' });
+
+    expect((await repo.listStagedPosts()).map((item) => item.id)).toEqual([staged.id]);
+    expect(await repo.publishPost(analystHidden.id, 'UNVERIFIED')).toBeNull();
+
+    for (const closed of [staged, analystHidden, rejected, pending]) {
+      await expect(repo.addReport(closed.id, 'dev-x', 'ip-x', 'AGREE')).rejects.toBeInstanceOf(PostNotPublicError);
+      await expect(repo.addComment({ postId: closed.id, deviceHash: 'dev-x', quickReply: 'THANKS', status: 'VISIBLE' }))
+        .rejects.toBeInstanceOf(PostNotPublicError);
+      await expect(repo.submitComment({
+        postId: closed.id, deviceHash: 'dev-x', quickReply: 'SAME_CALL', status: 'VISIBLE', ipHash: 'ip-x',
+      })).rejects.toBeInstanceOf(PostNotPublicError);
+    }
+
+    const published = await repo.publishPost(staged.id, 'UNVERIFIED');
+    expect(published).toMatchObject({ id: staged.id, status: 'UNVERIFIED' });
+    expect(published?.reviewedAt).toBeUndefined();
+    expect(await repo.listStagedPosts()).toEqual([]);
+  });
+
+  it('enforces shared hourly comment limits and deduplicates quick-reply reports inside submitComment', async () => {
+    const repo = makeRepo();
+    const post = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    const baseMs = Date.parse('2026-11-29T10:00:00.000Z');
+
+    await repo.submitComment({
+      postId: post.id, deviceHash: 'dev-limit', quickReply: 'SAME_CALL', status: 'VISIBLE',
+      ipHash: 'ip-1', nowIso: new Date(baseMs).toISOString(), hourlyLimit: 2,
+    });
+    await repo.submitComment({
+      postId: post.id, deviceHash: 'dev-limit', quickReply: 'SAME_CALL', status: 'VISIBLE',
+      ipHash: 'ip-2', nowIso: new Date(baseMs + 60_000).toISOString(), hourlyLimit: 2,
+    });
+    expect(await repo.getPost(post.id)).toMatchObject({ commentCount: 2, reportCount: 1 });
+    expect(await repo.countRecentDeviceComments('dev-limit', new Date(baseMs - 1000).toISOString()))
+      .toEqual({ count: 2, oldestCreatedAt: new Date(baseMs).toISOString() });
+
+    await expect(repo.submitComment({
+      postId: post.id, deviceHash: 'dev-limit', quickReply: 'THANKS', status: 'VISIBLE',
+      nowIso: new Date(baseMs + 30 * 60_000).toISOString(), hourlyLimit: 2,
+    })).rejects.toBeInstanceOf(CommentRateLimitError);
+
+    const afterWindow = await repo.submitComment({
+      postId: post.id, deviceHash: 'dev-limit', quickReply: 'THANKS', status: 'VISIBLE',
+      nowIso: new Date(baseMs + 60 * 60_000).toISOString(), hourlyLimit: 2,
+    });
+    expect(afterWindow.quickReply).toBe('THANKS');
+    expect(await repo.getPost(post.id)).toMatchObject({ commentCount: 3, reportCount: 1 });
+  });
+});
+
+describe('Supabase CommunityRepo regressions', () => {
+  const since = '2000-01-01T00:00:00.000Z';
+  const input = {
+    title: 'Tin lạ', body: 'Một lời kêu gọi giả.', typology: 'CHARITY_SCAM' as const,
+    clusterKey: 'quyen-gop.test.example', domainNormalized: 'quyen-gop.test.example',
+    maskedAccount: '***0000', aiFlags: ['flag'], authorDeviceHash: 'author-a', sourceVerdictId: 'vrd-test',
+  };
+
+  it('reads public comments and the author pending comment in one query even if approved mid-read', async () => {
+    let flipped = false;
+    const harness = createFakeSupabaseHarness({
+      onAfterSelect({ table, tables }) {
+        if (table === 'post_comments' && !flipped) {
+          flipped = true;
+          const pending = tables.post_comments.find((row) => row.device_hash === 'dev-a' && row.status === 'PENDING_REVIEW');
+          if (pending) pending.status = 'VISIBLE';
+        }
+      },
+    });
+    const { repo, requests } = harness;
+    const post = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    const otherPost = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    const pendingByA = await repo.addComment({ postId: post.id, deviceHash: 'dev-a', body: 'Chờ duyệt của A', status: 'PENDING_REVIEW' });
+    await repo.addComment({ postId: post.id, deviceHash: 'dev-b', body: 'Chờ duyệt của B', status: 'PENDING_REVIEW' });
+    await repo.addComment({ postId: post.id, deviceHash: 'dev-a', body: 'Đã ẩn của A', status: 'HIDDEN' });
+    await repo.addComment({ postId: otherPost.id, deviceHash: 'dev-c', body: 'Bài khác', status: 'VISIBLE' });
+
+    requests.length = 0;
+    const comments = await repo.listComments(post.id, 'dev-a');
+    expect(comments).toEqual([pendingByA]);
+    expect(requests.filter((req) => req.method === 'GET' && req.table === 'post_comments')).toHaveLength(1);
+    // Filter-special characters in viewerDeviceHash must not match HIDDEN rows or break PostgREST quoting.
+    expect(await repo.listComments(post.id, 'dev-x),status.eq.HIDDEN')).toEqual([{ ...pendingByA, status: 'VISIBLE' }]);
+  });
+
+  it.each([
+    ['with Content-Range', { maxRows: 2 }],
+    ['without Content-Range', { maxRows: 2, omitContentRange: true }],
+  ])('paginates recentReportIpHashes and listComments beyond a two-row limit (%s)', async (_label, options) => {
+    const { repo } = createFakeSupabaseHarness(options);
+    const post = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+
+    await repo.addReport(post.id, 'dev-1', 'ip-1', 'AGREE');
+    await repo.addReport(post.id, 'dev-2', 'ip-2', 'SAME_CALL');
+    await repo.addReport(post.id, 'dev-3', 'ip-1', 'ALMOST_LOST');
+    expect(await repo.recentReportIpHashes(post.id, since)).toEqual(['ip-1', 'ip-2', 'ip-1']);
+
+    const c1 = await repo.addComment({ postId: post.id, deviceHash: 'dev-1', body: 'Bình luận 1', status: 'VISIBLE' });
+    const c2 = await repo.addComment({ postId: post.id, deviceHash: 'dev-2', body: 'Bình luận 2', status: 'VISIBLE' });
+    const c3 = await repo.addComment({ postId: post.id, deviceHash: 'dev-a', body: 'Bình luận 3 chờ duyệt', status: 'PENDING_REVIEW' });
+    const c4 = await repo.addComment({ postId: post.id, deviceHash: 'dev-3', body: 'Bình luận 4', status: 'VISIBLE' });
+
+    expect(await repo.listComments(post.id, 'dev-a')).toEqual([c1, c2, c3, c4]);
+    expect(await repo.listComments(post.id)).toEqual([c1, c2, c4]);
+  });
+
+  it.each([
+    { hidden: ['A'], bodies: ['A', 'B', 'C', 'D'] },
+    { hidden: ['A', 'B'], bodies: ['A', 'B', 'C'] },
+  ])('returns all still-visible comments after hiding $hidden between pages', async ({ hidden, bodies }) => {
+    let selected = false;
+    const { repo, tables } = createFakeSupabaseHarness({
+      maxRows: 2,
+      onAfterSelect({ table, tables }) {
+        if (table !== 'post_comments' || selected) return;
+        selected = true;
+        for (const row of tables.post_comments) {
+          if (hidden.includes(String(row.body))) row.status = 'HIDDEN';
+        }
+      },
+    });
+    const post = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    for (const body of bodies) {
+      await repo.addComment({ postId: post.id, deviceHash: 'dev-a', body, status: 'VISIBLE' });
+    }
+    // The cursor must distinguish rows with the same timestamp at the page boundary.
+    tables.post_comments[2].created_at = tables.post_comments[1].created_at;
+    expect((await repo.listComments(post.id, 'dev-a')).map((comment) => comment.body)).toEqual(bodies);
+  });
+
+  it('does not skip report hashes when an earlier report disappears between pages', async () => {
+    let selected = false;
+    const { repo, tables } = createFakeSupabaseHarness({
+      maxRows: 2,
+      onAfterSelect({ table, tables }) {
+        if (table !== 'post_reports' || selected) return;
+        selected = true;
+        tables.post_reports.shift();
+      },
+    });
+    const post = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    for (const device of ['a', 'b', 'c', 'd']) {
+      await repo.addReport(post.id, `dev-${device}`, `ip-${device}`, 'AGREE');
+    }
+    tables.post_reports[2].created_at = tables.post_reports[1].created_at;
+    expect(await repo.recentReportIpHashes(post.id, since)).toEqual(['ip-a', 'ip-b', 'ip-c', 'ip-d']);
+  });
+
+  it('distinguishes malformed non-UUID ids from nonexistent valid UUIDs', async () => {
+    const { repo, requests } = createFakeSupabaseHarness();
+    const validMissingUuid = '00000000-0000-4000-8000-999999999999';
+
+    requests.length = 0;
+    expect(await repo.getPost('missing-post')).toBeNull();
+    expect(await repo.setPostStatus('missing-post', 'VERIFIED')).toBeNull();
+    expect(await repo.setCommentStatus('missing-comment', 'HIDDEN')).toBeNull();
+    expect(await repo.getSummary('missing-post')).toBeNull();
+    expect(await repo.listComments('missing-post', 'dev-a')).toEqual([]);
+    expect(await repo.recentReportIpHashes('missing-post', since)).toEqual([]);
+    expect(requests).toHaveLength(0);
+
+    expect(await repo.getPost(validMissingUuid)).toBeNull();
+    expect(await repo.setPostStatus(validMissingUuid, 'VERIFIED')).toBeNull();
+    expect(await repo.setCommentStatus(validMissingUuid, 'HIDDEN')).toBeNull();
+    expect(await repo.getSummary(validMissingUuid)).toBeNull();
+    expect(requests).toHaveLength(4);
+  });
+
+  it('keeps report_count unchanged when community_submit_comment fails before committing', async () => {
+    const { repo, tables } = createFakeSupabaseHarness({ failCommentSubmit: true });
+    const post = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    await expect(repo.submitComment({
+      postId: post.id, deviceHash: 'dev-fail', quickReply: 'SAME_CALL', status: 'VISIBLE', ipHash: 'ip-fail',
+    })).rejects.toThrow();
+    expect(tables.post_reports).toHaveLength(0);
+    expect((await repo.getPost(post.id))?.reportCount).toBe(0);
+    expect(await repo.countReportsByCluster(input.clusterKey)).toBe(0);
+  });
+});
