@@ -156,3 +156,36 @@ Mọi quyết định quan trọng về đề tài, kiến trúc, công nghệ v
   4. **Chuyển động: `gsap@3.15.1` là lõi + `animejs@4.5.0` cho minh hoạ** (Team Lead chốt khi duyệt mockup, `27/11` tối): GSAP lo timeline trang, chuyển cảnh, nhịp phán quyết, cuộn; anime.js lo minh hoạ hình ảnh (bàn soi nổi khối trên canvas, đồ thị SVG, đếm số). Bàn soi lượt đầu vẽ bằng canvas 2D (đã chứng minh trong mockup, nhẹ); **three.js hoãn**, chỉ thêm nếu còn thời gian và phải tải trễ để `/` không vượt ~200 kB First Load JS. Reduced-motion → khung tĩnh đã nổi sẵn. Cài với phiên bản cố định (`--save-exact`).
   5. **Mockup tất cả trang trước** (HTML trong `docs/design/mockups/`), duyệt xong mới code từng trang.
 - **Consequences:** ADR-006 (ZEN Kaiz) bị thay bởi thế giới mới; `docs/design/DESIGN.md` viết sau khi build xong (theo quy trình Impeccable). Slide/Video (`T-017`, `T-018`) chụp UI mới nên làm sau khi merge.
+
+---
+
+## ADR-010: Khung FinShield ưu tiên điện thoại, bảng tin cộng đồng và trợ lý AI
+
+- **Trạng thái:** ACCEPTED (28/11/2026)
+- **Người duyệt:** Team Lead (yudhna25)
+- **Nguồn quyết định:** [Spec nâng cấp, §2–§3 và §7.1](../docs/superpowers/specs/2026-11-28-mobile-community-assistant-upgrade-design.md)
+
+### Bối cảnh
+
+Team Lead chọn nâng cấp app Next.js hiện tại để người dùng mở một link là vào bảng tin cảnh báo. Chế độ Người dùng mặc định sáng, có tab Kiểm tra và nút quét QR giữa thanh điều hướng. Chế độ Chuyên viên mặc định tối, dùng lại passcode và cookie phiên hiện có. Trang Người thân duyệt luôn sáng và mở riêng. Giao diện tiếp tục theo DESIGN.md và lời thường.
+
+Bảng tin dùng mã máy ngẫu nhiên lưu trên trình duyệt, băm bằng khoá HMAC hiện có ở máy chủ. Bài qua bước che thông tin trước khi công khai với nhãn Chưa xác minh. Bài đáng ngờ hoặc gặp lỗi kiểm duyệt chờ chuyên viên duyệt. Mỗi máy đồng tình một lần mỗi bài. Các bài đã xác minh được ưu tiên khi xếp hạng. Trợ lý AI dùng các luồng cố định, ưu tiên việc cần làm sau khi bị lừa và lấy thông tin liên hệ từ dữ liệu có nguồn chính thức.
+
+### Quyết định
+
+Mở giới hạn các tệp sau trong vùng đóng băng:
+
+- `src/app/layout.tsx`
+- `src/components/shared/*` cho khung app thay `Navbar.tsx`
+- `src/shared/{types,schemas,db-interfaces,in-memory-repos,constants}.ts`
+- Migration mới `supabase/migrations/004_community.sql`
+
+`src/shared/constants.ts` đã được Orchestrator phê duyệt bổ sung vào phạm vi ADR-010 (28/11/2026) để thêm nhãn của `CHARITY_SCAM` trong bản đồ đầy đủ và bảy hằng số cộng đồng.
+
+Bổ sung giao diện `CommunityRepo` trong `src/shared/db-interfaces.ts` (29/11/2026, vòng sửa Task 4): thêm lỗi miền `PostNotPublicError`, `CommentRateLimitError` cùng bốn phương thức đồng bộ hai kho in-memory/Supabase (`publishPost`, `listStagedPosts`, `countRecentDeviceComments`, `submitComment`) để bảo đảm đăng bài hai giai đoạn sau khi ghi cảnh báo Ops, hạn mức 10 bình luận/giờ/máy dùng chung giữa các tiến trình, tính nguyên tử của trả lời nhanh và chặn ghi lên bài không còn công khai ngay tại lớp lưu trữ (`supabase/migrations/004_community.sql`).
+
+### Hệ quả
+
+- Test Navbar và lựa chọn nền theo bề mặt cần theo khung mới. Luồng kiểm tra, phanh 15 giây, khoá mô phỏng 30 phút, Người thân duyệt, cổng Chuyên viên và API v1 tiếp tục tuân theo các hành vi đã chốt.
+- Migration 004 tạo bốn bảng cộng đồng, dùng RLS và truy cập qua API máy chủ. `supabase/migrations/001_init.sql` giữ nguyên.
+- Dữ liệu mẫu có nhãn Bài mẫu. Thông tin liên hệ chính thức được lấy từ dữ liệu có nguồn và ngày tra.
