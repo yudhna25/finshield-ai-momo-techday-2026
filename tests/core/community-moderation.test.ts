@@ -72,6 +72,24 @@ describe('community moderation', () => {
     expect(result.clusterKey).toBe('tongdai-huygoi.example');
   });
 
+  it('keeps a separately checked domain as the cluster key when REAL_NAME hides the narrative', async () => {
+    const classify = async () => ({ flags: ['REAL_NAME'] });
+    const result = await moderatePost({
+      ...post,
+      body: 'Họ tự ký alex mẫu ở cuối tin.',
+      url: 'https://tongdai-huygoi.example/x',
+    }, { hmacSecret, classify });
+
+    expect(result).toMatchObject({
+      status: 'PENDING_REVIEW',
+      aiFlags: ['REAL_NAME'],
+      title: '[Đã ẩn thông tin cá nhân]',
+      body: '[Đã ẩn thông tin cá nhân]',
+      domainNormalized: 'tongdai-huygoi.example',
+      clusterKey: 'tongdai-huygoi.example',
+    });
+  });
+
   it('strips URL credentials, paths and parameters and redacts labeled personal details', async () => {
     const result = await moderatePost({
       title: 'Xem https://demo:detai@tongdai-huygoi.example/ho-so?id=mail@example.test',
@@ -109,6 +127,45 @@ describe('community moderation', () => {
     expect(result).toMatchObject({ status: 'VISIBLE' });
     expect(result.body).not.toMatch(/Lê Hư Cấu|8A Lối Mẫu/);
     expect(result.body).toContain('Tin nhắn đến lúc tối.');
+  });
+
+  it.each([
+    ['căn 12, lô B, chung cư Mẫu', /căn 12|lô B|chung cư Mẫu/i],
+    ['số nhà 12A, ngõ 4, ngách 6, hẻm 8, kiệt 10, đường Mẫu, phố Hư Cấu, phường Mẫu, xã Thử, quận Mẫu, huyện Hư Cấu',
+      /12A|ngõ 4|ngách 6|hẻm 8|kiệt 10|đường Mẫu|phố Hư Cấu|phường Mẫu|xã Thử|quận Mẫu|huyện Hư Cấu/i],
+    ['căn hộ B-1208, tòa hoa mẫu, block C, tầng 12, phòng hoa thử',
+      /B-1208|hoa mẫu|block C|tầng 12|hoa thử/i],
+    ['12 đường Hư Cấu, Khu Thử', /Hư Cấu|Khu Thử/i],
+  ])('redacts each part of a residential address before publishing: %s', async (address, privateParts) => {
+    const classify = vi.fn(async (_text: string) => ({ flags: [] }));
+    const result = await moderatePost({ ...post, body: `Họ hẹn tôi đến ${address}. Họ đòi chuyển tiền trước.` }, {
+      hmacSecret, classify,
+    });
+
+    expect(result).toMatchObject({ status: 'UNVERIFIED', aiFlags: [] });
+    expect(result.body).not.toMatch(privateParts);
+    expect(result.body).toContain('Họ đòi chuyển tiền trước.');
+    expect(classify.mock.calls[0]?.[0]).not.toMatch(privateParts);
+  });
+
+  it.each([
+    'Tôi nhận tin nhắn của nguyễn minh ví.',
+    'Họ nói tên tôi là nguyễn minh ví.',
+    'Họ nói tên là nguyễn minh ví.',
+    'Họ bảo chị nguyễn minh ví đã nhận tiền.',
+  ])('redacts a lowercase name with a cue before publishing the comment: %s', async (text) => {
+    const classify = vi.fn(async (_text: string) => ({ flags: [] }));
+    const result = await moderateComment(`${text} Tôi giữ lại bằng chứng.`, { hmacSecret, classify });
+
+    expect(result).toMatchObject({ status: 'VISIBLE', aiFlags: [] });
+    expect(result.body).not.toContain('nguyễn minh ví');
+    expect(result.body).toContain('Tôi giữ lại bằng chứng.');
+    expect(classify.mock.calls[0]?.[0]).not.toContain('nguyễn minh ví');
+  });
+
+  it('keeps common non-address and non-name phrases in public prose', async () => {
+    const body = 'Chị ấy bảo đừng mở đường dẫn. Em không chuyển tiền và đọc cách phòng tránh lừa đảo.';
+    expect(await moderateComment(body, deps)).toMatchObject({ body, status: 'VISIBLE' });
   });
 
   it('holds the post and removes both text fields when a flagged name has no location', async () => {
