@@ -84,8 +84,13 @@ function quotePostgrestValue(value: string): string {
   return `"${value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
 }
 
+function afterCursor(createdAt: string, key: 'id' | 'device_hash', value: string): string {
+  const time = quotePostgrestValue(createdAt);
+  return `created_at.gt.${time},and(created_at.eq.${time},${key}.gt.${quotePostgrestValue(value)})`;
+}
+
 async function fetchAllPages<T>(
-  fetchPage: (from: number, to: number) => PromiseLike<{
+  fetchPage: (cursor?: T) => PromiseLike<{
     data: T[] | null;
     count: number | null;
     error: { code?: string; message: string } | null;
@@ -93,16 +98,16 @@ async function fetchAllPages<T>(
   errorPrefix: string,
 ): Promise<T[]> {
   const results: T[] = [];
-  let offset = 0;
+  let cursor: T | undefined;
   while (true) {
-    const { data, count, error } = await fetchPage(offset, offset + SUPABASE_PAGE_SIZE - 1);
+    const { data, count, error } = await fetchPage(cursor);
     if (error?.code === '22P02') return [];
     if (error) throw new Error(`${errorPrefix}: ${error.message}`);
     const page = data ?? [];
     if (page.length === 0) break;
     results.push(...page);
-    offset += page.length;
-    if (typeof count === 'number' && Number.isFinite(count) && offset >= count) break;
+    if (count !== null && page.length >= count) break;
+    cursor = page[page.length - 1];
   }
   return results;
 }
@@ -176,15 +181,15 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
     },
     async recentReportIpHashes(postId, sinceIso) {
       if (!isUuid(postId)) return [];
-      const rows = await fetchAllPages<{ ip_hash: string }>(
-        (from, to) => client.from('post_reports')
-          .select('ip_hash', { count: 'exact' })
-          .eq('post_id', postId)
-          .gte('created_at', sinceIso)
-          .order('created_at')
-          .order('device_hash')
-          .range(from, to)
-          .returns<{ ip_hash: string }[]>(),
+      const rows = await fetchAllPages<{ ip_hash: string; created_at: string; device_hash: string }>(
+        (cursor) => {
+          const query = client.from('post_reports')
+            .select('ip_hash, created_at, device_hash', { count: 'exact' })
+            .eq('post_id', postId)
+            .gte('created_at', sinceIso);
+          if (cursor) query.or(afterCursor(cursor.created_at, 'device_hash', cursor.device_hash));
+          return query.order('created_at').order('device_hash').limit(SUPABASE_PAGE_SIZE);
+        },
         'Failed to list recent report hashes',
       );
       return rows.map((row) => row.ip_hash);
@@ -203,22 +208,19 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
     async listComments(postId, viewerDeviceHash) {
       if (!isUuid(postId)) return [];
       const rows = await fetchAllPages<PostCommentRow>(
-        (from, to) => {
+        (cursor) => {
           const base = client.from('post_comments')
             .select('*', { count: 'exact' })
             .eq('post_id', postId);
           const scoped = viewerDeviceHash === undefined
             ? base.eq('status', 'VISIBLE')
             : base.or(`status.eq.VISIBLE,and(status.eq.PENDING_REVIEW,device_hash.eq.${quotePostgrestValue(viewerDeviceHash)})`);
-          return scoped.order('created_at').order('id').range(from, to).returns<PostCommentRow[]>();
+          if (cursor) scoped.or(afterCursor(cursor.created_at, 'id', cursor.id));
+          return scoped.order('created_at').order('id').limit(SUPABASE_PAGE_SIZE).returns<PostCommentRow[]>();
         },
         'Failed to list post comments',
       );
-      const unique = new Map<string, PostCommentRow>();
-      for (const row of rows) unique.set(row.id, row);
-      return [...unique.values()]
-        .sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))
-        .map(mapComment);
+      return rows.map(mapComment);
     },
     async setPostStatus(id, status, rejectReason) {
       if (!isUuid(id)) return null;

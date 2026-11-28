@@ -68,6 +68,7 @@ function matchesPostgrestExpr(row: Row, expr: string): boolean {
   const operator = trimmed.slice(firstDot + 1, secondDot);
   const value = unquotePostgrestValue(trimmed.slice(secondDot + 1));
   if (operator === 'eq') return String(row[column]) === value;
+  if (operator === 'gt') return String(row[column]) > value;
   throw new Error(`Unsupported PostgREST filter operator: ${operator}`);
 }
 
@@ -187,6 +188,9 @@ function createFakeSupabaseHarness(options: FakeTransportOptions = {}) {
     });
     const total = sorted.length;
     const offset = Number(params.get('offset') ?? 0);
+    if (offset > 0 && offset >= total && total > 0) {
+      return json({ code: 'PGRST103', message: 'Requested range not satisfiable' }, 416);
+    }
     const requestedLimit = params.has('limit') ? Number(params.get('limit')) : maxRows;
     const effectiveLimit = Math.min(requestedLimit, maxRows);
     const page = sorted.slice(offset, offset + effectiveLimit);
@@ -384,6 +388,48 @@ describe('Supabase CommunityRepo regressions', () => {
 
     expect(await repo.listComments(post.id, 'dev-a')).toEqual([c1, c2, c3, c4]);
     expect(await repo.listComments(post.id)).toEqual([c1, c2, c4]);
+  });
+
+  it.each([
+    { hidden: ['A'], bodies: ['A', 'B', 'C', 'D'] },
+    { hidden: ['A', 'B'], bodies: ['A', 'B', 'C'] },
+  ])('returns all still-visible comments after hiding $hidden between pages', async ({ hidden, bodies }) => {
+    let selected = false;
+    const { repo, tables } = createFakeSupabaseHarness({
+      maxRows: 2,
+      onAfterSelect({ table, tables }) {
+        if (table !== 'post_comments' || selected) return;
+        selected = true;
+        for (const row of tables.post_comments) {
+          if (hidden.includes(String(row.body))) row.status = 'HIDDEN';
+        }
+      },
+    });
+    const post = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    for (const body of bodies) {
+      await repo.addComment({ postId: post.id, deviceHash: 'dev-a', body, status: 'VISIBLE' });
+    }
+    // The cursor must distinguish rows with the same timestamp at the page boundary.
+    tables.post_comments[2].created_at = tables.post_comments[1].created_at;
+    expect((await repo.listComments(post.id, 'dev-a')).map((comment) => comment.body)).toEqual(bodies);
+  });
+
+  it('does not skip report hashes when an earlier report disappears between pages', async () => {
+    let selected = false;
+    const { repo, tables } = createFakeSupabaseHarness({
+      maxRows: 2,
+      onAfterSelect({ table, tables }) {
+        if (table !== 'post_reports' || selected) return;
+        selected = true;
+        tables.post_reports.shift();
+      },
+    });
+    const post = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+    for (const device of ['a', 'b', 'c', 'd']) {
+      await repo.addReport(post.id, `dev-${device}`, `ip-${device}`, 'AGREE');
+    }
+    tables.post_reports[2].created_at = tables.post_reports[1].created_at;
+    expect(await repo.recentReportIpHashes(post.id, since)).toEqual(['ip-a', 'ip-b', 'ip-c', 'ip-d']);
   });
 
   it('distinguishes malformed non-UUID ids from nonexistent valid UUIDs', async () => {
