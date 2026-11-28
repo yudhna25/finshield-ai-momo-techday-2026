@@ -7,7 +7,50 @@ export type ScamTypology =
   | 'PHISHING_QR_URL'
   | 'URGENCY_IMPERSONATION'
   | 'MONEY_MULE_RING'
+  | 'CHARITY_SCAM'
   | 'LEGITIMATE';
+
+export type UserGroup = 'STUDENT' | 'WORKER' | 'SENIOR' | 'ONLINE_SELLER';
+export type PostStatus = 'PENDING_REVIEW' | 'UNVERIFIED' | 'VERIFIED' | 'REJECTED' | 'HIDDEN';
+export type QuickReplyCode = 'SAME_CALL' | 'SAME_MESSAGE' | 'ALMOST_LOST' | 'LOST_MONEY' | 'THANKS';
+export type RejectReason = 'NO_EVIDENCE' | 'PERSONAL_DATA' | 'NOT_SCAM' | 'DUPLICATE';
+
+export interface CommunityPost {
+  id: string;
+  title: string;
+  body: string;
+  typology: ScamTypology;
+  clusterKey?: string;
+  maskedAccount?: string;
+  domainNormalized?: string;
+  status: PostStatus;
+  rejectReason?: RejectReason;
+  aiFlags: string[];
+  authorDeviceHash: string;
+  sourceVerdictId?: string;
+  reportCount: number;
+  commentCount: number;
+  isSeed: boolean;
+  createdAt: string;
+  reviewedAt?: string;
+}
+
+export interface PostComment {
+  id: string;
+  postId: string;
+  deviceHash: string;
+  body?: string;
+  quickReply?: QuickReplyCode;
+  status: 'VISIBLE' | 'PENDING_REVIEW' | 'HIDDEN';
+  createdAt: string;
+}
+
+export interface PostSummary {
+  postId: string;
+  summary: string;
+  commentCountAt: number;
+  createdAt: string;
+}
 
 export type ScanChannel =
   | 'UNIVERSAL'

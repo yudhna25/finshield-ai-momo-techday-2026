@@ -1,6 +1,7 @@
 import type {
   AlertSource,
   AuditLogEntry,
+  CommunityPost,
   EvalRunSummary,
   ForensicsSignal,
   GuardianApprovalRequest,
@@ -8,6 +9,11 @@ import type {
   OpsInvestigationResult,
   PolicyEffect,
   PolicyRuleAST,
+  PostComment,
+  PostStatus,
+  PostSummary,
+  QuickReplyCode,
+  RejectReason,
   RiskLevel,
   ScamAlertRecord,
   ScamPatternRecord,
@@ -123,6 +129,24 @@ export interface AuditLogRepo {
   listRecent(limit?: number): Promise<AuditLogEntry[]>;
 }
 
+export class DuplicateReportError extends Error {}
+
+export interface CommunityRepo {
+  createPost(input: Omit<CommunityPost, 'id' | 'reportCount' | 'commentCount' | 'createdAt' | 'isSeed'>): Promise<CommunityPost>;
+  getPost(id: string): Promise<CommunityPost | null>;
+  listCandidates(sinceIso: string, limit: number): Promise<CommunityPost[]>;
+  listForReview(limit: number): Promise<CommunityPost[]>;
+  addReport(postId: string, deviceHash: string, ipHash: string, kind: 'AGREE' | QuickReplyCode): Promise<CommunityPost>;
+  countReportsByCluster(clusterKey: string): Promise<number>;
+  recentReportIpHashes(postId: string, sinceIso: string): Promise<string[]>;
+  addComment(input: Omit<PostComment, 'id' | 'createdAt'>): Promise<PostComment>;
+  listComments(postId: string, viewerDeviceHash?: string): Promise<PostComment[]>;
+  setPostStatus(id: string, status: PostStatus, rejectReason?: RejectReason): Promise<CommunityPost | null>;
+  setCommentStatus(id: string, status: PostComment['status']): Promise<PostComment | null>;
+  getSummary(postId: string): Promise<PostSummary | null>;
+  saveSummary(summary: PostSummary): Promise<void>;
+}
+
 export interface FinShieldRepos {
   alerts: AlertsRepo;
   policies: PoliciesRepo;
@@ -132,4 +156,5 @@ export interface FinShieldRepos {
   evalRuns: EvalRunsRepo;
   apiKeys: ApiKeysRepo;
   audit: AuditLogRepo;
+  community: CommunityRepo;
 }

@@ -11,6 +11,14 @@ export const API_V1_RATE_LIMIT_PER_MIN = 20;
 export const DEEPSEEK_CALL_TIMEOUT_MS = 12_000;
 export const DEFAULT_SANDBOX_API_KEY = 'fs_live_demo_momo2026_finshield';
 
+export const COMMUNITY_TITLE_MAX = 120;
+export const COMMUNITY_BODY_MAX = 1000;
+export const COMMENT_MAX = 300;
+export const SUMMARY_MIN_COMMENTS = 5;
+export const SUMMARY_REFRESH_STEP = 5;
+export const FEED_WINDOW_DAYS = 30;
+export const FEED_SEEN_MAX = 200;
+
 export const SCAM_TYPOLOGY_LABELS_VI: Record<ScamTypology, string> = {
   AUTHORITY_IMPERSONATION: 'Giả danh Công an / VNeID / Cơ quan chức năng',
   INVESTMENT_TASK_SCAM: 'Việc nhẹ lương cao / Đầu tư tài chính ảo',
@@ -18,6 +26,7 @@ export const SCAM_TYPOLOGY_LABELS_VI: Record<ScamTypology, string> = {
   PHISHING_QR_URL: 'Quishing — Mã QR / Đường link giả thương hiệu',
   URGENCY_IMPERSONATION: 'Giả danh Shipper / Tổng đài / Người quen hối chuyển gấp',
   MONEY_MULE_RING: 'Chùm tài khoản Mule / Chiếm đoạt tài khoản',
+  CHARITY_SCAM: 'Lừa đảo quyên góp / từ thiện',
   LEGITIMATE: 'Giao dịch bình thường',
 };
 

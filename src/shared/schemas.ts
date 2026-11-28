@@ -9,6 +9,7 @@ const ScamTypologyEnum = z.enum([
   'PHISHING_QR_URL',
   'URGENCY_IMPERSONATION',
   'MONEY_MULE_RING',
+  'CHARITY_SCAM',
   'LEGITIMATE',
 ]);
 const ScanChannelEnum = z.enum([

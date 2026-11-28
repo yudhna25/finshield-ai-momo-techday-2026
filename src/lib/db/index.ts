@@ -55,6 +55,8 @@ export function getServerRepos(): ServerRepos {
       evalRuns: createEvalRunsRepo(client),
       apiKeys: createApiKeysRepo(client),
       audit: createAuditLogRepo(client),
+      // The Supabase adapter lands with migration 004 in Task 2.
+      community: createInMemoryRepos().community,
     };
     globalForRepos.__finshieldServerRepos = { repos, mode: 'supabase' };
     return repos;

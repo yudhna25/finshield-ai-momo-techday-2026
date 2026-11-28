@@ -6,25 +6,32 @@ import {
   GUARDIAN_TOKEN_TTL_MINUTES,
 } from './constants';
 import {
+  DuplicateReportError,
   ProtectedPolicyError,
   GuardianAlreadyRespondedError,
   GuardianExpiredError,
   GuardianNotFoundError,
 } from './db-interfaces';
 import type {
+  CommunityRepo,
   CreateGuardianInput,
   FinShieldRepos,
   UpsertAlertInput,
 } from './db-interfaces';
 import type {
   AuditLogEntry,
+  CommunityPost,
   EvalRunSummary,
   GuardianApprovalRequest,
   OpsInvestigationResult,
   PolicyEffect,
   PolicyRuleAST,
+  PostComment,
+  PostSummary,
+  QuickReplyCode,
   ScamAlertRecord,
   ScamPatternRecord,
+  ScamTypology,
 } from './types';
 
 export {
@@ -279,6 +286,139 @@ function buildSeedAlerts(): ScamAlertRecord[] {
   ];
 }
 
+function buildSeedPosts(): CommunityPost[] {
+  const samples: [ScamTypology, string, string, string, number][] = [
+    ['CHARITY_SCAM', 'Mượn ảnh cũ để kêu gọi quyên góp', 'Bài kêu gọi dùng ảnh cũ rồi đổi số tài khoản trong phần bình luận.', 'quyen-gop-gap', 1240],
+    ['URGENCY_IMPERSONATION', 'Giả người giao hàng đòi phí hủy gói', 'Người gọi bảo mình đã đăng ký gói giao hàng và phải chuyển tiền để hủy.', 'huy-goi-giao-hang', 385],
+    ['AUTHORITY_IMPERSONATION', 'Giả cán bộ yêu cầu cài ứng dụng', 'Người lạ gọi và nói phải cài ứng dụng qua link họ gửi để tránh khóa giấy tờ.', 'cap-nhat-giay-to', 742],
+    ['PHISHING_QR_URL', 'Mã QR bị dán đè ở quầy', 'Mình hỏi lại nhân viên vì tên người nhận trên mã QR khác tên cửa hàng.', 'ma-thanh-toan-la', 136],
+    ['INVESTMENT_TASK_SCAM', 'Việc làm tại nhà bắt đóng tiền trước', 'Nhóm tuyển việc yêu cầu nạp tiền để mở nhiệm vụ rồi liên tục đòi nạp thêm.', 'viec-lam-tai-nha', 278],
+    ['FAKE_RECEIPT', 'Gửi ảnh biên lai nhưng tiền chưa đến', 'Người mua gửi ảnh chuyển tiền và hối giao hàng khi số dư chưa thay đổi.', 'anh-bien-lai', 89],
+    ['MONEY_MULE_RING', 'Trả công để mượn tài khoản nhận tiền', 'Một nhóm chat trả công để mình nhận tiền qua tài khoản cá nhân rồi chuyển tiếp.', 'muon-tai-khoan', 57],
+    ['CHARITY_SCAM', 'Sửa mã QR trong bài kêu gọi ủng hộ', 'Bài chia sẻ giữ nguyên lời kêu gọi nhưng ảnh chuyển khoản có tên người nhận khác.', 'ung-ho-mua-mua', 211],
+    ['PHISHING_QR_URL', 'Tin nhắn nhận quà dẫn đến trang đăng nhập lạ', 'Trang nhận quà đòi nhập mật khẩu và mã xác nhận mới cho xem phần thưởng.', 'nhan-qua-online', 33],
+    ['URGENCY_IMPERSONATION', 'Mạo danh người quen nhờ chuyển gấp', 'Tài khoản mới nhắn mình chuyển tiền ngay và từ chối gọi lại để xác nhận.', 'nho-chuyen-gap', 45],
+    ['FAKE_RECEIPT', 'Ảnh chuyển nhầm và lời nhờ hoàn qua tài khoản khác', 'Mình chỉ thấy ảnh chụp từ người nhắn, chưa thấy khoản tiền này trong ứng dụng.', 'hoan-tien-chuyen-nham', 18],
+    ['INVESTMENT_TASK_SCAM', 'Hứa nhận lãi rồi yêu cầu phí rút tiền', 'Trang hiển thị số tiền lãi nhưng muốn rút thì phải đóng thêm phí.', 'phi-rut-tien', 5],
+  ];
+  const now = Date.now();
+  return samples.map(([typology, title, body, domain, reportCount], index) => ({
+    id: `community-seed-${index + 1}`,
+    title,
+    body,
+    typology,
+    domainNormalized: `${domain}.example`,
+    clusterKey: `${domain}.example`,
+    maskedAccount: `***${1000 + index}`,
+    status: index % 3 === 0 ? 'VERIFIED' : 'UNVERIFIED',
+    aiFlags: [],
+    authorDeviceHash: 'community-seed',
+    reportCount,
+    commentCount: 0,
+    isSeed: true,
+    createdAt: new Date(now - (index + 1) * 3_600_000).toISOString(),
+  }));
+}
+
+function createInMemoryCommunityRepo(): CommunityRepo {
+  const posts = new Map(buildSeedPosts().map((post) => [post.id, post]));
+  const reports = new Map<string, Map<string, { ipHash: string; kind: 'AGREE' | QuickReplyCode; createdAt: string }>>();
+  const comments = new Map<string, PostComment>();
+  const summaries = new Map<string, PostSummary>();
+
+  function requirePost(id: string): CommunityPost {
+    const post = posts.get(id);
+    if (!post) throw new Error('Community post not found.');
+    return post;
+  }
+
+  return {
+    async createPost(input) {
+      const post: CommunityPost = {
+        ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString(),
+        isSeed: false, reportCount: 0, commentCount: 0,
+      };
+      posts.set(post.id, post);
+      return post;
+    },
+    async getPost(id) {
+      return posts.get(id) ?? null;
+    },
+    async listCandidates(sinceIso, limit) {
+      const since = Date.parse(sinceIso);
+      return [...posts.values()]
+        .filter((post) => post.status !== 'REJECTED' && post.status !== 'HIDDEN' && Date.parse(post.createdAt) >= since)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
+        .slice(0, limit);
+    },
+    async listForReview(limit) {
+      return [...posts.values()]
+        .filter((post) => post.status === 'PENDING_REVIEW' || post.status === 'UNVERIFIED')
+        .sort((a, b) => Number(b.status === 'PENDING_REVIEW') - Number(a.status === 'PENDING_REVIEW')
+          || b.reportCount - a.reportCount || b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
+        .slice(0, limit);
+    },
+    async addReport(postId, deviceHash, ipHash, kind) {
+      const post = requirePost(postId);
+      const postReports = reports.get(postId) ?? new Map();
+      if (postReports.has(deviceHash)) throw new DuplicateReportError('Device already reported this post.');
+      postReports.set(deviceHash, { ipHash, kind, createdAt: new Date().toISOString() });
+      reports.set(postId, postReports);
+      const updated = { ...post, reportCount: post.reportCount + 1 };
+      posts.set(postId, updated);
+      return updated;
+    },
+    async countReportsByCluster(clusterKey) {
+      let count = 0;
+      for (const post of posts.values()) {
+        if (post.clusterKey === clusterKey) count += reports.get(post.id)?.size ?? 0;
+      }
+      return count;
+    },
+    async recentReportIpHashes(postId, sinceIso) {
+      const since = Date.parse(sinceIso);
+      return [...(reports.get(postId)?.values() ?? [])]
+        .filter((report) => Date.parse(report.createdAt) >= since)
+        .map((report) => report.ipHash);
+    },
+    async addComment(input) {
+      const post = requirePost(input.postId);
+      const comment = { ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
+      comments.set(comment.id, comment);
+      if (comment.status === 'VISIBLE') posts.set(post.id, { ...post, commentCount: post.commentCount + 1 });
+      return comment;
+    },
+    async listComments(postId, viewerDeviceHash) {
+      return [...comments.values()].filter((comment) => comment.postId === postId
+        && (comment.status === 'VISIBLE' || (comment.status === 'PENDING_REVIEW' && comment.deviceHash === viewerDeviceHash)));
+    },
+    async setPostStatus(id, status, rejectReason) {
+      const post = posts.get(id);
+      if (!post) return null;
+      const updated = { ...post, status, rejectReason, reviewedAt: new Date().toISOString() };
+      posts.set(id, updated);
+      return updated;
+    },
+    async setCommentStatus(id, status) {
+      const comment = comments.get(id);
+      if (!comment) return null;
+      const post = requirePost(comment.postId);
+      const delta = Number(status === 'VISIBLE') - Number(comment.status === 'VISIBLE');
+      posts.set(post.id, { ...post, commentCount: post.commentCount + delta });
+      const updated = { ...comment, status };
+      comments.set(id, updated);
+      return updated;
+    },
+    async getSummary(postId) {
+      return summaries.get(postId) ?? null;
+    },
+    async saveSummary(summary) {
+      requirePost(summary.postId);
+      summaries.set(summary.postId, summary);
+    },
+  };
+}
+
 export function createInMemoryRepos(): FinShieldRepos {
   const alerts: ScamAlertRecord[] = buildSeedAlerts();
   const policies: PolicyRuleAST[] = buildSeedPolicies();
@@ -302,6 +442,7 @@ export function createInMemoryRepos(): FinShieldRepos {
   const auditLogs: AuditLogEntry[] = [];
 
   return {
+    community: createInMemoryCommunityRepo(),
     alerts: {
       async upsertAlert(input: UpsertAlertInput): Promise<ScamAlertRecord> {
         const existing = alerts.find((a) => a.verdictId === input.verdictId);

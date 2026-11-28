@@ -72,6 +72,7 @@ const TYPOLOGY_MAP: Record<string, string> = {
   'Quishing — Mã QR / Đường link giả thương hiệu': 'Mã QR hoặc đường link giả',
   'Giả danh Shipper / Tổng đài / Người quen hối chuyển gấp': 'Giả shipper, tổng đài hoặc người quen hối chuyển gấp',
   'Chùm tài khoản Mule / Chiếm đoạt tài khoản': 'Tài khoản nhận tiền đáng ngờ',
+  'Lừa đảo quyên góp / từ thiện': 'Quyên góp giả',
 };
 export function plainTypology(label: string): string {
   return TYPOLOGY_MAP[label] ?? label;
