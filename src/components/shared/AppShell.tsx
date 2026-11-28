@@ -1,15 +1,21 @@
 'use client';
 
 import React, { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Moon, QrCode, Sun, X } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { BottomNav } from './BottomNav';
 import { JudgeTourPopover } from './JudgeTourPopover';
 import { ModeSwitch } from './ModeSwitch';
 import { SideRail } from './SideRail';
 import { modeForPath, shellHiddenFor } from './nav-config';
 import { useFinShieldTheme } from './ThemeProvider';
+
+const QrScannerSheet = dynamic(
+  () => import('@/components/consumer/QrScannerSheet').then((m) => m.QrScannerSheet),
+  { ssr: false },
+);
 
 interface AppShellContextValue {
   openQrScanner: () => void;
@@ -145,50 +151,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <BottomNav mode={mode} pathname={pathname} onOpenQr={openQrScanner} />
 
-      {qrScannerOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Quét mã QR"
-          className="fixed inset-0 z-50 flex items-end justify-center bg-[var(--fs-overlay)] p-4 sm:items-center"
-        >
-          <div className="w-full max-w-md rounded-[var(--fs-radius-modal)] border border-[var(--fs-border-strong)] bg-[var(--fs-surface)] p-5 shadow-[var(--fs-shadow-4)]">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="fs-heading inline-flex items-center gap-2 text-[20px] text-[var(--fs-ink-strong)]">
-                <QrCode className="h-5 w-5 text-[var(--fs-brand-ink)]" aria-hidden="true" />
-                Quét mã QR
-              </h2>
-              <button
-                type="button"
-                onClick={closeQrScanner}
-                aria-label="Đóng quét QR"
-                className="pressable zen-focus flex h-12 w-12 items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] text-[var(--fs-ink-base)] hover:text-[var(--fs-ink-strong)]"
-              >
-                <X className="h-5 w-5" aria-hidden="true" />
-              </button>
-            </div>
-            <p className="mt-3 text-[16px] leading-relaxed text-[var(--fs-ink-muted)]">
-              Chế độ quét mã QR bằng camera đang được gắn kết. Bạn có thể tải ảnh mã QR trực tiếp tại mục Kiểm tra.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Link
-                href="/kiem-tra"
-                onClick={closeQrScanner}
-                className="pressable zen-focus inline-flex min-h-[48px] flex-1 items-center justify-center rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
-              >
-                Mở tab Kiểm tra
-              </Link>
-              <button
-                type="button"
-                onClick={closeQrScanner}
-                className="pressable zen-focus inline-flex min-h-[48px] items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-4 text-[15px] font-semibold text-[var(--fs-ink-strong)]"
-              >
-                Đóng
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      {qrScannerOpen && <QrScannerSheet open={qrScannerOpen} onClose={closeQrScanner} />}
     </AppShellContext.Provider>
   );
 }
