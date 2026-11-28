@@ -1,4 +1,4 @@
-﻿{
+{
   "site": {
     "name": "TechDay",
     "title": "MoMo TechDay 2026 | Imagine The Future Workspace",
@@ -13,13 +13,28 @@
         "id": "aws",
         "name": "Amazon Web Services",
         "logo": "assets/partners/aws-ink.webp",
-        "logoDark": "assets/partners/aws-white.webp"
+        "logoDark": "assets/partners/aws-white.webp",
+        "group": "Tài trợ AI"
       },
       {
         "id": "g-asiapac",
         "name": "G-Asia Pacific",
         "logo": "assets/partners/g-asiapac-ink.webp",
-        "logoDark": "assets/partners/g-asiapac.webp"
+        "logoDark": "assets/partners/g-asiapac.webp",
+        "group": "Tài trợ AI"
+      },
+      {
+        "id": "greensm",
+        "name": "Green SM Enterprise",
+        "logo": "assets/partners/greensm.webp",
+        "logoDark": "assets/partners/greensm-white.webp",
+        "group": "Tài trợ di chuyển"
+      },
+      {
+        "id": "be",
+        "name": "be – Siêu ứng dụng Việt",
+        "logo": "assets/partners/be-yellow.webp",
+        "group": "Tài trợ di chuyển"
       }
     ]
   },
@@ -366,6 +381,7 @@
     "navLabel": "",
     "title": "Ban giám khảo",
     "intro": "",
+    "featured": 2,
     "items": [
       {
         "name": "Thái Trí Hùng",
@@ -408,6 +424,30 @@
         "role": "Manager - AI Engineering, MoMo",
         "photo": "assets/speakers/tri-pham.jpg",
         "cutout": "assets/speakers/tri-pham-cutout.webp"
+      },
+      {
+        "name": "Bùi Huỳnh Kinh Luân",
+        "role": "Manager - Software Engineering, MoMo",
+        "photo": "assets/speakers/luan-bui.jpg",
+        "cutout": "assets/speakers/luan-bui-cutout.webp"
+      },
+      {
+        "name": "Trịnh Xuân Tuân",
+        "role": "Head of Data Science, MoMo",
+        "photo": "assets/speakers/tuan-trinh.jpg",
+        "cutout": "assets/speakers/tuan-trinh-cutout.webp"
+      },
+      {
+        "name": "Nguyễn Thanh Hải",
+        "role": "Manager - Data Engineering, MoMo",
+        "photo": "assets/speakers/hai-nguyen.jpg",
+        "cutout": "assets/speakers/hai-nguyen-cutout.webp"
+      },
+      {
+        "name": "Lê Văn Thể",
+        "role": "AI Research Engineer, MoMo",
+        "photo": "assets/speakers/the-le.jpg",
+        "cutout": "assets/speakers/the-le-cutout.webp"
       }
     ]
   },
@@ -645,6 +685,18 @@
             "url": "assets/docs/kiro-slide-training.pdf"
           }
         ]
+      },
+      {
+        "question": "Gặp lỗi khi dùng AWS và Kiro thì xem ở đâu?",
+        "answer": "BTC tổng hợp sẵn hướng dẫn xử lý các lỗi thường gặp: tài khoản và đăng nhập, Kiro, quyền, dịch vụ và Region, Amazon Bedrock, chi phí và thời hạn sử dụng, cùng thông tin cần gửi khi liên hệ hỗ trợ. Đội xem tài liệu trước; nếu vẫn chưa xử lý được thì liên hệ BTC qua email techday@mservice.com.vn kèm tên đội, mã đội và nguyên văn thông báo lỗi.",
+        "studentOnly": true,
+        "topic": "resources",
+        "links": [
+          {
+            "label": "Mở Technical Support FAQ",
+            "url": "assets/docs/technical-support-aws-kiro.pdf"
+          }
+        ]
       }
     ],
     "topics": [
@@ -689,7 +741,7 @@
     "title": "**Tri ân** nhà tài trợ",
     "groups": [
       {
-        "title": "",
+        "title": "Tài trợ tài nguyên AI",
         "logos": [
           {
             "src": "assets/partners/aws.webp",
@@ -699,6 +751,21 @@
           {
             "src": "assets/partners/g-asiapac-h.webp",
             "alt": "G-Asia Pacific",
+            "url": ""
+          }
+        ]
+      },
+      {
+        "title": "Tài trợ di chuyển",
+        "logos": [
+          {
+            "src": "assets/partners/greensm.webp",
+            "alt": "Green SM Enterprise",
+            "url": ""
+          },
+          {
+            "src": "assets/partners/be-yellow.webp",
+            "alt": "be – Siêu ứng dụng Việt",
             "url": ""
           }
         ]

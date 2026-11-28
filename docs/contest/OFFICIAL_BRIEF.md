@@ -77,7 +77,7 @@ Mỗi đội cần có một sản phẩm cụ thể, **sử dụng được tr�
 
 ---
 
-## 6. Ban Giám khảo Chính thức (7 thành viên — `content.json`)
+## 6. Ban Giám khảo Chính thức (11 thành viên trên `content.json` ngày `28/11`; Thể lệ Điều 21 vẫn ghi 7)
 
 | Họ tên | Chức danh tại MoMo |
 | :--- | :--- |
@@ -88,6 +88,12 @@ Mỗi đội cần có một sản phẩm cụ thể, **sử dụng được tr�
 | **Lê Ngọc Thạch** | Sr. Lead - AI Engineering, MoMo |
 | **Nguyễn Tiến Đạt** | Head of ITC Hanoi, MoMo |
 | **Phạm Thành Trí** | Manager - AI Engineering, MoMo |
+| **Bùi Huỳnh Kinh Luân** | Manager - Software Engineering, MoMo *(thêm trên web, thấy ngày `28/11`)* |
+| **Trịnh Xuân Tuân** | Head of Data Science, MoMo *(thêm trên web, thấy ngày `28/11`)* |
+| **Nguyễn Thanh Hải** | Manager - Data Engineering, MoMo *(thêm trên web, thấy ngày `28/11`)* |
+| **Lê Văn Thể** | AI Research Engineer, MoMo *(thêm trên web, thấy ngày `28/11`)* |
+
+> Trọng số 3 tiêu chí **không được công bố**: Điều 18 ghi "Cách tính điểm chi tiết do Ban Giám khảo thống nhất trước khi chấm và được áp dụng như nhau cho tất cả bài dự thi".
 
 ---
 

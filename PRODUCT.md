@@ -12,7 +12,7 @@ web
 - **Người thân** nhận link `/guardian/[token]`: đọc nhanh tình huống và bấm đồng ý hoặc chặn. Có thể là người lớn tuổi, đọc trên điện thoại.
 - **Chuyên viên Fraud Ops** (`/ops`): điều tra cảnh báo với 3 AI agent, duyệt luật trước khi luật được áp dụng.
 - **Lập trình viên đối tác** (`/developers`): gọi `POST /api/v1/shield/check` để nhúng lá chắn vào ví hoặc ngân hàng của họ.
-- **Người đánh giá:** 7 lãnh đạo kỹ thuật/AI của MoMo (MoMo Tech Contest 2026), chấm theo Sáng tạo · Chất lượng & hoàn thiện · Tiềm năng tác động. Họ xem tour 3 phút gồm 4 bước: kiểm tra trên `/` → nhờ người thân hoặc phanh 15 giây → `/ops` điều tra và duyệt luật → `/developers` gọi API v1.
+- **Người đánh giá:** 11 lãnh đạo kỹ thuật/AI/Data của MoMo theo trang web ngày `28/11` (Thể lệ ghi 7) (MoMo Tech Contest 2026), chấm theo Sáng tạo · Chất lượng & hoàn thiện · Tiềm năng tác động. Họ xem tour 3 phút gồm 4 bước: kiểm tra trên `/` → nhờ người thân hoặc phanh 15 giây → `/ops` điều tra và duyệt luật → `/developers` gọi API v1.
 
 ## Product Purpose
 

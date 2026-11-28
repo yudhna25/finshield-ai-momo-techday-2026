@@ -21,7 +21,7 @@ Có **hai vế nhân–quả** rất sâu sắc trong câu đề bài mà phần
 
 ## 2. Giải mã Hội đồng Giám khảo & "Tín hiệu Chiến thắng"
 
-Ban Giám khảo gồm **7 lãnh đạo kỹ thuật/AI/Data cấp cao nhất của MoMo**, đứng đầu là CTO **Thái Trí Hùng** và Head of AI & Data **Hồng Trung Dũng**, cùng 5 Manager/Lead về Research Scientist, Software Engineering, AI Engineering và ITC Hanoi.
+Ban Giám khảo gồm **7 lãnh đạo kỹ thuật/AI/Data cấp cao nhất của MoMo** *(cập nhật `28/11`: trang web liệt kê 11 người, thêm Manager - Software Engineering, Head of Data Science, Manager - Data Engineering, AI Research Engineer — xem `OFFICIAL_BRIEF.md` §6)*, đứng đầu là CTO **Thái Trí Hùng** và Head of AI & Data **Hồng Trung Dũng**, cùng 5 Manager/Lead về Research Scientist, Software Engineering, AI Engineering và ITC Hanoi.
 
 Kết hợp các phát ngôn chính thức trên `techday.momo.vn` của CEO **Nguyễn Mạnh Tường**, CTO **Thái Trí Hùng**, Head of AI & Data **Tăng Thị Hà Yên**, và Sr. Lead AI **Lê Ngọc Thạch**:
 - *"Hiểu con người để đặt đúng bài toán: việc hiểu người dùng một cách sâu sắc để xác định đúng vấn đề cần giải quyết."* — CEO Nguyễn Mạnh Tường
@@ -41,7 +41,7 @@ Kết hợp các phát ngôn chính thức trên `techday.momo.vn` của CEO **N
 4. **Trải nghiệm "3-Minute Zero-Friction Live Demo":**  
    Mỗi giám khảo vòng sơ loại chấm rất nhiều bài. Nếu mở link mà bắt đăng ký tài khoản, verify OTP, hoặc giao diện trống trơn phải tự gõ dữ liệu từ đầu -> mất điểm ngay. Sản phẩm thắng cuộc phải có **1-Click Demo Personas / Kịch bản mẫu sống động** + cho phép BGK **tự nhập dữ liệu bất kỳ của chính họ** để test độ thật của AI.
 5. **Tư duy vận hành thực tế ở quy mô lớn (Scale & Unit Economics):**  
-   Tiêu chí "Tiềm năng tác động" chiếm 1/3 trọng số (Điều 18). Giám khảo MoMo phục vụ hàng chục triệu người dùng nên họ cực kỳ để ý: chi phí inference có hợp lý không (tầng fast filter giá rẻ trước khi gọi LLM nặng?), độ trễ có chịu nổi real-time không, quyền riêng tư dữ liệu (PII masking) có được xử lý nghiêm túc không?
+   "Tiềm năng tác động" là 1 trong 3 tiêu chí (Điều 18; trọng số không được công bố). Giám khảo MoMo phục vụ hàng chục triệu người dùng nên họ cực kỳ để ý: chi phí inference có hợp lý không (tầng fast filter giá rẻ trước khi gọi LLM nặng?), độ trễ có chịu nổi real-time không, quyền riêng tư dữ liệu (PII masking) có được xử lý nghiêm túc không?
 
 ### 5 "Bẫy loại nhanh" cần tuyệt đối tránh
 1. **Bẫy "All-in-one Siêu ứng dụng":** Ôm đồm cả 5 loại Trợ lý + An ninh mạng + Chống lừa đảo trong 8 ngày -> mọi tính năng đều hời hợt, lỗi vặt, UX rối rắm.
