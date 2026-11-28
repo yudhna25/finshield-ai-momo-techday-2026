@@ -50,9 +50,11 @@ const addressLabel = [
   String.raw`[Pp]hòng(?![ \t]+(?:chống|tránh|ngừa)(?!\p{L}))`,
 ].join('|');
 // Only a dedicated label plus a number/code or a capitalized name is masked, never common words
-// like "mạng xã hội", "tòa án", "đề phòng", "văn phòng" or "block số".
+// like "mạng xã hội", "tòa án", "đề phòng", "văn phòng" or "block số". A code must stand alone
+// (no letter/digit right after) so the first letter of a proper name never matches it.
+const properName = String.raw`\p{Lu}[\p{L}\d]*(?:[ \t]+(?:\p{Lu}[\p{L}\d]*|\d[\p{L}\d]*)){0,2}`;
 const residentialAddress = new RegExp(
-  String.raw`(?<![\p{L}\d])(?:${addressLabel})[ \t]+(?:${addressCode}|\p{Lu}\p{Ll}*(?:[ \t]+\p{Lu}\p{Ll}*){0,2})`,
+  String.raw`(?<![\p{L}\d])(?:${addressLabel})[ \t]+(?:${addressCode}(?![\p{L}\d])|${properName})`,
   'gu',
 );
 const unlabelledAddress = /((?<!\p{L})(?:[Ởở]|[Tt]ại|[Ss]ố)[ \t]+)\d+[a-zA-Z]?(?:[/-]\d+[a-zA-Z]?)*[ \t]+\p{Lu}[^.;!?\n]*/gu;

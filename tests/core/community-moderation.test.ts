@@ -205,22 +205,39 @@ describe('community moderation', () => {
   });
 
   it.each([
-    ['số 12', /số 12/i],
-    ['ngõ 34', /ngõ 34/i],
-    ['hẻm 5/2', /hẻm 5\/2/i],
-    ['phòng 1203', /phòng 1203/i],
-    ['tầng 5', /tầng 5/i],
-    ['tòa B2', /tòa B2/i],
-    ['căn hộ A-1203', /căn hộ A-1203/i],
-    ['chung cư Mẫu', /chung cư Mẫu/i],
-    ['phường Mẫu', /phường Mẫu/i],
-    ['quận 7', /quận 7/i],
-  ])('masks the exact coded address span only: %s', async (address, privatePart) => {
+    ['số 12'],
+    ['ngõ 34'],
+    ['hẻm 5/2'],
+    ['phòng 1203'],
+    ['tầng 5'],
+    ['tòa B2'],
+    ['căn hộ A-1203'],
+    ['chung cư Mẫu'],
+    ['phường Mẫu'],
+    ['quận 7'],
+  ])('masks the exact coded address span only: %s', async (address) => {
     const result = await moderatePost({ ...post, body: `Họ hẹn tôi đến ${address} để nhận quà. Họ đòi chuyển tiền trước.` }, deps);
     expect(result).toMatchObject({ status: 'UNVERIFIED', aiFlags: [] });
-    expect(result.body).not.toMatch(privatePart);
-    expect(result.body).toContain('để nhận quà.');
-    expect(result.body).toContain('Họ đòi chuyển tiền trước.');
+    expect(result.body).toBe('Họ hẹn tôi đến *** để nhận quà. Họ đòi chuyển tiền trước.');
+  });
+
+  it.each([
+    ['chung cư Sunrise City'],
+    ['phường Bến Nghé'],
+    ['chung cư Mẫu'],
+    ['quận Bình Thạnh'],
+    ['tòa Landmark 81'],
+    ['chung cư Vinhomes Central Park'],
+  ])('masks the whole proper name after a place word: %s', async (address) => {
+    const result = await moderatePost({ ...post, body: `Họ hẹn tôi đến ${address} để nhận quà. Họ đòi chuyển tiền trước.` }, deps);
+    expect(result).toMatchObject({ status: 'UNVERIFIED', aiFlags: [] });
+    expect(result.body).toBe('Họ hẹn tôi đến *** để nhận quà. Họ đòi chuyển tiền trước.');
+  });
+
+  it('still masks a standalone one-letter building code', async () => {
+    const result = await moderatePost({ ...post, body: 'Họ hẹn tôi đến tòa B, block C để nhận quà. Họ đòi chuyển tiền trước.' }, deps);
+    expect(result).toMatchObject({ status: 'UNVERIFIED', aiFlags: [] });
+    expect(result.body).toBe('Họ hẹn tôi đến ***, *** để nhận quà. Họ đòi chuyển tiền trước.');
   });
 
   it('keeps common non-address and non-name phrases in public prose', async () => {
