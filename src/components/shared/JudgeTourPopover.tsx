@@ -25,26 +25,26 @@ const TOUR_STEPS: TourStep[] = [
   {
     id: 'scan_consumer',
     order: '01',
-    title: 'Kiểm tra một tin nhắn hoặc ảnh',
-    hint: 'Thả ảnh bill, đoạn chat, mã QR thật — hoặc chọn một tình huống mẫu ở trang chủ (ví dụ “Bill 8,5 triệu”).',
-    href: '/',
-    ctaLabel: 'Mở trang chủ',
+    title: 'Kiểm tra một tin nhắn, ảnh bill hoặc mã QR',
+    hint: 'Vào tab Kiểm tra, thả ảnh bill / mã QR — hoặc chọn tình huống mẫu (ví dụ “Bill 8,5 triệu”), thử Phanh 15 giây và nhờ người thân.',
+    href: '/kiem-tra',
+    ctaLabel: 'Mở tab Kiểm tra',
   },
   {
     id: 'guardian_or_brake',
     order: '02',
-    title: 'Thử Phanh 15 giây và nhờ người thân xem',
-    hint: 'Trả lời 2 câu hỏi tỉnh táo; mở link người thân ở tab mới và bấm “DỪNG giao dịch”.',
+    title: 'Xem bảng tin cộng đồng chống lừa đảo',
+    hint: 'Theo dõi các cảnh báo mới nhất tại Trang chủ, bấm Đồng tình khi gặp tình huống tương tự hoặc mở đường dẫn gửi người thân.',
     href: '/',
-    ctaLabel: 'Tại trang chủ',
+    ctaLabel: 'Mở Trang chủ',
   },
   {
     id: 'ops_investigate_approve',
     order: '03',
-    title: 'Xem chuyên viên điều tra và duyệt quy tắc',
-    hint: 'Chọn cảnh báo vừa gửi → để 3 trợ lý AI điều tra các tài khoản liên quan → duyệt quy tắc chặn mới.',
+    title: 'Chuyển sang Chuyên viên để điều tra và duyệt quy tắc',
+    hint: 'Chuyển chế độ Chuyên viên → chọn cảnh báo → để 3 trợ lý AI điều tra các tài khoản liên quan → duyệt quy tắc chặn mới.',
     href: '/ops',
-    ctaLabel: 'Mở trang chuyên viên',
+    ctaLabel: 'Mở chế độ Chuyên viên',
   },
   {
     id: 'api_v1_test',
@@ -89,7 +89,7 @@ export function JudgeTourPopover() {
         aria-expanded={open}
         aria-haspopup="dialog"
         aria-label="Hướng dẫn trải nghiệm 3 phút cho Ban Giám khảo"
-        className="pressable zen-focus inline-flex h-9 items-center gap-2 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] px-3 text-[13.5px] font-medium text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)]"
+        className="pressable zen-focus inline-flex min-h-[48px] items-center gap-2 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3 text-[13.5px] font-medium text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)] md:min-h-[40px]"
       >
         <Compass className="h-4 w-4 text-[var(--fs-brand-ink)]" aria-hidden="true" />
         <span className="whitespace-nowrap">Hướng dẫn</span>
@@ -102,7 +102,7 @@ export function JudgeTourPopover() {
         <div
           role="dialog"
           aria-label="Checklist trải nghiệm 3 phút vòng lặp khép kín"
-          className="animate-zen-pop absolute right-0 top-[calc(100%+10px)] z-50 w-[min(92vw,390px)] rounded-[20px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-4)]"
+          className="animate-zen-pop fixed inset-x-3 top-[118px] z-50 rounded-[20px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-4)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+10px)] sm:w-[390px]"
         >
           <div className="flex items-start justify-between gap-3 border-b border-[var(--fs-border-pale)] pb-3">
             <div>

@@ -102,9 +102,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     setEasyRead(readStoredEasyRead());
   }, []);
 
-  // ADR-009: thế giới "Bằng chứng nổi khối" mặc định nền tối cho /, /ops, /developers;
-  // /guardian vẫn khoá sáng (allowThemeToggle = false). Resolver gốc giữ nguyên hợp đồng.
-  const designDefault: SurfaceTheme = config.role === 'guardian' ? config.defaultTheme : 'dark';
+  // ADR-010 (spec §2.19): chế độ Người dùng mặc định sáng (bàn soi sứ), Chuyên viên (/ops) & /developers mặc định tối;
+  // /guardian luôn khoá sáng (allowThemeToggle = false).
+  const designDefault: SurfaceTheme = config.defaultTheme;
   const theme: SurfaceTheme = config.allowThemeToggle
     ? (overrides[config.role] ?? designDefault)
     : config.defaultTheme;

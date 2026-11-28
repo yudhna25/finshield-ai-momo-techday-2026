@@ -64,7 +64,7 @@ describe('B1: /story 5-chapter scrollytelling (IntersectionObserver + CSS, zero 
   it('uses IntersectionObserver, respects prefers-reduced-motion, links to /trust, and is linked from /', () => {
     const storySrc = readFileSync(join(process.cwd(), 'src/components/consumer/StoryExperience.tsx'), 'utf8');
     const storyCss = readFileSync(join(process.cwd(), 'src/components/consumer/StoryExperience.module.css'), 'utf8');
-    const consumerSrc = readFileSync(join(process.cwd(), 'src/app/(consumer)/page.tsx'), 'utf8');
+    const consumerSrc = readFileSync(join(process.cwd(), 'src/app/(consumer)/kiem-tra/page.tsx'), 'utf8');
     const storyPageSrc = readFileSync(join(process.cwd(), 'src/app/(consumer)/story/page.tsx'), 'utf8');
 
     expect(storySrc).toContain('IntersectionObserver');
@@ -123,7 +123,7 @@ describe('B4: Hero Shield Pulse cadence & reduced-motion guard', () => {
 
   it('disables pulse animations under prefers-reduced-motion and renders on /', () => {
     const css = readFileSync(join(process.cwd(), 'src/components/consumer/ShieldPulse.module.css'), 'utf8');
-    const consumerSrc = readFileSync(join(process.cwd(), 'src/app/(consumer)/page.tsx'), 'utf8');
+    const consumerSrc = readFileSync(join(process.cwd(), 'src/app/(consumer)/kiem-tra/page.tsx'), 'utf8');
     expect(css).toContain('prefers-reduced-motion: reduce');
     expect(css).toContain('animation: none !important');
     expect(consumerSrc).toContain('ShieldPulseHero');
@@ -169,7 +169,7 @@ describe('B5: Simulated 30-minute Safety Lock (CRITICAL + active call)', () => {
   it('displays the required simulation disclosure and wires into Consumer page', () => {
     expect(SAFETY_LOCK_DISCLOSURE_VI).toBe('Mô phỏng — trong ứng dụng thật sẽ khoá ở tầng ví');
     const cardSrc = readFileSync(join(process.cwd(), 'src/components/shield/SafetyLockCard.tsx'), 'utf8');
-    const consumerSrc = readFileSync(join(process.cwd(), 'src/app/(consumer)/page.tsx'), 'utf8');
+    const consumerSrc = readFileSync(join(process.cwd(), 'src/app/(consumer)/kiem-tra/page.tsx'), 'utf8');
     expect(cardSrc).toContain('Khoá chuyển tiền 30 phút');
     expect(cardSrc).toContain('SAFETY_LOCK_DISCLOSURE_VI');
     expect(consumerSrc).toContain('SafetyLockCard');

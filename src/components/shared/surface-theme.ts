@@ -12,9 +12,9 @@ export interface SurfaceConfig {
 }
 
 /**
- * Dual-Surface default theme resolver (frozen contract used by tests & SSR).
- * - `/` & `/guardian/*` -> `light` (Architectural Warm Stone Light)
- * - `/ops` & `/developers` -> `dark` (ZEN Kaiz Carbon Obsidian Dark)
+ * Dual-Surface default theme resolver (contract used by tests & SSR, ADR-010):
+ * - Chế độ Người dùng (`/`, `/kiem-tra`, `/tu-ve`, `/toi`, …) & `/guardian/*` -> `light`
+ * - Chế độ Chuyên viên (`/ops*`) & `/developers*` -> `dark`
  */
 export function resolveSurfaceTheme(pathname: string | null | undefined): SurfaceTheme {
   if (!pathname) return 'light';
