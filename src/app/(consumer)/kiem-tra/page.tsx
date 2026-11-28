@@ -35,6 +35,7 @@ import { useActivePolicies } from '@/components/shield/useActivePolicies';
 import { RealtimePolicyBanner } from '@/components/consumer/RealtimePolicyBanner';
 import { ShieldPulseHero } from '@/components/consumer/ShieldPulseHero';
 import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
+import { recordInterest } from '@/components/community/device-profile';
 import { RISK_AUTO_SIGNAL_THRESHOLD } from '@/shared/constants';
 import type { DemoPreset, RiskLevel } from '@/shared/types';
 
@@ -157,6 +158,7 @@ function ConsumerShieldCheckInner() {
   useEffect(() => {
     if (verdict) {
       markTourStep('scan_consumer');
+      recordInterest(verdict.typology);
       recordLocalCheck({
         id: verdict.verdictId,
         riskLevel: verdict.riskLevel,
