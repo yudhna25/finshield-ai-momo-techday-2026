@@ -9,13 +9,22 @@ import {
   type SurfaceTheme,
 } from './surface-theme';
 
-export type JudgeTourStepId = 'scan_consumer' | 'guardian_or_brake' | 'ops_investigate_approve' | 'api_v1_test';
+export const ACTIVE_JUDGE_TOUR_STEP_IDS = [
+  'scan_consumer',
+  'community_feed',
+  'ops_investigate_approve',
+  'api_v1_test',
+] as const;
+
+export type JudgeTourStepId = (typeof ACTIVE_JUDGE_TOUR_STEP_IDS)[number];
+
+const VALID_TOUR_STEP_SET = new Set<string>(ACTIVE_JUDGE_TOUR_STEP_IDS);
 
 export const EASY_READ_STORAGE_KEY = 'finshield.easyRead.v1';
 export const EASY_READ_CLASS_NAME = 'fs-easy-read';
 
 const THEME_OVERRIDE_KEY = 'finshield.themeOverride.v1';
-const TOUR_PROGRESS_KEY = 'finshield.judgeTour.v1';
+export const TOUR_PROGRESS_KEY = 'finshield.judgeTour.v1';
 
 interface ThemeContextValue {
   theme: SurfaceTheme;
@@ -51,20 +60,50 @@ function writeStoredOverrides(next: Partial<Record<SurfaceRole, SurfaceTheme>>) 
   }
 }
 
-function readTourSteps(): JudgeTourStepId[] {
+/**
+ * Lọc và chuẩn hoá danh sách bước tour đã lưu: loại bỏ ID cũ (`guardian_or_brake`),
+ * giá trị không hợp lệ và trùng lặp để tiến độ luôn khớp 4 bước hiện hành.
+ */
+export function normalizeTourSteps(raw: unknown): JudgeTourStepId[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<JudgeTourStepId>();
+  const normalized: JudgeTourStepId[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string' && VALID_TOUR_STEP_SET.has(item)) {
+      const id = item as JudgeTourStepId;
+      if (!seen.has(id)) {
+        seen.add(id);
+        normalized.push(id);
+      }
+    }
+  }
+  return normalized;
+}
+
+export function readTourSteps(storage?: Pick<Storage, 'getItem' | 'setItem'>): JudgeTourStepId[] {
   try {
-    const raw = window.localStorage.getItem(TOUR_PROGRESS_KEY);
+    const store = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
+    const raw = store?.getItem(TOUR_PROGRESS_KEY);
     if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as JudgeTourStepId[]) : [];
+    const parsed = JSON.parse(raw) as unknown;
+    const normalized = normalizeTourSteps(parsed);
+    const needsCleanup =
+      !Array.isArray(parsed) ||
+      parsed.length !== normalized.length ||
+      parsed.some((item, idx) => item !== normalized[idx]);
+    if (needsCleanup) {
+      store?.setItem(TOUR_PROGRESS_KEY, JSON.stringify(normalized));
+    }
+    return normalized;
   } catch {
     return [];
   }
 }
 
-function writeTourSteps(steps: JudgeTourStepId[]) {
+function writeTourSteps(steps: JudgeTourStepId[], storage?: Pick<Storage, 'setItem'>) {
   try {
-    window.localStorage.setItem(TOUR_PROGRESS_KEY, JSON.stringify(steps));
+    const store = storage ?? (typeof window !== 'undefined' ? window.localStorage : undefined);
+    store?.setItem(TOUR_PROGRESS_KEY, JSON.stringify(steps));
   } catch {
     // Ignore storage restriction.
   }
@@ -95,16 +134,18 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [easyRead, setEasyRead] = useState(false);
   const [livePolicyCount, setLivePolicyCount] = useState<number | null>(null);
   const [completedTourSteps, setCompletedTourSteps] = useState<JudgeTourStepId[]>([]);
+  const [tourHydrated, setTourHydrated] = useState(false);
 
   useEffect(() => {
     setOverrides(readStoredOverrides());
     setCompletedTourSteps(readTourSteps());
     setEasyRead(readStoredEasyRead());
+    setTourHydrated(true);
   }, []);
 
-  // ADR-009: thế giới "Bằng chứng nổi khối" mặc định nền tối cho /, /ops, /developers;
-  // /guardian vẫn khoá sáng (allowThemeToggle = false). Resolver gốc giữ nguyên hợp đồng.
-  const designDefault: SurfaceTheme = config.role === 'guardian' ? config.defaultTheme : 'dark';
+  // ADR-010 (spec §2.19): chế độ Người dùng mặc định sáng (bàn soi sứ), Chuyên viên (/ops) & /developers mặc định tối;
+  // /guardian luôn khoá sáng (allowThemeToggle = false).
+  const designDefault: SurfaceTheme = config.defaultTheme;
   const theme: SurfaceTheme = config.allowThemeToggle
     ? (overrides[config.role] ?? designDefault)
     : config.defaultTheme;
@@ -161,6 +202,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const markTourStep = useCallback((step: JudgeTourStepId) => {
+    if (!VALID_TOUR_STEP_SET.has(step)) return;
     setCompletedTourSteps((prev) => {
       if (prev.includes(step)) return prev;
       const next = [...prev, step];
@@ -168,6 +210,14 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       return next;
     });
   }, []);
+
+  // Đánh dấu bước "Xem bảng tin cộng đồng" khi mở Trang chủ (`/`) — áp dụng cả cho trang tạm lẫn bảng tin chính thức.
+  useEffect(() => {
+    if (!tourHydrated) return;
+    if (pathname === '/') {
+      markTourStep('community_feed');
+    }
+  }, [tourHydrated, pathname, markTourStep]);
 
   const resetTourProgress = useCallback(() => {
     setCompletedTourSteps([]);

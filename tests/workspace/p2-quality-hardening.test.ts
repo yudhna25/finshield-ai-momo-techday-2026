@@ -184,13 +184,18 @@ describe('Codex Independent Review — P2 #6-#14 Quality & Integrity Fixes', () 
     expect(computeNextFocusIndex(0, 0, false)).toBe(-1);
   });
 
-  it('P2 #11: Navbar supports wrapping on 390px mobile viewports without horizontal overflow', () => {
-    const navSrc = fs.readFileSync(
-      path.join(process.cwd(), 'src/components/shared/Navbar.tsx'),
+  it('P2 #11: AppShell and BottomNav fit 390px mobile viewports without horizontal overflow', () => {
+    const shellSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/shared/AppShell.tsx'),
       'utf8',
     );
-    expect(navSrc).toContain('flex-wrap');
-    expect(navSrc).not.toContain('xs:inline');
-    expect(navSrc).toContain('aria-label={label}');
+    const bottomNavSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/shared/BottomNav.tsx'),
+      'utf8',
+    );
+    expect(shellSrc).toContain('flex-wrap');
+    expect(shellSrc).not.toContain('xs:inline');
+    expect(bottomNavSrc).not.toContain('xs:inline');
+    expect(bottomNavSrc).toContain('aria-label={tab.label}');
   });
 });

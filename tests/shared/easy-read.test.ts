@@ -41,16 +41,16 @@ describe('A6: Easy-Read Accessibility Mode (Dễ đọc)', () => {
     expect(() => writeStoredEasyRead(true, brokenStorage)).not.toThrow();
   });
 
-  it('wires .fs-easy-read toggle across ThemeProvider, Navbar, and globals.css', () => {
+  it('wires .fs-easy-read toggle across ThemeProvider, AppShell, and globals.css', () => {
     const providerSrc = readFileSync(join(process.cwd(), 'src/components/shared/ThemeProvider.tsx'), 'utf8');
-    const navbarSrc = readFileSync(join(process.cwd(), 'src/components/shared/Navbar.tsx'), 'utf8');
+    const shellSrc = readFileSync(join(process.cwd(), 'src/components/shared/AppShell.tsx'), 'utf8');
     const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
 
     expect(providerSrc).toContain('EASY_READ_CLASS_NAME');
     expect(providerSrc).toContain('classList.toggle');
-    expect(navbarSrc).toContain('toggleEasyRead');
-    expect(navbarSrc).toContain('Dễ đọc');
-    expect(navbarSrc).toContain('aria-pressed={easyRead}');
+    expect(shellSrc).toContain('toggleEasyRead');
+    expect(shellSrc).toContain('Dễ đọc');
+    expect(shellSrc).toContain('aria-pressed={easyRead}');
     expect(css).toContain('html.fs-easy-read');
     expect(css).toContain('html.fs-easy-read[data-theme="dark"]');
   });

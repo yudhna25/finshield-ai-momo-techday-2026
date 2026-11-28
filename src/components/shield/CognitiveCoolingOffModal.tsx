@@ -51,7 +51,7 @@ export function CoolingOffStatus({
     <div
       role="region"
       aria-label="Hành động sau khi xem bằng chứng"
-      className="sticky bottom-0 z-20 -mx-4 mt-8 bg-[linear-gradient(0deg,var(--fs-canvas)_72%,transparent)] px-4 pb-4 pt-7 sm:-mx-6 sm:px-6 lg:-mx-10 lg:px-10"
+      className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-20 -mx-4 mt-8 bg-[linear-gradient(0deg,var(--fs-canvas)_72%,transparent)] px-4 pb-4 pt-7 sm:-mx-6 sm:px-6 lg:bottom-0 lg:-mx-10 lg:px-10"
     >
       {outcome === 'continued' && (
         <p className="mb-3 text-[14px] leading-snug text-[var(--fs-ink-base)]">

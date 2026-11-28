@@ -218,7 +218,7 @@ export function StoryExperience() {
             <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--fs-on-brand)]" aria-hidden="true" />
             Đọc từ chương 1
           </a>
-          <Link href="/" className="pressable zen-focus inline-flex min-h-[52px] items-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-6 text-[16px] font-semibold text-[var(--fs-ink-strong)]">
+          <Link href="/kiem-tra" className="pressable zen-focus inline-flex min-h-[52px] items-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-6 text-[16px] font-semibold text-[var(--fs-ink-strong)]">
             Thử kiểm tra ngay
           </Link>
           <Link href="/trust" className="pressable zen-focus inline-flex min-h-[52px] items-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-6 text-[16px] font-semibold text-[var(--fs-ink-strong)]">

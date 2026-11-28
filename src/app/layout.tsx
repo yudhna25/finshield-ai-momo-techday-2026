@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { Be_Vietnam_Pro, JetBrains_Mono, Tektur } from 'next/font/google';
 import './globals.css';
-import { Navbar } from '@/components/shared/Navbar';
+import { AppShell } from '@/components/shared/AppShell';
 import { ThemeProvider } from '@/components/shared/ThemeProvider';
 
 /* Chữ (ADR-009): tiêu đề Tektur · thân bài Be Vietnam Pro · số đo JetBrains Mono — đều có bộ tiếng Việt. */
@@ -40,25 +40,24 @@ export default function RootLayout({
   return (
     <html
       lang="vi"
-      data-theme="dark"
+      data-theme="light"
       data-radius="rounded"
       data-density="comfortable"
       className={`${tektur.variable} ${beVietnam.variable} ${jetbrainsMono.variable}`}
       suppressHydrationWarning
     >
       <head>
-        {/* /guardian luôn sáng: đặt theme trước khi vẽ để người thân không thấy nháy nền tối. */}
+        {/* Đặt nền sáng/tối trước khi vẽ theo chế độ: Người dùng sáng, Chuyên viên & Đối tác tối, /guardian luôn sáng. */}
         <script
           dangerouslySetInnerHTML={{
             __html:
-              "try{if(location.pathname.indexOf('/guardian')===0){document.documentElement.dataset.theme='light'}}catch(e){}",
+              "try{var p=location.pathname,r=p.indexOf('/guardian')===0?'guardian':(p==='/ops'||p.indexOf('/ops/')===0)?'ops':(p==='/developers'||p.indexOf('/developers/')===0)?'developers':'consumer',t=r==='ops'||r==='developers'?'dark':'light';if(r!=='guardian'){var raw=sessionStorage.getItem('finshield.themeOverride.v1');if(raw){var o=JSON.parse(raw);if(o&&(o[r]==='light'||o[r]==='dark'))t=o[r]}}document.documentElement.dataset.theme=t;document.documentElement.dataset.surface=r;if(localStorage.getItem('finshield.easyRead.v1')==='true')document.documentElement.classList.add('fs-easy-read')}catch(e){}",
           }}
         />
       </head>
       <body className="min-h-dvh bg-[var(--fs-canvas)] text-[var(--fs-ink-strong)] antialiased">
         <ThemeProvider>
-          <Navbar />
-          {children}
+          <AppShell>{children}</AppShell>
         </ThemeProvider>
       </body>
     </html>

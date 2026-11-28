@@ -125,11 +125,11 @@ describe('Consumer, Guardian & Ops end-to-end integration', () => {
     expect(sql).not.toMatch(/CREATE POLICY[\s\S]*guardian_nudges[\s\S]*TO anon/i);
   });
 
-  it('hides Ops/Developers navigation links on /guardian/* inside Navbar', () => {
-    const navbarSrc = fs.readFileSync(
-      path.join(process.cwd(), 'src/components/shared/Navbar.tsx'),
+  it('hides Ops/Developers navigation links on /guardian/* inside AppShell', () => {
+    const shellSrc = fs.readFileSync(
+      path.join(process.cwd(), 'src/components/shared/AppShell.tsx'),
       'utf8',
     );
-    expect(navbarSrc).toMatch(/\{!isGuardian\s*&&\s*\(\s*<nav/);
+    expect(shellSrc).toMatch(/if\s*\(\s*shellHiddenFor\(pathname\)\s*\)/);
   });
 });

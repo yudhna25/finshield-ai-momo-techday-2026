@@ -39,6 +39,7 @@ import {
   type StopRateMetrics,
 } from '@/components/ops/stop-rate';
 import { watchOpsWorkspace } from './workspace-realtime';
+import { fetchOpsSessionState, resolveOpsViewState } from './ops-session-view';
 import { ZenMetricCard } from '@/components/shared/ZenPrimitives';
 import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
 
@@ -157,15 +158,13 @@ export default function OpsWorkspacePage() {
     const { signal } = controller;
     const checkSession = async () => {
       try {
-        const sessionRes = await fetch('/api/ops/session', { cache: 'no-store', signal });
-        if (!sessionRes.ok) return;
-        const sData = await sessionRes.json();
+        const sData = await fetchOpsSessionState(fetch, signal);
         if (signal.aborted) return;
-        setPasscodeRequired(Boolean(sData.passcodeRequired));
-        setDbMode(sData.dbMode ?? 'in-memory');
-        if (sData.authenticated && sData.session?.analystName) {
-          setAnalystName(String(sData.session.analystName));
-          setSessionMode(sData.session.mode ?? 'DEMO');
+        setPasscodeRequired(sData.passcodeRequired);
+        setDbMode(sData.dbMode);
+        if (sData.authenticated && sData.analystName) {
+          setAnalystName(sData.analystName);
+          setSessionMode(sData.sessionMode ?? 'DEMO');
         }
       } catch {
         // A session check can be retried by signing in.
@@ -389,6 +388,7 @@ export default function OpsWorkspacePage() {
 
   const criticalCount = alerts.filter((a) => a.riskLevel === 'CRITICAL').length;
   const stopRateCard = useMemo(() => formatStopRateCard(stopRate), [stopRate]);
+  const viewState = resolveOpsViewState(sessionChecked, analystName);
 
   return (
     <main className="min-h-[calc(100dvh-62px)] bg-[var(--fs-canvas)] text-[var(--fs-ink-strong)]">
@@ -427,16 +427,18 @@ export default function OpsWorkspacePage() {
               </>
             ) : null /* Chưa đăng nhập: chỉ một nút chính — nút gửi trong cổng xác thực bên dưới. */}
 
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="pressable zen-focus inline-flex h-8 items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] px-3 text-xs font-medium text-[var(--fs-ink-strong)] hover:bg-[var(--fs-neutral-soft-hover)]"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--fs-info)]" aria-hidden="true" />
-              Luật &amp; Eval ({activePoliciesCount})
-            </button>
+            {viewState === 'workspace' && (
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(true)}
+                className="pressable zen-focus inline-flex h-8 items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] px-3 text-xs font-medium text-[var(--fs-ink-strong)] hover:bg-[var(--fs-neutral-soft-hover)]"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5 text-[var(--fs-info)]" aria-hidden="true" />
+                Luật &amp; Eval ({activePoliciesCount})
+              </button>
+            )}
 
-            {analystName && (
+            {viewState === 'workspace' && (
               <button
                 type="button"
                 onClick={() => workspaceWatcherRef.current?.refresh()}
@@ -450,8 +452,22 @@ export default function OpsWorkspacePage() {
           </div>
         </header>
 
-        {/* Verified Ops Session Gate */}
-        {sessionChecked && !analystName ? (
+        {/* Verified Ops Session Gate — hiện trạng thái chờ khi đang kiểm tra phiên để không lóe dashboard (I5) */}
+        {viewState === 'checking' ? (
+          <section
+            role="status"
+            aria-live="polite"
+            className="zen-card flex min-h-[260px] flex-col items-center justify-center gap-3 p-8 text-center"
+          >
+            <Loader2 className="h-6 w-6 animate-spin text-[var(--fs-brand)]" aria-hidden="true" />
+            <p className="fs-heading text-[18px] text-[var(--fs-ink-strong)]">
+              Đang kiểm tra phiên chuyên viên…
+            </p>
+            <p className="max-w-[44ch] text-base leading-relaxed text-[var(--fs-ink-muted)]">
+              Chế độ Chuyên viên chỉ mở sau khi máy chủ xác nhận phiên hợp lệ hoặc bạn nhập mã truy cập.
+            </p>
+          </section>
+        ) : viewState === 'gate' ? (
           <section className="grid items-center gap-10 py-10 lg:grid-cols-[1.1fr_1fr] lg:py-16">
             <div>
               <h2 className="fs-display text-[clamp(36px,4.6vw,68px)] text-[var(--fs-ink-strong)]">Phòng điều tra Fraud Ops.</h2>
