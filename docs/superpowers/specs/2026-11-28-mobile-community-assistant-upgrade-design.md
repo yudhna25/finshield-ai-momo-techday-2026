@@ -1,6 +1,6 @@
 # Spec nâng cấp — FinShield trên điện thoại: Cộng đồng chống lừa đảo + Trợ lý AI
 
-- **Trạng thái:** `DRAFT` — bản đầy đủ, **chờ Team Lead duyệt**, chưa được xây.
+- **Trạng thái:** `APPROVED` — Team Lead duyệt `28/11`; bước tiếp theo: kế hoạch xây (writing-plans).
 - **Ngày:** 2026-11-28 · **Người viết:** Claude (Orchestrator) · **Task:** `T-046`, `T-047` (+ task mới sẽ tách khi spec chốt)
 - **Nguồn:** yêu cầu Team Lead 28/11 tối; tư vấn trong [report T-045](../../../.ai/reports/20261128-2105_orchestrator_rust-anything-and-direction.md) §3.
 
