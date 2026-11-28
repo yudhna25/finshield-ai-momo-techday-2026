@@ -1,0 +1,204 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import {
+  handleAddComment,
+  handleCreatePost,
+  handleFeed,
+  handleListComments,
+  handleReport,
+} from '@/app/api/community/_lib/handlers';
+import { GET as getPostRoute } from '@/app/api/community/posts/[id]/route';
+import { POST as createPostRoute } from '@/app/api/community/posts/route';
+import { callDeepSeekJson } from '@/lib/ai/deepseek-client';
+import { getServerRepos, resolveRuntimeHmacSecret } from '@/lib/db';
+import { createInMemoryRepos } from '@/shared/in-memory-repos';
+
+vi.mock('@/lib/ai/deepseek-client', () => ({ callDeepSeekJson: vi.fn() }));
+vi.mock('@/lib/db', () => ({ getServerRepos: vi.fn(), resolveRuntimeHmacSecret: vi.fn() }));
+
+const author = 'synthetic-author-a';
+const viewer = 'synthetic-viewer-a';
+const hmacSecret = 'synthetic-community-api-key';
+const input = {
+  deviceId: author,
+  title: 'Tin nhắn chuyển tiền',
+  body: 'Họ yêu cầu mình chuyển khoản trước.',
+  typology: 'URGENCY_IMPERSONATION',
+} as const;
+
+function makeDeps() {
+  return {
+    repos: createInMemoryRepos(),
+    hmacSecret,
+    classify: vi.fn(async (): Promise<{ flags: string[] }> => ({ flags: [] })),
+  };
+}
+
+function mockRouteRepos(repos: ReturnType<typeof createInMemoryRepos>) {
+  vi.mocked(getServerRepos).mockReturnValue({
+    ...repos, alerts: { ...repos.alerts, getByVerdictId: vi.fn() },
+  });
+  vi.mocked(resolveRuntimeHmacSecret).mockReturnValue(hmacSecret);
+}
+
+function postRequest(body: unknown, ip?: string) {
+  return new Request('https://finshield.example/api/community/posts', {
+    method: 'POST',
+    headers: ip ? { 'x-vercel-forwarded-for': ip } : undefined,
+    body: JSON.stringify(body),
+  });
+}
+
+async function createPost(deps: ReturnType<typeof makeDeps>) {
+  const response = await handleCreatePost(input, deps);
+  expect(response.status).toBe(201);
+  return (await response.json()).post;
+}
+
+afterEach(() => vi.unstubAllEnvs());
+
+describe('community API', () => {
+  it('creates an UNVERIFIED post and one ops alert', async () => {
+    const deps = makeDeps();
+    const upsertAlert = vi.spyOn(deps.repos.alerts, 'upsertAlert');
+    const response = await handleCreatePost({
+      ...input,
+      body: 'Nguyễn Minh Ví hẹn mình tại 8A Lối Mẫu. Họ gửi số 0912.345.678.',
+      sourceVerdictId: '00112233-4455-4677-8899-aabbccddeeff',
+    }, deps);
+    const { post } = await response.json();
+
+    expect(response.status).toBe(201);
+    expect(post).toMatchObject({ status: 'UNVERIFIED', title: input.title, reportCount: 0 });
+    expect(post).not.toHaveProperty('authorDeviceHash');
+    const stored = await deps.repos.community.getPost(post.id);
+    expect(stored?.body).not.toMatch(/Nguyễn Minh Ví|8A Lối Mẫu|0912\.345\.678/);
+    expect(upsertAlert).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({
+      verdictId: post.id, source: 'USER_REPORT', userReported: true,
+    }));
+    expect((await deps.repos.alerts.listAlerts()).filter((alert) => alert.verdictId === post.id)).toHaveLength(1);
+  });
+
+  it('rejects a second agree from the same device', async () => {
+    const deps = makeDeps();
+    const post = await createPost(deps);
+    const request = postRequest({});
+    const agree = () => handleReport(post.id, { deviceId: viewer, kind: 'AGREE' }, deps, request);
+    expect((await agree()).status).toBe(200);
+    expect((await agree()).status).toBe(409);
+    expect((await deps.repos.community.getPost(post.id))?.reportCount).toBe(1);
+  });
+
+  it("a 'SAME_CALL' quick reply counts as an agree once", async () => {
+    const deps = makeDeps();
+    const post = await createPost(deps);
+    deps.classify.mockClear();
+    const reply = () => handleAddComment(post.id, { deviceId: viewer, quickReply: 'SAME_CALL' }, deps);
+    expect((await reply()).status).toBe(201);
+    expect((await reply()).status).toBe(201);
+    expect((await handleAddComment(post.id, { deviceId: 'synthetic-thanks-a', quickReply: 'THANKS' }, deps)).status).toBe(201);
+    expect(deps.classify).not.toHaveBeenCalled();
+    expect(await deps.repos.community.getPost(post.id)).toMatchObject({ commentCount: 3, reportCount: 1 });
+  });
+
+  it('does not leak authorDeviceHash in the feed', async () => {
+    const deps = makeDeps();
+    const post = await createPost(deps);
+    const result = await handleFeed({ deviceId: viewer }, deps);
+    const { posts } = await result.json();
+    expect(posts).toContainEqual(expect.objectContaining({ id: post.id }));
+    expect(posts.every((item: object) => !Object.hasOwn(item, 'authorDeviceHash'))).toBe(true);
+  });
+
+  it('limits the feed to 20 and ignores seen IDs after the first 200', async () => {
+    const deps = makeDeps();
+    const base = await createPost(deps);
+    const candidates = Array.from({ length: 22 }, (_, index) => ({ ...base, id: `candidate-${index}` }));
+    const list = vi.spyOn(deps.repos.community, 'listCandidates').mockResolvedValue(candidates);
+    const now = new Date('2026-11-30T00:00:00Z');
+    const seen = [...Array.from({ length: 200 }, (_, index) => `unknown-${index}`), 'candidate-0'];
+    const result = await handleFeed({ deviceId: viewer, seen }, { ...deps, now: () => now });
+    const { posts } = await result.json();
+    expect(list).toHaveBeenCalledWith('2026-10-31T00:00:00.000Z', expect.any(Number));
+    expect(posts).toHaveLength(20);
+    expect(posts[0].id).toBe('candidate-0');
+  });
+
+  it('returns 400 for an over-length title (121 chars)', async () => {
+    const deps = makeDeps();
+    expect((await handleCreatePost({ ...input, title: 'x'.repeat(121) }, deps)).status).toBe(400);
+    expect(deps.classify).not.toHaveBeenCalled();
+  });
+
+  it('rejects post and comment text emptied by moderation before a write', async () => {
+    const deps = makeDeps();
+    const post = await createPost(deps);
+    const invisible = '\u200b\u200d';
+    expect((await handleCreatePost({ ...input, title: invisible }, deps)).status).toBe(400);
+    expect((await handleCreatePost({ ...input, body: invisible }, deps)).status).toBe(400);
+    expect((await handleAddComment(post.id, { deviceId: viewer, body: invisible }, deps)).status).toBe(400);
+    expect(await deps.repos.community.listComments(post.id)).toEqual([]);
+  });
+
+  it('returns 429 after the post rate limit', async () => {
+    const deps = makeDeps();
+    vi.stubEnv('VERCEL', '1');
+    mockRouteRepos(deps.repos);
+    vi.mocked(callDeepSeekJson).mockResolvedValue({
+      data: { flags: [] }, usage: { inputTokens: 0, outputTokens: 0, cachedTokens: 0 },
+      estimatedCostVnd: 0, imageUsed: false,
+    });
+    const route = () => createPostRoute(postRequest(input, '192.0.2.45'));
+    for (let n = 0; n < 5; n += 1) expect((await route()).status).toBe(201);
+    const limited = await route();
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get('Retry-After'))).toBeGreaterThan(0);
+    expect((await createPostRoute(postRequest(input, '192.0.2.46'))).status).toBe(201);
+  });
+
+  it('only shows a pending post to its author on the feed and detail route', async () => {
+    const deps = makeDeps();
+    deps.classify.mockRejectedValue(new Error('Synthetic quota failure'));
+    const { post } = await (await handleCreatePost(input, deps)).json();
+    expect(post.status).toBe('PENDING_REVIEW');
+    const publicFeed = await (await handleFeed({ deviceId: viewer }, deps)).json();
+    const authorFeed = await (await handleFeed({ deviceId: author }, deps)).json();
+    expect(publicFeed.posts).not.toContainEqual(expect.objectContaining({ id: post.id }));
+    expect(authorFeed.posts).toContainEqual(expect.objectContaining({ id: post.id }));
+
+    mockRouteRepos(deps.repos);
+    const context = { params: Promise.resolve({ id: post.id }) };
+    const url = `https://finshield.example/api/community/posts/${post.id}`;
+    expect((await getPostRoute(new Request(url), context)).status).toBe(404);
+    const detail = await getPostRoute(new Request(url, { headers: { 'x-finshield-device': author } }), context);
+    expect(detail.status).toBe(200);
+    expect(detail.headers.get('Cache-Control')).toBe('no-store');
+    expect((await detail.json()).post).not.toHaveProperty('authorDeviceHash');
+  });
+
+  it('keeps a flagged comment private and stores only redacted text', async () => {
+    const deps = makeDeps();
+    const post = await createPost(deps);
+    deps.classify.mockImplementation(async () => ({ flags: ['REAL_NAME'] }));
+    const response = await handleAddComment(post.id, { deviceId: 'synthetic-private-a', body: 'Họ ký alex mẫu.' }, deps);
+    const { comment } = await response.json();
+    expect(response.status).toBe(201);
+    expect(comment.status).toBe('PENDING_REVIEW');
+    expect(comment.body).not.toContain('alex mẫu');
+    expect(comment).not.toHaveProperty('deviceHash');
+    expect(await (await handleListComments(post.id, viewer, deps)).json()).toEqual({ comments: [] });
+    expect(await (await handleListComments(post.id, 'synthetic-private-a', deps)).json()).toEqual({ comments: [comment] });
+  });
+
+  it('enforces a rolling ten comments per hour per device', async () => {
+    const deps = makeDeps();
+    const post = await createPost(deps);
+    const deviceId = 'synthetic-comment-cap';
+    const now = new Date('2026-11-29T12:00:00Z');
+    const reply = (device: string, at: Date) => handleAddComment(post.id,
+      { deviceId: device, quickReply: 'THANKS' }, { ...deps, now: () => at });
+    for (let i = 0; i < 10; i += 1) expect((await reply(deviceId, now)).status).toBe(201);
+    expect((await reply(deviceId, new Date(now.getTime() + 59 * 60_000))).status).toBe(429);
+    expect((await reply('synthetic-other-cap', now)).status).toBe(201);
+    expect((await reply(deviceId, new Date(now.getTime() + 60 * 60_000))).status).toBe(201);
+  });
+});

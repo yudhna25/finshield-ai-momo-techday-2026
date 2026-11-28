@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { analyzeShieldInput } from '@/lib/ai/consumer-agent';
+import { moderatePost } from '@/lib/community/moderation';
 import { redactPii } from '@/lib/detectors/pii-redactor';
 import { createInMemoryRepos } from '@/shared/in-memory-repos';
 
@@ -29,6 +30,48 @@ describe('community cluster evidence', () => {
     });
   }
 
+  async function addFeedReport(accountNumber = account) {
+    const moderated = await moderatePost({
+      title: 'Tin chuyển khoản lạ', body: 'Mình nhận tin nhắn yêu cầu chuyển tiền.', account: accountNumber,
+    }, { hmacSecret, classify: async () => ({ flags: [] }) });
+    const post = await repos.community.createPost({
+      ...moderated, typology: 'URGENCY_IMPERSONATION', authorDeviceHash: 'synthetic-author',
+    });
+    await repos.community.addReport(post.id, 'synthetic-reporter', 'synthetic-ip', 'AGREE');
+  }
+
+  it('community signal counts feed reports for the same account hash', async () => {
+    await addFeedReport();
+    await addFeedReport('120000000001');
+    const verdict = await analyzeShieldInput({ channel: 'TRANSFER', recipientAccount: account },
+      { repos, hmacSecret, deepseekCall: null });
+    expect(verdict.signals).toContainEqual(expect.objectContaining({
+      id: 'community-cluster', severity: 'CAUTION', evidence: expect.stringContaining('cụm 1 cảnh báo'),
+    }));
+  });
+
+  it('combines bank-scoped Shield alerts with feed reports hashed without the bank', async () => {
+    await seedAlert('matching-alert-1');
+    await seedAlert('matching-alert-2');
+    await seedAlert('other-bank', redactPii({ recipientAccount: account, bankCode: 'OTHER' }, hmacSecret).recipientAccountHash);
+    await addFeedReport('1234 5678 9012');
+    const verdict = await analyzeShieldInput(input, { repos, hmacSecret, deepseekCall: null });
+    expect(verdict.signals).toContainEqual(expect.objectContaining({
+      id: 'community-cluster', severity: 'HIGH', evidence: expect.stringContaining('cụm 3 cảnh báo'),
+    }));
+  });
+
+  it('counts feed reports for a recipient identified only by the VietQR payload', async () => {
+    const qrPayload = '00020101021238540010A00000072701240006970436011001234567890208QRIBFTTA530370454068500005802VN62200816Lienhe090123456763048A19';
+    await addFeedReport('0123456789');
+    const verdict = await analyzeShieldInput({ channel: 'QR_SCAN', qrPayload },
+      { repos, hmacSecret, deepseekCall: null });
+    expect(verdict.signals).toContainEqual(expect.objectContaining({
+      id: 'community-cluster', evidence: expect.stringContaining('cụm 1 cảnh báo'),
+    }));
+    expect(JSON.stringify(verdict)).not.toContain('0123456789');
+  });
+
   it.each([[1, 'CAUTION', 10], [2, 'CAUTION', 10], [3, 'HIGH', 25]] as const)(
     'shows an anonymous count for %i matching alerts', async (count, severity, scoreDelta) => {
       await seedAlert('other-account', '0'.repeat(64));
@@ -55,13 +98,16 @@ describe('community cluster evidence', () => {
 
   it('compares the hash after the model extracts the recipient', async () => {
     await seedAlert('ocr-match');
+    await addFeedReport();
     const model = vi.fn().mockResolvedValue({
       data: { riskScore: 60, typology: 'FAKE_RECEIPT', recipientAccount: account, bankCode },
       usage: { cachedTokens: 0 }, estimatedCostVnd: 3,
     });
     const verdict = await analyzeShieldInput({ channel: 'RECEIPT_CHECK', text: 'Kiểm tra nội dung biên lai giúp tôi.' },
       { repos, hmacSecret, deepseekCall: model });
-    expect(verdict.signals).toContainEqual(expect.objectContaining({ id: 'community-cluster', severity: 'CAUTION' }));
+    expect(verdict.signals).toContainEqual(expect.objectContaining({
+      id: 'community-cluster', severity: 'CAUTION', evidence: expect.stringContaining('cụm 2 cảnh báo'),
+    }));
     expect(verdict.riskScore).toBe(60);
     expect((await repos.alerts.listAlerts())[0]).toMatchObject({
       verdictId: verdict.verdictId, recipientAccountHash, signals: verdict.signals,

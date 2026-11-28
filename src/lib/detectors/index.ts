@@ -26,6 +26,7 @@ export interface DeterministicResult {
   piiRedactedPreview: string;
   maskedAccount?: string;
   recipientAccountHash?: string;
+  qrAccountHashWithoutBank?: string;
   deviceHash?: string;
   matchedPolicyIds: string[];
   policyOverride?: 'BLOCK' | 'REQUIRE_GUARDIAN';
@@ -143,6 +144,9 @@ export async function runDeterministicFilter(
     piiRedactedPreview: piiResult.piiRedactedPreview,
     maskedAccount: piiResult.maskedAccount,
     recipientAccountHash: piiResult.recipientAccountHash,
+    qrAccountHashWithoutBank: req.recipientAccount === undefined && qrResult?.decoded?.accountNumber
+      ? redactPii({ recipientAccount: qrResult.decoded.accountNumber }, hmacSecret).recipientAccountHash
+      : undefined,
     deviceHash: piiResult.deviceHash,
     matchedPolicyIds: matchedPolicies.map(rule => rule.id),
     policyOverride,
