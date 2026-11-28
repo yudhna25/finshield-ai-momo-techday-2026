@@ -27,9 +27,12 @@ export const CharityAccountSchema = z.object({
   campaign: z.string().min(1),
   bankBin: z.string().regex(/^\d{6}$/, 'bankBin must be 6 digits'),
   bankName: z.string().min(1),
-  accountNumber: z.string().regex(/^\d+$/, 'accountNumber must contain digits only'),
+  accountNumber: z
+    .string()
+    .regex(/^[A-Za-z0-9]+$/, 'accountNumber must contain ASCII letters and digits only'),
   accountName: z.string().min(1),
   campaignEndsAt: IsoDateSchema.optional(),
+  note: z.string().min(1).optional(),
   sourceUrl: HttpsUrlSchema,
   checkedAt: IsoDateSchema,
 });

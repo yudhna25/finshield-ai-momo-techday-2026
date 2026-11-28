@@ -1,0 +1,244 @@
+{
+  "lessons": [
+    {
+      "id": "impersonation-call",
+      "title": "Giả danh công an, ngân hàng gọi điện dọa dẫm",
+      "summary": "Kẻ gian giả cán bộ công an hoặc nhân viên ngân hàng gọi điện báo bạn dính án hay lỗi tài khoản, dặn giữ bí mật và ép chuyển tiền xác minh.",
+      "tips": [
+        "Cơ quan công an không làm việc, không triệu tập qua điện thoại hay gửi lệnh qua mạng xã hội; khi cần sẽ gửi giấy mời hoặc trực tiếp công an địa phương liên hệ.",
+        "Công an và ngân hàng không bao giờ yêu cầu chuyển tiền vào tài khoản “tạm giữ” để chứng minh vô tội, cũng không hỏi mật khẩu, mã OTP hay ảnh giấy tờ.",
+        "Nếu bị thúc giục giữ bí mật và chuyển tiền gấp, hãy cúp máy ngay, hỏi người thân và xác minh qua công an gần nhất hoặc số tổng đài chính thức của ngân hàng."
+      ],
+      "sources": [
+        {
+          "name": "Cổng TTĐT Bộ Công an — Cảnh giác thủ đoạn giả danh lực lượng Công an",
+          "url": "https://bocongan.gov.vn/bai-viet/canh-giac-thu-doan-gia-danh-luc-luong-cong-an-de-thuc-hien-hanh-vi-lua-dao-chiem-doat-tai-san-d22-t43600",
+          "checkedAt": "2026-11-28"
+        },
+        {
+          "name": "VietinBank — Khuyến cáo cảnh giác giả mạo ngân hàng và cơ quan chức năng",
+          "url": "https://www.vietinbank.vn/tin-tuc/tin-tuc-va-su-kien/vietinbank-khuyen-cao-khach-hang-canh-giac-truoc-cac-hinh-thuc-lua-dao-271023013200-00-html",
+          "checkedAt": "2026-11-28"
+        }
+      ]
+    },
+    {
+      "id": "fake-app-link",
+      "title": "Link lạ dụ cài ứng dụng ngoài cửa hàng chính thức",
+      "summary": "Kẻ gian giả cán bộ hoặc nhân viên ngân hàng nhờ cập nhật giấy tờ rồi gửi link, mã QR kêu tải ứng dụng lạ ngoài Google Play và App Store để chiếm quyền điện thoại.",
+      "tips": [
+        "Không bấm vào đường link hay mã QR lạ do người tự xưng cán bộ, thuế hay ngân hàng gửi qua tin nhắn, mạng xã hội.",
+        "Chỉ tải và cập nhật ứng dụng từ Google Play hoặc App Store, kiểm tra đúng tên cơ quan hoặc ngân hàng phát hành trước khi cài.",
+        "Ứng dụng giả chứa mã độc có thể đọc trộm mã OTP, lấy dữ liệu khuôn mặt và tự chuyển tiền; nếu lỡ cài, hãy tắt máy hoặc ngắt mạng ngay, rồi dùng một điện thoại khác gọi ngay tổng đài chính thức của ngân hàng để yêu cầu khóa tài khoản và báo công an."
+      ],
+      "sources": [
+        {
+          "name": "Cổng TTĐT Bộ Công an — Cảnh báo thủ đoạn lừa đảo cài ứng dụng VNeID giả mạo",
+          "url": "https://bocongan.gov.vn/bai-viet/canh-bao-thu-doan-lua-dao-cai-ung-dung-vneid-gia-mao-d104-t45880",
+          "checkedAt": "2026-11-28"
+        },
+        {
+          "name": "Công an tỉnh Ninh Bình — Cảnh báo thủ đoạn giả danh nhân viên điện, nước đến nhà yêu cầu cài ứng dụng để lừa đảo và chiếm đoạt tài sản",
+          "url": "https://congan.ninhbinh.gov.vn/canh-bao-thu-doan-gia-danh-nhan-vien-dien-nuoc-den-nha-yeu-cau-cai-ung-dung-de-lua-dao-va-chiem-doat-tai-san",
+          "checkedAt": "2026-11-28"
+        },
+        {
+          "name": "Vietcombank — Cảnh báo ứng dụng giả mạo đánh cắp thông tin tài khoản",
+          "url": "https://www.vietcombank.com.vn/vi-VN/KHCN/Danh-sach-nguyen-tac-GDAT/new-khcn-canh-bao-app-gia-mao",
+          "checkedAt": "2026-11-28"
+        },
+        {
+          "name": "VietinBank — Cảnh báo các phần mềm giả mạo dịch vụ công",
+          "url": "https://www.vietinbank.vn/canh-bao-cac-phan-mem-gia-mao-dich-vu-cong-080424194100-00-html",
+          "checkedAt": "2026-11-28"
+        }
+      ]
+    },
+    {
+      "id": "fake-transfer-bill",
+      "title": "Ảnh bill chuyển khoản giả khi mua bán",
+      "summary": "Kẻ gian dùng ứng dụng hoặc công cụ sửa ảnh để làm giả màn hình “chuyển khoản thành công” giống hệt thật nhằm lừa lấy hàng hoặc tiền mặt.",
+      "tips": [
+        "Không giao hàng hoặc đưa tiền mặt chỉ vì nhìn thấy ảnh biên lai hay màn hình điện thoại của người mua đưa cho xem.",
+        "Luôn tự mở ứng dụng ngân hàng hoặc ví của chính mình để kiểm tra tiền đã thực sự cộng vào số dư rồi mới giao hàng.",
+        "Nếu phát hiện người đưa thông báo chuyển tiền giả hoặc có dấu hiệu đáng ngờ, giữ lại chứng cứ và báo ngay cho công an gần nhất."
+      ],
+      "sources": [
+        {
+          "name": "Cổng TTĐT Bộ Công an — Cảnh báo thủ đoạn tạo thông báo chuyển tiền giả",
+          "url": "https://bocongan.gov.vn/bai-viet/bat-giu-doi-tuong-dung-ung-dung-tao-thong-bao-chuyen-tien-gia-de-lua-dao-1782557538",
+          "checkedAt": "2026-11-28"
+        },
+        {
+          "name": "Cổng TTĐT Bộ Công an — Khởi tố đối tượng tạo biên lai chuyển khoản giả",
+          "url": "https://bocongan.gov.vn/bai-viet/dak-lak-bat-cap-tinh-nhan-chuyen-tao-bien-lai-chuyen-khoan-gia-de-lua-dao-1790580619",
+          "checkedAt": "2026-11-28"
+        }
+      ]
+    },
+    {
+      "id": "fake-shipper-membership",
+      "title": "Giả shipper báo “bấm nhầm gói hội viên”",
+      "summary": "Kẻ gian giả làm người giao hàng gọi lúc bạn vắng nhà kêu chuyển trước tiền đơn, rồi dọa bạn đã bấm nhầm gói hội viên bị trừ tiền hàng tháng để dụ bấm link lạ.",
+      "tips": [
+        "Dấu hiệu lừa đảo thường gặp là người lạ bất ngờ gọi báo bạn đã đăng ký nhầm gói hội viên sắp bị trừ tiền rồi đòi mở đường dẫn hoặc cài ứng dụng để hủy; cách an toàn là tự kiểm tra trong ứng dụng chính thức hoặc gọi tổng đài chính thức để xác minh.",
+        "Không chuyển khoản trước cho cuộc gọi lạ khi bạn không đặt hàng hoặc chưa nhờ người thân nhận kiểm tra trực tiếp.",
+        "Không cung cấp mã OTP, thông tin thẻ ngân hàng qua điện thoại; hãy tự xem trạng thái đơn trên ứng dụng mua hàng hoặc hỏi tổng đài chính thức của đơn vị giao hàng."
+      ],
+      "sources": [
+        {
+          "name": "Cổng TTĐT Bộ Công an — Đường dây giả danh shipper lừa đảo qua đơn hàng trực tuyến",
+          "url": "https://bocongan.gov.vn/bai-viet/cong-an-tinh-lang-son-khoi-to-7-doi-tuong-trong-duong-day-gia-danh-shipper-lua-dao-qua-don-hang-truc-tuyen-1788867848",
+          "checkedAt": "2026-11-28"
+        },
+        {
+          "name": "Công an tỉnh Lâm Đồng — Cảnh báo thủ đoạn giả danh shipper lừa đảo",
+          "url": "https://congan.lamdong.gov.vn/canh-bao-thu-doan-gia-danh-shipper-lua-dao-chiem-doat-tai-san-N817.aspx",
+          "checkedAt": "2026-11-28"
+        },
+        {
+          "name": "Công an tỉnh Đồng Nai — Cảnh giác thủ đoạn giả danh shipper để lừa đảo, chiếm đoạt tài sản",
+          "url": "https://congan.dongnai.gov.vn/pages/newsdetail.aspx?CatId=109&NewsId=31840",
+          "checkedAt": "2026-11-28"
+        }
+      ]
+    },
+    {
+      "id": "task-investment-scam",
+      "title": "Việc nhẹ lương cao và làm nhiệm vụ nhận hoa hồng",
+      "summary": "Kẻ gian rủ làm việc tại nhà như chốt đơn ảo hoặc đầu tư qua trang lạ với lãi cao, trả hoa hồng thật vài lần đầu rồi ép nạp thêm tiền để “mở khóa” tài khoản.",
+      "tips": [
+        "Không có công việc chân chính nào bắt người làm phải tự chuyển tiền túi nạp trước để nhận hoa hồng.",
+        "Cảnh giác với lời mời việc nhẹ lương cao không cần kinh nghiệm, hay sàn đầu tư hứa lợi nhuận cao bất thường trên mạng xã hội.",
+        "Khi đối tượng báo “kẹt đơn”, “sai cú pháp” và bắt nạp thêm tiền để rút vốn, hãy dừng ngay — càng chuyển thêm càng mất nhiều."
+      ],
+      "sources": [
+        {
+          "name": "Công an tỉnh Thanh Hóa — Cảnh giác thủ đoạn chốt đơn hàng kiếm tiền trực tuyến",
+          "url": "https://conganthanhhoa.gov.vn/tin-tuc-su-kien/tin-an-ninh-trat-tu/canh-giac-voi-thu-doan-lua-chot-don-hang-kiem-tien-online-.html",
+          "checkedAt": "2026-11-28"
+        },
+        {
+          "name": "Công an tỉnh Tây Ninh — Cảnh giác chiêu dẫn dụ bán hàng nhận hoa hồng lừa đảo",
+          "url": "https://congan.tayninh.gov.vn/vi/chi-tiet-tin-tuc?Id=204871",
+          "checkedAt": "2026-11-28"
+        },
+        {
+          "name": "Cổng TTĐT Bộ Công an — Cảnh báo thủ đoạn đầu tư tài chính, sàn ảo",
+          "url": "https://bocongan.gov.vn/chinh-sach-phap-luat/chi-tiet-cau-hoi/5c8ecbf0-d6c1-411f-ba77-73d27e9c0535",
+          "checkedAt": "2026-11-28"
+        }
+      ]
+    },
+    {
+      "id": "safe-charity-donation",
+      "title": "Quyên góp an toàn, kiểm tra kỹ trước khi gửi",
+      "summary": "Trang giả mạo hay mượn tên và hình ảnh của tổ chức thiện nguyện lớn rồi gắn số tài khoản cá nhân để trục lợi. Luôn kiểm tra kỹ trước khi chuyển tiền ủng hộ.",
+      "tips": [
+        "Tự mở trang web chính thức của tổ chức để kiểm tra đúng số tài khoản theo từng đợt vận động, vì số tài khoản có thể thay đổi theo chiến dịch và có ngày kết thúc.",
+        "Kiểm tra tên người nhận hiện trên ứng dụng ngân hàng phải khớp đúng tên quỹ hoặc tổ chức tiếp nhận trước khi xác nhận chuyển.",
+        "Ưu tiên kênh công khai sao kê minh bạch; tránh chuyển vào tài khoản cá nhân mập mờ hoặc đường link chạy quảng cáo không rõ nguồn gốc."
+      ],
+      "sources": [
+        {
+          "name": "Ủy ban Trung ương MTTQ Việt Nam — Không chuyển tiền vào tài khoản giả mạo",
+          "url": "https://mattran.org.vn/hoat-dong/khong-chuyen-tien-vao-nhung-tai-khoan-gia-mao-mttq-viet-nam-de-ung-ho-dong-bao-bi-thiet-hai-do-con-bao-so-3-57020.html",
+          "checkedAt": "2026-11-28"
+        },
+        {
+          "name": "Ủy ban Trung ương MTTQ Việt Nam — Công khai sao kê để người dân yên tâm",
+          "url": "https://mattran.org.vn/hoat-dong/cong-khai-de-nguoi-dan-yen-tam-khi-su-dong-gop-cua-minh-da-den-dung-dia-chi-va-se-ve-duoc-voi-nguoi-dan-bi-thiet-hai-57027.html",
+          "checkedAt": "2026-11-28"
+        },
+        {
+          "name": "Trung ương Hội Chữ thập đỏ Việt Nam — Cảnh báo trang giả mạo vận động quyên góp",
+          "url": "https://redcross.org.vn/canh-bao-gia-mao-cac-chuong-trinh-chay-bo-di-bo-do-hoi-chu-thap-do-viet-nam-to-chuc.html",
+          "checkedAt": "2026-11-28"
+        }
+      ]
+    },
+    {
+      "id": "recovery-scam",
+      "title": "“Dịch vụ lấy lại tiền” là lừa đảo lần hai",
+      "summary": "Đánh vào tâm lý tiếc tiền của nạn nhân vừa bị lừa, kẻ gian giả danh công an, luật sư hoặc chuyên gia quảng cáo thu hồi tiền treo rồi thu phí mở hồ sơ.",
+      "tips": [
+        "Cơ quan công an không tiếp nhận xử lý hay thu hồi tiền bị lừa qua mạng xã hội và không thu bất kỳ khoản phí hồ sơ nào qua chuyển khoản.",
+        "Không tin quảng cáo “lấy lại tiền nhanh”, không đóng phí xác minh, phí hệ thống hay tiền đối ứng cho bất kỳ trang mạng nào.",
+        "Khi đã bị lừa, hãy giữ toàn bộ tin nhắn, biên lai, số tài khoản nhận và đến trình báo trực tiếp công an xã, phường gần nhất hoặc qua cổng chính thức."
+      ],
+      "sources": [
+        {
+          "name": "Cổng TTĐT Bộ Công an — Cảnh giác thủ đoạn hỗ trợ lấy lại tiền bị lừa đảo",
+          "url": "https://bocongan.gov.vn/bai-viet/canh-giac-voi-thu-doan-ho-tro-lay-lai-tien-bi-lua-dao-1758700973",
+          "checkedAt": "2026-11-28"
+        },
+        {
+          "name": "Học viện Cảnh sát nhân dân — Cảnh báo thủ đoạn hỗ trợ lấy lại tiền bị lừa",
+          "url": "https://hvcsnd.bocongan.gov.vn/canh-bao-thu-doan-ho-tro-lay-lai-tien-bi-lua-13038",
+          "checkedAt": "2026-11-28"
+        }
+      ]
+    }
+  ],
+  "quiz": [
+    {
+      "id": "quiz-impersonation-call",
+      "question": "Một người tự xưng công an gọi điện dọa bạn liên quan vụ án, dặn giữ bí mật và yêu cầu chuyển tiền vào tài khoản “tạm giữ” để xác minh. Bạn nên làm gì?",
+      "options": [
+        "Chuyển thử một khoản nhỏ trước cho yên tâm rồi hỏi lại sau",
+        "Cúp máy ngay, hỏi người thân và báo công an xã, phường gần nhất",
+        "Chụp ảnh căn cước công dân gửi qua mạng để chứng minh mình vô tội",
+        "Làm theo hướng dẫn và giữ bí mật theo lời người gọi"
+      ],
+      "correctIndex": 1,
+      "explain": "Cơ quan công an không làm việc, không triệu tập hay yêu cầu chuyển tiền xác minh qua điện thoại. Hãy cúp máy, hỏi người thân và liên hệ công an gần nhất."
+    },
+    {
+      "id": "quiz-fake-app-shipper",
+      "question": "Người gọi tự nhận là shipper báo bạn “bấm nhầm gói hội viên” bị trừ tiền hàng tháng và gửi đường link kêu tải ứng dụng để hủy. Cách xử lý đúng là gì?",
+      "options": [
+        "Bấm ngay vào đường link họ gửi để kịp hủy trước khi bị trừ tiền",
+        "Tải ứng dụng từ đường link ngoài rồi nhập mã OTP xác nhận",
+        "Không bấm link lạ, không cài ứng dụng ngoài cửa hàng chính thức; tự kiểm tra trên ứng dụng mua hàng",
+        "Chuyển một khoản phí nhỏ theo lời họ để khóa gói hội viên"
+      ],
+      "correctIndex": 2,
+      "explain": "Việc người lạ bất ngờ gọi báo bạn đã đăng ký nhầm gói hội viên rồi đòi mở đường dẫn hoặc cài ứng dụng để hủy là dấu hiệu lừa đảo. Hãy tự kiểm tra trong ứng dụng chính thức hoặc gọi tổng đài chính thức; ứng dụng ngoài Google Play hoặc App Store có thể đánh cắp tài khoản."
+    },
+    {
+      "id": "quiz-fake-bill",
+      "question": "Khi bán hàng, khách đưa xem ảnh màn hình báo “đã chuyển khoản thành công” và giục giao hàng gấp. Bạn cần kiểm tra điều gì trước khi giao?",
+      "options": [
+        "Thấy ảnh ghi đúng tên người nhận và số tiền là giao hàng ngay",
+        "Mở ứng dụng ngân hàng hoặc ví của chính mình xem số dư đã cộng tiền thật chưa",
+        "Chụp lại ảnh biên lai của khách làm bằng chứng rồi giao hàng trước",
+        "Tin tưởng nếu khách giải thích mạng ngân hàng đang nghẽn"
+      ],
+      "correctIndex": 1,
+      "explain": "Kẻ gian có thể dùng công cụ hoặc ứng dụng giả để tạo ảnh chuyển khoản thành công giống hệt thật. Chỉ giao hàng khi ứng dụng của chính bạn báo đã nhận đủ tiền."
+    },
+    {
+      "id": "quiz-charity-safety",
+      "question": "Thấy bài đăng trên mạng xã hội dùng tên tổ chức thiện nguyện lớn kêu gọi ủng hộ bão lũ kèm một số tài khoản cá nhân, bạn nên làm gì?",
+      "options": [
+        "Tự vào trang web chính thức của tổ chức để đối chiếu số tài khoản, tên người nhận và việc công khai sao kê",
+        "Chuyển ngay vì thấy bài viết có gắn logo và ảnh giống trang thật",
+        "Nhắn tin hỏi lại chính người đăng bài xem tài khoản có đúng không"
+      ],
+      "correctIndex": 0,
+      "explain": "Trang giả mạo thường lấy tên và hình ảnh của tổ chức uy tín nhưng gắn số tài khoản cá nhân. Luôn tự kiểm tra số tài khoản, tên người nhận và kênh công khai sao kê trên trang chính thức."
+    },
+    {
+      "id": "quiz-recovery-scam",
+      "question": "Sau khi bị lừa chuyển tiền, bạn thấy trang mạng nhận là “chuyên gia thu hồi tiền treo” và đòi đóng phí mở hồ sơ trước. Đây là gì?",
+      "options": [
+        "Dịch vụ hợp pháp giúp ngân hàng hoàn tiền nhanh hơn",
+        "Kênh tiếp nhận chính thức của cơ quan điều tra trên mạng xã hội",
+        "Chiêu lừa đảo lần hai để chiếm đoạt thêm tiền phí của nạn nhân",
+        "Thủ tục bắt buộc trước khi được công an tiếp nhận đơn"
+      ],
+      "correctIndex": 2,
+      "explain": "Cơ quan công an không tiếp nhận hỗ trợ lấy lại tiền qua mạng xã hội và không thu phí hồ sơ qua chuyển khoản. Hãy giữ bằng chứng và trình báo trực tiếp công an địa phương."
+    }
+  ]
+}
