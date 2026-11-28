@@ -7,7 +7,6 @@ import {
   Lock,
   PhoneCall,
   RotateCcw,
-  ShieldCheck,
 } from 'lucide-react';
 import { hasAnalyzableInput, type ShieldFormValues } from './build-request';
 import { ImageDropzone, useImageUpload } from './ImageDropzone';
@@ -30,7 +29,6 @@ export function UniversalShieldBox({
   onSubmit,
   onClear,
   isLoading,
-  compact = false,
 }: UniversalShieldBoxProps) {
   const ids = useId();
   const upload = useImageUpload(onImageChange);
@@ -55,54 +53,37 @@ export function UniversalShieldBox({
         e.preventDefault();
         if (canSubmit) onSubmit();
       }}
-      className={`zen-card ${compact ? 'p-4' : 'p-5 sm:p-6'}`}
+      className="grid gap-3"
     >
-      {/* A2 (Revolut / BioCatch Benchmark): Ask the strongest signal FIRST at top of form */}
+      {/* A2 (Revolut / BioCatch): hỏi tín hiệu mạnh nhất TRƯỚC ô nhập — một hàng công tắc, viền hổ phách 1px. */}
       <label
         htmlFor={`${ids}-call`}
-        className={`flex cursor-pointer items-start gap-3 rounded-[var(--fs-radius-input)] border transition-colors sm:items-center ${
-          compact ? 'mb-3.5 p-2.5' : 'mb-4 p-3.5'
-        } ${
+        className={`flex cursor-pointer items-center justify-between gap-4 rounded-[var(--fs-radius-control)] border bg-[var(--fs-surface)] px-4 py-3 transition-colors ${
           values.isOnSuspiciousCall
-            ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)] shadow-[var(--fs-shadow-1)]'
-            : 'border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)]/55 hover:border-[var(--fs-border-subtle)]'
+            ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)]'
+            : 'border-[var(--fs-warn-border)] hover:border-[var(--fs-warn)]'
         }`}
       >
-        <span
-          className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors sm:mt-0 ${
-            values.isOnSuspiciousCall
-              ? 'bg-[var(--fs-danger)] text-[var(--fs-on-danger)]'
-              : 'bg-[var(--fs-surface)] text-[var(--fs-warn-ink)] shadow-[var(--fs-shadow-1)]'
-          }`}
-          aria-hidden="true"
-        >
-          <PhoneCall className="h-4 w-4" />
-        </span>
-
-        <span className="min-w-0 flex-1">
-          <span className="flex flex-wrap items-center gap-1.5">
-            <span className="text-[13.5px] font-semibold leading-snug text-[var(--fs-ink-strong)]">
-              Bạn đang nghe điện thoại hoặc chia sẻ màn hình với người lạ?
-            </span>
-            {values.isOnSuspiciousCall && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--fs-danger)] px-2 py-0.5 font-mono text-[10px] font-semibold uppercase text-[var(--fs-on-danger)]">
-                Đang bật
-              </span>
-            )}
+        <span className="min-w-0">
+          <span className="flex items-center gap-2 text-[14px] font-semibold leading-snug text-[var(--fs-ink-strong)]">
+            <PhoneCall
+              className={`h-4 w-4 shrink-0 ${values.isOnSuspiciousCall ? 'text-[var(--fs-danger)]' : 'text-[var(--fs-warn-ink)]'}`}
+              aria-hidden="true"
+            />
+            Bạn đang nghe điện thoại hoặc chia sẻ màn hình với người lạ?
           </span>
           <span
-            className={`mt-0.5 block text-xs leading-relaxed ${
+            className={`mt-0.5 block text-[13px] leading-snug ${
               values.isOnSuspiciousCall ? 'font-medium text-[var(--fs-danger-ink)]' : 'text-[var(--fs-ink-muted)]'
             }`}
           >
             {values.isOnSuspiciousCall
-              ? 'Tín hiệu rủi ro rất cao: kẻ gian thường giữ máy liên tục để thúc ép và cô lập bạn. Hãy cúp máy trước khi chuyển tiền.'
-              : 'Bật nếu đang gọi điện / chia sẻ màn hình — tín hiệu quan trọng nhất giúp nhận diện thao túng tâm lý.'}
+              ? 'Rủi ro rất cao: kẻ gian giữ máy để thúc ép và cô lập bạn. Hãy cúp máy trước khi chuyển tiền.'
+              : 'Tín hiệu quan trọng nhất khi bị thao túng qua điện thoại.'}
           </span>
         </span>
 
-        {/* Accessible ZEN Toggle Switch */}
-        <span className="relative mt-1 inline-flex shrink-0 items-center sm:mt-0">
+        <span className="relative inline-flex shrink-0 items-center">
           <input
             id={`${ids}-call`}
             type="checkbox"
@@ -110,29 +91,25 @@ export function UniversalShieldBox({
             onChange={(e) => set('isOnSuspiciousCall', e.target.checked)}
             className="peer sr-only"
           />
-          <span className="h-6 w-11 rounded-full bg-[var(--fs-border-subtle)] transition-colors peer-checked:bg-[var(--fs-danger)] peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--fs-brand)] peer-focus-visible:ring-offset-2" />
-          <span className="pointer-events-none absolute left-0.5 h-5 w-5 rounded-full bg-white shadow-sm transition-transform peer-checked:translate-x-5" />
+          <span className="h-7 w-12 rounded-full border border-[var(--fs-border-strong)] bg-[var(--fs-surface-subtle)] transition-colors peer-checked:border-[var(--fs-danger)] peer-checked:bg-[var(--fs-danger)] peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--fs-brand)] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--fs-canvas)]" />
+          <span className="pointer-events-none absolute left-1 h-5 w-5 rounded-full bg-[var(--fs-ink-base)] transition-transform peer-checked:translate-x-5 peer-checked:bg-white" />
         </span>
       </label>
 
-      <div className="flex items-center justify-between gap-3">
-        <label
-          htmlFor={`${ids}-content`}
-          className="text-[13.5px] font-semibold tracking-[-0.015em] text-[var(--fs-ink-strong)]"
-        >
+      <div className="relative">
+        <label htmlFor={`${ids}-content`} className="sr-only">
           Dán tin nhắn, đường link hoặc chuỗi mã VietQR nghi ngờ
         </label>
         {hasAnyValue && !isLoading && (
           <button
             type="button"
             onClick={onClear}
-            className="pressable zen-focus inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]"
+            className="pressable zen-focus absolute right-2 top-2 z-[1] inline-flex items-center gap-1 rounded-full bg-[var(--fs-surface)] px-2.5 py-1 text-[12.5px] font-medium text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]"
           >
             <RotateCcw className="h-3 w-3" aria-hidden="true" />
             Xóa hết
           </button>
         )}
-      </div>
 
       <textarea
         id={`${ids}-content`}
@@ -152,11 +129,12 @@ export function UniversalShieldBox({
             void upload.handleFile(file);
           }
         }}
-        rows={compact ? 3 : 4}
+        rows={3}
         maxLength={8000}
-        placeholder={'Ví dụ: "Anh vừa đăng ký nhầm gói hội viên 4 triệu/tháng, chuyển 15 triệu vào tài khoản xác minh để hủy..."'}
-        className="mt-2.5 w-full resize-y rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3.5 text-[15px] leading-relaxed text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-input)] outline-none transition placeholder:text-[var(--fs-ink-subtle)] focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)] focus:ring-4 focus:ring-[var(--fs-neutral-soft)]"
+        placeholder={'Dán tin nhắn, link hoặc mã VietQR nghi ngờ. Ví dụ: "Anh vừa đăng ký nhầm gói hội viên 4 triệu/tháng, chuyển 15 triệu vào tài khoản xác minh để hủy..."'}
+        className="min-h-[112px] w-full resize-y rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3.5 text-[15px] leading-relaxed text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-input)] outline-none transition placeholder:text-[var(--fs-ink-subtle)] focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)] focus:ring-4 focus:ring-[var(--fs-neutral-soft)]"
       />
+      </div>
 
       <ImageDropzone image={values.image} upload={upload} disabled={isLoading} />
 
@@ -165,7 +143,7 @@ export function UniversalShieldBox({
         type="button"
         onClick={() => setShowTransfer((v) => !v)}
         aria-expanded={showTransfer}
-        className="pressable zen-focus mt-3 flex w-full items-center justify-between gap-3 rounded-xl px-2 py-2 text-left text-[13px] font-medium text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]"
+        className="pressable zen-focus flex w-full items-center justify-between gap-3 rounded-xl px-2 py-1.5 text-left text-[13.5px] font-medium text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]"
       >
         <span>Sắp chuyển tiền? Thêm số tiền &amp; người nhận (không bắt buộc)</span>
         <ChevronDown
@@ -175,7 +153,7 @@ export function UniversalShieldBox({
       </button>
 
       {showTransfer && (
-        <div className="animate-zen-fade-up mt-2 grid gap-3 sm:grid-cols-3">
+        <div className="animate-zen-fade-up grid gap-3 sm:grid-cols-3">
           <Field id={`${ids}-amount`} label="Số tiền (VNĐ)">
             <input
               id={`${ids}-amount`}
@@ -212,7 +190,7 @@ export function UniversalShieldBox({
       <button
         type="submit"
         disabled={!canSubmit}
-        className="pressable zen-focus mt-4 inline-flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-6 py-3 text-[17px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-55"
+        className="pressable zen-focus inline-flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-6 py-3 text-[17px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-55"
       >
         {isLoading ? (
           <>
@@ -227,7 +205,7 @@ export function UniversalShieldBox({
         )}
       </button>
 
-      <p className="mt-2.5 flex items-center justify-center gap-1.5 text-center text-[11.5px] text-[var(--fs-ink-muted)]">
+      <p className="-mt-1 flex items-center justify-center gap-1.5 text-center text-[12px] text-[var(--fs-ink-muted)]">
         <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
         <span>Tự động che SĐT, CCCD, STK trước khi đẩy tín hiệu ẩn danh · Không lưu ảnh cá nhân.</span>
       </p>

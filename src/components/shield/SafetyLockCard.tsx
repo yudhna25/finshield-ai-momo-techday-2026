@@ -91,18 +91,14 @@ export function SafetyLockCard({ verdict, isOnSuspiciousCall, lock, onActivated 
     <div
       role="region"
       aria-label="Khoá an toàn 30 phút (mô phỏng)"
-      className={`rounded-2xl border p-4 shadow-[var(--fs-shadow-1)] ${
-        lock.active
-          ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)]'
-          : 'border-[var(--fs-danger-border)] bg-[var(--fs-surface-subtle)]'
-      }`}
+      className="rounded-[var(--fs-radius-card)] border border-[var(--fs-warn-border)] bg-[var(--fs-surface)] p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-[12.5px] font-semibold uppercase tracking-[0.04em] text-[var(--fs-danger-ink)]">
-          <Lock className="h-4 w-4 shrink-0 text-[var(--fs-danger)]" aria-hidden="true" />
+        <p className="fs-heading flex items-center gap-2 text-[17px] text-[var(--fs-ink-strong)]">
+          <Lock className="h-4 w-4 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
           Khoá an toàn khẩn cấp 30 phút
-        </div>
-        <span className="rounded-full border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] px-2.5 py-0.5 font-mono text-[10.5px] font-semibold text-[var(--fs-warn-ink)]">
+        </p>
+        <span className="rounded-md border border-[var(--fs-warn-border)] px-2 py-0.5 font-mono text-[11.5px] font-semibold uppercase tracking-[0.08em] text-[var(--fs-warn-ink)]">
           Mô phỏng
         </span>
       </div>
@@ -178,7 +174,7 @@ export function SafetyLockCard({ verdict, isOnSuspiciousCall, lock, onActivated 
               lock.activate(verdict.verdictId);
               onActivated?.();
             }}
-            className="pressable zen-focus inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-danger)] px-5 py-3 text-[14.5px] font-semibold text-[var(--fs-on-danger)] shadow-[var(--fs-shadow-2)] hover:bg-[var(--fs-danger-hover)]"
+            className="pressable zen-focus inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] border border-[var(--fs-warn-border)] px-5 py-3 text-[15px] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)]"
           >
             <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
             Khoá chuyển tiền 30 phút

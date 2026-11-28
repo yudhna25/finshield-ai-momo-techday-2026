@@ -282,8 +282,8 @@ function GuardianStatusBlock({
     );
   }
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] p-3.5 sm:flex-row sm:items-center">
-      <p className="min-w-0 flex-1 text-[13.5px] leading-snug text-[var(--fs-brand-ink)]">
+    <div className="flex flex-col gap-3 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-5 sm:flex-row sm:items-center">
+      <p className="min-w-0 flex-1 text-[14.5px] leading-snug text-[var(--fs-ink-base)]">
         {expired
           ? 'Link nhờ người thân đã hết hạn. Tạo link mới nếu bạn vẫn cần tham khảo.'
           : link
@@ -293,7 +293,7 @@ function GuardianStatusBlock({
       <button
         type="button"
         onClick={expired ? onNewLink : onOpen}
-        className="pressable zen-focus inline-flex min-h-[42px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-4 py-2 text-[13px] font-semibold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] sm:ml-auto"
+        className="pressable zen-focus inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-4 py-2 text-[14.5px] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)] sm:ml-auto"
       >
         <Users className="h-4 w-4" aria-hidden="true" />
         {expired ? 'Tạo link mới' : link ? 'Xem link & QR' : 'Nhờ người thân duyệt'}

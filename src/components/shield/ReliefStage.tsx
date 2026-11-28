@@ -34,6 +34,8 @@ interface ReliefStageProps {
   loop?: boolean;
   ariaLabel: string;
   className?: string;
+  /** Mép trên (px) của dải nhãn bằng chứng — đặt dưới HUD của khung để nhãn không đè chữ HUD. */
+  labelTop?: number;
 }
 
 const RAMPS = {
@@ -61,8 +63,26 @@ function pick(ramp: readonly (readonly [number, string])[], v: number) {
   for (const [t, col] of ramp) if (v >= t) c = col;
   return c;
 }
-function clip(text: string, max = 34) {
+function clip(text: string, max = 64) {
   return text.length > max ? `${text.slice(0, max - 1)}…` : text;
+}
+
+/** Ngắt nhãn bằng chứng thành tối đa 2 dòng trong `maxW` px (dòng 2 mới cắt bằng "…" nếu vẫn quá dài). */
+function wrapLabel(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
+  if (ctx.measureText(text).width <= maxW) return [text];
+  const words = text.split(' ');
+  let line1 = '';
+  let i = 0;
+  for (; i < words.length; i++) {
+    const next = line1 ? `${line1} ${words[i]}` : words[i];
+    if (line1 && ctx.measureText(next).width > maxW) break;
+    line1 = next;
+  }
+  const rest = words.slice(i).join(' ');
+  let line2 = rest;
+  while (line2.length > 1 && ctx.measureText(`${line2}…`).width > maxW) line2 = line2.slice(0, -1);
+  if (line2 !== rest) line2 = `${line2.trimEnd()}…`;
+  return line2 ? [line1, line2] : [line1];
 }
 
 /** Bill chuyển khoản mẫu (hư cấu) có vùng số tiền bị sửa — chỉ dùng ở màn chờ, luôn gắn nhãn minh hoạ. */
@@ -137,9 +157,11 @@ function evidenceField(verdict: RiskVerdict): Field {
 }
 
 export const ReliefStage = forwardRef<ReliefHandle, ReliefStageProps>(function ReliefStage(
-  { verdict, scanning = false, loop = false, ariaLabel, className = '' },
+  { verdict, scanning = false, loop = false, ariaLabel, className = '', labelTop = 56 },
   ref,
 ) {
+  const labelTopRef = useRef(labelTop);
+  labelTopRef.current = labelTop;
   const { theme } = useFinShieldTheme();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const state = useRef({ sweep: -3, heat: 1 });
@@ -176,6 +198,24 @@ export const ReliefStage = forwardRef<ReliefHandle, ReliefStageProps>(function R
       ch = cw * 0.58;
       ox = W / 2 + ((field.R - field.C) * cw) / 2;
       oy = H / 2 - (span * ch) / 2 + cw * 3.2;
+      // Khung hẹp: dời gốc isometric xuống dưới dải nhãn để hộp nhãn không che đỉnh khối cao nhất
+      // (giới hạn bởi khoảng trống còn lại ở đáy khung).
+      if (W < 480 && field.labels.length > 0) {
+        ctx.font = `600 12.5px ${monoFamily}`;
+        const maxTextW = Math.min(W * 0.7, 440) - 16;
+        let bandBottom = labelTopRef.current;
+        for (const L of field.labels) bandBottom += 10 + wrapLabel(ctx, L.text, maxTextW).length * 16 + 10;
+        const unitPx = cw * 0.055;
+        let reliefTop = Infinity;
+        for (let i = 0; i < field.C; i++)
+          for (let j = 0; j < field.R; j++) {
+            const top = oy + (i + j) * ch - ch - (1.5 + field.h[i][j] * unitPx * 3.2);
+            if (top < reliefTop) reliefTop = top;
+          }
+        const need = bandBottom + 6 - reliefTop;
+        const room = H - 12 - (oy + span * ch + ch);
+        if (need > 0) oy += Math.min(need, Math.max(0, room));
+      }
     };
 
     const prism = (X: number, Y: number, hpx: number, top: string) => {
@@ -227,25 +267,48 @@ export const ReliefStage = forwardRef<ReliefHandle, ReliefStageProps>(function R
         ctx.shadowBlur = 0;
       }
       ctx.font = `600 12.5px ${monoFamily}`;
+      // Nhãn xếp dưới dải HUD, rộng tối đa 70% khung, ngắt 2 dòng thay vì cắt cụt.
+      // Hai lượt: vẽ hết đường dẫn trước, rồi mới vẽ hộp nhãn đặc lên trên để đường không cắt qua chữ.
+      const maxTextW = Math.min(W * 0.7, 440) - 16;
+      let boxTop = labelTopRef.current;
+      const placed: Array<{ lines: string[]; bx: number; top: number; w: number; h: number; col: string; rev: number }> = [];
       for (const L of field.labels) {
+        const lines = wrapLabel(ctx, L.text, maxTextW);
+        const boxH = 10 + lines.length * 16;
+        const top = boxTop;
+        boxTop += boxH + 10;
         const rev = Math.max(0, Math.min(1, (sweep - L.i - 3) / 3));
         if (rev <= 0) continue;
         const raw = field.h[L.i][L.j];
         const X = ox + (L.i - L.j) * cw;
         const Y = oy + (L.i + L.j) * ch - (1.5 + heightOf(raw, L.i) * unit * 3.2) - ch;
         const col = TONE[mode][L.tone];
-        const w = ctx.measureText(L.text).width + 16;
-        const ty = 62 + L.row * 36;
+        const w = Math.max(...lines.map((ln) => ctx.measureText(ln).width)) + 16;
         const right = L.dock !== 'l';
         const bx = right ? Math.max(8, W - 20 - w) : 20;
-        const ax = right ? bx : bx + w;
         ctx.globalAlpha = rev;
         ctx.strokeStyle = col; ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X, ty); ctx.lineTo(ax, ty); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(X, Y);
+        if (X >= bx && X <= bx + w) {
+          ctx.lineTo(X, top + boxH); // khối nằm dưới hộp: nối thẳng vào mép dưới
+        } else {
+          const ty = top + boxH / 2;
+          ctx.lineTo(X, ty);
+          ctx.lineTo(X < bx ? bx : bx + w, ty); // nối vào mép bên gần nhất
+        }
+        ctx.stroke();
         ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X, Y, 3, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = mode === 'dark' ? 'rgba(10,10,11,.9)' : 'rgba(255,255,255,.95)';
-        ctx.beginPath(); ctx.roundRect(bx, ty - 13, w, 26, 6); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = col; ctx.fillText(L.text, bx + 8, ty + 4.5);
+        ctx.globalAlpha = 1;
+        placed.push({ lines, bx, top, w, h: boxH, col, rev });
+      }
+      for (const p of placed) {
+        ctx.globalAlpha = p.rev;
+        ctx.fillStyle = mode === 'dark' ? '#141416' : '#ffffff';
+        ctx.strokeStyle = p.col; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.roundRect(p.bx, p.top, p.w, p.h, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = p.col;
+        p.lines.forEach((ln, k) => ctx.fillText(ln, p.bx + 8, p.top + 17 + k * 16));
         ctx.globalAlpha = 1;
       }
     };

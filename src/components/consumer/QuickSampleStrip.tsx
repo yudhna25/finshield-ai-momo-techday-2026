@@ -19,6 +19,25 @@ const EXPECTED: Record<string, { label: string; tone: string }> = {
   'clean-lunch-250k': { label: 'An toàn', tone: 'bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]' },
 };
 
+/**
+ * Cột "độ nổi" minh hoạ cho từng vật chứng mẫu (cố định theo mockup home.html, chỉ trang trí — aria-hidden).
+ * Mỗi cột: [chiều cao %, tông] với tông d = nguy hiểm, l = chanh (vết lộ), u = tím UV, '' = nền.
+ */
+const RELIEF_BARS: Record<string, Array<[number, '' | 'd' | 'l' | 'u']>> = {
+  'shipper-4m-vneid': [[20, ''], [35, ''], [90, 'd'], [100, 'd'], [70, 'l'], [40, 'u'], [25, ''], [60, 'l']],
+  'quishing-qr': [[30, ''], [85, 'd'], [95, 'd'], [45, 'u'], [20, ''], [15, ''], [55, 'l'], [20, '']],
+  'fake-bill-8m5': [[15, ''], [20, ''], [70, 'l'], [100, 'd'], [75, 'l'], [15, ''], [35, 'u'], [15, '']],
+  'marketplace-cheap-deposit': [[25, ''], [45, 'u'], [65, 'l'], [40, 'u'], [20, ''], [55, 'l'], [15, ''], [20, '']],
+  'clean-lunch-250k': [[12, ''], [15, ''], [10, ''], [14, ''], [12, ''], [10, ''], [13, ''], [11, '']],
+};
+
+const BAR_TONE: Record<string, string> = {
+  '': 'bg-[var(--fs-border-strong)]',
+  d: 'bg-[var(--fs-danger)]',
+  l: 'bg-[var(--fs-brand)]',
+  u: 'bg-[var(--fs-uv)]',
+};
+
 /** Sổ ghi vật chứng mẫu (dữ liệu hư cấu): bấm một dòng để soi ngay. */
 export function QuickSampleStrip({ onSelectPreset, disabled, compact = false }: QuickSampleStripProps) {
   const presets = CONSUMER_DEMO_PRESETS;
@@ -39,7 +58,9 @@ export function QuickSampleStrip({ onSelectPreset, disabled, compact = false }: 
                 type="button"
                 disabled={disabled}
                 onClick={() => onSelectPreset(preset)}
-                className="zen-focus group grid w-full grid-cols-[34px_1fr_auto] items-center gap-4 border-b border-[var(--fs-border-pale)] py-4 text-left hover:bg-[var(--fs-uv-soft)] disabled:opacity-50 sm:grid-cols-[40px_1fr_auto_auto]"
+                className={`zen-focus group grid w-full grid-cols-[34px_1fr_auto] items-center gap-4 border-b border-[var(--fs-border-pale)] py-4 text-left hover:bg-[var(--fs-uv-soft)] disabled:opacity-50 sm:grid-cols-[40px_1fr_auto_auto] ${
+                  compact ? '' : 'lg:grid-cols-[56px_1fr_180px_130px_110px]'
+                }`}
               >
                 <span className="fs-num text-[14px] font-bold text-[var(--fs-ink-muted)]">
                   {String(index + 1).padStart(2, '0')}
@@ -48,12 +69,19 @@ export function QuickSampleStrip({ onSelectPreset, disabled, compact = false }: 
                   <span className="block text-[16.5px] font-semibold leading-snug text-[var(--fs-ink-strong)]">{preset.label}</span>
                   <span className="mt-0.5 block text-[14.5px] leading-relaxed text-[var(--fs-ink-muted)]">{preset.subtitle}</span>
                 </span>
+                {!compact && RELIEF_BARS[preset.id] && (
+                  <span className="hidden h-9 items-end gap-[4px] lg:flex" aria-hidden="true">
+                    {RELIEF_BARS[preset.id].map(([h, tone], i) => (
+                      <i key={i} className={`w-3 rounded-[2px] ${BAR_TONE[tone]}`} style={{ height: `${h}%` }} />
+                    ))}
+                  </span>
+                )}
                 {expected && (
-                  <span className={`inline-flex h-7 items-center whitespace-nowrap rounded-full px-3 text-[12.5px] font-bold ${expected.tone}`}>
+                  <span className={`inline-flex h-7 items-center justify-self-start whitespace-nowrap rounded-full px-3 text-[12.5px] font-bold ${expected.tone}`}>
                     {expected.label}
                   </span>
                 )}
-                <span className="hidden whitespace-nowrap text-[14.5px] font-semibold text-[var(--fs-brand-ink)] sm:inline">
+                <span className="hidden justify-self-end whitespace-nowrap text-[14.5px] font-semibold text-[var(--fs-brand-ink)] sm:inline">
                   Soi mẫu →
                 </span>
               </button>

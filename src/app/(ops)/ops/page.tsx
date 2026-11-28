@@ -425,21 +425,7 @@ export default function OpsWorkspacePage() {
                   Thoát phiên
                 </button>
               </>
-            ) : (
-              <button
-                type="button"
-                disabled={!sessionChecked || authBusy}
-                onClick={() => void enterAnalystMode()}
-                className="pressable zen-focus inline-flex h-9 items-center gap-1.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-3.5 text-[13px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-50"
-              >
-                {authBusy ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <UserCheck className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-                Vào chế độ Chuyên viên (Analyst #01)
-              </button>
-            )}
+            ) : null /* Chưa đăng nhập: chỉ một nút chính — nút gửi trong cổng xác thực bên dưới. */}
 
             <button
               type="button"

@@ -294,27 +294,31 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* ---------- Khung bàn soi: vạch đo + dấu góc ---------- */
-.fs-stage {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--fs-radius-card);
-  border: 1px solid var(--fs-border-pale);
-  background: radial-gradient(ellipse 70% 60% at 50% 35%, #15131f 0%, var(--fs-canvas) 72%);
-}
+/* ---------- Khung bàn soi: vạch đo + dấu góc ----------
+   Đặt trong @layer components để tiện ích Tailwind (vd. `absolute inset-0`) thắng `position: relative`;
+   nếu để ngoài layer, khung chỉ cao bằng canvas và để lại khoảng trống trên di động. */
+@layer components {
+  .fs-stage {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--fs-radius-card);
+    border: 1px solid var(--fs-border-pale);
+    background: radial-gradient(ellipse 70% 60% at 50% 35%, #15131f 0%, var(--fs-canvas) 72%);
+  }
 
-[data-theme="light"] .fs-stage,
-.fs-stage[data-tone="light"] {
-  background: radial-gradient(ellipse 70% 60% at 50% 35%, #ffffff 0%, var(--fs-surface-subtle) 75%);
-}
+  [data-theme="light"] .fs-stage,
+  .fs-stage[data-tone="light"] {
+    background: radial-gradient(ellipse 70% 60% at 50% 35%, #ffffff 0%, var(--fs-surface-subtle) 75%);
+  }
 
-.fs-stage-corner {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  border-color: var(--fs-border-strong);
-  border-style: solid;
-  pointer-events: none;
+  .fs-stage-corner {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-color: var(--fs-border-strong);
+    border-style: solid;
+    pointer-events: none;
+  }
 }
 
 .fs-ruler {

@@ -99,48 +99,17 @@ export function ShieldPulseHero({
         <circle cx="32" cy="32" r="3" fill={spec.accentVar} />
       </svg>
 
+      {/* Chỉ báo trạng thái (không hiển thị con số nhịp hay đường sóng — Team Lead chốt 28/11 sau finish review). */}
       <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-          <span
-            style={{ color: spec.inkVar }}
-            className="text-[12.5px] font-semibold leading-tight tracking-[-0.01em]"
-          >
-            {spec.labelVi}
-          </span>
-          <span className="font-mono text-[10.5px] tabular-nums text-[var(--fs-ink-muted)]">
-            {spec.durationSec.toFixed(2)}s/nhịp
-          </span>
-        </div>
-
-        <div className="mt-1 flex flex-col items-start gap-0.5 sm:flex-row sm:items-center sm:gap-2">
-          <svg
-            viewBox="0 0 120 24"
-            className="h-4 w-24 shrink-0 overflow-visible sm:w-28"
-            aria-hidden="true"
-          >
-            <path
-              d={spec.wavePath}
-              fill="none"
-              stroke={spec.accentVar}
-              strokeOpacity="0.24"
-              strokeWidth="1.75"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-            <path
-              d={spec.wavePath}
-              fill="none"
-              stroke={spec.accentVar}
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={styles.pulseWave}
-            />
-          </svg>
-          {!compact && (
-            <span className="text-[11.5px] leading-snug text-[var(--fs-ink-muted)]">{spec.sublabelVi}</span>
-          )}
-        </div>
+        <span
+          style={{ color: spec.inkVar }}
+          className="block text-[14px] font-semibold leading-tight tracking-[-0.01em]"
+        >
+          {spec.labelVi}
+        </span>
+        {!compact && (
+          <span className="mt-0.5 block text-[12.5px] leading-snug text-[var(--fs-ink-muted)]">{spec.sublabelVi}</span>
+        )}
       </div>
     </div>
   );

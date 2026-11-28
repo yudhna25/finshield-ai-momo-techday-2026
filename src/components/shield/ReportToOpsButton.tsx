@@ -34,7 +34,7 @@ export function ReportToOpsButton({ verdict }: { verdict: RiskVerdict }) {
   };
 
   return (
-    <div className="rounded-2xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-4 text-[13px]">
+    <div className="rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-5 text-[14px]">
       <p className="flex items-start gap-2.5 leading-relaxed text-[var(--fs-ink-base)]">
         <RadioTower className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-ink-muted)]" aria-hidden="true" />
         <span>

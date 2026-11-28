@@ -128,7 +128,7 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
   if (image) {
     const meta = image.clientImageMeta;
     return (
-      <div className="mt-3">
+      <div>
         <div
           className={`flex items-center gap-3 rounded-[var(--fs-radius-input)] border p-2.5 transition-colors ${
             highlight
@@ -180,7 +180,7 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
   }
 
   return (
-    <div className="mt-3">
+    <div>
       <button
         type="button"
         disabled={disabled || processing}

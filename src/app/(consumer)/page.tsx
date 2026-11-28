@@ -100,6 +100,14 @@ export default function ConsumerShieldPage() {
     setFormKey((k) => k + 1);
   };
 
+  /** Cuộn tới một khối hành động trong cột phải và đặt focus vào nút đầu tiên của nó. */
+  const focusSection = (id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    window.setTimeout(() => el.querySelector<HTMLElement>('button, a[href], input')?.focus({ preventScroll: true }), 450);
+  };
+
   const continueSafely = () => {
     startOver();
     requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' })));
@@ -232,16 +240,21 @@ export default function ConsumerShieldPage() {
                 </Link>
               </p>
             </div>
-            <div className="relative min-h-[320px] lg:col-span-7 lg:min-h-[560px]">
+            <div className="relative h-[400px] sm:h-[440px] lg:col-span-7 lg:h-[min(680px,calc(100dvh-140px))] lg:self-start">
               <ReliefStage
                 loop
+                labelTop={64}
                 className="absolute inset-0"
                 ariaLabel="Minh hoạ bàn soi: bill mẫu 8,5 triệu (hư cấu), vùng số tiền bị sửa nổi khối"
               />
-              <div className="pointer-events-none absolute inset-x-5 top-5 flex items-start justify-between gap-3">
-                <span className="fs-measure">Bàn soi · bill mẫu 8,5 triệu</span>
+              <div className="pointer-events-none absolute inset-x-5 top-5 flex items-start justify-between gap-3 whitespace-nowrap">
+                <span className="fs-measure">
+                  <span className="sm:hidden">Bàn soi</span>
+                  <span className="hidden sm:inline">Bàn soi · bill mẫu 8,5 triệu</span>
+                </span>
                 <span className="fs-measure rounded-md border border-[var(--fs-warn-border)] px-2.5 py-1 text-[var(--fs-warn-ink)]">
-                  Minh hoạ · ảnh hư cấu
+                  <span className="sm:hidden">Minh hoạ · hư cấu</span>
+                  <span className="hidden sm:inline">Minh hoạ · ảnh hư cấu</span>
                 </span>
               </div>
               <div className="absolute bottom-12 left-5 right-5 sm:right-auto">
@@ -370,7 +383,7 @@ export default function ConsumerShieldPage() {
                 policyRules={policyRules}
                 stage={
                   <>
-                    <div className="relative h-[320px] sm:h-[400px] lg:h-[460px]">
+                    <div className="relative h-[400px] sm:h-[420px] lg:h-[460px]">
                       <ReliefStage
                         ref={reliefRef}
                         verdict={verdict}
@@ -410,19 +423,7 @@ export default function ConsumerShieldPage() {
                       {RECEIPT_CHECK_PRIMARY_ACTION_VI}
                     </button>
                   )
-                ) : (
-                  coolingOff && (
-                    <CoolingOffStatus
-                      outcome={coolingOff.outcome}
-                      onOpen={() => setCoolingOff((c) => (c ? { ...c, open: true } : c))}
-                      onStop={() => {
-                        markTourStep('guardian_or_brake');
-                        setCoolingOff((c) => (c ? { ...c, open: false, outcome: 'stopped' } : c));
-                        recordConsumerDecision('STOPPED');
-                      }}
-                    />
-                  )
-                )}
+                ) : null}
                 {verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD && (
                   <>
                     <SafetyLockCard
@@ -435,19 +436,42 @@ export default function ConsumerShieldPage() {
                       }}
                     />
                     {!isReceiptCheck && (
-                      <GuardianCoSign
-                        key={verdict.verdictId}
-                        verdict={verdict}
-                        senderOnCall={Boolean(analysis.lastRequest?.isOnSuspiciousCall)}
-                        presetDemo={isPresetRun}
-                        onEngaged={() => markTourStep('guardian_or_brake')}
-                        onRequested={() => recordConsumerDecision('GUARDIAN_REQUESTED')}
-                      />
+                      <div id="fs-guardian" className="scroll-mt-24">
+                        <GuardianCoSign
+                          key={verdict.verdictId}
+                          verdict={verdict}
+                          senderOnCall={Boolean(analysis.lastRequest?.isOnSuspiciousCall)}
+                          presetDemo={isPresetRun}
+                          onEngaged={() => markTourStep('guardian_or_brake')}
+                          onRequested={() => recordConsumerDecision('GUARDIAN_REQUESTED')}
+                        />
+                      </div>
                     )}
-                    <ReportToOpsButton key={`report-${verdict.verdictId}`} verdict={verdict} />
+                    <div id="fs-report-ops" className="scroll-mt-24">
+                      <ReportToOpsButton key={`report-${verdict.verdictId}`} verdict={verdict} />
+                    </div>
                   </>
                 )}
               </VerdictHeroCard>
+
+              {/* Thanh hành động dính đáy: Dừng chuyển là nút chính; phanh 15 giây chỉ bật từ "Tiếp tục chuyển". */}
+              {!isReceiptCheck && coolingOff && !coolingOff.open && (
+                <CoolingOffStatus
+                  outcome={coolingOff.outcome}
+                  onOpen={() => setCoolingOff((c) => (c ? { ...c, open: true } : c))}
+                  onStop={() => {
+                    markTourStep('guardian_or_brake');
+                    setCoolingOff((c) => (c ? { ...c, open: false, outcome: 'stopped' } : c));
+                    recordConsumerDecision('STOPPED');
+                  }}
+                  onAskGuardian={
+                    verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD ? () => focusSection('fs-guardian') : undefined
+                  }
+                  onReportOps={
+                    verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD ? () => focusSection('fs-report-ops') : undefined
+                  }
+                />
+              )}
 
               <section aria-label="Soi nội dung khác" className="mt-14 grid gap-6 border-t border-[var(--fs-border-pale)] pt-8 lg:grid-cols-12">
                 <div className="lg:col-span-5">{composer(true)}</div>

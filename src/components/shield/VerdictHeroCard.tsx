@@ -236,31 +236,32 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
           {communitySignal && (
             <div
               role="status"
-              className={`rounded-[var(--fs-radius-card)] border p-5 ${
-                communityHot
-                  ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)]'
-                  : 'border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)]'
-              }`}
+              className="rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-5"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[15px] font-bold text-[var(--fs-ink-strong)]">Trí tuệ cộng đồng (ẩn danh)</p>
-                <span className="fs-num inline-flex items-center gap-1.5 text-[12px] text-[var(--fs-ink-muted)]">
-                  <Lock className="h-3.5 w-3.5 text-[var(--fs-safe)]" aria-hidden="true" />
-                  HMAC · không lộ STK
-                </span>
-              </div>
-              <p className="mt-2 text-[15.5px] font-semibold leading-snug text-[var(--fs-ink-strong)]">
-                {communitySignal.title}
+              <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+                <p className="fs-heading min-w-0 text-[17px] text-[var(--fs-ink-strong)]">{communitySignal.title}</p>
                 {communityClusterCount !== null && (
-                  <span className="fs-num ml-2 text-[14px] font-bold">· cụm {communityClusterCount} cảnh báo</span>
+                  <span
+                    className={`fs-num shrink-0 rounded-md border px-2 py-0.5 text-[13px] font-bold ${
+                      communityHot
+                        ? 'border-[var(--fs-danger-border)] text-[var(--fs-danger-ink)]'
+                        : 'border-[var(--fs-warn-border)] text-[var(--fs-warn-ink)]'
+                    }`}
+                  >
+                    cụm {communityClusterCount} cảnh báo
+                  </span>
                 )}
+              </div>
+              <p className="mt-2 break-words text-[14.5px] leading-relaxed text-[var(--fs-ink-base)]">{communitySignal.evidence}</p>
+              <p className="fs-num mt-2.5 inline-flex items-center gap-1.5 text-[12.5px] text-[var(--fs-ink-muted)]">
+                <Lock className="h-3.5 w-3.5 text-[var(--fs-safe)]" aria-hidden="true" />
+                Trí tuệ cộng đồng ẩn danh · HMAC · không lộ STK
               </p>
-              <p className="mt-1 break-words text-[14.5px] leading-relaxed text-[var(--fs-ink-base)]">{communitySignal.evidence}</p>
             </div>
           )}
 
           {verdict.typology === 'FAKE_RECEIPT' && (
-            <p className="flex items-start gap-2.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] p-4 text-[14.5px] leading-relaxed text-[var(--fs-ink-base)]">
+            <p className="flex items-start gap-2.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-4 text-[14.5px] leading-relaxed text-[var(--fs-ink-base)]">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-info)]" aria-hidden="true" />
               <span>
                 Ảnh chụp biên lai không bao giờ đủ để xác nhận tiền đã vào tài khoản. Cách chắc chắn duy nhất là mở trực tiếp
@@ -270,9 +271,9 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
           )}
 
           {matchedPolicies.length > 0 && (
-            <div className="rounded-[var(--fs-radius-card)] border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] p-4 text-[14.5px] text-[var(--fs-ink-base)]">
-              <p className="font-bold text-[var(--fs-ink-strong)]">Đã khớp luật phòng vệ do chuyên viên Ops duyệt</p>
-              <ul className="mt-1.5 list-disc space-y-0.5 pl-5">
+            <div className="rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-5 text-[14.5px] text-[var(--fs-ink-base)]">
+              <p className="fs-heading text-[17px] text-[var(--fs-ink-strong)]">Đã khớp luật phòng vệ do chuyên viên Ops duyệt</p>
+              <ul className="mt-2 list-disc space-y-1 pl-5 marker:text-[var(--fs-brand-ink)]">
                 {matchedPolicies.map((p) => (
                   <li key={p.id}>{p.name}</li>
                 ))}
