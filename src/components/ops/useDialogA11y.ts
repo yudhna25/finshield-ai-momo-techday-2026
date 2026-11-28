@@ -32,6 +32,7 @@ export interface DialogFocusTrapOptions {
   doc?: Document;
   returnFocusTo?: HTMLElement | null;
   shouldRestoreFocus?: () => boolean;
+  resolveReturnFocus?: (previouslyFocused: HTMLElement | null) => HTMLElement | null;
 }
 
 function isFocusableElement(el: HTMLElement, doc: Document): boolean {
@@ -63,6 +64,7 @@ export function attachDialogFocusTrap({
   doc = document,
   returnFocusTo = null,
   shouldRestoreFocus,
+  resolveReturnFocus,
 }: DialogFocusTrapOptions): () => void {
   const activeBefore =
     doc.activeElement && typeof (doc.activeElement as HTMLElement).focus === 'function'
@@ -116,12 +118,15 @@ export function attachDialogFocusTrap({
   return () => {
     doc.removeEventListener('keydown', handleKeyDown);
     if (shouldRestoreFocus && !shouldRestoreFocus()) return;
+    const focusTarget = resolveReturnFocus
+      ? resolveReturnFocus(previouslyFocused)
+      : previouslyFocused;
     if (
-      previouslyFocused &&
-      previouslyFocused.isConnected !== false &&
-      typeof previouslyFocused.focus === 'function'
+      focusTarget &&
+      focusTarget.isConnected !== false &&
+      typeof focusTarget.focus === 'function'
     ) {
-      previouslyFocused.focus();
+      focusTarget.focus();
     }
   };
 }
@@ -129,6 +134,7 @@ export function attachDialogFocusTrap({
 export interface UseDialogA11yOptions {
   returnFocusRef?: RefObject<HTMLElement | null>;
   shouldRestoreFocus?: () => boolean;
+  resolveReturnFocus?: (previouslyFocused: HTMLElement | null) => HTMLElement | null;
 }
 
 /**
@@ -148,6 +154,8 @@ export function useDialogA11y(
   onCloseRef.current = onClose;
   const shouldRestoreRef = useRef(options?.shouldRestoreFocus);
   shouldRestoreRef.current = options?.shouldRestoreFocus;
+  const resolveReturnFocusRef = useRef(options?.resolveReturnFocus);
+  resolveReturnFocusRef.current = options?.resolveReturnFocus;
   const returnFocusRef = options?.returnFocusRef;
 
   useEffect(() => {
@@ -158,6 +166,8 @@ export function useDialogA11y(
       doc: document,
       returnFocusTo: returnFocusRef?.current ?? null,
       shouldRestoreFocus: () => shouldRestoreRef.current?.() ?? true,
+      resolveReturnFocus: (prev) =>
+        resolveReturnFocusRef.current ? resolveReturnFocusRef.current(prev) : prev,
     });
   }, [open, containerRef, returnFocusRef]);
 }

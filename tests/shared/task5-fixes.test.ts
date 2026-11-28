@@ -20,6 +20,12 @@ import {
   resolveOpsViewState,
 } from '@/app/(ops)/ops/ops-session-view';
 import { attachDialogFocusTrap } from '@/components/ops/useDialogA11y';
+import {
+  MANUAL_CHECK_INPUT_SELECTOR,
+  planManualCheckLinkClick,
+  resolveQrCloseFocusTarget,
+  type QrCloseFocusPlan,
+} from '@/components/consumer/qr-camera';
 
 const ROOT = process.cwd();
 
@@ -409,5 +415,296 @@ describe('Task 5 Fix Round 1 — I8: >= 48px touch targets throughout BottomNav 
     expect(shellSrc).toContain('lg:min-h-[40px]');
     expect(tourSrc).toContain('min-h-[48px]');
     expect(tourSrc).toContain('lg:min-h-[40px]');
+  });
+});
+
+describe('Task 5 Fix Round 2 — N1: QR sheet manual-entry link focus restoration', () => {
+  function makeFocusDom(opts: { hasManualInput?: boolean; inputHidden?: boolean } = {}) {
+    interface FakeEl {
+      id: string;
+      tagName: string;
+      hidden: boolean;
+      offsetParent: object | null;
+      isConnected: boolean;
+      attrs: Record<string, string | null>;
+      focus: ReturnType<typeof vi.fn>;
+      getAttribute(name: string): string | null;
+      closest(selector: string): FakeEl | null;
+      querySelectorAll?: (selector: string) => FakeEl[];
+    }
+
+    const body: FakeEl = {
+      id: 'body',
+      tagName: 'BODY',
+      hidden: false,
+      offsetParent: {},
+      isConnected: true,
+      attrs: {},
+      focus: vi.fn(),
+      getAttribute: () => null,
+      closest: () => null,
+    };
+
+    let activeEl: FakeEl = body;
+    const listeners = new Map<string, Set<(e: { key: string; shiftKey?: boolean; defaultPrevented: boolean; preventDefault(): void }) => void>>();
+
+    const createEl = (
+      id: string,
+      tagName: string,
+      elOpts: { tabIndex?: string; ariaHidden?: string; hidden?: boolean } = {},
+    ): FakeEl => {
+      const el: FakeEl = {
+        id,
+        tagName,
+        hidden: Boolean(elOpts.hidden),
+        offsetParent: elOpts.hidden ? null : {},
+        isConnected: true,
+        attrs: {
+          tabindex: elOpts.tabIndex ?? null,
+          'aria-hidden': elOpts.ariaHidden ?? null,
+        },
+        focus: vi.fn(() => {
+          activeEl = el;
+        }),
+        getAttribute(name: string) {
+          return this.attrs[name] ?? null;
+        },
+        closest(selector: string) {
+          if (selector === '[aria-hidden="true"]' && this.attrs['aria-hidden'] === 'true') return this;
+          if (selector === '[hidden]' && this.hidden) return this;
+          return null;
+        },
+      };
+      return el;
+    };
+
+    const opener = createEl('bottom-nav-qr', 'BUTTON');
+    const closeBtn = createEl('qr-close', 'BUTTON');
+    const manualLink = createEl('qr-manual-link', 'A');
+    const dialog = createEl('qr-dialog', 'DIV');
+    dialog.querySelectorAll = () => [closeBtn, manualLink];
+
+    const manualInput = opts.hasManualInput
+      ? createEl('manual-check-textarea', 'TEXTAREA', { hidden: opts.inputHidden })
+      : null;
+
+    const doc = {
+      get activeElement() {
+        return activeEl;
+      },
+      querySelector(selector: string) {
+        if (selector === MANUAL_CHECK_INPUT_SELECTOR) return manualInput;
+        return null;
+      },
+      addEventListener(
+        type: string,
+        fn: (e: { key: string; shiftKey?: boolean; defaultPrevented: boolean; preventDefault(): void }) => void,
+      ) {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type)!.add(fn);
+      },
+      removeEventListener(
+        type: string,
+        fn: (e: { key: string; shiftKey?: boolean; defaultPrevented: boolean; preventDefault(): void }) => void,
+      ) {
+        listeners.get(type)?.delete(fn);
+      },
+      /** Simulate browser resetting activeElement to BODY when the dialog unmounts. */
+      unmountDialog() {
+        dialog.isConnected = false;
+        closeBtn.isConnected = false;
+        manualLink.isConnected = false;
+        if (activeEl === closeBtn || activeEl === manualLink || activeEl === dialog) {
+          activeEl = body;
+        }
+      },
+    };
+
+    return {
+      body,
+      opener,
+      closeBtn,
+      manualLink,
+      dialog,
+      manualInput,
+      doc,
+      unmountDialog: () => doc.unmountDialog(),
+      getActive: () => activeEl,
+    };
+  }
+
+  it('Case 1 (normal dismiss): restores focus to the QR opener button when closed normally', () => {
+    const dom = makeFocusDom({ hasManualInput: true });
+    dom.opener.focus();
+
+    const closePlan: { current: QrCloseFocusPlan } = { current: 'restore-opener' };
+    const cleanup = attachDialogFocusTrap({
+      container: dom.dialog as unknown as HTMLElement,
+      onClose: () => {},
+      doc: dom.doc as unknown as Document,
+      returnFocusTo: dom.opener as unknown as HTMLElement,
+      shouldRestoreFocus: () => closePlan.current !== 'skip-restore',
+      resolveReturnFocus: (prev) =>
+        resolveQrCloseFocusTarget(closePlan.current, prev, dom.doc as unknown as Document),
+    });
+
+    expect(dom.getActive()).toBe(dom.closeBtn);
+
+    // Normal dismiss (Escape / X / backdrop) unmounts dialog -> cleanup must restore opener
+    dom.unmountDialog();
+    expect(dom.getActive()).toBe(dom.body);
+    cleanup();
+    expect(dom.getActive()).toBe(dom.opener);
+  });
+
+  it('Case 2 (manual link while already on /kiem-tra): focuses manual input, falls back to opener if input absent, and restores opener on Ctrl+click', () => {
+    // 2a: Normal click on /kiem-tra with manual textarea mounted -> preventDefault + focus textarea
+    const samePage = planManualCheckLinkClick('/kiem-tra', { button: 0 });
+    expect(samePage).toEqual({ focusPlan: 'focus-manual-input', preventDefault: true });
+    expect(planManualCheckLinkClick('/kiem-tra/', { button: 0 })).toEqual({
+      focusPlan: 'focus-manual-input',
+      preventDefault: true,
+    });
+
+    const domWithInput = makeFocusDom({ hasManualInput: true });
+    domWithInput.opener.focus();
+    const planRef: { current: QrCloseFocusPlan } = { current: 'restore-opener' };
+    const cleanupWithInput = attachDialogFocusTrap({
+      container: domWithInput.dialog as unknown as HTMLElement,
+      onClose: () => {},
+      doc: domWithInput.doc as unknown as Document,
+      returnFocusTo: domWithInput.opener as unknown as HTMLElement,
+      shouldRestoreFocus: () => planRef.current !== 'skip-restore',
+      resolveReturnFocus: (prev) =>
+        resolveQrCloseFocusTarget(planRef.current, prev, domWithInput.doc as unknown as Document),
+    });
+
+    domWithInput.manualLink.focus();
+    planRef.current = samePage.focusPlan;
+    domWithInput.unmountDialog();
+    expect(domWithInput.getActive()).toBe(domWithInput.body);
+    cleanupWithInput();
+    expect(domWithInput.getActive()).toBe(domWithInput.manualInput);
+
+    // 2b: Same page /kiem-tra when manual textarea is temporarily unmounted (e.g. mid-analysis) -> fallback to opener (never BODY)
+    const domNoInput = makeFocusDom({ hasManualInput: false });
+    domNoInput.opener.focus();
+    const fallbackPlanRef: { current: QrCloseFocusPlan } = { current: 'restore-opener' };
+    const cleanupNoInput = attachDialogFocusTrap({
+      container: domNoInput.dialog as unknown as HTMLElement,
+      onClose: () => {},
+      doc: domNoInput.doc as unknown as Document,
+      returnFocusTo: domNoInput.opener as unknown as HTMLElement,
+      shouldRestoreFocus: () => fallbackPlanRef.current !== 'skip-restore',
+      resolveReturnFocus: (prev) =>
+        resolveQrCloseFocusTarget(fallbackPlanRef.current, prev, domNoInput.doc as unknown as Document),
+    });
+
+    domNoInput.manualLink.focus();
+    fallbackPlanRef.current = samePage.focusPlan;
+    domNoInput.unmountDialog();
+    cleanupNoInput();
+    expect(domNoInput.getActive()).toBe(domNoInput.opener);
+
+    // 2b-hidden: Manual textarea present in DOM but hidden -> still falls back to opener (never BODY)
+    const domHiddenInput = makeFocusDom({ hasManualInput: true, inputHidden: true });
+    domHiddenInput.opener.focus();
+    const hiddenPlanRef: { current: QrCloseFocusPlan } = { current: 'restore-opener' };
+    const cleanupHiddenInput = attachDialogFocusTrap({
+      container: domHiddenInput.dialog as unknown as HTMLElement,
+      onClose: () => {},
+      doc: domHiddenInput.doc as unknown as Document,
+      returnFocusTo: domHiddenInput.opener as unknown as HTMLElement,
+      shouldRestoreFocus: () => hiddenPlanRef.current !== 'skip-restore',
+      resolveReturnFocus: (prev) =>
+        resolveQrCloseFocusTarget(hiddenPlanRef.current, prev, domHiddenInput.doc as unknown as Document),
+    });
+    domHiddenInput.manualLink.focus();
+    hiddenPlanRef.current = samePage.focusPlan;
+    domHiddenInput.unmountDialog();
+    cleanupHiddenInput();
+    expect(domHiddenInput.getActive()).toBe(domHiddenInput.opener);
+
+    // 2c: Ctrl/Cmd/Shift/Alt/middle-click opens new tab without navigating current tab -> do NOT preventDefault, restore opener (never BODY)
+    for (const modEvent of [
+      { ctrlKey: true, button: 0 },
+      { metaKey: true, button: 0 },
+      { shiftKey: true, button: 0 },
+      { altKey: true, button: 0 },
+      { button: 1 },
+      { button: 0, nativeEvent: { which: 2 } },
+      { button: 0, currentTarget: { getAttribute: (n: string) => (n === 'target' ? '_blank' : null) } },
+      { button: 0, currentTarget: { hasAttribute: (n: string) => n === 'download' } },
+    ]) {
+      expect(planManualCheckLinkClick('/', modEvent)).toEqual({
+        focusPlan: 'restore-opener',
+        preventDefault: false,
+      });
+      expect(planManualCheckLinkClick('/kiem-tra', modEvent)).toEqual({
+        focusPlan: 'restore-opener',
+        preventDefault: false,
+      });
+    }
+
+    const domCtrlClick = makeFocusDom({ hasManualInput: true });
+    domCtrlClick.opener.focus();
+    const ctrlPlanRef: { current: QrCloseFocusPlan } = { current: 'restore-opener' };
+    const cleanupCtrl = attachDialogFocusTrap({
+      container: domCtrlClick.dialog as unknown as HTMLElement,
+      onClose: () => {},
+      doc: domCtrlClick.doc as unknown as Document,
+      returnFocusTo: domCtrlClick.opener as unknown as HTMLElement,
+      shouldRestoreFocus: () => ctrlPlanRef.current !== 'skip-restore',
+      resolveReturnFocus: (prev) =>
+        resolveQrCloseFocusTarget(ctrlPlanRef.current, prev, domCtrlClick.doc as unknown as Document),
+    });
+
+    domCtrlClick.manualLink.focus();
+    ctrlPlanRef.current = planManualCheckLinkClick('/', { ctrlKey: true, button: 0 }).focusPlan;
+    domCtrlClick.unmountDialog();
+    cleanupCtrl();
+    expect(domCtrlClick.getActive()).toBe(domCtrlClick.opener);
+  });
+
+  it('Case 3 (manual link when navigating away from another route): skips restoring focus to old opener and allows Next.js navigation', () => {
+    for (const route of ['/', '/toi', '/tu-ve', '/ops']) {
+      const navPlan = planManualCheckLinkClick(route, { button: 0 });
+      expect(navPlan).toEqual({ focusPlan: 'skip-restore', preventDefault: false });
+    }
+
+    const domNav = makeFocusDom({ hasManualInput: false });
+    domNav.opener.focus();
+    const navPlanRef: { current: QrCloseFocusPlan } = { current: 'restore-opener' };
+    const cleanupNav = attachDialogFocusTrap({
+      container: domNav.dialog as unknown as HTMLElement,
+      onClose: () => {},
+      doc: domNav.doc as unknown as Document,
+      returnFocusTo: domNav.opener as unknown as HTMLElement,
+      shouldRestoreFocus: () => navPlanRef.current !== 'skip-restore',
+      resolveReturnFocus: (prev) =>
+        resolveQrCloseFocusTarget(navPlanRef.current, prev, domNav.doc as unknown as Document),
+    });
+
+    domNav.opener.focus.mockClear();
+    domNav.manualLink.focus();
+    navPlanRef.current = planManualCheckLinkClick('/', { button: 0 }).focusPlan;
+    domNav.unmountDialog();
+    cleanupNav();
+
+    // Must NOT bounce focus back to the departing route's opener button
+    expect(domNav.opener.focus).not.toHaveBeenCalled();
+    expect(domNav.getActive()).not.toBe(domNav.opener);
+  });
+
+  it('wires manual input marker in UniversalShieldBox and route/modifier-aware focus plan in QrScannerSheet', () => {
+    const boxSrc = readFileSync(join(ROOT, 'src/components/consumer/UniversalShieldBox.tsx'), 'utf8');
+    const sheetSrc = readFileSync(join(ROOT, 'src/components/consumer/QrScannerSheet.tsx'), 'utf8');
+
+    expect(boxSrc).toContain('data-manual-check-input="true"');
+    expect(sheetSrc).toContain('usePathname');
+    expect(sheetSrc).toContain('planManualCheckLinkClick');
+    expect(sheetSrc).toContain('resolveQrCloseFocusTarget');
+    expect(sheetSrc).toContain('resolveReturnFocus');
+    expect(sheetSrc).not.toContain('navigatingAwayRef.current = true');
   });
 });

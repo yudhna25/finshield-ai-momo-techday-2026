@@ -113,6 +113,7 @@ export function UniversalShieldBox({
 
       <textarea
         id={`${ids}-content`}
+        data-manual-check-input="true"
         value={values.content}
         onChange={(e) => set('content', e.target.value)}
         onKeyDown={(e) => {

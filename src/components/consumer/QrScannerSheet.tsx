@@ -2,17 +2,21 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Camera, ImagePlus, LoaderCircle, QrCode, RefreshCw, X } from 'lucide-react';
 import { useDialogA11y } from '@/components/ops/useDialogA11y';
 import {
+  MANUAL_CHECK_PATH,
   QR_FRAME_MAX_DIMENSION,
   QR_SCAN_INTERVAL_MS,
   checkHrefForPayload,
   describeCameraError,
   detectQrCameraEnv,
   pickDecoder,
+  planManualCheckLinkClick,
+  resolveQrCloseFocusTarget,
   stopMediaStream,
+  type QrCloseFocusPlan,
   type QrDecoderKind,
 } from './qr-camera';
 
@@ -48,6 +52,7 @@ const ACCEPT_QR_IMAGE = 'image/jpeg,image/png,image/webp';
  */
 export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheetProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const dialogRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -55,7 +60,7 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
   const streamRef = useRef<MediaStream | null>(null);
   const intervalRef = useRef<number | null>(null);
   const handledPayloadRef = useRef(false);
-  const navigatingAwayRef = useRef(false);
+  const closeFocusPlanRef = useRef<QrCloseFocusPlan>('restore-opener');
 
   const [status, setStatus] = useState<SheetStatus>({ kind: 'starting' });
   const [uploadBusy, setUploadBusy] = useState(false);
@@ -74,14 +79,35 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
     }
   }, []);
 
+  const closeWithPlan = useCallback(
+    (plan: QrCloseFocusPlan) => {
+      closeFocusPlanRef.current = plan;
+      stopCamera();
+      onClose();
+    },
+    [onClose, stopCamera],
+  );
+
   const handleClose = useCallback(() => {
-    stopCamera();
-    onClose();
-  }, [onClose, stopCamera]);
+    closeWithPlan('restore-opener');
+  }, [closeWithPlan]);
+
+  // Khoá cuộn nền khi sheet mở (đặt trước useDialogA11y để nhả cuộn trước khi trả focus vào ô nhập).
+  useEffect(() => {
+    if (!open) return;
+    closeFocusPlanRef.current = 'restore-opener';
+    const prev = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = 'hidden';
+    return () => {
+      document.documentElement.style.overflow = prev;
+    };
+  }, [open]);
 
   useDialogA11y(open, handleClose, dialogRef, {
     returnFocusRef,
-    shouldRestoreFocus: () => !navigatingAwayRef.current,
+    shouldRestoreFocus: () => closeFocusPlanRef.current !== 'skip-restore',
+    resolveReturnFocus: (previouslyFocused) =>
+      resolveQrCloseFocusTarget(closeFocusPlanRef.current, previouslyFocused, document),
   });
 
   const navigateWithPayload = useCallback(
@@ -90,26 +116,14 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
       try {
         const href = checkHrefForPayload(rawText);
         handledPayloadRef.current = true;
-        navigatingAwayRef.current = true;
-        stopCamera();
-        onClose();
+        closeWithPlan('skip-restore');
         router.push(href);
       } catch (err) {
         setUploadError(err instanceof Error ? err.message : 'Mã QR không hợp lệ.');
       }
     },
-    [onClose, router, stopCamera],
+    [closeWithPlan, router],
   );
-
-  // Khoá cuộn nền khi sheet mở.
-  useEffect(() => {
-    if (!open) return;
-    const prev = document.documentElement.style.overflow;
-    document.documentElement.style.overflow = 'hidden';
-    return () => {
-      document.documentElement.style.overflow = prev;
-    };
-  }, [open]);
 
   // Khởi động camera + vòng giải mã ~8 khung/giây + dừng ngay khi đóng hoặc tab ẩn.
   useEffect(() => {
@@ -415,10 +429,15 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
           </button>
 
           <Link
-            href="/kiem-tra"
-            onClick={() => {
-              navigatingAwayRef.current = true;
-              handleClose();
+            href={MANUAL_CHECK_PATH}
+            onClick={(e) => {
+              const currentPath =
+                pathname ?? (typeof window !== 'undefined' ? window.location.pathname : null);
+              const action = planManualCheckLinkClick(currentPath, e, MANUAL_CHECK_PATH);
+              if (action.preventDefault) {
+                e.preventDefault();
+              }
+              closeWithPlan(action.focusPlan);
             }}
             className="zen-focus inline-flex min-h-[48px] items-center justify-center text-base font-medium text-[var(--fs-ink-muted)] underline underline-offset-4 hover:text-[var(--fs-ink-strong)]"
           >

@@ -89,3 +89,107 @@ export function describeCameraError(err: unknown): string {
   }
   return 'Chưa mở được máy ảnh lúc này. Bạn có thể chọn ảnh mã QR từ thư viện để kiểm tra ngay.';
 }
+
+export const MANUAL_CHECK_PATH = '/kiem-tra';
+export const MANUAL_CHECK_INPUT_SELECTOR = 'textarea[data-manual-check-input="true"]:not([disabled])';
+
+export type QrCloseFocusPlan = 'restore-opener' | 'focus-manual-input' | 'skip-restore';
+
+export interface ManualLinkClickEventLike {
+  defaultPrevented?: boolean;
+  button?: number;
+  metaKey?: boolean;
+  ctrlKey?: boolean;
+  shiftKey?: boolean;
+  altKey?: boolean;
+  nativeEvent?: { which?: number } | null;
+  currentTarget?: {
+    getAttribute?(name: string): string | null;
+    hasAttribute?(name: string): boolean;
+  } | null;
+}
+
+export interface ManualLinkActionResult {
+  focusPlan: QrCloseFocusPlan;
+  preventDefault: boolean;
+}
+
+export function normalizePathname(pathname: string | null | undefined): string {
+  if (!pathname) return '/';
+  const trimmed = pathname.replace(/\/+$/, '');
+  return trimmed || '/';
+}
+
+/**
+ * Khớp điều kiện bỏ qua điều hướng nội trang của `next/link`:
+ * khi người dùng Ctrl/Cmd/Shift/Alt+click, bấm chuột giữa, có `target !== "_self"`, `download` hoặc `defaultPrevented`,
+ * trình duyệt tự xử lý (ví dụ mở tab mới) và tab hiện tại KHÔNG chuyển trang.
+ */
+export function isModifiedLinkClick(event: ManualLinkClickEventLike): boolean {
+  if (event.defaultPrevented) return true;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return true;
+  if (typeof event.button === 'number' && event.button !== 0) return true;
+  if (event.nativeEvent?.which === 2) return true;
+  const target = event.currentTarget?.getAttribute?.('target');
+  if (target && target !== '_self') return true;
+  if (event.currentTarget?.hasAttribute?.('download')) return true;
+  return false;
+}
+
+/**
+ * Quyết định hướng trả focus khi người dùng chọn lối nhập tay "Hoặc dán nội dung / tải ảnh tại tab Kiểm tra":
+ * - Bấm có phím bổ trợ / mở tab mới: không chặn mặc định, trả focus về nút mở hộp QR ở tab hiện tại.
+ * - Đang ở sẵn `/kiem-tra`: chặn điều hướng thừa, đóng hộp và đặt focus vào ô nhập tay (hoặc trả về nút mở nếu ô nhập chưa hiện).
+ * - Đang ở trang khác: cho phép Next.js chuyển sang `/kiem-tra` và không kéo focus ngược về nút mở của trang cũ.
+ */
+export function planManualCheckLinkClick(
+  currentPathname: string | null | undefined,
+  event: ManualLinkClickEventLike,
+  targetPath: string = MANUAL_CHECK_PATH,
+): ManualLinkActionResult {
+  if (isModifiedLinkClick(event)) {
+    return { focusPlan: 'restore-opener', preventDefault: false };
+  }
+  if (normalizePathname(currentPathname) === normalizePathname(targetPath)) {
+    return { focusPlan: 'focus-manual-input', preventDefault: true };
+  }
+  return { focusPlan: 'skip-restore', preventDefault: false };
+}
+
+export function findManualCheckInput(
+  doc: Pick<Document, 'querySelector'>,
+): HTMLElement | null {
+  const el = doc.querySelector<HTMLElement>(MANUAL_CHECK_INPUT_SELECTOR);
+  if (!el) return null;
+  if (el.isConnected === false) return null;
+  if (el.hidden === true) return null;
+  if (el.getAttribute?.('aria-hidden') === 'true') return null;
+  if (el.getAttribute?.('tabindex') === '-1') return null;
+  if (typeof el.closest === 'function' && (el.closest('[aria-hidden="true"]') || el.closest('[hidden]'))) {
+    return null;
+  }
+  if (typeof window !== 'undefined' && typeof window.getComputedStyle === 'function') {
+    try {
+      const style = window.getComputedStyle(el);
+      if (style.display === 'none' || style.visibility === 'hidden') return null;
+    } catch {
+      // Ignore synthetic elements in unit tests.
+    }
+  }
+  if (typeof el.focus !== 'function') return null;
+  return el;
+}
+
+export function resolveQrCloseFocusTarget(
+  plan: QrCloseFocusPlan,
+  previouslyFocused: HTMLElement | null,
+  doc: Pick<Document, 'querySelector'>,
+): HTMLElement | null {
+  if (plan === 'skip-restore') {
+    return null;
+  }
+  if (plan === 'focus-manual-input') {
+    return findManualCheckInput(doc) ?? previouslyFocused;
+  }
+  return previouslyFocused;
+}
