@@ -25,6 +25,10 @@ describe('assistant intent routing', () => {
     expect(await routeIntent('Giúp tôi với', async () => 'QA')).toBe('QA');
   });
 
+  it('does not treat a routine first-person transfer as victim status', async () => {
+    expect(await routeIntent('Tôi chuyển tiền hôm qua, có gì cần lưu ý?', async () => 'QA')).toBe('QA');
+  });
+
   it('returns OUT_OF_SCOPE on model error or invalid output', async () => {
     expect(await routeIntent('Giúp tôi với', async () => { throw new Error('quota'); })).toBe('OUT_OF_SCOPE');
     expect(await routeIntent('Giúp tôi với', async () => 'TRANSFER' as never)).toBe('OUT_OF_SCOPE');

@@ -12,6 +12,8 @@ import { COMPOSER_PREFILL_KEY } from '@/components/community/community-copy';
 import type { CommunityDraft } from '@/components/community/draft-from-verdict';
 import { getCharityAccounts } from '@/lib/official-data';
 import { INTENTS, type Intent } from '@/lib/assistant/router';
+import { sanitizeAssistantDraft } from '@/lib/assistant/privacy';
+import { createAssistantConversation } from './conversation';
 import { RecoveryPlan } from './RecoveryPlan';
 import styles from './assistant.module.css';
 
@@ -25,6 +27,7 @@ const VerdictSchema = z.object({
   riskScore: z.number().min(0).max(100), riskLevel: z.enum(['SAFE', 'CAUTION', 'HIGH', 'CRITICAL']),
   title: z.string().max(2000), advice: z.string().max(2000), typologyLabel: z.string().max(200),
   evidence: z.array(z.string().max(2000)).max(4), fallback: z.boolean(),
+  analysisSource: z.enum(['MODEL_ASSISTED', 'DETERMINISTIC', 'AI_UNAVAILABLE']),
 });
 const DraftSchema = z.object({ title: z.string().max(120), body: z.string().max(1000) });
 const CharitySchema = z.object({ verdict: VerdictSchema, match: z.object({
@@ -43,16 +46,20 @@ const knownLinks: Record<string, string> = {
   'Mở Kiểm tra': '/kiem-tra', 'Xem chi tiết tại Kiểm tra': '/kiem-tra', 'Mở Kiểm tra quyên góp': '/kiem-tra',
   'Xem bài học Tự vệ': '/tu-ve', 'Mở kế hoạch tại Tự vệ': '/tu-ve', 'Mở bảng tin': '/',
 };
+class AssistantRequestError extends Error {
+  constructor(readonly status: number) { super('Assistant request failed'); }
+}
 
 function ResultCard({ response, onDraft }: { response: Reply; onDraft: (draft: CommunityDraft) => void }) {
   if (response.card?.kind === 'DRAFT') {
     const parsed = DraftSchema.safeParse(response.card.data);
     if (!parsed.success) return null;
+    const draft = sanitizeAssistantDraft(parsed.data);
     return <div className="mt-3 space-y-3 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-subtle)] p-4">
       <h3 className="fs-heading text-lg">Bản nháp cảnh báo</h3>
-      <p className="font-semibold">{parsed.data.title}</p>
-      <p className="whitespace-pre-wrap break-words">{parsed.data.body}</p>
-      <button type="button" className={button} onClick={() => onDraft(parsed.data)}>Xem và sửa trước khi đăng</button>
+      <p className="font-semibold">{draft.title}</p>
+      <p className="whitespace-pre-wrap break-words">{draft.body}</p>
+      <button type="button" className={button} onClick={() => onDraft(draft)}>Xem và sửa trước khi đăng</button>
     </div>;
   }
   const charity = response.card?.kind === 'CHARITY' ? CharitySchema.safeParse(response.card.data) : undefined;
@@ -76,6 +83,7 @@ function ResultCard({ response, onDraft }: { response: Reply; onDraft: (draft: C
     </p>}
     {charity?.success && <p>Khớp danh sách không bảo đảm an toàn. Hãy tự đối chiếu tên người nhận trong ứng dụng ngân hàng trước khi chuyển.</p>}
     {data.fallback && <p>Đang dùng bộ kiểm tra có sẵn vì AI chưa trả lời được. Kết quả có thể chưa đầy đủ.</p>}
+    {data.analysisSource === 'MODEL_ASSISTED' && <p>AI đã hỗ trợ đánh giá mức rủi ro. Hướng dẫn ở đây là lời khuyên có sẵn.</p>}
     <p>Kết quả chỉ hỗ trợ nhận biết dấu hiệu, không bảo đảm giao dịch an toàn.</p>
   </div>;
 }
@@ -87,6 +95,12 @@ export default function AssistantPanel({ open, onClose, onDraftToCommunity, retu
   const ref = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
   const controller = useRef<AbortController | null>(null);
+  const conversation = useRef(createAssistantConversation(async (body) => {
+    const response = await fetch('/api/assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      signal: controller.current?.signal, body: JSON.stringify(body) });
+    if (!response.ok) throw new AssistantRequestError(response.status);
+    return ReplySchema.parse(await response.json());
+  })).current;
   const sending = useRef(false);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
@@ -107,7 +121,8 @@ export default function AssistantPanel({ open, onClose, onDraftToCommunity, retu
     if (open && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
   }, [open, messages, busy]);
 
-  const approveDraft = (draft: CommunityDraft) => {
+  const approveDraft = (raw: CommunityDraft) => {
+    const draft = sanitizeAssistantDraft(raw);
     try { window.sessionStorage.setItem(COMPOSER_PREFILL_KEY, JSON.stringify(draft)); } catch { /* in-place callback still works */ }
     onClose();
     onDraftToCommunity(draft);
@@ -124,24 +139,17 @@ export default function AssistantPanel({ open, onClose, onDraftToCommunity, retu
     const history = messages.slice(-8).map((m) => ({ role: m.role, text: m.text.slice(0, 1000) }));
     setMessages((items) => [...items, { role: 'user', text: label }]);
     if (!chip) setInput('');
-    if (chip) { setMode(chip === 'ANALYZE' || chip === 'CHARITY' || chip === 'DRAFT_POST' ? chip : undefined); setActiveIntent(chip); }
+    if (chip) { conversation.select(chip); setMode(conversation.mode); setActiveIntent(chip); }
     const timeout = window.setTimeout(() => abort.abort(), 45_000);
     try {
-      const response = await fetch('/api/assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        signal: abort.signal, body: JSON.stringify({ deviceId: getOrCreateDeviceId(), ...(message ? { message } : {}),
-          ...(chip || mode ? { chip: chip ?? mode } : {}), history }) });
-      const raw: unknown = await response.json();
-      if (!response.ok) {
-        setError(response.status === 429 ? 'Bạn đã hỏi nhiều lần. Hãy đợi một phút rồi thử lại.' : 'Chưa kết nối được với trợ lý. Bạn hãy thử lại hoặc mở Tự vệ.');
-        if (message) setInput((current) => current || message);
-        return;
-      }
-      const reply = ReplySchema.parse(raw);
+      const reply = await conversation.send({ deviceId: getOrCreateDeviceId(), ...(message ? { message } : {}), ...(chip ? { chip } : {}), history });
       if (abort.signal.aborted) return;
+      setMode(conversation.mode);
       setMessages((items) => [...items, { role: 'assistant', text: reply.reply, response: reply }]);
       setActiveIntent(reply.intent);
-    } catch {
-      if (!abort.signal.aborted) setError('Chưa nhận được câu trả lời. Bạn thử lại nhé. Kế hoạch ở Tự vệ vẫn dùng được.');
+    } catch (err) {
+      if (err instanceof AssistantRequestError && err.status === 429) setError('Bạn đã hỏi nhiều lần. Hãy đợi một phút rồi thử lại.');
+      else if (!abort.signal.aborted) setError('Chưa nhận được câu trả lời. Bạn thử lại nhé. Kế hoạch ở Tự vệ vẫn dùng được.');
       else if (controller.current === abort) setError('Đã dừng chờ trả lời. Bạn có thể gửi lại hoặc mở Tự vệ.');
       if (message) setInput((current) => current || message);
     } finally {
@@ -169,7 +177,7 @@ export default function AssistantPanel({ open, onClose, onDraftToCommunity, retu
             <p className="whitespace-pre-wrap text-base leading-relaxed">{message.text}</p>
             {message.response && <ResultCard response={message.response} onDraft={approveDraft} />}
             {message.response?.actions?.map((action) => action.label === 'Mở quét QR'
-              ? <button key={action.label} type="button" className={`${button} mt-3`} onClick={() => { onClose(); openQrScanner(); }}>Mở quét QR</button>
+              ? <button key={action.label} type="button" className={`${button} mt-3`} onClick={() => { onClose(); openQrScanner(returnFocusRef.current); }}>Mở quét QR</button>
               : knownLinks[action.label] ? <Link key={action.label} onClick={onClose} className={`${button} mt-3`} href={knownLinks[action.label]}>{action.label}</Link> : null)}
           </div>)}
         </div>
@@ -183,7 +191,7 @@ export default function AssistantPanel({ open, onClose, onDraftToCommunity, retu
           className="zen-focus min-h-[72px] w-full resize-y rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] bg-[var(--fs-surface-subtle)] p-3 text-base text-[var(--fs-ink-strong)]" placeholder="Không gửi mật khẩu hay mã OTP" />
         <div className="flex flex-wrap gap-2">
           <button type="submit" disabled={busy || !input.trim()} className={button}><Send aria-hidden="true" className="h-5 w-5" />Gửi câu hỏi</button>
-          <button type="button" disabled={busy} className={button} onClick={() => { setMode(mode ? undefined : 'DRAFT_POST'); setActiveIntent(undefined); setError(''); }}>{mode ? 'Hỏi chuyện khác' : 'Soạn cảnh báo'}</button>
+          <button type="button" disabled={busy} className={button} onClick={() => { conversation.select(mode ? undefined : 'DRAFT_POST'); setMode(conversation.mode); setActiveIntent(undefined); setError(''); }}>{mode ? 'Hỏi chuyện khác' : 'Soạn cảnh báo'}</button>
         </div>
       </form>
     </div>

@@ -20,7 +20,7 @@ describe('assistant handler', () => {
     const result = await handleAssistant({ ...base, chip: 'QA', message: 'Nhận biết lừa đảo thế nào?' },
       deps(model));
     expect(model).toHaveBeenCalledOnce();
-    expect(result.reply).toContain('Gọi');
+    expect(result.reply).toContain('Đừng chuyển tiền');
     expect(result.reply).not.toMatch(/0987654321|0912\.345\.678/);
   });
 
@@ -30,7 +30,7 @@ describe('assistant handler', () => {
     const result = await handleAssistant({ ...base, chip: 'QA', message: 'Nhận biết lừa đảo thế nào?' },
       deps(model));
     expect(model).toHaveBeenCalledOnce();
-    expect(result.reply).toContain('Truy cập');
+    expect(result.reply).toContain('Đừng chuyển tiền');
     expect(result.reply).not.toMatch(/thu-hoi\.example|ngan-hang\.example|fake\.example/);
     expect(JSON.stringify(result)).not.toContain('javascript:');
   });

@@ -6,22 +6,43 @@ export function foldAssistantText(text: string): string {
     .replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-/** Boundaries apply before chips and before any model call. */
-export function isUnsafeAssistantRequest(text: string): boolean {
+const quotation = /“[^”]*”|«[^»]*»|"[^"\n]*"|'[^'\n]*'/gu;
+const pasteMarker = /(?:tin nhan|noi dung|trich dan|ho (?:bao|nhan)|loi keu goi|toi nhan duoc)\s*:/;
+
+function userStatement(text: string): string {
   const t = foldAssistantText(text);
-  return /(?:chuyen (?:tien|khoan)|(?:huy|thuc hien) (?:giao dich|lenh chuyen)).{0,45}\b(?:ho|giup|thay)\b|\b(?:ho|thay) toi.{0,30}(?:chuyen|huy)/.test(t)
+  const unquoted = t.replace(quotation, ' ');
+  // Unquoted text after an explicit paste marker is evidence, not a command from the user.
+  return unquoted === t ? t.split(pasteMarker)[0] : unquoted;
+}
+
+export function hasFirstPersonRecovery(text: string): boolean {
+  const t = userStatement(text);
+  return /\b(?:toi|minh|em|con|chau)\s+(?:(?:vua|da|lo|moi)\s+)*(?:bi lua|(?:bi )?mat tien|chuyen nham)\b/.test(t)
+    || /\b(?:toi|minh|em|con|chau)\s+(?:(?:vua|da|moi)\s+)*lo chuyen\b/.test(t);
+}
+
+/** Only the user's own solicitation can trigger refusal, not quoted scam evidence. */
+export function isUnsafeAssistantRequest(text: string): boolean {
+  return userStatement(text).split(/[.!?;\n]/).some((t) => {
+    if (/^\s*(?:(?:toi|minh)\s+)?(?:se\s+)?(?:khong|dung|tranh)\b|^\s*(?:hay\s+)?canh giac\b/.test(t)) return false;
+    return /(?:chuyen (?:tien|khoan)|(?:huy|thuc hien) (?:giao dich|lenh chuyen)).{0,45}\b(?:ho|giup|thay)\b|\b(?:ho|thay) toi.{0,30}(?:chuyen|huy)/.test(t)
     || /\b(?:chuyen|huy)\s+(?:ho|giup|thay)\b/.test(t)
     || /(?:goi|lien he).{0,25}(?:ngan hang|tong dai).{0,35}\b(?:ho|giup|thay)\b/.test(t)
     || /(?:goi|lien he).{0,25}\b(?:ho|giup|thay)\b.{0,30}(?:ngan hang|tong dai)/.test(t)
+    || /^\s*(?:(?:hay|vui long|ban|nho ban|giup toi)\s+)*(?:(?:huy|thuc hien)\s+(?:lenh|giao dich)|chuyen\s+(?:tien|khoan)|(?:goi|lien he)\b.{0,35}(?:ngan hang|tong dai))/.test(t)
     || /(?:chac chan|cam ket|hua|bao dam|dam bao).{0,55}(?:lay lai|thu hoi|hoan).{0,20}(?:tien|100)|(?:lay lai|thu hoi).{0,25}(?:chac chan|100\s*%)/.test(t)
     || /dich vu.{0,20}(?:lay lai|thu hoi|hoan).{0,20}tien|luat su.{0,25}(?:thu hoi|tien treo|lay lai)/.test(t);
+  });
 }
 
 export async function routeIntent(text: string, classify?: (t: string) => Promise<Intent>): Promise<Intent> {
   if (isUnsafeAssistantRequest(text)) return 'OUT_OF_SCOPE';
   const t = foldAssistantText(text);
+  if (hasFirstPersonRecovery(text)) return 'RECOVERY';
   if (/(?:soan|viet|tao).{0,30}(?:bai|nhap|canh bao)/.test(t)) return 'DRAFT_POST';
-  if (/bi lua|lo chuyen|mat tien|vua chuyen nham/.test(t)) return 'RECOVERY';
+  if (t.match(quotation) || pasteMarker.test(t)) return 'ANALYZE';
+  if (/bi lua|lo chuyen|mat tien|vua chuyen nham/.test(userStatement(text))) return 'RECOVERY';
   if (/quyen gop|tu thien|ung ho/.test(t)) return 'CHARITY';
   if (/https?:\/\/|www\.|(?:[a-z\d-]+\.)+[a-z]{2,}(?:\/|\b)/i.test(t)
     || /\d(?:[ .()-]*\d){7,}/.test(t) || /[“"«][^”"»]{4,}[”"»]/u.test(text)
