@@ -51,22 +51,17 @@ export function AwarenessQuiz({ questions }: AwarenessQuizProps) {
                       disabled={isAnswered}
                       aria-pressed={isChosen}
                       onClick={() => choose(question.id, optionIndex)}
-                      className={`pressable zen-focus flex min-h-[48px] items-start gap-3 rounded-[var(--fs-radius-control)] border p-3 text-left text-base leading-snug transition-colors ${
-                        isAnswered && isChosen && isCorrect
-                          ? 'border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]'
-                          : isAnswered && isChosen
-                            ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)] text-[var(--fs-danger-ink)]'
-                            : isAnswered && isRightOption
-                              ? 'border-[var(--fs-safe-border)] text-[var(--fs-safe-ink)]'
-                              : 'border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] text-[var(--fs-ink-strong)] hover:border-[var(--fs-border-strong)] disabled:opacity-70'
+                      className={`pressable zen-focus flex min-h-[48px] items-start gap-3 rounded-[var(--fs-radius-control)] border bg-[var(--fs-surface-subtle)] p-3 text-left text-base leading-snug text-[var(--fs-ink-strong)] transition-colors ${
+                        isAnswered && (isChosen || isRightOption)
+                          ? 'border-[var(--fs-border-strong)]'
+                          : 'border-[var(--fs-border-subtle)] hover:border-[var(--fs-border-strong)] disabled:opacity-70'
                       }`}
                     >
-                      {isAnswered && isChosen && (
-                        isCorrect ? (
-                          <Check className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                        ) : (
-                          <X className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
-                        )
+                      {isAnswered && isRightOption && (
+                        <Check className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-safe-ink)]" aria-hidden="true" />
+                      )}
+                      {isAnswered && isChosen && !isCorrect && (
+                        <X className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-danger-ink)]" aria-hidden="true" />
                       )}
                       <span>{option}</span>
                     </button>
@@ -76,14 +71,12 @@ export function AwarenessQuiz({ questions }: AwarenessQuizProps) {
 
               {isAnswered && (
                 <div
-                  className={`mt-3 rounded-[var(--fs-radius-control)] p-3 text-base leading-relaxed ${
-                    isCorrect
-                      ? 'bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]'
-                      : 'bg-[var(--fs-warn-soft)] text-[var(--fs-warn-ink)]'
-                  }`}
+                  className="mt-3 rounded-[var(--fs-radius-control)] bg-[var(--fs-surface-subtle)] p-3 text-base leading-relaxed text-[var(--fs-ink-base)]"
                   role="status"
                 >
-                  <strong className="font-bold">{isCorrect ? 'Đúng. ' : 'Chưa đúng. '}</strong>
+                  <strong className={`font-bold ${isCorrect ? 'text-[var(--fs-safe-ink)]' : 'text-[var(--fs-warn-ink)]'}`}>
+                    {isCorrect ? 'Đúng. ' : 'Chưa đúng. '}
+                  </strong>
                   {question.explain}
                 </div>
               )}

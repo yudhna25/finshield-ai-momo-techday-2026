@@ -475,7 +475,7 @@ function ConsumerShieldCheckInner() {
             <button
               type="button"
               onClick={startOver}
-              className="pressable zen-focus inline-flex min-h-[48px] items-center gap-2 rounded-[var(--fs-radius-control)] px-2 text-[15px] font-medium text-[var(--fs-ink-base)] hover:text-[var(--fs-ink-strong)]"
+              className="pressable zen-focus inline-flex min-h-[48px] items-center gap-2 rounded-[var(--fs-radius-control)] px-2 text-base font-medium text-[var(--fs-ink-base)] hover:text-[var(--fs-ink-strong)]"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Kiểm tra nội dung khác
