@@ -57,7 +57,8 @@ export type ScanChannel =
   | 'TRANSFER'
   | 'QR_SCAN'
   | 'CHAT_CHECK'
-  | 'RECEIPT_CHECK';
+  | 'RECEIPT_CHECK'
+  | 'CHARITY_CHECK';
 
 export type RecommendedAction =
   | 'PROCEED'

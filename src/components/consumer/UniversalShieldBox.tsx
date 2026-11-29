@@ -20,6 +20,7 @@ interface UniversalShieldBoxProps {
   onClear: () => void;
   isLoading: boolean;
   compact?: boolean;
+  charity?: boolean;
 }
 
 export function UniversalShieldBox({
@@ -29,11 +30,12 @@ export function UniversalShieldBox({
   onSubmit,
   onClear,
   isLoading,
+  charity = false,
 }: UniversalShieldBoxProps) {
   const ids = useId();
   const upload = useImageUpload(onImageChange);
   const [showTransfer, setShowTransfer] = useState(
-    Boolean(values.amountVnd || values.recipientAccount || values.recipientName),
+    Boolean(charity || values.amountVnd || values.recipientAccount || values.recipientName),
   );
   const canSubmit = hasAnalyzableInput(values) && !isLoading && !upload.processing;
   const hasAnyValue = Boolean(
@@ -53,7 +55,7 @@ export function UniversalShieldBox({
         e.preventDefault();
         if (canSubmit) onSubmit();
       }}
-      className="grid gap-3"
+      className={`grid gap-3 ${charity ? '[&_input]:min-h-[48px] [&_input]:text-[1rem] [&_textarea]:text-[1rem] [&_label]:text-[1rem] [&_button]:min-h-[48px] [&_button]:text-[1rem] [&_p]:text-[1rem]' : ''}`}
     >
       {/* A2 (Revolut / BioCatch): hỏi tín hiệu mạnh nhất TRƯỚC ô nhập — một hàng công tắc, viền hổ phách 1px. */}
       <label
@@ -98,7 +100,7 @@ export function UniversalShieldBox({
 
       <div className="relative">
         <label htmlFor={`${ids}-content`} className="sr-only">
-          Dán tin nhắn, đường link hoặc mã QR nghi ngờ
+          {charity ? 'Dán lời kêu gọi quyên góp, đường link hoặc mã QR' : 'Dán tin nhắn, đường link hoặc mã QR nghi ngờ'}
         </label>
         {hasAnyValue && !isLoading && (
           <button
@@ -132,7 +134,7 @@ export function UniversalShieldBox({
         }}
         rows={3}
         maxLength={8000}
-        placeholder={'Dán tin nhắn, đường link hoặc mã QR nghi ngờ. Ví dụ: "Anh vừa đăng ký nhầm gói hội viên 4 triệu/tháng, chuyển 15 triệu vào tài khoản xác minh để hủy..."'}
+        placeholder={charity ? 'Dán lời kêu gọi quyên góp hoặc mã QR. Bạn cũng có thể chọn ảnh bài đăng hay nhập tài khoản bên dưới.' : 'Dán tin nhắn, đường link hoặc mã QR nghi ngờ. Ví dụ: "Anh vừa đăng ký nhầm gói hội viên 4 triệu/tháng, chuyển 15 triệu vào tài khoản xác minh để hủy..."'}
         className="min-h-[112px] w-full resize-y rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3.5 text-[15px] leading-relaxed text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-input)] outline-none transition placeholder:text-[var(--fs-ink-subtle)] focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)] focus:ring-4 focus:ring-[var(--fs-neutral-soft)]"
       />
       </div>
@@ -177,7 +179,7 @@ export function UniversalShieldBox({
           <Field id={`${ids}-account`} label="Số tài khoản">
             <input
               id={`${ids}-account`}
-              inputMode="numeric"
+              inputMode={charity ? 'text' : 'numeric'}
               value={values.recipientAccount}
               onChange={(e) => set('recipientAccount', e.target.value)}
               placeholder="0123 456 789"

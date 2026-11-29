@@ -133,6 +133,14 @@ export function buildAnalyzeRequest(values: ShieldFormValues, clientSessionId?: 
   return req;
 }
 
+export function withCharityCheck(request: AnalyzeRequest, bank: string): AnalyzeRequest {
+  return {
+    ...request,
+    channel: 'CHARITY_CHECK',
+    ...(bank && bank !== 'OTHER' ? { bankCode: bank } : {}),
+  };
+}
+
 /**
  * Điền lại ô nhập từ một tình huống mẫu, gồm cả đường link / chuỗi QR của mẫu
  * (nếu chưa có trong đoạn chat) để người dùng thấy đúng thứ đã được kiểm tra

@@ -7,6 +7,8 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { CheckCircle2, RotateCcw, ShieldCheck } from 'lucide-react';
 import type { PreparedImage } from '@/components/consumer/ImageCompressor';
 import { UniversalShieldBox } from '@/components/consumer/UniversalShieldBox';
+import { CharityChecklist, CharityResult } from '@/components/consumer/CharityResult';
+import { getCharityAccounts } from '@/lib/official-data';
 import { QuickSampleStrip } from '@/components/consumer/QuickSampleStrip';
 import { loadSampleImage } from '@/components/consumer/sample-image';
 import { useShieldAnalysis } from '@/components/consumer/useShieldAnalysis';
@@ -15,6 +17,7 @@ import {
   buildAnalyzeRequest,
   getOrCreateClientSessionId,
   presetToForm,
+  withCharityCheck,
   type ShieldFormValues,
 } from '@/components/consumer/build-request';
 import {
@@ -58,6 +61,7 @@ const GuardianCoSign = dynamic(() => loadGuardian().then((m) => m.GuardianCoSign
 const ReportToOpsButton = dynamic(() => loadReportOps().then((m) => m.ReportToOpsButton));
 
 const LOCAL_HISTORY_KEY = 'finshield.recentChecks.v1';
+const CHARITY_BANKS = [...new Map(getCharityAccounts().map(account => [account.bankBin, account.bankName])).entries()];
 
 interface LocalCheckRecord {
   id: string;
@@ -104,6 +108,8 @@ function ConsumerShieldCheckInner() {
   const qrParam = searchParams.get('qr');
   const searchParamsString = searchParams.toString();
   const [form, setForm] = useState<ShieldFormValues>(EMPTY_FORM);
+  const [charityMode, setCharityMode] = useState(false);
+  const [charityBank, setCharityBank] = useState('');
   const formRef = useRef<ShieldFormValues>(form);
   formRef.current = form;
   const [formKey, setFormKey] = useState(0);
@@ -140,8 +146,8 @@ function ConsumerShieldCheckInner() {
       // để Next.js 15 đồng bộ ngay `useSearchParams()` về rỗng mà không tốn vòng gọi RSC.
       window.history.replaceState(null, '', stripQrQueryFromUrl(pathname, searchParamsString));
     }
-    void analyzeFn(intake.request);
-  }, [qrParam, pathname, searchParamsString, analyzeFn]);
+    void analyzeFn(charityMode ? withCharityCheck(intake.request, charityBank) : intake.request);
+  }, [qrParam, pathname, searchParamsString, analyzeFn, charityMode, charityBank]);
 
   // Nạp sẵn giao diện màn kết quả ngay khi người dùng bắt đầu thao tác (chạm, gõ, chọn mẫu) — không làm nặng lúc
   // mở trang; thời gian chờ AI trả lời đủ để phần này tải xong.
@@ -176,7 +182,8 @@ function ConsumerShieldCheckInner() {
 
   const submit = () => {
     setInspectedImage(form.image);
-    void analysis.analyze(buildAnalyzeRequest(form, getOrCreateClientSessionId()));
+    const request = buildAnalyzeRequest(form, getOrCreateClientSessionId());
+    void analysis.analyze(charityMode ? withCharityCheck(request, charityBank) : request);
   };
 
   const setImage = useCallback(
@@ -275,6 +282,8 @@ function ConsumerShieldCheckInner() {
   const presetRun = useRef(0);
 
   const runPreset = async (preset: DemoPreset) => {
+    setCharityMode(false);
+    setCharityBank('');
     const run = ++presetRun.current;
     setForm(presetToForm(preset.request));
     setFormKey((k) => k + 1);
@@ -299,16 +308,40 @@ function ConsumerShieldCheckInner() {
   };
 
   const composer = (compact: boolean) => (
-    <UniversalShieldBox
-      key={formKey}
-      values={form}
-      onChange={setForm}
-      onImageChange={setImage}
-      onSubmit={submit}
-      onClear={startOver}
-      isLoading={isRunning}
-      compact={compact}
-    />
+    <div className="space-y-4">
+      <div role="group" aria-label="Chế độ kiểm tra" className="flex flex-wrap gap-2">
+        {[false, true].map(isCharity => (
+          <button key={String(isCharity)} type="button" aria-pressed={charityMode === isCharity}
+            disabled={isRunning} onClick={() => setCharityMode(isCharity)}
+            className={`zen-focus min-h-[48px] rounded-full border px-4 text-[1rem] disabled:opacity-55 ${charityMode === isCharity ? 'border-[var(--fs-border-active)] bg-[var(--fs-uv-soft)] text-[var(--fs-uv-ink)]' : 'border-[var(--fs-border-strong)] text-[var(--fs-ink-base)] hover:bg-[var(--fs-surface)]'}`}>
+            {isCharity ? 'Quyên góp' : 'Tất cả nội dung'}
+          </button>
+        ))}
+      </div>
+      {charityMode && (
+        <label className="grid gap-2 text-[1rem] text-[var(--fs-ink-base)]">
+          Ngân hàng nhận quyên góp (nếu biết)
+          <select value={charityBank} onChange={event => setCharityBank(event.target.value)}
+            className="zen-focus min-h-[48px] w-full rounded-[var(--fs-radius-input)] border border-[var(--fs-border-strong)] bg-[var(--fs-surface)] px-3 text-[1rem]">
+            <option value="">Chưa biết ngân hàng · đọc từ mã QR nếu có</option>
+            {CHARITY_BANKS.map(([bin, name]) => <option key={bin} value={bin}>{name}</option>)}
+            <option value="OTHER">Ngân hàng khác</option>
+          </select>
+        </label>
+      )}
+      <UniversalShieldBox
+        key={`${formKey}:${charityMode}`}
+        values={form}
+        onChange={setForm}
+        onImageChange={setImage}
+        onSubmit={submit}
+        onClear={startOver}
+        isLoading={isRunning}
+        compact={compact}
+        charity={charityMode}
+      />
+      {charityMode && <CharityChecklist />}
+    </div>
   );
 
   return (
@@ -473,6 +506,9 @@ function ConsumerShieldCheckInner() {
             </div>
           ) : (
             <div className="pt-6">
+              {(requestChannel === 'CHARITY_CHECK' || verdict.signals.some(signal => signal.id.startsWith('charity-'))) && (
+                <CharityResult signals={verdict.signals} />
+              )}
               <VerdictHeroCard
                 verdict={verdict}
                 channel={requestChannel}
