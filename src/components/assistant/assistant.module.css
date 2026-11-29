@@ -1,0 +1,12 @@
+.panel {
+  animation: arrive 180ms ease-out;
+}
+
+@keyframes arrive {
+  from { transform: translateY(1.5rem); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel { animation: none; }
+}
