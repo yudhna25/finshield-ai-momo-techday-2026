@@ -189,3 +189,7 @@ Bổ sung giao diện `CommunityRepo` trong `src/shared/db-interfaces.ts` (29/11
 - Test Navbar và lựa chọn nền theo bề mặt cần theo khung mới. Luồng kiểm tra, phanh 15 giây, khoá mô phỏng 30 phút, Người thân duyệt, cổng Chuyên viên và API v1 tiếp tục tuân theo các hành vi đã chốt.
 - Migration 004 tạo bốn bảng cộng đồng, dùng RLS và truy cập qua API máy chủ. `supabase/migrations/001_init.sql` giữ nguyên.
 - Dữ liệu mẫu có nhãn Bài mẫu. Thông tin liên hệ chính thức được lấy từ dữ liệu có nguồn và ngày tra.
+
+### Bổ sung (`2026-11-29`, T-048 Task 13)
+
+- Thêm (không đổi giá trị cũ) `CHARITY_CHECK` vào `ScanChannel` (`src/shared/types.ts`) và `ScanChannelEnum` (`src/shared/schemas.ts`) cho chế độ "Quyên góp" ở `/kiem-tra`. `CommunityRepo` có thêm các phương thức của Task 4 (giới hạn bình luận theo máy, đăng bài hai bước, ghi bình luận kèm báo cáo trong một giao dịch) — xem `src/shared/db-interfaces.ts`.
