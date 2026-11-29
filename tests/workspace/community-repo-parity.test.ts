@@ -1,5 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createCommunityRepo } from '@/lib/db/community-repo';
 import { CommentRateLimitError, DuplicateReportError, PostNotPublicError } from '@/shared/db-interfaces';
 import { createInMemoryRepos } from '@/shared/in-memory-repos';
@@ -281,6 +281,8 @@ describe.each([
   ['in-memory', () => createInMemoryRepos().community],
   ['Supabase', supabaseRepoWithFakeTransport],
 ] as const)('CommunityRepo parity (%s)', (_name, makeRepo) => {
+  afterEach(() => vi.useRealTimers());
+
   const since = '2000-01-01T00:00:00.000Z';
   const input = {
     title: 'Tin lạ', body: 'Một lời kêu gọi giả.', typology: 'CHARITY_SCAM' as const,
@@ -321,6 +323,52 @@ describe.each([
     expect((await repo.getPost(a.id))?.reportCount).toBe(2);
     expect(await repo.countReportsByCluster(input.clusterKey)).toBe(3);
     expect(await repo.recentReportIpHashes(b.id, since)).toEqual(['ip-b']);
+  });
+
+  it('lists only VERIFIED posts since the inclusive cutoff, ranked before limiting', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-28T00:00:00.000Z'));
+    const repo = makeRepo();
+    const older = await repo.createPost({ ...input, status: 'VERIFIED' });
+    await repo.addReport(older.id, 'dev-1', 'ip-1', 'AGREE');
+    await repo.addReport(older.id, 'dev-2', 'ip-2', 'AGREE');
+    await repo.addReport(older.id, 'dev-3', 'ip-3', 'AGREE');
+    vi.setSystemTime(new Date('2026-11-28T01:00:00.000Z'));
+    const cutoff = await repo.createPost({ ...input, status: 'VERIFIED' });
+    await repo.addReport(cutoff.id, 'dev-1', 'ip-1', 'AGREE');
+    vi.setSystemTime(new Date('2026-11-28T02:00:00.000Z'));
+    const newerTie = await repo.createPost({ ...input, status: 'VERIFIED' });
+    await repo.addReport(newerTie.id, 'dev-1', 'ip-1', 'AGREE');
+    vi.setSystemTime(new Date('2026-11-28T03:00:00.000Z'));
+    const newestLow = await repo.createPost({ ...input, status: 'VERIFIED' });
+    for (const status of ['UNVERIFIED', 'PENDING_REVIEW', 'HIDDEN', 'REJECTED'] as const) {
+      const post = await repo.createPost({ ...input, status: 'VERIFIED' });
+      await repo.addReport(post.id, 'dev-1', 'ip-1', 'AGREE');
+      await repo.addReport(post.id, 'dev-2', 'ip-2', 'AGREE');
+      await repo.setPostStatus(post.id, status);
+    }
+
+    expect((await repo.listVerifiedSince(cutoff.createdAt, 10)).map((post) => post.id))
+      .toEqual([newerTie.id, cutoff.id, newestLow.id]);
+    expect((await repo.listVerifiedSince(cutoff.createdAt, 1)).map((post) => post.id)).toEqual([newerTie.id]);
+    expect(await repo.listVerifiedSince(cutoff.createdAt, 0)).toEqual([]);
+    expect(await repo.listVerifiedSince('2100-01-01T00:00:00.000Z', 1)).toEqual([]);
+  });
+
+  it('finds the top VERIFIED post beyond the 200 newest candidates', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const start = Date.parse('2026-11-28T00:00:00.000Z');
+    vi.setSystemTime(start);
+    const repo = makeRepo();
+    const top = await repo.createPost({ ...input, status: 'VERIFIED' });
+    await repo.addReport(top.id, 'dev-1', 'ip-1', 'AGREE');
+    for (let i = 1; i <= 200; i += 1) {
+      vi.setSystemTime(start + i * 1000);
+      await repo.createPost({ ...input, status: i % 2 === 0 ? 'UNVERIFIED' : 'VERIFIED' });
+    }
+
+    expect((await repo.listCandidates(top.createdAt, 200)).map((post) => post.id)).not.toContain(top.id);
+    expect((await repo.listVerifiedSince(top.createdAt, 1)).map((post) => post.id)).toEqual([top.id]);
   });
 
   it('keeps pending comments private and updates counts only when visibility changes', async () => {
@@ -457,6 +505,23 @@ describe('Supabase CommunityRepo regressions', () => {
     clusterKey: 'quyen-gop.test.example', domainNormalized: 'quyen-gop.test.example',
     maskedAccount: '***0000', aiFlags: ['flag'], authorDeviceHash: 'author-a', sourceVerdictId: 'vrd-test',
   };
+
+  it('queries VERIFIED posts by report count and recency in a single bounded request', async () => {
+    const { repo, requests } = createFakeSupabaseHarness();
+    const top = await repo.createPost({ ...input, status: 'VERIFIED' });
+    await repo.addReport(top.id, 'dev-1', 'ip-1', 'AGREE');
+    await repo.createPost({ ...input, status: 'VERIFIED' });
+    requests.length = 0;
+
+    expect((await repo.listVerifiedSince(top.createdAt, 1)).map((post) => post.id)).toEqual([top.id]);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({ method: 'GET', table: 'community_posts' });
+    const query = requests[0].url.searchParams;
+    expect(query.get('status')).toBe('eq.VERIFIED');
+    expect(query.get('created_at')).toBe(`gte.${top.createdAt}`);
+    expect(query.get('order')?.split(',').slice(0, 2)).toEqual(['report_count.desc', 'created_at.desc']);
+    expect(query.get('limit')).toBe('1');
+  });
 
   it('reads public comments and the author pending comment in one query even if approved mid-read', async () => {
     let flipped = false;
