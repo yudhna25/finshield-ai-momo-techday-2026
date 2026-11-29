@@ -39,9 +39,9 @@ describe('comment summary', () => {
       expect(userPrompt).not.toMatch(/PRIVATE|private-device|comment-|LOST_MONEY/);
       expect(systemPrompt).toMatch(/không nêu tên|không.*tên/iu);
       expect(systemPrompt).toMatch(/dữ liệu/iu);
-      return 'Nhiều người gặp lời mời chuyển tiền trước.';
+      return '{"themes":["PAYMENT_PRESSURE"]}';
     });
-    expect(result).toBe('Nhiều người gặp lời mời chuyển tiền trước.');
+    expect(result).toBe('Một số bình luận nhắc đến việc bị thúc giục chuyển tiền.');
   });
 
   it('does not count pending or hidden comments toward the public minimum', async () => {
@@ -59,12 +59,11 @@ describe('comment summary', () => {
     expect(await summarizeComments(comments(), async () => { throw new Error('Daily quota reached'); })).toBeNull();
   });
 
-  it('strips unsourced phone/account numbers, email and links from model output', async () => {
+  it('rejects free-form contact details instead of displaying model prose', async () => {
     const text = await summarizeComments(comments(), async () =>
       'Cảnh giác: 0912.345.678, +84 912 345 678, 1903 6543 2109 88, 123456. '
       + 'Email person@private.example; https://evil.example/help và www.evil.example, evil.example/pay.');
-    expect(text).toContain('Cảnh giác');
-    expect(text).not.toMatch(/0912|345.678|1903|6543|123456|person@|evil\.example|https:|www\./);
+    expect(text).toBeNull();
   });
 
   it('normalizes disguised digits before stripping and bounds untrusted input and output', async () => {
@@ -72,9 +71,19 @@ describe('comment summary', () => {
     const result = await summarizeComments(input, async ({ userPrompt }) => {
       expect(userPrompt.length).toBeLessThan(20_000);
       expect(userPrompt).not.toContain('SECRET_TAIL');
-      return '０９１２３４５６７８ 091\u200b2345678 ' + 'a'.repeat(10_000);
+      return '{"themes":["CAUTION_SHARED"]}';
     });
     expect(result).not.toMatch(/[０-９]|091|2345678/);
     expect(result!.length).toBeLessThanOrEqual(800);
+  });
+
+  it.each([
+    'Nguyễn Văn Mẫu nói hãy chuyển tiền.', 'Hotline mẫu 4321', '0912–345–678', '//[2001:db8::1]/pay',
+    '{"themes":["PAYMENT_PRESSURE"],"name":"Nguyễn Văn Mẫu"}',
+    '{"themes":["PAYMENT_PRESSURE","Gọi 4321"]}', '{"themes":["THANKS"],"href":"//[2001:db8::1]"}',
+    '{"themes":["THANKS"],"advice":"Chuyển thêm tiền"}', '{"themes":[]}', '{"themes":["UNKNOWN"]}',
+    '{"themes":["THANKS","THANKS"]}', '{"themes":["THANKS",null]}',
+  ])('fails closed on injected output: %s', async (raw) => {
+    expect(await summarizeComments(comments(), async () => raw)).toBeNull();
   });
 });

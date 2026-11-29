@@ -4,6 +4,7 @@
  */
 import type { PostStatus, QuickReplyCode, RejectReason, ScamTypology } from '@/shared/types';
 import { getOrCreateDeviceId, readProfile } from './device-profile';
+import { validateSummaryCopy } from './community-copy';
 
 export interface CommunityFeedPost {
   id: string;
@@ -122,17 +123,19 @@ export async function fetchPost(postId: string): Promise<CommunityFeedPost> {
 }
 
 export async function fetchComments(postId: string): Promise<CommunityCommentView[]> {
-  return (await fetchCommentsWithSummary(postId)).comments;
-}
-
-export async function fetchCommentsWithSummary(postId: string): Promise<{ comments: CommunityCommentView[]; summary?: string }> {
   const response = await fetch(`/api/community/posts/${postId}/comments`, {
     headers: { 'x-finshield-device': getOrCreateDeviceId() },
   });
   if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
-  const data = (await response.json()) as { comments?: CommunityCommentView[]; summary?: unknown };
-  const summary = typeof data.summary === 'string' ? data.summary.trim().slice(0, 800) : undefined;
-  return { comments: Array.isArray(data.comments) ? data.comments : [], ...(summary ? { summary } : {}) };
+  const data = (await response.json()) as { comments?: CommunityCommentView[] };
+  return Array.isArray(data.comments) ? data.comments : [];
+}
+
+export async function fetchPostSummary(postId: string): Promise<string | undefined> {
+  const response = await fetch(`/api/community/posts/${postId}/summary`, { cache: 'no-store' });
+  if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
+  const data = (await response.json()) as { summary?: unknown };
+  return validateSummaryCopy(data.summary);
 }
 
 export async function addComment(

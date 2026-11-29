@@ -4,7 +4,8 @@ import { callDeepSeekJson } from '@/lib/ai/deepseek-client';
 import { hashDeviceId } from '@/lib/community/device';
 import { moderateComment, moderatePost } from '@/lib/community/moderation';
 import { rankFeed } from '@/lib/community/ranking';
-import { sanitizeCommentSummary, shouldRefreshSummary, summarizeComments } from '@/lib/community/summary';
+import { summarizeComments } from '@/lib/community/summary';
+import { createSummaryService } from '@/lib/community/summary-service';
 import { getServerRepos, resolveRuntimeHmacSecret } from '@/lib/db';
 import type { ServerAlertsRepo } from '@/lib/db/alerts-repo';
 import { createIpRateLimiter, rateLimitMessageVi } from '@/lib/security/rate-limit';
@@ -29,6 +30,7 @@ type CommunityDeps = {
   hmacSecret: string;
   classify?: (text: string) => Promise<{ flags: string[] }>;
   summarize?: (comments: PostComment[]) => Promise<string | null>;
+  summaryService?: ReturnType<typeof createSummaryService>;
   now?: () => Date;
 };
 
@@ -55,7 +57,8 @@ export type PublicPostComment = Pick<
   'id' | 'postId' | 'body' | 'quickReply' | 'status' | 'createdAt'
 >;
 
-const ipLimits = { post: createIpRateLimiter(5), report: createIpRateLimiter(30), comment: createIpRateLimiter(10) };
+const ipLimits = { post: createIpRateLimiter(5), report: createIpRateLimiter(30), comment: createIpRateLimiter(10), summary: createIpRateLimiter(6) };
+const summaryService = createSummaryService();
 const commentWindowMs = 60 * 60_000;
 const commentsPerHourLimit = 10;
 
@@ -87,11 +90,9 @@ export function getCommunityDeps(): CommunityDeps {
         // This client reserves a shared daily-quota slot before every billable call.
         const { data } = await callDeepSeekJson<unknown>({
           ...prompt,
-          systemPrompt: prompt.systemPrompt + ' Trả JSON {"summary":"nội dung tóm tắt"}.',
           maxTokens: 250,
         });
-        return data && typeof data === 'object' && 'summary' in data && typeof data.summary === 'string'
-          ? data.summary : null;
+        return JSON.stringify(data);
       }),
     } : {}),
     classify: async (text) => {
@@ -267,28 +268,22 @@ export async function handleListComments(postId: string, deviceId: string | unde
   const post = await deps.repos.community.getPost(postId);
   const ownPendingPost = post?.status === 'PENDING_REVIEW' && post.authorDeviceHash === deviceHash;
   if (!isPublic(post) && !ownPendingPost) return notFound();
-  if (!deps.summarize || !isPublic(post)) {
-    const comments = await deps.repos.community.listComments(postId, deviceHash);
-    return json({ comments: comments.map(publicComment) });
-  }
-  // A public summary must never see the author's private PENDING_REVIEW comments.
-  const visible = (await deps.repos.community.listComments(postId, undefined))
-    .filter((comment) => comment.status === 'VISIBLE');
-  let summaryText: string | null = null;
-  if (shouldRefreshSummary(visible.length)) {
-    summaryText = sanitizeCommentSummary(await deps.summarize(visible).catch(() => null));
-  }
-  if (!isPublic(await deps.repos.community.getPost(postId))) return notFound();
   const comments = await deps.repos.community.listComments(postId, deviceHash);
-  const freshVisible = new Map(comments.filter((comment) => comment.status === 'VISIBLE')
-    .map((comment) => [comment.id, comment]));
-  const sourcesStillPublic = shouldRefreshSummary(freshVisible.size) && visible.every((source) => {
-    const fresh = freshVisible.get(source.id);
-    return fresh && fresh.body === source.body && fresh.quickReply === source.quickReply;
-  });
-  // No persistent cache: count-only summaries cannot prove their sources survived a hide.
-  // A non-atomic save after this read could resurrect an invalidated summary (T14B ruling).
-  return json({ comments: comments.map(publicComment), ...(summaryText && sourcesStillPublic ? { summary: summaryText } : {}) });
+  return json({ comments: comments.map(publicComment) });
+}
+
+export async function handleGetSummary(postId: string, deps: CommunityDeps, request: Request) {
+  if (!postId || postId.length > 128) return invalid();
+  const limited = limitCommunityRequest('summary', request, deps.now?.().getTime());
+  if (limited) return limited;
+  try {
+    const result = await (deps.summaryService ?? summaryService).get(postId, deps.repos.community, deps.summarize);
+    if (result.status === 'not_found') return notFound();
+    if (result.status === 'throttled') return rateLimited(result.retryAfter);
+    return json(result.summary ? { summary: result.summary } : {});
+  } catch {
+    return json({ error: 'Chưa tải được tóm tắt. Bạn có thể tiếp tục đọc bình luận.' }, 503);
+  }
 }
 
 export async function handleAddComment(postId: string, body: unknown, deps: CommunityDeps & { ipHash?: string }) {

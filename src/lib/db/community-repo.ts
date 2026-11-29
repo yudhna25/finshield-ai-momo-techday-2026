@@ -301,6 +301,14 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
       if (error) throw new Error(`Failed to update community post status: ${error.message}`);
       return data ? mapPost(data) : null;
     },
+    async readPublicSummarySnapshot(postId) {
+      if (!isUuid(postId)) return null;
+      const { data, error } = await client.rpc('community_public_summary_snapshot', { p_post_id: postId });
+      if (error) throw new Error(`Failed to read public summary snapshot: ${error.message}`);
+      if (data === null) return null;
+      const snapshot = data as { visible_count: number; comments: PostCommentRow[] };
+      return { visibleCount: snapshot.visible_count, comments: snapshot.comments.map(mapComment) };
+    },
     async setCommentStatus(id, status) {
       if (!isUuid(id)) return null;
       const { data, error } = await client.from('post_comments').update({ status }).eq('id', id)

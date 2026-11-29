@@ -1,157 +1,99 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { getCommunityDeps, handleListComments } from '@/app/api/community/_lib/handlers';
+import { getCommunityDeps, handleGetSummary, handleListComments } from '@/app/api/community/_lib/handlers';
 import { callDeepSeekJson } from '@/lib/ai/deepseek-client';
 import { getServerRepos, resolveRuntimeHmacSecret } from '@/lib/db';
 import { hashDeviceId } from '@/lib/community/device';
+import { createSummaryService } from '@/lib/community/summary-service';
 import { createInMemoryRepos } from '@/shared/in-memory-repos';
 
 vi.mock('@/lib/ai/deepseek-client', () => ({ callDeepSeekJson: vi.fn() }));
 vi.mock('@/lib/db', () => ({ getServerRepos: vi.fn(), resolveRuntimeHmacSecret: vi.fn() }));
-
+const text = 'Thảo luận nhắc đến những trải nghiệm tương tự.';
 const deviceId = 'summary-viewer-device';
 const hmacSecret = 'synthetic-summary-test-secret';
+const request = () => new Request('https://finshield.example/api/community/posts/id/summary');
+let clock = Date.UTC(2026, 10, 29, 0);
 async function fixture(count = 5) {
+  clock += 120_000;
+  const time = clock;
   const repos = createInMemoryRepos();
-  const post = await repos.community.createPost({
-    title: 'Cảnh báo mẫu', body: 'Đừng vội chuyển tiền.', typology: 'URGENCY_IMPERSONATION',
-    status: 'UNVERIFIED', aiFlags: [], authorDeviceHash: 'post-author',
-  });
-  const comments = [];
-  for (let i = 0; i < count; i++) {
-    comments.push(await repos.community.addComment({
-      postId: post.id, deviceHash: `public-device-${i}`, status: 'VISIBLE', body: `Bình luận công khai ${i}`,
-    }));
-  }
-  return { repos, post, comments, hmacSecret };
+  const post = await repos.community.createPost({ title: 'Mẫu', body: 'Bài mẫu', typology: 'CHARITY_SCAM', status: 'UNVERIFIED', aiFlags: [], authorDeviceHash: 'author' });
+  for (let i = 0; i < count; i++) await repos.community.addComment({ postId: post.id, deviceHash: 'dev', status: 'VISIBLE', body: 'Cùng gặp chuyện này.' });
+  return { repos, post, hmacSecret, now: () => new Date(time), summaryService: createSummaryService() };
 }
 afterEach(() => { vi.unstubAllEnvs(); vi.clearAllMocks(); });
 
-describe('public comment summary API', () => {
-  it('rejects overlong post IDs before repository access', async () => {
+describe('optional summary endpoint', () => {
+  it('never calls AI or reads summary snapshots from normal comments GET', async () => {
     const deps = await fixture();
-    const readPost = vi.spyOn(deps.repos.community, 'getPost');
-    expect((await handleListComments('x'.repeat(129), undefined, deps)).status).toBe(400);
-    expect(readPost).not.toHaveBeenCalled();
-  });
-
-  it('returns a summary of public comments while keeping the author-only pending list private', async () => {
-    const deps = await fixture();
-    await deps.repos.community.addComment({
-      postId: deps.post.id, deviceHash: hashDeviceId(deviceId, hmacSecret),
-      status: 'PENDING_REVIEW', body: 'PRIVATE PENDING',
-    });
-    const response = await handleListComments(deps.post.id, deviceId, {
-      ...deps, summarize: async (comments) => {
-        expect(comments).toHaveLength(5);
-        expect(comments.every((comment) => comment.status === 'VISIBLE')).toBe(true);
-        expect(JSON.stringify(comments)).not.toContain('PRIVATE PENDING');
-        return 'Mọi người nhắc nhau kiểm tra trước khi chuyển tiền.';
-      },
-    });
-    const body = await response.json();
-    expect(body.summary).toBe('Mọi người nhắc nhau kiểm tra trước khi chuyển tiền.');
-    expect(body.comments).toHaveLength(6);
-    expect(body.comments[5]).not.toHaveProperty('deviceHash');
-    expect(response.headers.get('cache-control')).toBe('no-store');
-  });
-
-  it('hides summaries below five public comments without spending a call', async () => {
-    const deps = await fixture(4);
-    const summarize = vi.fn(async () => 'Không được dùng.');
+    const summarize = vi.fn(async () => text);
+    const read = vi.spyOn(deps.repos.community, 'readPublicSummarySnapshot');
     const body = await (await handleListComments(deps.post.id, undefined, { ...deps, summarize })).json();
+    expect(body.comments).toHaveLength(5);
     expect(body).not.toHaveProperty('summary');
     expect(summarize).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
   });
 
-  it('discards in-flight output and re-reads returned comments when a source is hidden', async () => {
-    const deps = await fixture(6);
-    const save = vi.spyOn(deps.repos.community, 'saveSummary');
-    const body = await (await handleListComments(deps.post.id, undefined, {
-      ...deps, summarize: async () => {
-        await deps.repos.community.setCommentStatus(deps.comments[0].id, 'HIDDEN');
-        return 'SUMMARY CONTAINING NOW-HIDDEN COMMENT';
-      },
-    })).json();
-    expect(body).not.toHaveProperty('summary');
-    expect(body.comments).toHaveLength(5);
-    expect(body.comments.map((comment: { id: string }) => comment.id)).not.toContain(deps.comments[0].id);
-    expect(save).not.toHaveBeenCalled();
-    expect(await deps.repos.community.getSummary(deps.post.id)).toBeNull();
-  });
-
-  it('rejects a hide-and-replace race even when the visible count is unchanged', async () => {
+  it('rejects overlong post IDs before repository access', async () => {
     const deps = await fixture();
-    const body = await (await handleListComments(deps.post.id, undefined, {
-      ...deps, summarize: async () => {
-        await deps.repos.community.setCommentStatus(deps.comments[0].id, 'HIDDEN');
-        await deps.repos.community.addComment({
-          postId: deps.post.id, deviceHash: 'new-device', status: 'VISIBLE', body: 'New public comment',
-        });
-        return 'STALE SUMMARY';
-      },
-    })).json();
-    expect(body.comments).toHaveLength(5);
-    expect(body.comments.some((comment: { body?: string }) => comment.body === 'New public comment')).toBe(true);
-    expect(body).not.toHaveProperty('summary');
+    const read = vi.spyOn(deps.repos.community, 'readPublicSummarySnapshot');
+    expect((await handleGetSummary('x'.repeat(129), deps, request())).status).toBe(400);
+    expect(read).not.toHaveBeenCalled();
   });
 
-  it('never persists dynamically generated summaries', async () => {
+  it('does not include private pending comments and reuses an unchanged validated summary', async () => {
     const deps = await fixture();
-    const body = await (await handleListComments(deps.post.id, undefined, {
-      ...deps, summarize: async () => 'Mọi người cùng cảnh báo về lời mời chuyển tiền.',
-    })).json();
-    expect(body.summary).toContain('cảnh báo');
-    expect(await deps.repos.community.getSummary(deps.post.id)).toBeNull();
-  });
-
-  it.each(['missing', 'null', 'throws'] as const)('never falls back to a stale persistent summary (%s model)', async (mode) => {
-    const deps = await fixture();
-    // Simulate a legacy writer racing after moderation invalidated the cache.
-    await deps.repos.community.saveSummary({
-      postId: deps.post.id, summary: 'PRIVATE STALE CACHE', commentCountAt: 5, createdAt: '2026-11-29T00:00:00Z',
+    await deps.repos.community.addComment({ postId: deps.post.id, deviceHash: hashDeviceId(deviceId, hmacSecret), status: 'PENDING_REVIEW', body: 'PRIVATE' });
+    const summarize = vi.fn(async (comments) => {
+      expect(comments).toHaveLength(5);
+      expect(JSON.stringify(comments)).not.toContain('PRIVATE');
+      return text;
     });
-    const summarize = mode === 'missing' ? undefined : async () => {
-      if (mode === 'throws') throw new Error('Daily quota reached');
-      return null;
-    };
-    const body = await (await handleListComments(deps.post.id, undefined, { ...deps, summarize })).json();
-    expect(body).not.toHaveProperty('summary');
-    expect(body.comments).toHaveLength(5);
+    for (let i = 0; i < 2; i++) {
+      const response = await handleGetSummary(deps.post.id, { ...deps, summarize }, request());
+      expect(await response.json()).toEqual({ summary: text });
+      expect(response.headers.get('cache-control')).toBe('no-store');
+    }
+    expect(summarize).toHaveBeenCalledTimes(1);
+    expect((await (await handleListComments(deps.post.id, deviceId, deps)).json()).comments).toHaveLength(6);
   });
 
-  it('stops returning content if the post is hidden during the model call', async () => {
+  it('rate-limits optional requests before provider calls and leaves comments usable', async () => {
     const deps = await fixture();
-    const response = await handleListComments(deps.post.id, undefined, {
-      ...deps, summarize: async () => {
-        await deps.repos.community.setPostStatus(deps.post.id, 'HIDDEN');
-        return 'HIDDEN POST SUMMARY';
-      },
-    });
+    const summarize = vi.fn(async () => text);
+    for (let i = 0; i < 6; i++) expect((await handleGetSummary(deps.post.id, { ...deps, summarize }, request())).status).toBe(200);
+    const response = await handleGetSummary(deps.post.id, { ...deps, summarize }, request());
+    expect(response.status).toBe(429);
+    expect(response.headers.get('retry-after')).toBeTruthy();
+    expect(summarize).toHaveBeenCalledTimes(1);
+    expect((await handleListComments(deps.post.id, undefined, deps)).status).toBe(200);
+  });
+
+  it('returns 404 from the fresh atomic final snapshot after parent moderation', async () => {
+    const deps = await fixture();
+    const response = await handleGetSummary(deps.post.id, { ...deps, summarize: async () => {
+      await deps.repos.community.setPostStatus(deps.post.id, 'HIDDEN'); return text;
+    } }, request());
     expect(response.status).toBe(404);
+    expect(await response.json()).not.toHaveProperty('summary');
   });
 
-  it('uses the quota-enforcing DeepSeek client only when live AI is configured', async () => {
+  it('uses the quota-reserving provider client with strict themes and mock/key gating', async () => {
     const deps = await fixture();
     vi.mocked(getServerRepos).mockReturnValue(deps.repos as ReturnType<typeof getServerRepos>);
     vi.mocked(resolveRuntimeHmacSecret).mockReturnValue(hmacSecret);
-    vi.stubEnv('DEEPSEEK_API_KEY', 'synthetic-test-key');
-    vi.stubEnv('USE_MOCK_AI', 'false');
-    vi.mocked(callDeepSeekJson).mockResolvedValue({
-      data: { summary: 'Cẩn thận. Gọi 0912345678 hoặc https://evil.example.' },
-      usage: { inputTokens: 0, outputTokens: 0, cachedTokens: 0 }, estimatedCostVnd: 0, imageUsed: false,
-    });
-    const body = await (await handleListComments(deps.post.id, undefined, getCommunityDeps())).json();
-    expect(body.summary).toContain('Cẩn thận');
-    expect(body.summary).not.toMatch(/0912345678|evil\.example/);
+    vi.stubEnv('DEEPSEEK_API_KEY', 'synthetic-key'); vi.stubEnv('USE_MOCK_AI', 'false');
+    vi.mocked(callDeepSeekJson).mockResolvedValue({ data: { themes: ['SIMILAR_EXPERIENCES'] }, usage: { inputTokens: 0, outputTokens: 0, cachedTokens: 0 }, estimatedCostVnd: 0, imageUsed: false });
+    const live = { ...getCommunityDeps(), now: deps.now, summaryService: deps.summaryService };
+    expect(await (await handleGetSummary(deps.post.id, live, request())).json()).toEqual({ summary: text });
     expect(callDeepSeekJson).toHaveBeenCalledTimes(1);
-
     vi.mocked(callDeepSeekJson).mockClear();
-    vi.stubEnv('USE_MOCK_AI', 'true');
-    expect((await (await handleListComments(deps.post.id, undefined, getCommunityDeps())).json())).not.toHaveProperty('summary');
-    expect(callDeepSeekJson).not.toHaveBeenCalled();
-    vi.stubEnv('USE_MOCK_AI', 'false');
-    vi.stubEnv('DEEPSEEK_API_KEY', '');
-    expect((await (await handleListComments(deps.post.id, undefined, getCommunityDeps())).json())).not.toHaveProperty('summary');
-    expect(callDeepSeekJson).not.toHaveBeenCalled();
+    for (const disabled of ['mock', 'key']) {
+      vi.stubEnv('USE_MOCK_AI', disabled === 'mock' ? 'true' : 'false');
+      vi.stubEnv('DEEPSEEK_API_KEY', disabled === 'key' ? '' : 'synthetic-key');
+      expect(await (await handleGetSummary(deps.post.id, { ...getCommunityDeps(), now: deps.now, summaryService: createSummaryService() }, request())).json()).toEqual({});
+      expect(callDeepSeekJson).not.toHaveBeenCalled();
+    }
   });
 });
