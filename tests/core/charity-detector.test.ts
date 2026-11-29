@@ -11,6 +11,8 @@ import { analyzeShieldInput } from '@/lib/ai/consumer-agent';
 import type { CharityAccount } from '@/lib/official-data';
 import { createInMemoryRepos } from '@/shared/in-memory-repos';
 import { AnalyzeRequestSchema } from '@/shared/schemas';
+import { EMPTY_FORM, buildAnalyzeRequest, withCharityCheck } from '@/components/consumer/build-request';
+import { buildQrIntakeSubmission } from '@/components/consumer/qr-intake';
 
 // Danh sách giả lập (không phải file dữ liệu thật): tổ chức và số tài khoản đều hư cấu.
 const FIXTURE: CharityAccount[] = [
@@ -240,6 +242,44 @@ describe('charity signals in the check flow (real official list)', () => {
     expect(ended.riskLevel).toBe('CAUTION');
     expect(ended.signals.map((s) => s.id)).toContain('charity-expired:mttq-bao3-vietcombank');
   });
+
+  it('keeps a selected bank authoritative when preparing a charity request', async () => {
+    const request = withCharityCheck(buildAnalyzeRequest({ ...EMPTY_FORM,
+      content: donationQr('111135888888', 'Ung ho'),
+    }, 'cs-charity'), '970436');
+    expect(request).toMatchObject({ channel: 'CHARITY_CHECK', bankCode: '970436', clientSessionId: 'cs-charity' });
+    const result = await runDeterministicFilter(request, [], secret);
+    expect(result.charity?.match.status).toBe('NOT_LISTED');
+  });
+
+  it.each(['', 'Mặt trận Tổ quốc nhận quyên góp.'])(
+    'matches an official account with Ngân hàng khác and appeal "%s"', async (content) => {
+      const request = withCharityCheck(buildAnalyzeRequest({ ...EMPTY_FORM,
+        content, recipientAccount: '1111 3588 8888',
+      }), 'OTHER');
+      const result = await runDeterministicFilter(request, [], secret);
+      expect(result.charity?.match.status).toBe('MATCH_ACTIVE');
+      expect(result.charity?.match.account?.id).toBe('mttq-qvn-vietinbank');
+      expect(request).not.toHaveProperty('bankCode');
+      expect(result.riskLevel).toBe('SAFE');
+    },
+  );
+
+  it.each(['pasted QR', 'QR query intake'])(
+    'uses the QR bank with Ngân hàng khác for %s', async (source) => {
+      const payload = donationQr('111135888888', 'Ung ho');
+      const base = source === 'pasted QR'
+        ? buildAnalyzeRequest({ ...EMPTY_FORM, content: payload })
+        : buildQrIntakeSubmission(payload, EMPTY_FORM)!.request;
+      const request = withCharityCheck(base, 'OTHER');
+      const result = await runDeterministicFilter(request, [], secret);
+      expect(result.charity?.match.status).toBe('MATCH_ACTIVE');
+      expect(result.charity?.match.account?.bankBin).toBe('970415');
+      expect(request).not.toHaveProperty('bankCode');
+      expect(result.decodedQr?.bankBin).toBe('970415');
+      expect(result.signals.map(signal => signal.id)).toContain('charity-match:mttq-qvn-vietinbank');
+    },
+  );
 
   it('leaves ordinary checks without charity signals', async () => {
     const result = await runDeterministicFilter({ channel: 'TRANSFER', text: 'Chuyển tiền nhà tháng 12', recipientAccount: '000012345678' }, [], secret);

@@ -17,6 +17,7 @@ import {
   buildAnalyzeRequest,
   getOrCreateClientSessionId,
   presetToForm,
+  withCharityCheck,
   type ShieldFormValues,
 } from '@/components/consumer/build-request';
 import {
@@ -144,8 +145,7 @@ function ConsumerShieldCheckInner() {
       // để Next.js 15 đồng bộ ngay `useSearchParams()` về rỗng mà không tốn vòng gọi RSC.
       window.history.replaceState(null, '', stripQrQueryFromUrl(pathname, searchParamsString));
     }
-    void analyzeFn(charityMode ? { ...intake.request, channel: 'CHARITY_CHECK',
-      ...(charityBank ? { bankCode: charityBank } : {}) } : intake.request);
+    void analyzeFn(charityMode ? withCharityCheck(intake.request, charityBank) : intake.request);
   }, [qrParam, pathname, searchParamsString, analyzeFn, charityMode, charityBank]);
 
   // Nạp sẵn giao diện màn kết quả ngay khi người dùng bắt đầu thao tác (chạm, gõ, chọn mẫu) — không làm nặng lúc
@@ -181,11 +181,7 @@ function ConsumerShieldCheckInner() {
   const submit = () => {
     setInspectedImage(form.image);
     const request = buildAnalyzeRequest(form, getOrCreateClientSessionId());
-    if (charityMode) {
-      request.channel = 'CHARITY_CHECK';
-      if (charityBank) request.bankCode = charityBank;
-    }
-    void analysis.analyze(request);
+    void analysis.analyze(charityMode ? withCharityCheck(request, charityBank) : request);
   };
 
   const setImage = useCallback(
