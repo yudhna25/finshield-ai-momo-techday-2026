@@ -61,11 +61,18 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
   const intervalRef = useRef<number | null>(null);
   const handledPayloadRef = useRef(false);
   const closeFocusPlanRef = useRef<QrCloseFocusPlan>('restore-opener');
+  const cancelCameraRequestRef = useRef<(() => void) | null>(null);
+  const startCameraWhenPreviewReadyRef = useRef<(() => void) | null>(null);
 
   const [status, setStatus] = useState<SheetStatus>({ kind: 'starting' });
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
+
+  const setVideoNode = useCallback((video: HTMLVideoElement | null) => {
+    videoRef.current = video;
+    if (video) startCameraWhenPreviewReadyRef.current?.();
+  }, []);
 
   const stopCamera = useCallback(() => {
     if (intervalRef.current !== null) {
@@ -82,6 +89,7 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
   const closeWithPlan = useCallback(
     (plan: QrCloseFocusPlan) => {
       closeFocusPlanRef.current = plan;
+      cancelCameraRequestRef.current?.();
       stopCamera();
       onClose();
     },
@@ -146,7 +154,16 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
       return;
     }
 
+    if (document.visibilityState === 'hidden') {
+      setStatus({ kind: 'paused' });
+      return;
+    }
+
     let cancelled = false;
+    let paused = false;
+    const cancelRequest = () => { cancelled = true; };
+    const isCameraInactive = () => cancelled || paused || document.visibilityState === 'hidden';
+    cancelCameraRequestRef.current = cancelRequest;
     let inFlight = false;
     let activeDecoder: 'barcode-detector' | 'jsqr' = decoder;
     let detector: BarcodeDetectorLike | null = null;
@@ -173,25 +190,29 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
     setStatus({ kind: 'starting' });
 
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'hidden') {
+      if (document.visibilityState === 'hidden' && !cancelled) {
+        // Stop resource work until an explicit retry, but keep the current
+        // permission outcome valid. Close/cleanup alone supersede the attempt.
+        paused = true;
         stopCamera();
-        if (!cancelled) {
-          setStatus({ kind: 'paused' });
-        }
+        setStatus((current) => current.kind === 'starting' || current.kind === 'scanning'
+          ? { kind: 'paused' }
+          : current);
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     const scanFrame = async () => {
-      if (cancelled || inFlight || handledPayloadRef.current) return;
+      if (isCameraInactive() || inFlight || handledPayloadRef.current) return;
       const video = videoRef.current;
-      if (!video || video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) return;
+      if (!video || !streamRef.current || video.srcObject !== streamRef.current || video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) return;
 
       inFlight = true;
       try {
         if (activeDecoder === 'barcode-detector' && detector) {
           try {
             const hits = await detector.detect(video);
+            if (isCameraInactive()) return;
             const first = hits.find((h) => Boolean(h.rawValue?.trim()))?.rawValue?.trim();
             if (first) {
               navigateWithPayload(first);
@@ -199,15 +220,16 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
             }
             return;
           } catch {
+            if (isCameraInactive()) return;
             // Một số trình duyệt báo hỗ trợ nhưng lỗi lúc chạy → tự chuyển sang jsQR.
             detector = null;
             activeDecoder = 'jsqr';
-            if (!cancelled) setStatus({ kind: 'scanning', decoder: 'jsqr' });
+            setStatus({ kind: 'scanning', decoder: 'jsqr' });
           }
         }
 
         const compressor = await getCompressor();
-        if (cancelled || handledPayloadRef.current) return;
+        if (isCameraInactive() || handledPayloadRef.current) return;
         const fit = compressor.fitWithin(video.videoWidth, video.videoHeight, QR_FRAME_MAX_DIMENSION);
         if (!canvasRef.current) {
           canvasRef.current = document.createElement('canvas');
@@ -230,38 +252,48 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
       }
     };
 
-    navigator.mediaDevices
-      .getUserMedia({ video: { facingMode: 'environment' }, audio: false })
-      .then(async (stream) => {
-        if (cancelled) {
-          stopMediaStream(stream);
-          return;
-        }
-        streamRef.current = stream;
-        const video = videoRef.current;
-        if (video) {
+    let requested = false;
+    const acquireCamera = () => {
+      const video = videoRef.current;
+      // On retry, the paused render has no preview. Wait for its real ref to
+      // mount before asking for a stream, including immediately resolved grants.
+      if (!video || requested || isCameraInactive()) return;
+      requested = true;
+      navigator.mediaDevices
+        .getUserMedia({ video: { facingMode: 'environment' }, audio: false })
+        .then(async (stream) => {
+          if (isCameraInactive() || videoRef.current !== video) {
+            stopMediaStream(stream);
+            return;
+          }
+          streamRef.current = stream;
           video.srcObject = stream;
           await video.play().catch(() => {
             // Safari có thể yêu cầu khung hình sẵn sàng trước khi play.
           });
-        }
-        if (cancelled) {
+          if (isCameraInactive() || videoRef.current !== video || streamRef.current !== stream || video.srcObject !== stream) {
+            // A newer retry may already own streamRef; stop only this old stream.
+            stopMediaStream(stream);
+            return;
+          }
+          setStatus({ kind: 'scanning', decoder: activeDecoder });
+          intervalRef.current = window.setInterval(() => {
+            void scanFrame();
+          }, QR_SCAN_INTERVAL_MS);
+        })
+        .catch((err) => {
+          if (cancelled) return;
           stopCamera();
-          return;
-        }
-        setStatus({ kind: 'scanning', decoder: activeDecoder });
-        intervalRef.current = window.setInterval(() => {
-          void scanFrame();
-        }, QR_SCAN_INTERVAL_MS);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        stopCamera();
-        setStatus({ kind: 'fallback', message: describeCameraError(err) });
-      });
+          setStatus({ kind: 'fallback', message: describeCameraError(err) });
+        });
+    };
+    startCameraWhenPreviewReadyRef.current = acquireCamera;
+    acquireCamera();
 
     return () => {
-      cancelled = true;
+      cancelRequest();
+      if (cancelCameraRequestRef.current === cancelRequest) cancelCameraRequestRef.current = null;
+      if (startCameraWhenPreviewReadyRef.current === acquireCamera) startCameraWhenPreviewReadyRef.current = null;
       document.removeEventListener('visibilitychange', onVisibilityChange);
       stopCamera();
     };
@@ -339,7 +371,7 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
         {isScanning && (
           <div className="relative mt-4 aspect-square w-full overflow-hidden rounded-[var(--fs-radius-card)] border border-[var(--fs-border-strong)] bg-[var(--fs-carbon)]">
             <video
-              ref={videoRef}
+              ref={setVideoNode}
               playsInline
               muted
               autoPlay
@@ -376,7 +408,10 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
             </p>
             <button
               type="button"
-              onClick={() => setRetryNonce((n) => n + 1)}
+              onClick={() => {
+                cancelCameraRequestRef.current?.();
+                setRetryNonce((n) => n + 1);
+              }}
               className="pressable zen-focus mt-3 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-4 text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -389,7 +424,7 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
           <div
             role="status"
             aria-live="polite"
-            className="mt-4 rounded-[var(--fs-radius-card)] border border-[var(--fs-warn-border)] bg-[var(--fs-surface-subtle)] p-4"
+            className="mt-4 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] p-4"
           >
             <div className="flex items-start gap-3">
               <Camera className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />

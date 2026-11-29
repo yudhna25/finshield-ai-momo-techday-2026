@@ -122,7 +122,7 @@ export function ActivePoliciesDrawer({
             type="button"
             onClick={onClose}
             aria-label="Đóng ngăn kéo chính sách"
-            className="pressable zen-focus flex h-8 w-8 items-center justify-center rounded-lg text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]"
+            className="pressable zen-focus flex h-12 w-12 shrink-0 items-center justify-center rounded-lg text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>}

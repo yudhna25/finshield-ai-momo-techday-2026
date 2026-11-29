@@ -112,12 +112,12 @@ function RiskStack({ score, level, typology }: { score: number; level: RiskLevel
         })}
       </div>
       <div className="lg:text-right">
-        <span className="fs-measure">Mức nguy hiểm</span>
+        <span className="text-base font-medium text-[var(--fs-ink-muted)]">Mức nguy hiểm</span>
         <p className="fs-num mt-1 text-[clamp(56px,6vw,96px)] font-bold leading-[0.9] text-[var(--fs-ink-strong)]">
           <span ref={numRef}>{score}</span>
           <span className="text-[24px] text-[var(--fs-ink-muted)]">/100</span>
         </p>
-        <span className={`mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[13px] font-bold ${LEVEL_CHIP[level]}`}>
+        <span className={`mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-base font-bold ${LEVEL_CHIP[level]}`}>
           {RISK_LEVEL_LABELS_VI[level]}
           {typology ? ` · ${typology}` : ''}
         </span>
@@ -129,18 +129,18 @@ function RiskStack({ score, level, typology }: { score: number; level: RiskLevel
 function EvidenceRow({ signal }: { signal: ForensicsSignal }) {
   const layer = LAYER_TAG[signal.layer];
   return (
-    <li className="grid grid-cols-[44px_1fr_auto] gap-3 border-t border-[var(--fs-border-pale)] py-3.5">
+    <li className="grid grid-cols-[44px_minmax(0,1fr)] gap-x-3 gap-y-1 border-t border-[var(--fs-border-pale)] py-3.5 sm:grid-cols-[44px_minmax(0,1fr)_minmax(0,10ch)]">
       <span
-        className="fs-num flex h-7 items-center justify-center rounded-md border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-elevated)] text-[12px] font-bold text-[var(--fs-ink-base)]"
+        className="fs-num row-span-2 flex h-7 items-center justify-center rounded-md border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-elevated)] text-base font-bold text-[var(--fs-ink-base)] sm:row-span-1"
         title={layer.name}
       >
         {layer.tag}
       </span>
       <div className="min-w-0">
-        <p className="text-[15.5px] font-semibold leading-snug text-[var(--fs-ink-strong)]">{plainTitle(signal.title)}</p>
-        <p className="mt-1 break-words text-[14.5px] leading-relaxed text-[var(--fs-ink-muted)]">{plainEvidence(signal.evidence)}</p>
+        <p className="text-base font-semibold leading-snug text-[var(--fs-ink-strong)]">{plainTitle(signal.title)}</p>
+        <p className="mt-1 break-words text-base leading-relaxed text-[var(--fs-ink-muted)]">{plainEvidence(signal.evidence)}</p>
       </div>
-      <span className="whitespace-nowrap pt-0.5 text-[12.5px] text-[var(--fs-ink-muted)]">{layer.name}</span>
+      <span className="col-start-2 pt-0.5 text-base text-[var(--fs-ink-muted)] sm:col-auto">{layer.name}</span>
     </li>
   );
 }
@@ -194,8 +194,8 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
           <p className="mt-4 max-w-[46ch] text-[clamp(18px,1.6vw,22px)] font-semibold leading-snug text-[var(--fs-ink-strong)]">
             {verdict.headline}
           </p>
-          <p className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-[var(--fs-ink-muted)]">{adviceVi(verdict)}</p>
-          <p className="mt-3 text-[15px]">
+          <p className="mt-3 max-w-[62ch] text-base leading-relaxed text-[var(--fs-ink-muted)]">{adviceVi(verdict)}</p>
+          <p className="mt-3 text-base">
             <span className="text-[var(--fs-ink-muted)]">Khuyến nghị: </span>
             <b className={LEVEL_INK[level]}>
               {receiptCheck ? RECEIPT_CHECK_PRIMARY_ACTION_VI : ACTION_LABEL_VI[verdict.recommendedAction]}
@@ -214,7 +214,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
         <div data-reveal className="space-y-4 lg:col-span-5">
           {visionSignals.length > 0 && (
             <div className="zen-card p-5">
-              <p className="flex items-center gap-2.5 text-[15px] font-bold text-[var(--fs-ink-strong)]">
+              <p className="flex items-center gap-2.5 text-base font-bold text-[var(--fs-ink-strong)]">
                 <span className="h-[9px] w-[9px] rounded-[2px] bg-[var(--fs-uv)]" aria-hidden="true" />
                 AI giải thích
               </p>
@@ -222,9 +222,9 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
                 {visionSignals.map((signal) => (
                   <div key={signal.id}>
                     {signal.title && signal.title !== 'AI giải thích' && (
-                      <p className="text-[15px] font-semibold leading-snug text-[var(--fs-ink-strong)]">{plainTitle(signal.title)}</p>
+                      <p className="text-base font-semibold leading-snug text-[var(--fs-ink-strong)]">{plainTitle(signal.title)}</p>
                     )}
-                    <p className="break-words text-[15.5px] leading-relaxed text-[var(--fs-ink-base)]">{plainFreeText(signal.evidence)}</p>
+                    <p className="break-words text-base leading-relaxed text-[var(--fs-ink-base)]">{plainFreeText(signal.evidence)}</p>
                   </div>
                 ))}
               </div>
@@ -240,26 +240,26 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
                 <p className="fs-heading min-w-0 text-[17px] text-[var(--fs-ink-strong)]">{communitySignal.title}</p>
                 {communityClusterCount !== null && (
                   <span
-                    className={`fs-num shrink-0 rounded-md border px-2 py-0.5 text-[13px] font-bold ${
+                    className={`rounded-md border px-2 py-0.5 text-base font-bold ${
                       communityHot
                         ? 'border-[var(--fs-danger-border)] text-[var(--fs-danger-ink)]'
                         : 'border-[var(--fs-warn-border)] text-[var(--fs-warn-ink)]'
                     }`}
                   >
-                    {communityClusterCount} lần bị báo cáo
+                    <span className="fs-num">{communityClusterCount}</span> lần bị báo cáo
                   </span>
                 )}
               </div>
-              <p className="mt-2 break-words text-[14.5px] leading-relaxed text-[var(--fs-ink-base)]">{plainEvidence(communitySignal.evidence)}</p>
-              <p className="fs-num mt-2.5 inline-flex items-center gap-1.5 text-[12.5px] text-[var(--fs-ink-muted)]">
-                <Lock className="h-3.5 w-3.5 text-[var(--fs-safe)]" aria-hidden="true" />
+              <p className="mt-2 break-words text-base leading-relaxed text-[var(--fs-ink-base)]">{plainEvidence(communitySignal.evidence)}</p>
+              <p className="mt-2.5 inline-flex items-start gap-1.5 text-base text-[var(--fs-ink-muted)]">
+                <Lock className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
                 Trí tuệ cộng đồng · báo cáo ẩn danh, số tài khoản được giữ kín
               </p>
             </div>
           )}
 
           {verdict.typology === 'FAKE_RECEIPT' && (
-            <p className="flex items-start gap-2.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-4 text-[14.5px] leading-relaxed text-[var(--fs-ink-base)]">
+            <p className="flex items-start gap-2.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-4 text-base leading-relaxed text-[var(--fs-ink-base)]">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-info)]" aria-hidden="true" />
               <span>
                 Ảnh chụp biên lai không bao giờ đủ để xác nhận tiền đã vào tài khoản. Cách chắc chắn duy nhất là mở trực tiếp
@@ -269,7 +269,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
           )}
 
           {matchedPolicies.length > 0 && (
-            <div className="rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-5 text-[14.5px] text-[var(--fs-ink-base)]">
+            <div className="rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-5 text-base text-[var(--fs-ink-base)]">
               <p className="fs-heading text-[17px] text-[var(--fs-ink-strong)]">Trùng với quy tắc chặn do chuyên gia duyệt</p>
               <ul className="mt-2 list-disc space-y-1 pl-5 marker:text-[var(--fs-brand-ink)]">
                 {matchedPolicies.map((p) => (
@@ -281,7 +281,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
 
           {evidenceSignals.length > 0 && (
             <div className="zen-card px-5 pb-2 pt-4">
-              <h3 className="pb-2 text-[15px] font-bold text-[var(--fs-ink-strong)]">
+              <h3 className="pb-2 text-base font-bold text-[var(--fs-ink-strong)]">
                 {safe ? 'Những gì đã kiểm tra' : `Lý do cảnh báo (${evidenceSignals.length})`}
               </h3>
               <ul>
@@ -293,12 +293,12 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
           )}
 
           {verdict.decodedQr && (
-            <div className="zen-card p-5 text-[14.5px]">
+            <div className="zen-card p-5 text-base">
               <p className="flex items-center gap-2 font-bold text-[var(--fs-ink-strong)]">
                 <QrCode className="h-4 w-4 text-[var(--fs-info)]" aria-hidden="true" />
                 Thông tin đọc được từ mã QR chuyển khoản
               </p>
-              <dl className="mt-2.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-[var(--fs-ink-base)]">
+              <dl className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 break-words text-[var(--fs-ink-base)]">
                 {verdict.decodedQr.bankName && (
                   <>
                     <dt className="text-[var(--fs-ink-muted)]">Ngân hàng</dt>
@@ -333,14 +333,14 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
             <button
               type="button"
               onClick={onContinue}
-              className="pressable zen-focus inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-[16px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
+              className="pressable zen-focus inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
             >
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
               Tiếp tục an tâm · Kiểm tra giao dịch khác
             </button>
           )}
 
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--fs-border-pale)] pt-3 text-[13px] text-[var(--fs-ink-muted)]">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--fs-border-pale)] pt-3 text-base text-[var(--fs-ink-muted)]">
             {policyFastBlocked ? (
               <span className="font-semibold text-[var(--fs-safe-ink)]">Đã chặn ngay bằng quy tắc có sẵn</span>
             ) : (

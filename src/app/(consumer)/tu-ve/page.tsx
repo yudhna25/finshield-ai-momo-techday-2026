@@ -59,8 +59,8 @@ function TrendingCard({ post }: { post: TrendingPost }) {
               <span className="rounded-full bg-[var(--fs-warn-soft)] px-3 py-0.5 font-bold text-[var(--fs-warn-ink)]">
                 {plainTypology(SCAM_TYPOLOGY_LABELS_VI[post.typology])}
               </span>
-              <span className="fs-num text-[var(--fs-ink-muted)]">
-                {post.reportCount} lượt đồng tình · {post.commentCount} bình luận
+              <span className="text-[var(--fs-ink-muted)]">
+                <span className="fs-num">{post.reportCount}</span> lượt đồng tình · <span className="fs-num">{post.commentCount}</span> bình luận
               </span>
             </span>
           </Link>
@@ -126,10 +126,10 @@ function LessonCard({ lesson }: { lesson: AwarenessLesson }) {
                 href={source.url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="zen-focus inline-flex min-h-[48px] items-center gap-1.5 text-base leading-snug text-[var(--fs-uv-ink)] underline underline-offset-4 hover:text-[var(--fs-ink-strong)]"
+                className="zen-focus inline-block min-h-[48px] max-w-full py-3 text-base leading-snug text-[var(--fs-uv-ink)] underline underline-offset-4 [overflow-wrap:anywhere] hover:text-[var(--fs-ink-strong)]"
               >
-                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {source.name} <span className="fs-num text-base text-[var(--fs-ink-muted)]">(tra {source.checkedAt})</span>
+                <ExternalLink className="mr-1.5 inline-block h-4 w-4 align-text-bottom" aria-hidden="true" />
+                {source.name} <span className="text-[var(--fs-ink-muted)]">(tra <span className="fs-num">{source.checkedAt}</span>)</span>
               </a>
             </li>
           ))}

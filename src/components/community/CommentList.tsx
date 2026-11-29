@@ -27,14 +27,14 @@ export function CommentList({ comments }: CommentListProps) {
       {comments.map((comment) => (
         <li key={comment.id} className="rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-4">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[13px] font-semibold text-[var(--fs-ink-muted)]">Khách</span>
+            <span className="text-base font-semibold text-[var(--fs-ink-muted)]">Khách</span>
             {comment.createdAt && (
-              <time dateTime={comment.createdAt} className="text-[12.5px] text-[var(--fs-ink-muted)]">
+              <time dateTime={comment.createdAt} className="text-base text-[var(--fs-ink-muted)]">
                 {formatCommentTime(comment.createdAt)}
               </time>
             )}
             {comment.status === 'PENDING_REVIEW' && (
-              <span className="inline-flex items-center rounded-full border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] px-2.5 py-1 text-[12px] font-semibold text-[var(--fs-warn-ink)]">
+              <span className="inline-flex items-center rounded-full border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] px-2.5 py-1 text-base font-semibold text-[var(--fs-warn-ink)]">
                 {PENDING_COMMENT_LABEL}
               </span>
             )}

@@ -475,7 +475,7 @@ function ConsumerShieldCheckInner() {
             <button
               type="button"
               onClick={startOver}
-              className="pressable zen-focus inline-flex min-h-[48px] items-center gap-2 rounded-[var(--fs-radius-control)] px-2 text-[15px] font-medium text-[var(--fs-ink-base)] hover:text-[var(--fs-ink-strong)]"
+              className="pressable zen-focus inline-flex min-h-[48px] items-center gap-2 rounded-[var(--fs-radius-control)] px-2 text-base font-medium text-[var(--fs-ink-base)] hover:text-[var(--fs-ink-strong)]"
             >
               <RotateCcw className="h-4 w-4" aria-hidden="true" />
               Kiểm tra nội dung khác
@@ -526,7 +526,7 @@ function ConsumerShieldCheckInner() {
                         ariaLabel={`Những điểm đáng ngờ: mỗi cột là một dấu hiệu, càng cao càng nguy hiểm (${verdict.signals.length} dấu hiệu)`}
                       />
                       <div className="pointer-events-none absolute inset-x-5 top-5 flex justify-between gap-3">
-                        <span className="fs-measure">Điểm đáng ngờ · {verdict.signals.length}</span>
+                        <span className="text-base font-medium text-[var(--fs-ink-muted)]">Điểm đáng ngờ · {verdict.signals.length}</span>
                       </div>
                     </div>
                     {inspectedImage && (
@@ -537,7 +537,7 @@ function ConsumerShieldCheckInner() {
               >
                 {isReceiptCheck ? (
                   receiptConfirmed ? (
-                    <div className="flex items-start gap-2.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] p-4 text-[14.5px] font-medium text-[var(--fs-safe-ink)]">
+                    <div className="flex items-start gap-2.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] p-4 text-base font-medium text-[var(--fs-safe-ink)]">
                       <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
                       <span>
                         Đã xác nhận: Không giao hàng và không hoàn tiền cho tới khi bạn tự thấy tiền thực sự cộng vào số dư
@@ -551,7 +551,7 @@ function ConsumerShieldCheckInner() {
                         setReceiptConfirmed(true);
                         recordConsumerDecision('STOPPED');
                       }}
-                      className="pressable zen-focus inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-[15.5px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
+                      className="pressable zen-focus inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
                     >
                       <ShieldCheck className="h-5 w-5 shrink-0" aria-hidden="true" />
                       {RECEIPT_CHECK_PRIMARY_ACTION_VI}
