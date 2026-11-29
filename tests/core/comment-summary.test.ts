@@ -100,6 +100,67 @@ describe('comment summary', () => {
     expect(prompt).toContain('rồi tiếp tục hối thúc.');
   });
 
+  it.each(['…', '.', '-', '+', '—', '(', '：'])('scrubs an explicit URI next to punctuation (%s)', async (punctuation) => {
+    const input = comments();
+    input[0].body = `Ghi chú: họ giục chuyển tiền trước. Ghi chú${punctuation}data:text/plain,fixture-note rồi tiếp tục hối thúc.`;
+    let prompt = '';
+    const result = await summarizeComments(input, async ({ userPrompt }) => {
+      prompt = userPrompt;
+      return '{"themes":["PAYMENT_PRESSURE"]}';
+    });
+    expect(result).toBe('Một số bình luận nhắc đến việc bị thúc giục chuyển tiền.');
+    expect(prompt).not.toContain('data:text/plain');
+    expect(prompt).not.toContain('fixture-note');
+    expect(prompt).toContain('Ghi chú: họ giục chuyển tiền trước.');
+    expect(prompt).toContain('rồi tiếp tục hối thúc.');
+  });
+
+  it.each(['raw', 'NFKC'] as const)('scrubs the whole email when its marker is at the %s cutoff', async (boundary) => {
+    const prose = 'Họ giục chuyển tiền trước.';
+    const localPart = 'fixturelocal';
+    // Each U+FDFA adds 17 code units; the decomposed Vietnamese vowel loses one.
+    const expansion = boundary === 'NFKC' ? '\uFDFA'.repeat(13) : '';
+    const cutoff = boundary === 'NFKC' ? 300 - 13 * 17 + 1 : 300;
+    const prefix = `${prose} ${expansion}`.padEnd(cutoff - localPart.length);
+    const body = `${prefix}${localPart}＠private.example rồi tiếp tục hối thúc.`;
+    if (boundary === 'raw') {
+      expect(body.indexOf('＠')).toBe(300);
+    } else {
+      expect(body.length).toBeLessThan(300);
+      expect(body.normalize('NFKC').indexOf('@')).toBe(300);
+    }
+
+    const input = comments();
+    input[0].body = body;
+    let prompt = '';
+    const result = await summarizeComments(input, async ({ userPrompt }) => {
+      prompt = userPrompt;
+      return '{"themes":["PAYMENT_PRESSURE"]}';
+    });
+    expect(result).toBe('Một số bình luận nhắc đến việc bị thúc giục chuyển tiền.');
+    expect(prompt).not.toContain(localPart);
+    expect(prompt).not.toContain('private.example');
+    const rows: string[] = JSON.parse(prompt).comments;
+    expect(rows[0]).toContain('Họ giục chuyển tiền trước.');
+    expect(rows[0].length).toBeLessThanOrEqual(300);
+    if (boundary === 'NFKC') expect(rows[0]).toContain('rồi tiếp tục hối thúc.');
+  });
+
+  it('drops a partial local part at the raw legacy cutoff', async () => {
+    const prose = 'Tôi nhận thư rồi bị hối chuyển tiền.';
+    const prefix = prose.padEnd(300 - 'fixture'.length);
+    const input = comments();
+    input[0].body = `${prefix}fixture\u200blocal@private.example`;
+    let prompt = '';
+    await summarizeComments(input, async ({ userPrompt }) => {
+      prompt = userPrompt;
+      return '{"themes":["PAYMENT_PRESSURE"]}';
+    });
+    expect(prompt).toContain(prose);
+    expect(prompt).not.toContain('fixture');
+    expect(prompt).not.toContain('private.example');
+  });
+
   it('bounds all fifty final projected rows after Unicode normalization expands raw sources', async () => {
     // U+FDFA expands to eighteen code units under NFKC: the old path sent 270,000.
     const input = comments(50).map((comment) => ({ ...comment, body: '\uFDFA'.repeat(300) }));
@@ -143,15 +204,16 @@ describe('comment summary', () => {
     expect(text).toBeNull();
   });
 
-  it('normalizes disguised digits before stripping and bounds untrusted input and output', async () => {
-    const input = comments(500).map((comment) => ({ ...comment, body: 'x'.repeat(10_000) + 'SECRET_TAIL' }));
+  it('keeps meaningful prose from bounded legacy rows while discarding their unfinished tokens', async () => {
+    const prose = 'Cả nhóm khuyên nên kiểm tra trước.';
+    const input = comments(500).map((comment) => ({ ...comment, body: `${prose} ${'x'.repeat(10_000)}SECRET_TAIL` }));
+    let prompt = '';
     const result = await summarizeComments(input, async ({ userPrompt }) => {
-      expect(userPrompt.length).toBeLessThan(20_000);
-      expect(userPrompt).not.toContain('SECRET_TAIL');
+      prompt = userPrompt;
       return '{"themes":["CAUTION_SHARED"]}';
     });
-    expect(result).not.toMatch(/[０-９]|091|2345678/);
-    expect(result!.length).toBeLessThanOrEqual(800);
+    expect(result).not.toBeNull();
+    expect(JSON.parse(prompt).comments).toEqual(Array(50).fill(prose));
   });
 
   it.each([

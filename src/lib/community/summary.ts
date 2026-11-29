@@ -31,13 +31,17 @@ function renderThemes(raw: string | null | undefined): string | null {
 
 /** Provider input has its own privacy projection; closed output cannot protect upstream data. */
 function projectSourceForModel(raw: string): string {
-  // Both raw and normalized text are bounded: compatibility characters can expand 18x.
-  const normalized = raw.slice(0, COMMENT_MAX).normalize('NFKC').slice(0, COMMENT_MAX)
+  const prefix = raw.slice(0, COMMENT_MAX);
+  // A legacy row can continue the last token past the raw limit, including its contact marker.
+  const complete = raw.length > COMMENT_MAX ? prefix.replace(/\P{White_Space}+$/u, '') : prefix;
+  // Scrub complete normalized tokens before capping the projection. NFKC can expand the bounded input up to 18x.
+  const normalized = complete.normalize('NFKC')
     .replace(/\p{Cf}/gu, '').replace(/[\u3002\uff61]/g, '.')
-    .replace(/[\p{Z}\r\n\t]+/gu, ' ');
+    .replace(/\p{White_Space}+/gu, ' ');
   // Legacy rows may predate moderation; omit credential-bearing prose wholesale.
   if (/\bbearer\s+\S+|(?:password|mật khẩu|api[_ -]?key|access[_ -]?token|otp|pin)\s*[:=]\s*\S+/iu.test(normalized)) return '';
-  const contactOrLink = /@|(?<![\p{L}\p{N}+.-])[a-z][a-z\d+.-]*:\S|www\.|\/\/|\[[a-f\d:.]+\]|::|(?<![\p{L}\d-])[\p{L}\d-]+\.[\p{L}]/iu;
+  // Punctuation can delimit a scheme, including the periods produced by normalizing an ellipsis.
+  const contactOrLink = /@|(?<![\p{L}\p{N}])[a-z][a-z\d+.-]*:\S|www\.|\/\/|\[[a-f\d:.]+\]|::|(?<![\p{L}\d-])[\p{L}\d-]+\.[\p{L}]/iu;
   // Numeric-bearing tokens are unnecessary for theme classification. Dropping them
   // also covers non-ASCII digits, invisible separators and IPv4/Unicode identifiers.
   const projected = normalized.replace(/\S+/gu, (token) => contactOrLink.test(token) || /\p{N}/u.test(token) ? '' : token);
@@ -49,8 +53,7 @@ export async function summarizeComments(comments: PostComment[], callModel?: Mod
   if (!callModel || !shouldRefreshSummary(visible.length)) return null;
   // Do not send device hashes, IDs, timestamps, pending comments or unbounded legacy bodies.
   const texts = visible.slice(-maxSourceComments).map((comment) => {
-    const body = comment.body?.slice(0, COMMENT_MAX).trim();
-    return projectSourceForModel(body || (comment.quickReply ? QUICK_REPLY_LABEL[comment.quickReply] : ''));
+    return projectSourceForModel(comment.body || (comment.quickReply ? QUICK_REPLY_LABEL[comment.quickReply] : ''));
   }).filter((text): text is string => Boolean(text));
   if (texts.length === 0 || texts.reduce((sum, text) => sum + text.length, 0) > maxProjectedSourceChars) return null;
   const userPrompt = JSON.stringify({ comments: texts });
