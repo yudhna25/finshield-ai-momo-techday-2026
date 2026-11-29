@@ -198,3 +198,8 @@ Bổ sung giao diện `CommunityRepo` trong `src/shared/db-interfaces.ts` (29/11
 
 - `listVerifiedSince(sinceIso, limit)` chọn bài VERIFIED trong cửa sổ thời gian trước khi giới hạn, xếp theo số báo cáo giảm dần, thời điểm và ID ổn định; có cả repo in-memory và Supabase cùng test parity. Đã merge với Task 14A.
 - Phê duyệt bổ sung `listCommentsForReview(limit)` cho API chuyên viên đã xác thực: PENDING_REVIEW trước VISIBLE, mới trước cũ và ổn định theo ID, loại HIDDEN. Task 9 chờ review và merge; khi tích hợp phải giữ đủ cả hai phương thức trên trong hợp đồng và hai repo. Không mở phương thức này cho API người dùng.
+
+### Bổ sung (29/11, Task9 vòng sửa1 đã merge)
+
+- CommunityModerationInput/Result và CommunityReportBurst được bổ sung vào hợp đồng. `moderateWithAudit(input)` kiểm tra trạng thái nguồn và ghi quyết định cùng audit trong một giao dịch; stale decision trả conflict. `listReportBursts(sinceIso,limit)` tổng hợp tất cả report gần đây của bài công khai, kể cả VERIFIED, trước khi giới hạn100. Hai repo đồng bộ; RPC community_moderate_with_audit/community_list_report_bursts chỉ service_role gọi, nằm trong migration004 chưa áp dụng production.
+- Task14Bfix1 được phép thêm phương thức/RPC đọc snapshot tóm tắt công khai nhất quán. Đầu ra AI là mã chủ đề trong tập đóng, ứng dụng dựng câu tiếng Việt; đổi cách diễn đạt tự do để thực thi yêu cầu không lộ tên/số liên hệ/URL. Endpoint tóm tắt tách khỏi đọc bình luận, có hạn mức và kiểm tra lại snapshot trước trả kết quả. Chi tiết chữ ký được chốt khi merge.

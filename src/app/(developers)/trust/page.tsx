@@ -40,7 +40,7 @@ const DATA_PRACTICES = [
   'Số điện thoại, CCCD, số tài khoản trong tin nhắn được **tự động che** trước khi gửi cho AI và trước khi lưu.',
   'Số tài khoản nhận tiền chỉ được lưu ở dạng **mã hoá một chiều** có khoá bí mật — đủ để nhận ra cùng một tài khoản bị nhiều người báo cáo, nhưng không ai đọc ngược ra số thật được.',
   'Ảnh bạn tải lên chỉ dùng cho lần kiểm tra đó (tìm dấu hiệu chỉnh sửa, đọc mã QR, gửi cho AI xem); FinShield **không lưu ảnh**.',
-  'Không dùng dữ liệu của bạn để huấn luyện AI. Mọi dữ liệu trong bản dự thi đều là dữ liệu mô phỏng.',
+  'FinShield không tự đưa nội dung bạn nhập vào bộ dữ liệu huấn luyện mô hình. Bộ dữ liệu mẫu và các tình huống đánh giá do đội thi biên soạn là dữ liệu mô phỏng; bài mẫu trên bảng tin có nhãn riêng.',
   'Những bảng dữ liệu nhạy cảm (yêu cầu gửi người thân, khoá kết nối của doanh nghiệp, nhật ký) bị khoá với bên ngoài; chỉ máy chủ của FinShield đọc được.',
 ];
 
@@ -57,7 +57,7 @@ const GUARDRAILS = [
 const LIMITS = [
   'Cá nhân hoá hiện gắn với trình duyệt, chưa có tài khoản đăng nhập hay đồng bộ giữa các thiết bị. Giới hạn theo mã máy có thể bị vượt qua khi đổi hoặc xoá dữ liệu trình duyệt.',
   'Bản tóm tắt bình luận có nhãn AI tóm tắt, chỉ dùng nội dung đang công khai và có thể bỏ sót ý. Không xem tóm tắt hay số lượt đồng tình là lời xác nhận của cơ quan chức năng.',
-  'Bộ thử nghiệm là dữ liệu mô phỏng (116 tình huống: 73 để chỉnh hệ thống, 43 tình huống mới để công bố kết quả); cần kiểm chứng thêm trên dữ liệu thật.',
+  'Bộ thử nghiệm là dữ liệu mô phỏng (126 tình huống: 83 để chỉnh hệ thống, 43 tình huống riêng để công bố kết quả). Mười ca quyên góp mới chỉ bổ sung vào phần chỉnh hệ thống; số liệu công bố ngày 27/11 giữ nguyên. Cần kiểm chứng thêm trên dữ liệu thật.',
   'AI đọc ảnh có thể trả lời hơi khác nhau giữa các lần; vì vậy quyết định chặn mạnh luôn dựa trên quy tắc có sẵn hoặc nhiều dấu hiệu cùng lúc.',
   'Giới hạn số lần kiểm tra hiện được đếm riêng trên từng máy chủ; khi phục vụ rất nhiều người cần một bộ đếm dùng chung.',
   'FinShield không thay thế quét khuôn mặt hay cảnh báo của ngân hàng, ví điện tử — đây là bước “kiểm tra trước” bổ sung, luôn kèm bằng chứng.',
@@ -66,7 +66,7 @@ const LIMITS = [
 /** Bảng đối chiếu cho chuyên gia / ban giám khảo: lời thường ở trên ↔ thuật ngữ kỹ thuật. */
 const GLOSSARY = [
   ['Bước 1–5', 'Tầng L1–L5: lọc xác định (VietQR EMVCo + CRC, link giả thương hiệu/APK, EXIF + ELA 8×8, 4 pha thao túng, che PII) · kho mẫu · DeepSeek-V4.1-Flash Vision (`deepseek-flash`, JSON kiểm tra schema) · Policy AST · vòng lặp Realtime'],
-  ['43 tình huống mới', 'Tập holdout không dùng để tinh chỉnh (tách dev/holdout theo ADR-007); 73 tình huống còn lại là tập dev'],
+  ['43 tình huống mới', 'Tập holdout không dùng để tinh chỉnh (tách dev/holdout theo ADR-007); 83 tình huống còn lại là tập dev sau khi bổ sung 10 ca quyên góp'],
   ['Ca rất nguy hiểm / ca nguy hiểm', 'Recall nhóm CRITICAL / nhóm HIGH được nâng đúng mức'],
   ['Báo nhầm', 'FPR trên ca SAFE'],
   ['Câu đánh lừa AI', 'Prompt injection'],

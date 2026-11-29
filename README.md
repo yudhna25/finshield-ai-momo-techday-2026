@@ -4,7 +4,7 @@
 > **Chủ đề dự thi (`ADR-001`):** **Chống lừa đảo** × **Trợ lý AI (Thanh toán & Tài chính)** × **An ninh mạng**  
 > **Mốc production (`28/11/2026`, lịch sử):** Hoàn tất **Phase 4** — sản phẩm **đang chạy production** tại https://finshield-ai-phi.vercel.app (Supabase + DeepSeek thật), đã qua Full-project review, live eval trên tập holdout độc lập, Phase 4c (Tier A), Tier B và **làm lại toàn bộ giao diện theo ngôn ngữ "Bằng chứng nổi khối"** (`ADR-009`, thay `ADR-006`; finish review độc lập kết luận *ship*, chuẩn thiết kế ở [`DESIGN.md`](./DESIGN.md)). Chiều `28/11`: **viết lại toàn bộ chữ trên màn người dùng bằng lời thường** cho sinh viên và người lớn tuổi (bỏ ELA, EXIF, HMAC, L1–L4, mã kỹ thuật…) và **tối ưu hiệu năng** (màn chờ trên điện thoại giả lập CPU chậm 4× từ 28 lên 60 khung hình/giây; JS tải lần đầu ở `/` từ 190 xuống 150 kB). Tối `28/11`: `/story` và `/trust` (đổi tên **Trang minh bạch**) cũng viết lại bằng lời thường, thuật ngữ kỹ thuật chỉ còn trong mục "Thuật ngữ kỹ thuật" thu gọn cho chuyên gia/BGK. `main`: 55 file / **375 test** đạt, `tsc` 0 lỗi, `next build` đạt. Thử nghiệm ngoài bản nộp: hàm đọc mã QR từ ảnh đã được port sang Rust bằng `rust-anything` trên nhánh riêng `exp/rust-anything` (khớp 229/229 ca hành vi, nhanh hơn 1,8×) nhưng **chưa bật và không thuộc mã nguồn nộp bài** — sản phẩm online vẫn chạy bản TypeScript. Việc còn lại: smoke test & Feature Freeze `01/12`, Slide / Video / Hướng dẫn sử dụng, nộp bài trước `18:00 03/12`.
 
-> **Nâng cấp mobile (`29/11/2026`, chưa deploy):** Task 1–8, 10–11, 13 và 14A đã merge main; kiểm thử tích hợp 71 file / 635 test đạt. Task 9 chờ review độc lập; Task 12 và 14B đang triển khai. Migration 004, dữ liệu cộng đồng production và deploy còn ở cổng duyệt Team Lead. Trạng thái mới nhất ở `.ai/STATE.md`.
+> **Nâng cấp mobile (`29/11/2026`, chưa deploy):** Task 1–11, 13 và 14A đã merge main; kiểm thử Đợt3a 73 file / 661 test, typecheck và build đạt. Task12 đang sửa vòng1 theo review; Task14B sửa xong chờ re-review; sửa giao diện/camera đang vòng1. Migration 004, dữ liệu cộng đồng production và deploy còn ở cổng duyệt Team Lead. Trạng thái mới nhất ở `.ai/STATE.md`.
 
 ---
 
@@ -93,7 +93,7 @@ npm run dev          # mở http://localhost:3000
 ### 3.C. Kiểm thử & đánh giá
 
 ```bash
-npm test                                   # Vitest — 71 file / 635 test (main sau T8 + T14A) (máy yếu: thêm -- --no-file-parallelism)
+npm test                                   # Vitest — 73 file / 661 test (main sau Đợt3a) (máy yếu: thêm -- --no-file-parallelism)
 npm run typecheck                          # tsc --noEmit
 npm run build                              # next build
 npm run eval -- --mode=deterministic       # Eval $0 trên data/eval-cases.json, ghi docs/research/EVAL_RESULTS.md
@@ -140,6 +140,7 @@ Bản online hiện tại không tự deploy khi push `main`: production chỉ �
 | `vitest` | `3.2.7` | MIT | Khung kiểm thử đơn vị (TDD) |
 | `@vitejs/plugin-react` | `4.7.0` | MIT | Hỗ trợ biên dịch JSX/TSX cho kiểm thử React trong Vitest |
 | `tsx` | `4.23.15` | MIT | Chạy script TypeScript cho Eval benchmark & sinh dữ liệu mẫu |
+| [`@electric-sql/pglite`](https://pglite.dev/docs/) | `0.6.1` | Apache-2.0 | Công cụ kiểm chứng migration/RPC PostgreSQL offline trong workspace tạm, không thêm vào dependency runtime hay bản app |
 
 ---
 
@@ -150,7 +151,7 @@ Bản online hiện tại không tự deploy khi push `main`: production chỉ �
 | :--- | :--- | :--- |
 | Claude (`Opus 5.5`, `medium–xhigh`) qua Claude Code | Orchestrator & Independent Full-Project Reviewer; làm lại giao diện `T-042` (`ADR-009`) | Hết usage `25/11`–`27/11/2026` (Antigravity tạm thay); nhận lại vai trò từ `27/11/2026` |
 | Impeccable (skill thiết kế cho Claude Code, kèm subagent *finish reviewer* & *documenter*) | Quy trình thiết kế giao diện `T-042` | Chọn hướng thị giác, rà soát độc lập bản build theo ảnh chụp, sinh `DESIGN.md` từ code đã ship; mọi quyết định thiết kế do Team Lead duyệt |
-| Codex (`GPT Sol 6.1`, `xhigh`; trước `29/11/2026` dùng `GPT Sol 6.2` / `Astra 6.2`) | Lead Engineer & Independent Reviewer | Thiết kế kiến trúc, review độc lập Plan 3 và các task `T-048`, security, evals |
+| Codex (`GPT Sol 6.1`, `xhigh`; lịch sử có `GPT Sol 6.2` / `Astra 6.2`; Astra đã dừng theo Team Lead) | Lead Engineer & Independent Reviewer | Thiết kế kiến trúc, review độc lập Plan 3 và các task `T-048`, security, evals |
 | GPT Sol 6.2 (`xhigh`, subagent review, Team Lead cho phép `29/11`) | Independent Reviewer | Review độc lập code GPT Sol 6.1; không triển khai task mình review |
 | Kimi Code CLI (`Kimi K3`, `high`) | Dự phòng chung khi agent khác hết usage (Acting Lead Engineer / Lead Developer / Independent Reviewer) | Dùng từ `29/11/2026` trong `T-048` |
 | Antigravity (`Gemini 4 Neon`, `xhigh`) | Lead Developer & Acting Orchestrator | Điều phối tạm thời, nghiên cứu, UI/UX & full-stack |
