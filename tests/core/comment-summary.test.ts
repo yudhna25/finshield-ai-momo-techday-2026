@@ -81,6 +81,53 @@ describe('comment summary', () => {
     expect(prompt).toContain('Họ yêu cầu chuyển tiền trước.');
   });
 
+  it.each([
+    'data:text/plain,fixture-note', 'mailto:fixture-note', 'javascript:fixture-note',
+    'blob:fixture-note', 'file:fixture-note', 'tel:fixture-note', 'urn:fixture:note',
+    'custom+fixture:fixture-note',
+  ])('scrubs explicit URI schemes from the model input: %s', async (uri) => {
+    const input = comments();
+    input[0].body = `Ghi chú: họ giục chuyển tiền trước. Liên kết ${uri} rồi tiếp tục hối thúc.`;
+    let prompt = '';
+    const result = await summarizeComments(input, async ({ userPrompt }) => {
+      prompt = userPrompt;
+      return '{"themes":["PAYMENT_PRESSURE"]}';
+    });
+    expect(result).toBe('Một số bình luận nhắc đến việc bị thúc giục chuyển tiền.');
+    expect(prompt).not.toContain(uri);
+    expect(prompt).not.toContain('fixture-note');
+    expect(prompt).toContain('Ghi chú: họ giục chuyển tiền trước.');
+    expect(prompt).toContain('rồi tiếp tục hối thúc.');
+  });
+
+  it('bounds all fifty final projected rows after Unicode normalization expands raw sources', async () => {
+    // U+FDFA expands to eighteen code units under NFKC: the old path sent 270,000.
+    const input = comments(50).map((comment) => ({ ...comment, body: '\uFDFA'.repeat(300) }));
+    let prompt = '';
+    const result = await summarizeComments(input, async ({ userPrompt }) => {
+      prompt = userPrompt;
+      return '{"themes":["SIMILAR_EXPERIENCES"]}';
+    });
+    expect(result).toBe('Thảo luận nhắc đến những trải nghiệm tương tự.');
+    const rows: string[] = JSON.parse(prompt).comments;
+    expect(rows).toHaveLength(50);
+    expect(rows.every((row) => row.length > 0 && row.length <= 300)).toBe(true);
+    expect(rows.reduce((sum, row) => sum + row.length, 0)).toBeLessThanOrEqual(15_000);
+    expect(prompt.length).toBeLessThanOrEqual(20_000);
+    expect(rows.join('')).not.toContain('\uFDFA');
+  });
+
+  it('does not call the provider when JSON escaping exceeds the separate framing budget', async () => {
+    const input = comments(50).map((comment) => ({ ...comment, body: '"\\'.repeat(150) }));
+    let calls = 0;
+    const result = await summarizeComments(input, async () => {
+      calls++;
+      return '{"themes":["SIMILAR_EXPERIENCES"]}';
+    });
+    expect(calls).toBe(0);
+    expect(result).toBeNull();
+  });
+
   it.each([null, undefined, '', '   '])('hides empty model output (%s)', async (raw) => {
     expect(await summarizeComments(comments(), async () => raw)).toBeNull();
   });
