@@ -19,7 +19,7 @@ export interface TrendingPost {
 
 /**
  * Chọn bài `VERIFIED` có nhiều lượt đồng tình/báo cáo nhất trong nhóm ứng viên
- * (đã được `listCandidates` giới hạn theo cửa sổ thời gian). Hoà điểm thì lấy bài mới hơn.
+ * (đã được kho dữ liệu giới hạn theo cửa sổ thời gian). Hoà điểm thì lấy bài mới hơn.
  */
 export function pickTrendingPost(candidates: CommunityPost[]): TrendingPost | null {
   let best: CommunityPost | null = null;

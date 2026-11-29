@@ -175,6 +175,15 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
       if (error) throw new Error(`Failed to list community posts: ${error.message}`);
       return data.map(mapPost);
     },
+    async listVerifiedSince(sinceIso, limit) {
+      const { data, error } = await client.from('community_posts').select('*')
+        .eq('status', 'VERIFIED').gte('created_at', sinceIso)
+        .order('report_count', { ascending: false })
+        .order('created_at', { ascending: false }).order('id').limit(limit)
+        .returns<CommunityPostRow[]>();
+      if (error) throw new Error(`Failed to list verified community posts: ${error.message}`);
+      return data.map(mapPost);
+    },
     async listForReview(limit) {
       const { data, error } = await client.from('community_posts').select('*')
         .in('status', ['PENDING_REVIEW', 'UNVERIFIED'])

@@ -374,6 +374,14 @@ function createInMemoryCommunityRepo(): CommunityRepo {
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
         .slice(0, limit);
     },
+    async listVerifiedSince(sinceIso, limit) {
+      const since = Date.parse(sinceIso);
+      return [...posts.values()]
+        .filter((post) => post.status === 'VERIFIED' && Date.parse(post.createdAt) >= since)
+        .sort((a, b) => b.reportCount - a.reportCount
+          || b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
+        .slice(0, limit);
+    },
     async listForReview(limit) {
       return [...posts.values()]
         .filter((post) => post.status === 'PENDING_REVIEW' || post.status === 'UNVERIFIED')

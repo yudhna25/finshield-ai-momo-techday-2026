@@ -1,9 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { renderToStaticMarkup } from 'react-dom/server';
 import type { CommunityPost } from '@/shared/types';
+import { createInMemoryRepos } from '@/shared/in-memory-repos';
 import { getAwarenessQuiz } from '@/lib/awareness';
 import { pickTrendingPost, TRENDING_WINDOW_DAYS } from '@/lib/community/trending';
+import TuVePage from '@/app/(consumer)/tu-ve/page';
+
+let pageCommunity: ReturnType<typeof createInMemoryRepos>['community'];
+vi.mock('@/lib/db', () => ({ getServerRepos: () => ({ community: pageCommunity }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {} }) }));
 
 const makePost = (overrides: Partial<CommunityPost>): CommunityPost => ({
   id: 'post-1',
@@ -94,9 +101,9 @@ describe('Trang /tu-ve (Task 14A)', () => {
     expect(src).toContain('<AwarenessQuiz');
   });
 
-  it('reads trending posts server-side from listCandidates and keeps only public fields', () => {
+  it('reads the top VERIFIED post server-side and keeps only public fields', () => {
     expect(src).toContain('getServerRepos');
-    expect(src).toContain('listCandidates');
+    expect(src).toMatch(/listVerifiedSince\(sinceIso, 1\)/);
     expect(src).toContain('pickTrendingPost');
   });
 
@@ -107,7 +114,66 @@ describe('Trang /tu-ve (Task 14A)', () => {
 
   it('keeps tap targets and body text at accessible sizes', () => {
     expect(src).toContain('min-h-[48px]');
-    expect(src).not.toMatch(/text-(xs|sm)\b/);
+    const quizSrc = readFileSync(join(process.cwd(), 'src/components/community/AwarenessQuiz.tsx'), 'utf8');
+    for (const source of [src, quizSrc]) {
+      expect(source).not.toMatch(/text-(xs|sm)\b/);
+      // Check arbitrary rem/px sizes too: text-[0.875rem] bypassed the named-size guard.
+      for (const [className, value, unit] of source.matchAll(/text-\[([\d.]+)(rem|px)\]/g)) {
+        expect(Number(value), className).toBeGreaterThanOrEqual(unit === 'rem' ? 1 : 16);
+      }
+    }
+  });
+});
+
+describe('Trang /tu-ve — kết quả render', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    // Keep built-in sample posts outside the tested week.
+    vi.setSystemTime(new Date('2026-11-20T00:00:00.000Z'));
+    pageCommunity = createInMemoryRepos().community;
+    vi.setSystemTime(new Date('2026-11-29T00:00:00.000Z'));
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const createPost = (overrides: Partial<CommunityPost> = {}) => {
+    const { id, createdAt, isSeed, reportCount, commentCount, ...input } = makePost(overrides);
+    return pageCommunity.createPost(input);
+  };
+
+  it('shows the weekly leader even when 200 newer posts would hide it', async () => {
+    const start = Date.parse('2026-11-28T00:00:00.000Z');
+    vi.setSystemTime(start);
+    const top = await createPost({ title: 'Bài đứng đầu nằm ngoài 200 bài mới' });
+    await pageCommunity.addReport(top.id, 'dev-1', 'ip-1', 'AGREE');
+    for (let i = 1; i <= 200; i += 1) {
+      vi.setSystemTime(start + i * 1000);
+      await createPost({ status: 'UNVERIFIED' });
+    }
+
+    const html = renderToStaticMarkup(await TuVePage());
+    expect(html).toContain('Chiêu mới tuần này');
+    expect(html).toContain('Bài đứng đầu nằm ngoài 200 bài mới');
+    expect(html).toContain(`/bai/${top.id}`);
+    expect(html).not.toContain('cluster-secret');
+    expect(html).not.toContain('device-secret');
+    expect(html).not.toContain('vrd-secret');
+  });
+
+  it.each([
+    ['PHISHING_QR_URL', 'Mã QR hoặc đường link giả'],
+    ['MONEY_MULE_RING', 'Tài khoản nhận tiền đáng ngờ'],
+  ] as const)('renders the %s label in plain Vietnamese', async (typology, label) => {
+    await createPost({ typology });
+    const html = renderToStaticMarkup(await TuVePage());
+    expect(html).toContain(label);
+    expect(html).not.toMatch(/Quishing|\bMule\b/);
+  });
+
+  it('hides the weekly card when the week has no VERIFIED posts', async () => {
+    await createPost({ status: 'UNVERIFIED' });
+    const html = renderToStaticMarkup(await TuVePage());
+    expect(html).not.toContain('Chiêu mới tuần này');
+    expect(html).toContain('Nhận biết');
   });
 });
 

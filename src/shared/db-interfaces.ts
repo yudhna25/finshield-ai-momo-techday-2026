@@ -160,6 +160,8 @@ export interface CommunityRepo {
   listStagedPosts(limit?: number): Promise<CommunityPost[]>;
   getPost(id: string): Promise<CommunityPost | null>;
   listCandidates(sinceIso: string, limit: number): Promise<CommunityPost[]>;
+  /** VERIFIED since the inclusive cutoff, ordered by reports descending, then newest first. */
+  listVerifiedSince(sinceIso: string, limit: number): Promise<CommunityPost[]>;
   listForReview(limit: number): Promise<CommunityPost[]>;
   addReport(postId: string, deviceHash: string, ipHash: string, kind: 'AGREE' | QuickReplyCode): Promise<CommunityPost>;
   countReportsByCluster(clusterKey: string): Promise<number>;

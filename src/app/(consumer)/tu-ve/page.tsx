@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { BookOpen, ExternalLink, Flame, HeartHandshake, ShieldQuestion } from 'lucide-react';
 import { RecoveryPlan } from '@/components/assistant/RecoveryPlan';
 import { AwarenessQuiz } from '@/components/community/AwarenessQuiz';
+import { plainTypology } from '@/components/shared/plain-copy';
 import { getAwarenessLessons, getAwarenessQuiz, type AwarenessLesson } from '@/lib/awareness';
 import { pickTrendingPost, TRENDING_WINDOW_DAYS, type TrendingPost } from '@/lib/community/trending';
 import { getServerRepos } from '@/lib/db';
@@ -20,7 +21,7 @@ export const dynamic = 'force-dynamic';
 async function getTrendingPost(): Promise<TrendingPost | null> {
   try {
     const sinceIso = new Date(Date.now() - TRENDING_WINDOW_DAYS * 86_400_000).toISOString();
-    const candidates = await getServerRepos().community.listCandidates(sinceIso, 200);
+    const candidates = await getServerRepos().community.listVerifiedSince(sinceIso, 1);
     return pickTrendingPost(candidates);
   } catch {
     // Kho dữ liệu lỗi thì ẩn khu "Chiêu mới tuần này", phần còn lại vẫn hiện từ dữ liệu tĩnh.
@@ -40,7 +41,7 @@ function TrendingCard({ post }: { post: TrendingPost }) {
               Chiêu mới tuần này
             </h3>
             {post.isSeed && (
-              <span className="rounded-full bg-[var(--fs-surface-subtle)] px-3 py-0.5 text-[0.875rem] font-semibold text-[var(--fs-ink-muted)]">
+              <span className="rounded-full bg-[var(--fs-surface-subtle)] px-3 py-0.5 text-base font-semibold text-[var(--fs-ink-muted)]">
                 Bài mẫu
               </span>
             )}
@@ -54,9 +55,9 @@ function TrendingCard({ post }: { post: TrendingPost }) {
           >
             <span className="block text-base font-bold leading-snug text-[var(--fs-ink-strong)]">{post.title}</span>
             <span className="mt-1 block text-base leading-relaxed text-[var(--fs-ink-muted)]">{excerpt}</span>
-            <span className="mt-2 flex flex-wrap items-center gap-2 text-[0.9375rem]">
+            <span className="mt-2 flex flex-wrap items-center gap-2 text-base">
               <span className="rounded-full bg-[var(--fs-warn-soft)] px-3 py-0.5 font-bold text-[var(--fs-warn-ink)]">
-                {SCAM_TYPOLOGY_LABELS_VI[post.typology]}
+                {plainTypology(SCAM_TYPOLOGY_LABELS_VI[post.typology])}
               </span>
               <span className="fs-num text-[var(--fs-ink-muted)]">
                 {post.reportCount} lượt đồng tình · {post.commentCount} bình luận
@@ -117,7 +118,7 @@ function LessonCard({ lesson }: { lesson: AwarenessLesson }) {
             <li key={tip}>{tip}</li>
           ))}
         </ul>
-        <p className="mt-3 text-[0.9375rem] font-semibold text-[var(--fs-ink-muted)]">Nguồn đã đối chiếu:</p>
+        <p className="mt-3 text-base font-semibold text-[var(--fs-ink-muted)]">Nguồn đã đối chiếu:</p>
         <ul className="mt-1 space-y-1">
           {lesson.sources.map((source) => (
             <li key={source.url}>
@@ -128,7 +129,7 @@ function LessonCard({ lesson }: { lesson: AwarenessLesson }) {
                 className="zen-focus inline-flex min-h-[48px] items-center gap-1.5 text-base leading-snug text-[var(--fs-uv-ink)] underline underline-offset-4 hover:text-[var(--fs-ink-strong)]"
               >
                 <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-                {source.name} <span className="fs-num text-[0.875rem] text-[var(--fs-ink-muted)]">(tra {source.checkedAt})</span>
+                {source.name} <span className="fs-num text-base text-[var(--fs-ink-muted)]">(tra {source.checkedAt})</span>
               </a>
             </li>
           ))}
