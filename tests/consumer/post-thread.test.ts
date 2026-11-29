@@ -99,4 +99,76 @@ describe('post thread optional-summary state', () => {
     afterUnmount.resolve('LATE RESULT'); await settle();
     expect(thread.getSnapshot().summary).toBeUndefined();
   });
+
+  it('applies an action moderation 404 after the same post has reloaded', async () => {
+    const { thread } = fixture();
+    await thread.load('post'); await settle();
+    const write = deferred<typeof comment>();
+    const action = thread.run(() => write.promise);
+    await thread.load('post'); await settle();
+    expect(thread.getSnapshot().summary).toBe(summary);
+    write.reject(new CommunityApiError(404, 'Post hidden during write'));
+    await action; await settle();
+    expect(thread.getSnapshot()).toMatchObject({ post: null, comments: [], summary: undefined, notFound: true });
+  });
+
+  it('keeps successful writes and the composer completion guard valid across same-post reloads', async () => {
+    const { thread } = fixture();
+    await thread.load('post'); await settle();
+    const lifetime = thread.getVersion();
+    const write = deferred<typeof comment>();
+    const action = thread.run(() => write.promise);
+    await thread.load('post'); await settle();
+    write.resolve({ ...comment, id: 'saved-comment' });
+    expect(await action).toEqual({ ...comment, id: 'saved-comment' });
+    expect(thread.isCurrent(lifetime)).toBe(true);
+  });
+
+  it('a late action 404 invalidates successful GETs still pending from a same-post reload', async () => {
+    const { api, thread } = fixture();
+    await thread.load('post'); await settle();
+    const write = deferred<typeof comment>();
+    const action = thread.run(() => write.promise);
+    const nextPost = deferred<CommunityFeedPost>();
+    api.fetchPost.mockReturnValueOnce(nextPost.promise);
+    const reload = thread.load('post');
+    write.reject(new CommunityApiError(404, 'Hidden'));
+    await action;
+    nextPost.resolve(post); await reload; await settle();
+    expect(thread.getSnapshot()).toMatchObject({ post: null, comments: [], summary: undefined, notFound: true });
+  });
+
+  it('uses load ordering for GET data but lifetime ordering for authoritative GET 404s', async () => {
+    const { api, thread } = fixture();
+    await thread.load('post'); await settle();
+    const older = deferred<CommunityFeedPost>();
+    api.fetchPost.mockReturnValueOnce(older.promise);
+    const first = thread.load('post');
+    await thread.load('post'); await settle();
+    older.reject(new CommunityApiError(404, 'Hidden parent'));
+    await first; await settle();
+    expect(thread.getSnapshot()).toMatchObject({ post: null, comments: [], summary: undefined, notFound: true });
+  });
+
+  it('does not replace the latest GET with an older successful same-post response', async () => {
+    const { api, thread } = fixture();
+    const older = deferred<CommunityFeedPost>();
+    api.fetchPost.mockReturnValueOnce(older.promise);
+    const first = thread.load('post');
+    api.fetchPost.mockResolvedValueOnce({ ...post, title: 'Latest title' });
+    await thread.load('post'); await settle();
+    older.resolve({ ...post, title: 'Older title' }); await first; await settle();
+    expect(thread.getSnapshot().post?.title).toBe('Latest title');
+  });
+
+  it('drops successful writes after disposal or navigation away and back to the same ID', async () => {
+    const { api, thread } = fixture();
+    await thread.load('post'); await settle();
+    const old = deferred<typeof comment>(); const action = thread.run(() => old.promise);
+    api.fetchPost.mockResolvedValueOnce({ ...post, id: 'other' });
+    await thread.load('other'); await thread.load('post');
+    old.resolve(comment); expect(await action).toBeUndefined();
+    const unmounted = deferred<typeof comment>(); const pending = thread.run(() => unmounted.promise);
+    thread.dispose(); unmounted.resolve(comment); expect(await pending).toBeUndefined();
+  });
 });

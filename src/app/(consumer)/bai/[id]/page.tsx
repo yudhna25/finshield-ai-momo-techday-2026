@@ -92,7 +92,7 @@ export default function PostDetailPage() {
     try {
       await thread.run(() => addComment(postId, { body: text }));
       if (!thread.isCurrent(id)) return;
-      setCommentText('');
+      setCommentText((current) => current.trim() === text ? '' : current);
       await reload();
     } catch (err) {
       if (thread.isCurrent(id)) setCommentError(err instanceof Error ? err.message : 'Chưa gửi được bình luận. Vui lòng thử lại.');

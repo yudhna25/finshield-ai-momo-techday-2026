@@ -51,6 +51,36 @@ describe('comment summary', () => {
     expect(await summarizeComments(input, async () => 'Không được dùng.')).toBeNull();
   });
 
+  it('scrubs legacy email, URL and Unicode identifiers at the provider input boundary', async () => {
+    const input = comments();
+    input[0].body = 'Tôi nhận thư từ stored.person@private.example và bị hối chuyển tiền.';
+    input[1].body = 'Họ gửi https://unofficial.example/pay?token=synthetic-token và yêu cầu trả trước.';
+    input[2].body = 'Link khác //[2001:db8::1]/pay rồi hối chuyển tiền.';
+    input[3].body = 'Số liên hệ ０９１２\u200b３４５\u200b６７８ hoặc ٠٩١٢–٣٤٥–٦٧٨.';
+    input[4].body = 'Tôi cũng nhận cuộc gọi tương tự, họ giục chuyển tiền trước.';
+    let prompt = '';
+    expect(await summarizeComments(input, async ({ userPrompt }) => {
+      prompt = userPrompt;
+      return '{"themes":["SIMILAR_EXPERIENCES"]}';
+    })).toBe('Thảo luận nhắc đến những trải nghiệm tương tự.');
+    expect(prompt).not.toMatch(/stored\.person|private\.example|unofficial|synthetic-token|https:|2001|db8|[０-９٠-٩]|0912|345|678|\p{Cf}/u);
+    expect(prompt).toContain('hối chuyển tiền');
+    expect(prompt).toContain('Tôi cũng nhận cuộc gọi tương tự');
+  });
+
+  it('omits credential-bearing rows rather than sending credentials to the provider', async () => {
+    const input = comments();
+    input[0].body = 'Authorization: Bearer synthetic-private-secret';
+    input[1].body = 'Mật khẩu: synthetic-password';
+    let prompt = '';
+    await summarizeComments(input, async ({ userPrompt }) => {
+      prompt = userPrompt;
+      return '{"themes":["PAYMENT_PRESSURE"]}';
+    });
+    expect(prompt).not.toMatch(/synthetic-private-secret|synthetic-password|Bearer/);
+    expect(prompt).toContain('Họ yêu cầu chuyển tiền trước.');
+  });
+
   it.each([null, undefined, '', '   '])('hides empty model output (%s)', async (raw) => {
     expect(await summarizeComments(comments(), async () => raw)).toBeNull();
   });

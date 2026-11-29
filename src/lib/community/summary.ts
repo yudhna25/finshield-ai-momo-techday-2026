@@ -27,13 +27,27 @@ function renderThemes(raw: string | null | undefined): string | null {
   return themes.map((code) => themeCopy[code]).join('\n');
 }
 
+/** Provider input has its own privacy projection; closed output cannot protect upstream data. */
+function projectSourceForModel(raw: string): string {
+  const normalized = raw.slice(0, COMMENT_MAX).normalize('NFKC')
+    .replace(/\p{Cf}/gu, '').replace(/[\u3002\uff61]/g, '.')
+    .replace(/[\p{Z}\r\n\t]+/gu, ' ');
+  // Legacy rows may predate moderation; omit credential-bearing prose wholesale.
+  if (/\bbearer\s+\S+|(?:password|mật khẩu|api[_ -]?key|access[_ -]?token|otp|pin)\s*[:=]\s*\S+/iu.test(normalized)) return '';
+  const contactOrLink = /@|[a-z][a-z\d+.-]{0,31}:\/\/|www\.|\/\/|\[[a-f\d:.]+\]|::|(?<![\p{L}\d-])[\p{L}\d-]+\.[\p{L}]/iu;
+  // Numeric-bearing tokens are unnecessary for theme classification. Dropping them
+  // also covers non-ASCII digits, invisible separators and IPv4/Unicode identifiers.
+  const projected = normalized.replace(/\S+/gu, (token) => contactOrLink.test(token) || /\p{N}/u.test(token) ? '' : token);
+  return redactPii(stripUnsourcedNumbers(projected, [])).replace(/\s+/g, ' ').trim();
+}
+
 export async function summarizeComments(comments: PostComment[], callModel?: ModelCaller): Promise<string | null> {
   const visible = comments.filter((comment) => comment.status === 'VISIBLE');
   if (!callModel || !shouldRefreshSummary(visible.length)) return null;
   // Do not send device hashes, IDs, timestamps, pending comments or unbounded legacy bodies.
   const texts = visible.slice(-maxSourceComments).map((comment) => {
     const body = comment.body?.slice(0, COMMENT_MAX).trim();
-    return redactPii(stripUnsourcedNumbers(body || (comment.quickReply ? QUICK_REPLY_LABEL[comment.quickReply] : ''), []));
+    return projectSourceForModel(body || (comment.quickReply ? QUICK_REPLY_LABEL[comment.quickReply] : ''));
   }).filter((text): text is string => Boolean(text));
   if (texts.length === 0) return null;
   try {
