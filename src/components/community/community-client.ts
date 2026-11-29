@@ -1,0 +1,145 @@
+/**
+ * Gọi API cộng đồng từ phía trình duyệt (Task 4). Mã máy lấy từ hồ sơ trên máy (Task 7);
+ * các route GET nhận mã máy qua header `x-finshield-device`.
+ */
+import type { PostStatus, QuickReplyCode, RejectReason, ScamTypology } from '@/shared/types';
+import { getOrCreateDeviceId, readProfile } from './device-profile';
+
+export interface CommunityFeedPost {
+  id: string;
+  title: string;
+  body: string;
+  typology: ScamTypology;
+  maskedAccount?: string;
+  domainNormalized?: string;
+  status: PostStatus;
+  rejectReason?: RejectReason;
+  aiFlags: string[];
+  reportCount: number;
+  commentCount: number;
+  isSeed: boolean;
+  createdAt: string;
+  reviewedAt?: string;
+  fromCheck?: boolean;
+}
+
+export interface CommunityCommentView {
+  id: string;
+  postId: string;
+  body?: string;
+  quickReply?: QuickReplyCode;
+  status: 'VISIBLE' | 'PENDING_REVIEW' | 'HIDDEN';
+  createdAt: string;
+}
+
+export class CommunityApiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export class DuplicateReportError extends CommunityApiError {
+  constructor() {
+    super(409, 'Bạn đã báo cáo bài này.');
+  }
+}
+
+async function parseError(response: Response): Promise<string> {
+  const data: unknown = await response.json().catch(() => undefined);
+  if (data && typeof data === 'object' && typeof (data as { error?: unknown }).error === 'string') {
+    return (data as { error: string }).error;
+  }
+  return 'Có lỗi mạng. Vui lòng thử lại.';
+}
+
+export async function fetchFeed(): Promise<CommunityFeedPost[]> {
+  const profile = readProfile();
+  const response = await fetch('/api/community/feed', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      deviceId: getOrCreateDeviceId(),
+      ...(profile.group ? { group: profile.group } : {}),
+      interests: profile.interests,
+      seen: profile.seen,
+    }),
+  });
+  if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
+  const data = (await response.json()) as { posts?: CommunityFeedPost[] };
+  return Array.isArray(data.posts) ? data.posts : [];
+}
+
+export interface CreatePostInput {
+  title: string;
+  body: string;
+  typology: ScamTypology;
+  account?: string;
+  url?: string;
+  sourceVerdictId?: string;
+}
+
+export async function createCommunityPost(input: CreatePostInput): Promise<CommunityFeedPost> {
+  const response = await fetch('/api/community/posts', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      deviceId: getOrCreateDeviceId(),
+      title: input.title,
+      body: input.body,
+      typology: input.typology,
+      ...(input.account ? { account: input.account } : {}),
+      ...(input.url ? { url: input.url } : {}),
+      ...(input.sourceVerdictId ? { sourceVerdictId: input.sourceVerdictId } : {}),
+    }),
+  });
+  if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
+  const data = (await response.json()) as { post: CommunityFeedPost };
+  return data.post;
+}
+
+/** Trả số báo cáo mới; ném DuplicateReportError khi máy này đã đồng tình (409). */
+export async function reportPost(postId: string): Promise<number> {
+  const response = await fetch(`/api/community/posts/${postId}/report`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deviceId: getOrCreateDeviceId(), kind: 'AGREE' }),
+  });
+  if (response.status === 409) throw new DuplicateReportError();
+  if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
+  const data = (await response.json()) as { reportCount: number };
+  return data.reportCount;
+}
+
+export async function fetchPost(postId: string): Promise<CommunityFeedPost> {
+  const response = await fetch(`/api/community/posts/${postId}`, {
+    headers: { 'x-finshield-device': getOrCreateDeviceId() },
+  });
+  if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
+  const data = (await response.json()) as { post: CommunityFeedPost };
+  return data.post;
+}
+
+export async function fetchComments(postId: string): Promise<CommunityCommentView[]> {
+  const response = await fetch(`/api/community/posts/${postId}/comments`, {
+    headers: { 'x-finshield-device': getOrCreateDeviceId() },
+  });
+  if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
+  const data = (await response.json()) as { comments?: CommunityCommentView[] };
+  return Array.isArray(data.comments) ? data.comments : [];
+}
+
+export async function addComment(
+  postId: string,
+  input: { body: string } | { quickReply: QuickReplyCode },
+): Promise<CommunityCommentView> {
+  const response = await fetch(`/api/community/posts/${postId}/comments`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deviceId: getOrCreateDeviceId(), ...input }),
+  });
+  if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
+  const data = (await response.json()) as { comment: CommunityCommentView };
+  return data.comment;
+}

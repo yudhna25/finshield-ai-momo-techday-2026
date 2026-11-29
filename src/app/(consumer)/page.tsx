@@ -1,23 +1,64 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import Link from 'next/link';
-import { ArrowRight, QrCode, ShieldAlert, User } from 'lucide-react';
-import { useAppShell } from '@/components/shared/AppShell';
+import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { MessageSquarePlus } from 'lucide-react';
 import { OnboardingGroupSheet } from '@/components/community/OnboardingGroupSheet';
+import { FeedList } from '@/components/community/FeedList';
+import { PostComposerSheet } from '@/components/community/PostComposerSheet';
+import { fetchFeed, type CommunityFeedPost } from '@/components/community/community-client';
+import { COMPOSER_PLACEHOLDER } from '@/components/community/community-copy';
+import { consumeComposerPrefill } from '@/components/community/composer-prefill';
+import type { CommunityDraft } from '@/components/community/draft-from-verdict';
 import { readProfile, setGroup } from '@/components/community/device-profile';
 
-/**
- * Trang chủ tạm cho chế độ Người dùng trước khi bảng tin cộng đồng (Task 8) được ghép vào.
- * Giữ một nút chanh chính tới `/kiem-tra`, các hành động còn lại dạng nút viền trung tính theo DESIGN.md.
- */
-export default function ConsumerHomePlaceholderPage() {
-  const { openQrScanner } = useAppShell();
+function CommunityHome() {
+  const searchParams = useSearchParams();
   const [askGroup, setAskGroup] = useState(false);
+  const [composerOpen, setComposerOpen] = useState(false);
+  const [draft, setDraft] = useState<CommunityDraft | null>(null);
+  const [posts, setPosts] = useState<CommunityFeedPost[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string>();
+  const requestId = useRef(0);
+
+  const loadFeed = useCallback(async () => {
+    const id = ++requestId.current;
+    setLoading(true);
+    setError(undefined);
+    try {
+      const fresh = await fetchFeed();
+      if (requestId.current === id) setPosts(fresh);
+    } catch {
+      if (requestId.current === id) setError('Chưa tải được bảng tin. Bạn thử tải lại nhé.');
+    } finally {
+      if (requestId.current === id) setLoading(false);
+    }
+  }, []);
 
   useEffect(() => {
     setAskGroup(!readProfile().onboarded);
-  }, []);
+    void loadFeed();
+    return () => { requestId.current += 1; };
+  }, [loadFeed]);
+
+  useEffect(() => {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('soan-canh-bao') !== '1') return;
+    try {
+      setDraft(consumeComposerPrefill(url.search, window.sessionStorage));
+    } catch {
+      setDraft(null);
+    }
+    setComposerOpen(true);
+    url.searchParams.delete('soan-canh-bao');
+    window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+  }, [searchParams]);
+
+  const compose = () => {
+    setDraft(null);
+    setComposerOpen(true);
+  };
 
   return (
     <main className="mx-auto w-full max-w-[600px] px-4 py-6 sm:px-6 sm:py-8">
@@ -26,65 +67,47 @@ export default function ConsumerHomePlaceholderPage() {
         onPick={(group) => {
           setGroup(group);
           setAskGroup(false);
+          void loadFeed();
         }}
       />
-      <section className="zen-card p-5 sm:p-6">
-        <h1 className="fs-display text-[clamp(30px,5vw,44px)] text-[var(--fs-ink-strong)]">
-          Cộng đồng chống lừa đảo FinShield.
-        </h1>
-        <p className="mt-3 text-base leading-relaxed text-[var(--fs-ink-muted)]">
-          Bảng tin cảnh báo cộng đồng đang được chuẩn bị để bạn đăng bài, bấm Đồng tình và thảo luận cùng mọi người.
-          Trong lúc đó, bạn có thể kiểm tra ngay tin nhắn, ảnh chuyển khoản hoặc mã QR trước khi chuyển tiền.
-        </p>
+      <PostComposerSheet
+        open={composerOpen && !askGroup}
+        prefill={draft}
+        onClose={() => setComposerOpen(false)}
+        onCreated={(post) => {
+          requestId.current += 1;
+          setLoading(false);
+          setError(undefined);
+          setPosts((current) => [post, ...current.filter((item) => item.id !== post.id)]);
+        }}
+      />
 
-        <div className="mt-5 grid gap-3">
-          <Link
-            href="/kiem-tra"
-            className="pressable zen-focus inline-flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-center text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
-          >
-            <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--fs-on-brand)]" aria-hidden="true" />
-            <span>Kiểm tra tin nhắn, ảnh hoặc mã QR</span>
-            <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-          </Link>
-
-          <button
-            type="button"
-            onClick={openQrScanner}
-            className="pressable zen-focus inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] bg-[var(--fs-surface)] px-4 text-base font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)]"
-          >
-            <QrCode className="h-5 w-5 text-[var(--fs-brand-ink)]" aria-hidden="true" />
-            <span>Quét mã QR bằng camera</span>
+      <h1 className="fs-heading text-[clamp(28px,5vw,36px)] text-[var(--fs-ink-strong)]">Cộng đồng chống lừa đảo</h1>
+      <p className="mt-3 text-base leading-relaxed text-[var(--fs-ink-muted)]">
+        Chia sẻ chiêu lừa bạn gặp. Cùng cảnh giác trước khi chuyển tiền.
+      </p>
+      <button
+        type="button"
+        onClick={compose}
+        className="pressable zen-focus mt-5 flex min-h-[64px] w-full items-center gap-3 rounded-[var(--fs-radius-card)] bg-[var(--fs-brand)] p-4 text-left text-base font-semibold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
+      >
+        <MessageSquarePlus className="h-6 w-6 shrink-0" aria-hidden="true" />
+        <span>{COMPOSER_PLACEHOLDER}</span>
+      </button>
+      <section aria-labelledby="feed-title" className="mt-7">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 id="feed-title" className="fs-heading text-[1.25rem] text-[var(--fs-ink-strong)]">Cảnh báo từ cộng đồng</h2>
+          <button type="button" onClick={() => void loadFeed()} disabled={loading}
+            className="zen-focus min-h-[48px] rounded-[var(--fs-radius-control)] px-3 text-base text-[var(--fs-ink-muted)] underline underline-offset-4 hover:text-[var(--fs-ink-strong)] disabled:opacity-50">
+            Tải lại bảng tin
           </button>
         </div>
-      </section>
-
-      <section aria-label="Đi nhanh tới các mục khác" className="mt-4 grid gap-3 sm:grid-cols-2">
-        <Link
-          href="/tu-ve"
-          className="zen-card zen-card-interactive zen-focus flex min-h-[72px] items-start gap-3 p-4"
-        >
-          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
-          <span>
-            <strong className="fs-heading block text-[1.0625rem] text-[var(--fs-ink-strong)]">Tự vệ</strong>
-            <span className="mt-1 block text-base leading-snug text-[var(--fs-ink-muted)]">
-              Nhận biết chiêu lừa mới và việc cần làm nếu lỡ chuyển tiền.
-            </span>
-          </span>
-        </Link>
-
-        <Link
-          href="/toi"
-          className="zen-card zen-card-interactive zen-focus flex min-h-[72px] items-start gap-3 p-4"
-        >
-          <User className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-uv)]" aria-hidden="true" />
-          <span>
-            <strong className="fs-heading block text-[1.0625rem] text-[var(--fs-ink-strong)]">Tôi</strong>
-            <span className="mt-1 block text-base leading-snug text-[var(--fs-ink-muted)]">
-              Chọn nhóm quan tâm, bật Dễ đọc, xem Câu chuyện và Trang minh bạch.
-            </span>
-          </span>
-        </Link>
+        <FeedList posts={posts} loading={loading} error={error} onCompose={compose} onRetry={() => void loadFeed()} />
       </section>
     </main>
   );
+}
+
+export default function ConsumerHomePage() {
+  return <Suspense fallback={<p role="status" className="p-6 text-base">Đang tải bảng tin…</p>}><CommunityHome /></Suspense>;
 }

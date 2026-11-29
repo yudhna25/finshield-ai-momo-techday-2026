@@ -39,6 +39,8 @@ import { RealtimePolicyBanner } from '@/components/consumer/RealtimePolicyBanner
 import { ShieldPulseHero } from '@/components/consumer/ShieldPulseHero';
 import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
 import { recordInterest } from '@/components/community/device-profile';
+import { buildCommunityDraft } from '@/components/community/draft-from-verdict';
+import { COMPOSER_PREFILL_KEY } from '@/components/community/community-copy';
 import { RISK_AUTO_SIGNAL_THRESHOLD } from '@/shared/constants';
 import type { DemoPreset, RiskLevel } from '@/shared/types';
 
@@ -582,6 +584,19 @@ function ConsumerShieldCheckInner() {
                     </div>
                   </>
                 )}
+                <Link
+                  href="/?soan-canh-bao=1"
+                  onClick={() => {
+                    try {
+                      sessionStorage.setItem(COMPOSER_PREFILL_KEY, JSON.stringify(buildCommunityDraft(verdict)));
+                    } catch {
+                      // Khi trình duyệt chặn lưu trữ, vẫn mở được khung soạn trống.
+                    }
+                  }}
+                  className="zen-focus mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-4 text-center text-base font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)]"
+                >
+                  Đăng cảnh báo cho cộng đồng
+                </Link>
               </VerdictHeroCard>
 
               {/* Thanh hành động dính đáy: Dừng chuyển là nút chính; phanh 15 giây chỉ bật từ "Tiếp tục chuyển". */}
