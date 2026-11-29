@@ -201,7 +201,7 @@ describe('A3 UI: Consumer decision reporting & Ops Stop Rate KPI', () => {
 
   it('wires decision reporting in Consumer check page and Stop Rate KPI card in Ops page', () => {
     const consumerSrc = readFileSync(join(process.cwd(), 'src/app/(consumer)/kiem-tra/page.tsx'), 'utf8');
-    const opsSrc = readFileSync(join(process.cwd(), 'src/app/(ops)/ops/page.tsx'), 'utf8');
+    const opsSrc = readFileSync(join(process.cwd(), 'src/components/ops/OpsWorkspace.tsx'), 'utf8');
     expect(consumerSrc).toContain("recordConsumerDecision('STOPPED')");
     expect(consumerSrc).toContain("recordConsumerDecision('PROCEEDED')");
     expect(consumerSrc).toContain("recordConsumerDecision('GUARDIAN_REQUESTED')");

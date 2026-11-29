@@ -128,7 +128,7 @@ describe('T-032: AI cost rounding, RECEIPT_CHECK UX, Cooling-Off trigger, and /o
   });
 
   it('keeps /ops passcode label human-friendly and Consumer Cooling-Off manual-only', () => {
-    const opsSrc = readFileSync(join(process.cwd(), 'src/app/(ops)/ops/page.tsx'), 'utf8');
+    const opsSrc = readFileSync(join(process.cwd(), 'src/components/ops/OpsWorkspace.tsx'), 'utf8');
     const consumerSrc = readFileSync(join(process.cwd(), 'src/app/(consumer)/kiem-tra/page.tsx'), 'utf8');
     const modalSrc = readFileSync(join(process.cwd(), 'src/components/shield/CognitiveCoolingOffModal.tsx'), 'utf8');
     expect(opsSrc).not.toContain('OPS_DEMO_PASSCODE');

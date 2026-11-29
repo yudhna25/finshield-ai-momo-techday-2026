@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { OpsWorkspace } from '@/components/ops/OpsWorkspace';
 
 export const metadata: Metadata = {
   title: 'Phòng điều tra Ops — FinShield AI',
@@ -6,5 +7,5 @@ export const metadata: Metadata = {
 };
 
 export default function OpsLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <OpsWorkspace>{children}</OpsWorkspace>;
 }

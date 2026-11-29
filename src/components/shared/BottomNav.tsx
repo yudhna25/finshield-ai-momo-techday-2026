@@ -83,7 +83,7 @@ export function BottomNav({ mode, pathname, onOpenQr }: BottomNavProps) {
           }
 
           const isSpecialistCenter = mode === 'specialist' && index === 2;
-          const targetHref = tab.fallbackHref ?? tab.href;
+          const targetHref = tab.href;
 
           if (isSpecialistCenter) {
             return (

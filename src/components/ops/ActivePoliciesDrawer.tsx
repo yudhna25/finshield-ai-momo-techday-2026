@@ -15,6 +15,7 @@ import type { EvalRunSummary, PolicyRuleAST } from '@/shared/types';
 import { useDialogA11y } from './useDialogA11y';
 
 interface ActivePoliciesDrawerProps {
+  inline?: boolean;
   open: boolean;
   policies: PolicyRuleAST[];
   latestEval: EvalRunSummary | null;
@@ -24,6 +25,7 @@ interface ActivePoliciesDrawerProps {
 }
 
 export function ActivePoliciesDrawer({
+  inline = false,
   open,
   policies,
   latestEval,
@@ -35,7 +37,7 @@ export function ActivePoliciesDrawer({
   const [revokingId, setRevokingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useDialogA11y(open, onClose, drawerRef);
+  useDialogA11y(open && !inline, onClose, drawerRef);
 
   if (!open) return null;
 
@@ -92,15 +94,15 @@ export function ActivePoliciesDrawer({
 
   return (
     <div
-      role="dialog"
-      aria-modal="true"
+      role={inline ? 'region' : 'dialog'}
+      aria-modal={inline ? undefined : true}
       aria-label="Danh sách Chính sách Phòng vệ & Eval"
-      className="fixed inset-0 z-50 flex justify-end bg-[var(--fs-overlay)] backdrop-blur-sm"
+      className={inline ? 'zen-card min-w-0' : 'fixed inset-0 z-50 flex justify-end bg-[var(--fs-overlay)] backdrop-blur-sm'}
     >
       <div
         ref={drawerRef}
         tabIndex={-1}
-        className="flex h-full w-full max-w-xl flex-col border-l border-[var(--fs-border-subtle)] bg-[var(--fs-canvas)] shadow-[var(--fs-shadow-4)] focus:outline-none"
+        className={inline ? 'flex w-full min-w-0 flex-col focus:outline-none' : 'flex h-full w-full max-w-xl flex-col border-l border-[var(--fs-border-subtle)] bg-[var(--fs-canvas)] shadow-[var(--fs-shadow-4)] focus:outline-none'}
       >
         <div className="flex items-center justify-between border-b border-[var(--fs-border-pale)] px-5 py-4">
           <div className="flex items-center gap-2.5">
@@ -116,14 +118,14 @@ export function ActivePoliciesDrawer({
               </p>
             </div>
           </div>
-          <button
+          {!inline && <button
             type="button"
             onClick={onClose}
             aria-label="Đóng ngăn kéo chính sách"
             className="pressable zen-focus flex h-8 w-8 items-center justify-center rounded-lg text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
-          </button>
+          </button>}
         </div>
 
         <div className="flex-1 space-y-5 overflow-y-auto p-5">

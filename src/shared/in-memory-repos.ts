@@ -322,7 +322,7 @@ function buildSeedPosts(): CommunityPost[] {
   }));
 }
 
-function createInMemoryCommunityRepo(): CommunityRepo {
+function createInMemoryCommunityRepo(appendAudit: (entry: AuditLogEntry) => void): CommunityRepo {
   const posts = new Map(buildSeedPosts().map((post) => [post.id, post]));
   const reports = new Map<string, Map<string, { ipHash: string; kind: 'AGREE' | QuickReplyCode; createdAt: string }>>();
   const comments = new Map<string, PostComment>();
@@ -497,10 +497,72 @@ function createInMemoryCommunityRepo(): CommunityRepo {
       requirePost(summary.postId);
       summaries.set(summary.postId, summary);
     },
+    async listCommentsForReview(limit) {
+      return [...comments.values()]
+        .filter((comment) => comment.status !== 'HIDDEN')
+        .sort((a, b) => Number(b.status === 'PENDING_REVIEW') - Number(a.status === 'PENDING_REVIEW')
+          || b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+        .slice(0, Math.max(0, limit));
+    },
+    async moderateWithAudit({ id, target, action, reason, analystName, sessionId }) {
+      if ((action === 'REJECT' && !reason) || (target === 'comment' && action === 'VERIFY')) {
+        throw new Error('Invalid community moderation action.');
+      }
+      const content = target === 'post' ? posts.get(id) : comments.get(id);
+      if (!content) return { outcome: 'not_found' };
+      const allowed = action === 'APPROVE' ? content.status === 'PENDING_REVIEW'
+        : action === 'VERIFY' ? content.status === 'PENDING_REVIEW' || content.status === 'UNVERIFIED'
+        : content.status === 'PENDING_REVIEW' || content.status === 'UNVERIFIED'
+          || content.status === 'VERIFIED' || content.status === 'VISIBLE';
+      if (!allowed) return { outcome: 'conflict' };
+
+      // Stage everything before touching the store. The synchronous audit append may throw;
+      // no public state, counter or summary changes are then committed. No await splits this
+      // in-process transaction, so another moderation request cannot interleave with it.
+      const updated = target === 'post' ? {
+        ...content as CommunityPost,
+        status: ({ APPROVE: 'UNVERIFIED', VERIFY: 'VERIFIED', REJECT: 'REJECTED', HIDE: 'HIDDEN' } as const)[action],
+        rejectReason: action === 'REJECT' ? reason : undefined,
+        reviewedAt: new Date().toISOString(),
+      } : {
+        ...content as PostComment,
+        status: action === 'APPROVE' ? 'VISIBLE' as const : 'HIDDEN' as const,
+      };
+      const comment = target === 'comment' ? content as PostComment : undefined;
+      const parent = comment ? requirePost(comment.postId) : undefined;
+      appendAudit({
+        actor: 'HUMAN_ANALYST', action: `COMMUNITY_${action}`, targetId: id,
+        metadata: { target, ...(reason ? { reason } : {}), analystName, sessionId },
+      });
+      if (comment && parent) {
+        const delta = Number(updated.status === 'VISIBLE') - Number(comment.status === 'VISIBLE');
+        posts.set(parent.id, { ...parent, commentCount: parent.commentCount + delta });
+        if (comment.status === 'VISIBLE' && updated.status !== 'VISIBLE') summaries.delete(parent.id);
+        comments.set(id, updated as PostComment);
+      } else posts.set(id, updated as CommunityPost);
+      return { outcome: 'updated', content: updated };
+    },
+    async listReportBursts(sinceIso, limit) {
+      const since = Date.parse(sinceIso);
+      const bursts = [];
+      for (const [postId, postReports] of reports) {
+        const post = posts.get(postId);
+        if (!post || (post.status !== 'UNVERIFIED' && post.status !== 'VERIFIED')) continue;
+        const recent = [...postReports.values()].filter((report) => Date.parse(report.createdAt) >= since);
+        const distinctIps = new Set(recent.map((report) => report.ipHash)).size;
+        if (recent.length >= 20 && distinctIps <= 3) bursts.push({ post, reports: recent.length, distinctIps });
+      }
+      return bursts.sort((a, b) => b.reports - a.reports
+        || b.post.createdAt.localeCompare(a.post.createdAt) || a.post.id.localeCompare(b.post.id))
+        .slice(0, Math.max(0, Math.min(limit, 100)));
+    },
   };
 }
 
-export function createInMemoryRepos(): FinShieldRepos {
+export function createInMemoryRepos(options: {
+  /** Synchronous audit storage precondition; a thrown failure leaves the transaction uncommitted. */
+  beforeAuditAppend?: (entry: AuditLogEntry) => void;
+} = {}): FinShieldRepos {
   const alerts: ScamAlertRecord[] = buildSeedAlerts();
   const policies: PolicyRuleAST[] = buildSeedPolicies();
   const patterns: ScamPatternRecord[] = buildSeedPatterns();
@@ -521,9 +583,18 @@ export function createInMemoryRepos(): FinShieldRepos {
   ];
   const apiKeyCounts = new Map<string, number>([[DEFAULT_SANDBOX_API_KEY, 0]]);
   const auditLogs: AuditLogEntry[] = [];
+  function appendAudit(entry: AuditLogEntry): void {
+    const saved = {
+      ...entry,
+      id: entry.id ?? `aud-${crypto.randomUUID().slice(0, 8)}`,
+      createdAt: entry.createdAt ?? new Date().toISOString(),
+    };
+    options.beforeAuditAppend?.(saved);
+    auditLogs.unshift(saved);
+  }
 
   return {
-    community: createInMemoryCommunityRepo(),
+    community: createInMemoryCommunityRepo(appendAudit),
     alerts: {
       async upsertAlert(input: UpsertAlertInput): Promise<ScamAlertRecord> {
         const existing = alerts.find((a) => a.verdictId === input.verdictId);
@@ -728,11 +799,7 @@ export function createInMemoryRepos(): FinShieldRepos {
 
     audit: {
       async append(entry: AuditLogEntry): Promise<void> {
-        auditLogs.unshift({
-          ...entry,
-          id: entry.id ?? `aud-${crypto.randomUUID().slice(0, 8)}`,
-          createdAt: entry.createdAt ?? new Date().toISOString(),
-        });
+        appendAudit(entry);
       },
       async listRecent(limit = 50): Promise<AuditLogEntry[]> {
         return auditLogs.slice(0, limit);
