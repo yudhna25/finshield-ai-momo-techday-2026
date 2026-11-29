@@ -8,7 +8,7 @@ import {
   CommunityApiError,
   DuplicateReportError,
   addComment,
-  fetchComments,
+  fetchCommentsWithSummary,
   fetchPost,
   reportPost,
   type CommunityCommentView,
@@ -16,35 +16,21 @@ import {
 } from '@/components/community/community-client';
 import {
   AGREE_LABEL,
-  AI_SUMMARY_LABEL,
-  AI_SUMMARY_NOTE,
   COMMENT_BOX_PLACEHOLDER,
 } from '@/components/community/community-copy';
 import { markSeen, recordInterest } from '@/components/community/device-profile';
 import { CommentList } from '@/components/community/CommentList';
+import { AISummarySlot } from '@/components/community/AISummarySlot';
 import { PostCard } from '@/components/community/PostCard';
 import { QuickReplies } from '@/components/community/QuickReplies';
 import { COMMENT_MAX } from '@/shared/constants';
-
-/**
- * Chỗ trống tóm tắt AI "Mọi người đang nói gì" — Task 14 điền nội dung.
- * Ẩn hoàn toàn khi chưa có tóm tắt (hiện tại API chưa trả tóm tắt).
- */
-function AISummarySlot({ summary }: { summary?: string }) {
-  if (!summary) return null;
-  return (
-    <section aria-label={AI_SUMMARY_LABEL} className="zen-card p-4 sm:p-5">
-      <p className="text-[13px] font-semibold text-[var(--fs-ink-muted)]">{AI_SUMMARY_LABEL} · {AI_SUMMARY_NOTE}</p>
-      <p className="mt-2 text-base leading-relaxed text-[var(--fs-ink-base)]">{summary}</p>
-    </section>
-  );
-}
 
 export default function PostDetailPage() {
   const params = useParams<{ id: string }>();
   const postId = typeof params?.id === 'string' ? params.id : '';
   const [post, setPost] = useState<CommunityFeedPost | null>(null);
   const [comments, setComments] = useState<CommunityCommentView[]>([]);
+  const [summary, setSummary] = useState<string | undefined>();
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -62,6 +48,7 @@ export default function PostDetailPage() {
     const id = ++requestId.current;
     try {
       setLoadError(null);
+      setSummary(undefined);
       const freshPost = await fetchPost(postId);
       if (id !== requestId.current) return;
       setPost(freshPost);
@@ -70,8 +57,11 @@ export default function PostDetailPage() {
       recordInterest(freshPost.typology);
       if (freshPost.status === 'UNVERIFIED' || freshPost.status === 'VERIFIED' || freshPost.status === 'PENDING_REVIEW') {
         try {
-          const freshComments = await fetchComments(postId);
-          if (id === requestId.current) setComments(freshComments);
+          const fresh = await fetchCommentsWithSummary(postId);
+          if (id === requestId.current) {
+            setComments(fresh.comments);
+            setSummary(fresh.summary);
+          }
         } catch {
           if (id === requestId.current) setCommentError('Chưa tải được bình luận. Bạn thử tải lại nhé.');
         }
@@ -91,6 +81,7 @@ export default function PostDetailPage() {
     setLoading(true);
     setPost(null);
     setComments([]);
+    setSummary(undefined);
     setAgreed(false);
     agreeRef.current = false;
     void reload();
@@ -195,7 +186,7 @@ export default function PostDetailPage() {
         {agreeError && <p role="alert" className="mt-2 text-base text-[var(--fs-ink-base)]">{agreeError}</p>}
       </div>
 
-      <AISummarySlot />
+      <AISummarySlot summary={summary} />
 
       {publicPost && <section aria-label="Trả lời nhanh" className="mt-5">
         <h2 className="fs-heading text-[1.0625rem] text-[var(--fs-ink-strong)]">Trả lời nhanh</h2>

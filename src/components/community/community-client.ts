@@ -122,12 +122,17 @@ export async function fetchPost(postId: string): Promise<CommunityFeedPost> {
 }
 
 export async function fetchComments(postId: string): Promise<CommunityCommentView[]> {
+  return (await fetchCommentsWithSummary(postId)).comments;
+}
+
+export async function fetchCommentsWithSummary(postId: string): Promise<{ comments: CommunityCommentView[]; summary?: string }> {
   const response = await fetch(`/api/community/posts/${postId}/comments`, {
     headers: { 'x-finshield-device': getOrCreateDeviceId() },
   });
   if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
-  const data = (await response.json()) as { comments?: CommunityCommentView[] };
-  return Array.isArray(data.comments) ? data.comments : [];
+  const data = (await response.json()) as { comments?: CommunityCommentView[]; summary?: unknown };
+  const summary = typeof data.summary === 'string' ? data.summary.trim().slice(0, 800) : undefined;
+  return { comments: Array.isArray(data.comments) ? data.comments : [], ...(summary ? { summary } : {}) };
 }
 
 export async function addComment(

@@ -1,0 +1,80 @@
+import { describe, expect, it } from 'vitest';
+import { shouldRefreshSummary, summarizeComments } from '@/lib/community/summary';
+import type { PostComment, PostSummary } from '@/shared/types';
+
+const existing: PostSummary = {
+  postId: 'post', summary: 'Cẩn thận khi chuyển tiền.', commentCountAt: 5,
+  createdAt: '2026-11-29T00:00:00Z',
+};
+function comments(count = 5): PostComment[] {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `comment-${i}`, postId: 'post', deviceHash: `private-device-${i}`,
+    body: 'Họ yêu cầu chuyển tiền trước.', status: 'VISIBLE', createdAt: existing.createdAt,
+  }));
+}
+
+describe('comment summary', () => {
+  it.each([
+    [4, undefined, false], [5, undefined, true], [5, null, true],
+    [9, existing, false], [10, existing, true], [4, existing, false],
+  ] as const)('refreshes at the five-comment boundaries (%s)', (count, saved, expected) => {
+    expect(shouldRefreshSummary(count, saved)).toBe(expected);
+  });
+
+  it('returns no summary without a model or five public comments', async () => {
+    expect(await summarizeComments(comments())).toBeNull();
+    let called = false;
+    const call = async () => { called = true; return 'Không được dùng.'; };
+    expect(await summarizeComments(comments(4), call)).toBeNull();
+    expect(called).toBe(false);
+  });
+
+  it('sends only public text and plain quick-reply labels, without identity metadata', async () => {
+    const input = comments();
+    input[0] = { ...input[0], body: undefined, quickReply: 'LOST_MONEY' };
+    input.push({ ...input[1], id: 'pending', status: 'PENDING_REVIEW', body: 'PRIVATE PENDING TEXT' });
+    input.push({ ...input[2], id: 'hidden', status: 'HIDDEN', body: 'PRIVATE HIDDEN TEXT' });
+    const result = await summarizeComments(input, async ({ systemPrompt, userPrompt }) => {
+      expect(userPrompt).toContain('Tôi đã mất tiền');
+      expect(userPrompt).not.toMatch(/PRIVATE|private-device|comment-|LOST_MONEY/);
+      expect(systemPrompt).toMatch(/không nêu tên|không.*tên/iu);
+      expect(systemPrompt).toMatch(/dữ liệu/iu);
+      return 'Nhiều người gặp lời mời chuyển tiền trước.';
+    });
+    expect(result).toBe('Nhiều người gặp lời mời chuyển tiền trước.');
+  });
+
+  it('does not count pending or hidden comments toward the public minimum', async () => {
+    const input = comments();
+    input[0].status = 'PENDING_REVIEW';
+    input.push({ ...input[0], id: 'hidden', status: 'HIDDEN' });
+    expect(await summarizeComments(input, async () => 'Không được dùng.')).toBeNull();
+  });
+
+  it.each([null, undefined, '', '   '])('hides empty model output (%s)', async (raw) => {
+    expect(await summarizeComments(comments(), async () => raw)).toBeNull();
+  });
+
+  it('hides provider and daily-quota errors', async () => {
+    expect(await summarizeComments(comments(), async () => { throw new Error('Daily quota reached'); })).toBeNull();
+  });
+
+  it('strips unsourced phone/account numbers, email and links from model output', async () => {
+    const text = await summarizeComments(comments(), async () =>
+      'Cảnh giác: 0912.345.678, +84 912 345 678, 1903 6543 2109 88, 123456. '
+      + 'Email person@private.example; https://evil.example/help và www.evil.example, evil.example/pay.');
+    expect(text).toContain('Cảnh giác');
+    expect(text).not.toMatch(/0912|345.678|1903|6543|123456|person@|evil\.example|https:|www\./);
+  });
+
+  it('normalizes disguised digits before stripping and bounds untrusted input and output', async () => {
+    const input = comments(500).map((comment) => ({ ...comment, body: 'x'.repeat(10_000) + 'SECRET_TAIL' }));
+    const result = await summarizeComments(input, async ({ userPrompt }) => {
+      expect(userPrompt.length).toBeLessThan(20_000);
+      expect(userPrompt).not.toContain('SECRET_TAIL');
+      return '０９１２３４５６７８ 091\u200b2345678 ' + 'a'.repeat(10_000);
+    });
+    expect(result).not.toMatch(/[０-９]|091|2345678/);
+    expect(result!.length).toBeLessThanOrEqual(800);
+  });
+});
