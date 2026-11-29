@@ -73,14 +73,14 @@ export function ReviewQueue() {
     }
   };
 
-  const controls = (id: string, target: 'post' | 'comment', pending: boolean) => {
+  const controls = (id: string, target: 'post' | 'comment', pending: boolean, verified = false) => {
     const key = `${target}-${id}`;
     return (
       <fieldset disabled={busy !== null || loading} className="mt-5 grid gap-3 border-t border-[var(--fs-border-pale)] pt-4">
         <legend className="sr-only">Quyết định cho {target === 'post' ? 'bài đăng' : 'bình luận'} {id}</legend>
         <div className="flex flex-wrap gap-2">
           {pending && <button type="button" className={control} onClick={() => void act(id, target, 'APPROVE')}>Duyệt</button>}
-          {target === 'post' && <button type="button" className={control} onClick={() => void act(id, target, 'VERIFY')}>Xác minh</button>}
+          {target === 'post' && !verified && <button type="button" className={control} onClick={() => void act(id, target, 'VERIFY')}>Xác minh</button>}
           <button type="button" className={control} onClick={() => void act(id, target, 'HIDE')}>Ẩn</button>
         </div>
         <div className="flex flex-wrap items-end gap-2">
@@ -112,7 +112,7 @@ export function ReviewQueue() {
       {data && <>
         <section aria-labelledby="review-posts" className="space-y-4">
           <h2 id="review-posts" className="fs-heading text-2xl">Bài cần xem <span className="fs-num text-base">({data.posts.length})</span></h2>
-          {data.posts.length === 0 && <p className="zen-card p-5 text-[var(--fs-ink-muted)]">Không có bài chờ duyệt hoặc chưa xác minh.</p>}
+          {data.posts.length === 0 && <p className="zen-card p-5 text-[var(--fs-ink-muted)]">Không có bài cần xem.</p>}
           {data.posts.map((post) => {
             const burst = data.bursts.find((item) => item.postId === post.id);
             return <article key={post.id} className="zen-card min-w-0 break-words p-5">
@@ -125,7 +125,7 @@ export function ReviewQueue() {
               <p className="mt-3 text-[var(--fs-ink-muted)]"><span className="fs-num">{post.reportCount}</span> báo cáo · {new Date(post.createdAt).toLocaleString('vi-VN')}</p>
               {post.aiFlags.length > 0 && <p className="mt-3 text-[var(--fs-ink-muted)]">Cờ kiểm duyệt: {post.aiFlags.join(', ')}</p>}
               {burst && <p className="mt-3"><span className="inline-block rounded-md bg-[var(--fs-warn-soft)] px-3 py-2 text-[var(--fs-warn-ink)]">Báo cáo bất thường: {burst.reports} lượt từ {burst.distinctIps} IP trong 2 giờ. Cần kiểm tra thêm.</span></p>}
-              {controls(post.id, 'post', post.status === 'PENDING_REVIEW')}
+              {controls(post.id, 'post', post.status === 'PENDING_REVIEW', post.status === 'VERIFIED')}
             </article>;
           })}
         </section>

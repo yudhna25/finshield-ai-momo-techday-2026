@@ -83,6 +83,76 @@ describe('Ops community review', () => {
     expect(await response.json()).toMatchObject({ bursts: [{ postId: post.id, reports: 25, distinctIps: 2 }] });
   });
 
+  it('rolls back a failed audit and allows the same moderation request to be retried', async () => {
+    let fail = true;
+    repos = createInMemoryRepos({ beforeAuditAppend: () => { if (fail) throw new Error('audit unavailable'); } });
+    const post = await repos.community.createPost({ ...input, status: 'PENDING_REVIEW' });
+    const approve = () => POST(request({ target: 'post', action: 'APPROVE' }, true), { params: Promise.resolve({ id: post.id }) });
+    expect((await approve()).status).toBe(503);
+    expect(await repos.community.getPost(post.id)).toEqual(post);
+    expect(await repos.audit.listRecent()).toEqual([]);
+    fail = false;
+    expect((await approve()).status).toBe(200);
+    expect((await repos.community.getPost(post.id))?.status).toBe('UNVERIFIED');
+    expect(await repos.audit.listRecent()).toEqual([expect.objectContaining({ action: 'COMMUNITY_APPROVE', targetId: post.id })]);
+  });
+
+  it('returns a refreshable conflict for stale post and comment decisions after hiding', async () => {
+    const post = await repos.community.createPost({ ...input, status: 'UNVERIFIED' });
+    const comment = await repos.community.addComment({ postId: post.id, deviceHash: 'other', body: 'Chờ', status: 'PENDING_REVIEW' });
+    for (const [target, id, action] of [['post', post.id, 'VERIFY'], ['comment', comment.id, 'APPROVE']] as const) {
+      expect((await handleReviewAction(id, { target, action: 'HIDE' }, deps())).status).toBe(200);
+      const response = await handleReviewAction(id, { target, action }, deps());
+      expect(response.status).toBe(409);
+      expect((await response.json()).message).toContain('tải lại');
+    }
+    expect((await repos.community.getPost(post.id))?.status).toBe('HIDDEN');
+    expect(await repos.community.listComments(post.id)).toEqual([]);
+    expect(await repos.audit.listRecent()).toHaveLength(2);
+  });
+
+  it('preserves comment visibility, count and cached summary on audit failure, then commits them on retry', async () => {
+    let fail = true;
+    repos = createInMemoryRepos({ beforeAuditAppend: () => { if (fail) throw new Error('audit unavailable'); } });
+    const post = await repos.community.createPost({ ...input, status: 'VERIFIED' });
+    const pending = await repos.community.addComment({ postId: post.id, deviceHash: 'other', body: 'Chờ', status: 'PENDING_REVIEW' });
+    const visible = await repos.community.addComment({ postId: post.id, deviceHash: 'other-2', body: 'Hiện', status: 'VISIBLE' });
+    const summary = { postId: post.id, summary: 'Tóm tắt cũ', commentCountAt: 1, createdAt: now.toISOString() };
+    await repos.community.saveSummary(summary);
+    const moderate = (id: string, action: string) => POST(request({ target: 'comment', action }, true), { params: Promise.resolve({ id }) });
+    expect((await moderate(pending.id, 'APPROVE')).status).toBe(503);
+    expect((await moderate(visible.id, 'HIDE')).status).toBe(503);
+    expect(await repos.community.listComments(post.id)).toEqual([visible]);
+    expect((await repos.community.getPost(post.id))?.commentCount).toBe(1);
+    expect(await repos.community.getSummary(post.id)).toEqual(summary);
+    expect(await repos.audit.listRecent()).toEqual([]);
+    fail = false;
+    expect((await moderate(pending.id, 'APPROVE')).status).toBe(200);
+    expect((await repos.community.getPost(post.id))?.commentCount).toBe(2);
+    expect((await moderate(visible.id, 'HIDE')).status).toBe(200);
+    expect(await repos.community.listComments(post.id)).toEqual([expect.objectContaining({ id: pending.id, status: 'VISIBLE' })]);
+    expect((await repos.community.getPost(post.id))?.commentCount).toBe(1);
+    expect(await repos.community.getSummary(post.id)).toBeNull();
+    expect((await repos.audit.listRecent()).map((entry) => entry.action)).toEqual(['COMMUNITY_HIDE', 'COMMUNITY_APPROVE']);
+  });
+
+  it('keeps a verified burst card actionable beyond the first 100 queued posts without per-post reads', async () => {
+    const post = await repos.community.createPost({ ...input, status: 'UNVERIFIED' });
+    for (let i = 0; i < 20; i++) {
+      await repos.community.submitComment({ postId: post.id, deviceHash: `burst-${i}`, quickReply: 'SAME_CALL', status: 'VISIBLE',
+        ipHash: `ip-${i % 3}`, nowIso: '2026-11-29T00:00:00.000Z' });
+    }
+    await handleReviewAction(post.id, { target: 'post', action: 'VERIFY' }, deps());
+    for (let i = 0; i < 101; i++) await repos.community.createPost({ ...input, status: 'PENDING_REVIEW' });
+    vi.spyOn(repos.community, 'recentReportIpHashes').mockRejectedValue(new Error('N+1 report read'));
+    const list = await (await handleReviewList(deps())).json();
+    expect(list.posts).toContainEqual(expect.objectContaining({ id: post.id, status: 'VERIFIED' }));
+    expect(list.bursts).toEqual([{ postId: post.id, reports: 20, distinctIps: 3 }]);
+    expect(new Set(list.posts.map((p: { id: string }) => p.id)).size).toBe(list.posts.length);
+    expect((await handleReviewAction(post.id, { target: 'post', action: 'HIDE' }, deps())).status).toBe(200);
+    expect((await (await handleReviewList(deps())).json()).bursts).toEqual([]);
+  });
+
   it('does not flag old reports, fewer than 20 reports, or more than 3 IPs', async () => {
     for (const [count, ips, time] of [[19, 2, '01:00'], [20, 4, '01:00'], [25, 2, '23:00']] as const) {
       const post = await repos.community.createPost({ ...input, status: 'UNVERIFIED' });

@@ -328,5 +328,28 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
       if (error) throw new Error(`Failed to list comments for review: ${error.message}`);
       return data.map(mapComment);
     },
+    async moderateWithAudit(input) {
+      if (!isUuid(input.id)) return { outcome: 'not_found' };
+      const { data, error } = await client.rpc('community_moderate_with_audit', {
+        p_id: input.id, p_target: input.target, p_action: input.action, p_reason: input.reason ?? null,
+        p_analyst_name: input.analystName ?? null, p_session_id: input.sessionId ?? null,
+      });
+      if (error) throw new Error(`Failed to moderate community content: ${error.message}`);
+      if (!data) throw new Error('Missing community moderation result.');
+      if (data.outcome === 'not_found' || data.outcome === 'conflict') return { outcome: data.outcome };
+      if (data.outcome !== 'updated' || !data.content) throw new Error('Invalid community moderation result.');
+      return { outcome: 'updated', content: input.target === 'post'
+        ? mapPost(data.content as CommunityPostRow) : mapComment(data.content as PostCommentRow) };
+    },
+    async listReportBursts(sinceIso, limit) {
+      if (limit <= 0) return [];
+      const { data, error } = await client.rpc('community_list_report_bursts', {
+        p_since: sinceIso, p_limit: Math.min(limit, 100),
+      });
+      if (error) throw new Error(`Failed to list community report bursts: ${error.message}`);
+      if (!Array.isArray(data)) throw new Error('Invalid community report burst result.');
+      return (data as { post: CommunityPostRow; reports: number; distinct_ips: number }[])
+        .map((row) => ({ post: mapPost(row.post), reports: Number(row.reports), distinctIps: Number(row.distinct_ips) }));
+    },
   };
 }

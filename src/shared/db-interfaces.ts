@@ -154,6 +154,26 @@ export interface SubmitCommentInput extends Omit<PostComment, 'id' | 'createdAt'
   hourlyLimit?: number;
 }
 
+export interface CommunityModerationInput {
+  id: string;
+  target: 'post' | 'comment';
+  action: 'APPROVE' | 'VERIFY' | 'REJECT' | 'HIDE';
+  reason?: RejectReason;
+  analystName?: string;
+  sessionId?: string;
+}
+
+export type CommunityModerationResult =
+  | { outcome: 'updated'; content: CommunityPost | PostComment }
+  | { outcome: 'not_found' }
+  | { outcome: 'conflict' };
+
+export interface CommunityReportBurst {
+  post: CommunityPost;
+  reports: number;
+  distinctIps: number;
+}
+
 export interface CommunityRepo {
   createPost(input: Omit<CommunityPost, 'id' | 'reportCount' | 'commentCount' | 'createdAt' | 'isSeed'>): Promise<CommunityPost>;
   publishPost(id: string, status: 'UNVERIFIED' | 'PENDING_REVIEW'): Promise<CommunityPost | null>;
@@ -174,6 +194,10 @@ export interface CommunityRepo {
   saveSummary(summary: PostSummary): Promise<void>;
   // Chỉ gọi sau requireOpsSession(request).
   listCommentsForReview(limit: number): Promise<PostComment[]>;
+  // Ops-only: source-status check, state/counter/summary changes and audit form one transaction.
+  moderateWithAudit(input: CommunityModerationInput): Promise<CommunityModerationResult>;
+  // Ops-only: aggregate every recent report on public posts BEFORE applying the result limit.
+  listReportBursts(sinceIso: string, limit: number): Promise<CommunityReportBurst[]>;
 }
 
 export interface FinShieldRepos {

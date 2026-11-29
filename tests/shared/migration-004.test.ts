@@ -23,4 +23,23 @@ describe('community migration 004', () => {
     expect(migration).not.toMatch(/ALTER TABLE (?:public\.)?scam_alerts|\bDROP\b/i);
     expect(migration).not.toMatch(/INSERT INTO\s+(?:public\.)?community_posts/i);
   });
+
+  it('restricts the moderation and burst RPCs to service_role and keeps audit in the locked transaction', () => {
+    const migration = sql();
+    for (const name of ['community_moderate_with_audit', 'community_list_report_bursts']) {
+      expect(migration).toMatch(new RegExp(`REVOKE EXECUTE ON FUNCTION public\\.${name}\\([^;]+FROM PUBLIC,\\s*anon,\\s*authenticated`, 'i'));
+      expect(migration).toMatch(new RegExp(`GRANT EXECUTE ON FUNCTION public\\.${name}\\([^;]+TO service_role`, 'i'));
+    }
+    const moderation = migration.split('CREATE FUNCTION public.community_moderate_with_audit(')[1]?.split('$$;')[0] ?? '';
+    expect(moderation).toMatch(/FOR UPDATE/i);
+    expect(moderation).toMatch(/UPDATE public\.community_posts[\s\S]+WHERE id = p_id AND status = v_source_status/i);
+    expect(moderation).toMatch(/UPDATE public\.post_comments[\s\S]+WHERE id = p_id AND status = v_source_status/i);
+    expect(moderation).toMatch(/INSERT INTO public\.audit_logs[\s\S]+'HUMAN_ANALYST'[\s\S]+'COMMUNITY_'/i);
+    expect(moderation).not.toMatch(/EXCEPTION\s+WHEN|COMMIT|SECURITY DEFINER/i);
+    const burst = migration.split('CREATE FUNCTION public.community_list_report_bursts(')[1]?.split('$$;')[0] ?? '';
+    expect(burst).toMatch(/created_at >= p_since/i);
+    expect(burst).toMatch(/COUNT\(DISTINCT r\.ip_hash\)/i);
+    expect(burst).toMatch(/HAVING COUNT\(\*\) >= 20 AND COUNT\(DISTINCT r\.ip_hash\) <= 3/i);
+    expect(burst).toMatch(/ORDER BY[\s\S]+LIMIT/i);
+  });
 });

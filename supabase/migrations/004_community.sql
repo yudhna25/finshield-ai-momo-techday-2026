@@ -53,6 +53,7 @@ CREATE INDEX idx_community_posts_cluster ON public.community_posts (cluster_key)
 CREATE INDEX idx_community_posts_staged ON public.community_posts (created_at, id)
   WHERE status = 'HIDDEN' AND reviewed_at IS NULL;
 CREATE INDEX idx_post_reports_post_created ON public.post_reports (post_id, created_at);
+CREATE INDEX idx_post_reports_recent ON public.post_reports (created_at, post_id, ip_hash);
 CREATE INDEX idx_post_comments_post_created ON public.post_comments (post_id, created_at);
 CREATE INDEX idx_post_comments_device_created ON public.post_comments (device_hash, created_at);
 
@@ -230,5 +231,109 @@ GRANT EXECUTE ON FUNCTION public.community_update_comment_count() TO service_rol
 CREATE TRIGGER post_comments_update_count
 AFTER INSERT OR UPDATE OF status ON public.post_comments
 FOR EACH ROW EXECUTE FUNCTION public.community_update_comment_count();
+
+-- Ops-only moderation: a row lock serializes competing decisions at the storage boundary.
+-- Audit insert errors abort the RPC transaction, including counters and summary invalidation.
+-- Invoker privileges are intentional: only service_role can execute or access these tables.
+CREATE FUNCTION public.community_moderate_with_audit(
+  p_id UUID,
+  p_target TEXT,
+  p_action TEXT,
+  p_reason TEXT DEFAULT NULL,
+  p_analyst_name TEXT DEFAULT NULL,
+  p_session_id TEXT DEFAULT NULL
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SET search_path = ''
+AS $$
+DECLARE
+  v_source_status TEXT;
+  v_next_status TEXT;
+  v_post public.community_posts%ROWTYPE;
+  v_comment public.post_comments%ROWTYPE;
+  v_content JSONB;
+BEGIN
+  IF p_target IS NULL OR p_target NOT IN ('post', 'comment')
+    OR p_action IS NULL OR p_action NOT IN ('APPROVE', 'VERIFY', 'REJECT', 'HIDE')
+    OR (p_target = 'comment' AND p_action = 'VERIFY')
+    OR (p_action = 'REJECT' AND (p_reason IS NULL
+      OR p_reason NOT IN ('NO_EVIDENCE', 'PERSONAL_DATA', 'NOT_SCAM', 'DUPLICATE'))) THEN
+    RAISE EXCEPTION 'Invalid community moderation action.' USING ERRCODE = '22023';
+  END IF;
+
+  IF p_target = 'post' THEN
+    SELECT * INTO v_post FROM public.community_posts WHERE id = p_id FOR UPDATE;
+    IF NOT FOUND THEN RETURN pg_catalog.jsonb_build_object('outcome', 'not_found'); END IF;
+    v_source_status := v_post.status;
+    IF (p_action = 'APPROVE' AND v_source_status <> 'PENDING_REVIEW')
+      OR (p_action = 'VERIFY' AND v_source_status NOT IN ('PENDING_REVIEW', 'UNVERIFIED'))
+      OR (p_action IN ('REJECT', 'HIDE') AND v_source_status NOT IN ('PENDING_REVIEW', 'UNVERIFIED', 'VERIFIED')) THEN
+      RETURN pg_catalog.jsonb_build_object('outcome', 'conflict');
+    END IF;
+    v_next_status := CASE p_action WHEN 'APPROVE' THEN 'UNVERIFIED' WHEN 'VERIFY' THEN 'VERIFIED'
+      WHEN 'REJECT' THEN 'REJECTED' ELSE 'HIDDEN' END;
+    UPDATE public.community_posts
+      SET status = v_next_status,
+          reject_reason = CASE WHEN p_action = 'REJECT' THEN p_reason ELSE NULL END,
+          reviewed_at = pg_catalog.now()
+      WHERE id = p_id AND status = v_source_status
+      RETURNING * INTO v_post;
+    IF NOT FOUND THEN RETURN pg_catalog.jsonb_build_object('outcome', 'conflict'); END IF;
+    v_content := pg_catalog.to_jsonb(v_post);
+  ELSE
+    SELECT * INTO v_comment FROM public.post_comments WHERE id = p_id FOR UPDATE;
+    IF NOT FOUND THEN RETURN pg_catalog.jsonb_build_object('outcome', 'not_found'); END IF;
+    v_source_status := v_comment.status;
+    IF (p_action = 'APPROVE' AND v_source_status <> 'PENDING_REVIEW')
+      OR (p_action IN ('REJECT', 'HIDE') AND v_source_status NOT IN ('PENDING_REVIEW', 'VISIBLE')) THEN
+      RETURN pg_catalog.jsonb_build_object('outcome', 'conflict');
+    END IF;
+    UPDATE public.post_comments
+      SET status = CASE WHEN p_action = 'APPROVE' THEN 'VISIBLE' ELSE 'HIDDEN' END
+      WHERE id = p_id AND status = v_source_status
+      RETURNING * INTO v_comment;
+    IF NOT FOUND THEN RETURN pg_catalog.jsonb_build_object('outcome', 'conflict'); END IF;
+    v_content := pg_catalog.to_jsonb(v_comment);
+  END IF;
+
+  INSERT INTO public.audit_logs (actor, action, target_id, metadata_json)
+    VALUES ('HUMAN_ANALYST', 'COMMUNITY_' || p_action, p_id::TEXT,
+      pg_catalog.jsonb_strip_nulls(pg_catalog.jsonb_build_object(
+        'target', p_target, 'reason', p_reason, 'analystName', p_analyst_name, 'sessionId', p_session_id)));
+  RETURN pg_catalog.jsonb_build_object('outcome', 'updated', 'content', v_content);
+END;
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.community_moderate_with_audit(UUID, TEXT, TEXT, TEXT, TEXT, TEXT)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.community_moderate_with_audit(UUID, TEXT, TEXT, TEXT, TEXT, TEXT)
+  TO service_role;
+
+-- Aggregate ALL recent reports on public posts before ordering/limiting qualifying cards.
+-- The result is bounded to 100 cards, independent of the pending/unverified review queue.
+CREATE FUNCTION public.community_list_report_bursts(p_since TIMESTAMPTZ, p_limit INTEGER DEFAULT 100)
+RETURNS TABLE (post JSONB, reports BIGINT, distinct_ips BIGINT)
+LANGUAGE sql STABLE
+SET search_path = ''
+AS $$
+  WITH bursts AS (
+    SELECT r.post_id, COUNT(*) AS reports, COUNT(DISTINCT r.ip_hash) AS distinct_ips
+    FROM public.post_reports r
+    JOIN public.community_posts p ON p.id = r.post_id
+    WHERE r.created_at >= p_since AND p.status IN ('UNVERIFIED', 'VERIFIED')
+    GROUP BY r.post_id
+    HAVING COUNT(*) >= 20 AND COUNT(DISTINCT r.ip_hash) <= 3
+  )
+  SELECT pg_catalog.to_jsonb(p), b.reports, b.distinct_ips
+  FROM bursts b JOIN public.community_posts p ON p.id = b.post_id
+  ORDER BY b.reports DESC, p.created_at DESC, p.id
+  LIMIT LEAST(GREATEST(COALESCE(p_limit, 100), 0), 100);
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.community_list_report_bursts(TIMESTAMPTZ, INTEGER)
+  FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.community_list_report_bursts(TIMESTAMPTZ, INTEGER)
+  TO service_role;
 
 COMMIT;

@@ -76,13 +76,14 @@ interface FakeTransportOptions {
   maxRows?: number;
   omitContentRange?: boolean;
   failCommentSubmit?: boolean;
+  failModerationAudit?: boolean;
   onAfterSelect?: (info: { table: string; method: string; url: URL; tables: Record<string, Row[]> }) => void;
 }
 
 function createFakeSupabaseHarness(options: FakeTransportOptions = {}) {
   const maxRows = options.maxRows ?? 1000;
-  const tables: Record<string, Row[]> = { community_posts: [], post_comments: [], post_summaries: [], post_reports: [] };
-  const requests: { method: string; table: string; url: URL }[] = [];
+  const tables: Record<string, Row[]> = { community_posts: [], post_comments: [], post_summaries: [], post_reports: [], audit_logs: [] };
+  const requests: { method: string; table: string; url: URL; payload: Record<string, unknown> }[] = [];
   let id = 0;
   const nextUuid = () => `00000000-0000-4000-8000-${String(++id).padStart(12, '0')}`;
   const timestamp = () => new Date(Date.UTC(2026, 10, 28, 0, 0, ++id)).toISOString();
@@ -100,9 +101,53 @@ function createFakeSupabaseHarness(options: FakeTransportOptions = {}) {
     const headers = new Headers(init?.headers);
     const payload = JSON.parse(String(init?.body ?? '{}'));
     const post = (postId: string) => tables.community_posts.find((row) => row.id === postId)!;
-    requests.push({ method, table, url });
+    requests.push({ method, table, url, payload });
 
     const isPublicPost = (row: Row | undefined) => row?.status === 'UNVERIFIED' || row?.status === 'VERIFIED';
+
+    // Fake RPC responses model the database contract, not PostgreSQL's locking engine.
+    // Lock/predicate/audit structure and ACLs are separately checked in migration-004.test.
+    if (table === 'community_moderate_with_audit') {
+      const { p_id, p_target, p_action, p_reason } = payload;
+      if ((p_action === 'REJECT' && !p_reason) || (p_target === 'comment' && p_action === 'VERIFY')) {
+        return json({ code: '22023', message: 'Invalid community moderation action.' }, 400);
+      }
+      const row = tables[p_target === 'post' ? 'community_posts' : 'post_comments'].find((item) => item.id === p_id);
+      if (!row) return json({ outcome: 'not_found' });
+      const allowed = p_action === 'APPROVE' ? row.status === 'PENDING_REVIEW'
+        : p_action === 'VERIFY' ? ['PENDING_REVIEW', 'UNVERIFIED'].includes(String(row.status))
+        : ['PENDING_REVIEW', 'UNVERIFIED', 'VERIFIED', 'VISIBLE'].includes(String(row.status));
+      if (!allowed) return json({ outcome: 'conflict' });
+      if (options.failModerationAudit) return json({ code: '23514', message: 'synthetic audit insert failure' }, 400);
+      const before = row.status;
+      const status = p_target === 'post'
+        ? ({ APPROVE: 'UNVERIFIED', VERIFY: 'VERIFIED', REJECT: 'REJECTED', HIDE: 'HIDDEN' } as Record<string, string>)[p_action]
+        : p_action === 'APPROVE' ? 'VISIBLE' : 'HIDDEN';
+      Object.assign(row, p_target === 'post'
+        ? { status, reject_reason: p_action === 'REJECT' ? p_reason : null, reviewed_at: timestamp() }
+        : { status });
+      if (p_target === 'comment') {
+        const parent = post(String(row.post_id));
+        parent.comment_count = Number(parent.comment_count) + Number(status === 'VISIBLE') - Number(before === 'VISIBLE');
+        if (before === 'VISIBLE' && status !== 'VISIBLE') {
+          tables.post_summaries = tables.post_summaries.filter((summary) => summary.post_id !== row.post_id);
+        }
+      }
+      tables.audit_logs.push({ actor: 'HUMAN_ANALYST', action: `COMMUNITY_${p_action}`, target_id: p_id });
+      return json({ outcome: 'updated', content: row });
+    }
+
+    if (table === 'community_list_report_bursts') {
+      const rows = tables.community_posts.filter(isPublicPost).map((row) => {
+        const recent = tables.post_reports.filter((report) => report.post_id === row.id
+          && Date.parse(String(report.created_at)) >= Date.parse(payload.p_since));
+        return { post: row, reports: recent.length, distinct_ips: new Set(recent.map((report) => report.ip_hash)).size };
+      }).filter((row) => row.reports >= 20 && row.distinct_ips <= 3)
+        .sort((a, b) => b.reports - a.reports || String(b.post.created_at).localeCompare(String(a.post.created_at))
+          || String(a.post.id).localeCompare(String(b.post.id)))
+        .slice(0, Math.max(0, Math.min(payload.p_limit, 100)));
+      return json(rows);
+    }
 
     if (table === 'community_add_report') {
       const { p_post_id, p_device_hash, p_ip_hash, p_kind } = payload;
@@ -306,6 +351,60 @@ describe.each([
     expect(await repo.listCandidates('2100-01-01T00:00:00.000Z', 100)).toEqual([]);
   });
 
+  it('enforces source statuses inside concurrent moderation writes and cannot resurrect hidden content', async () => {
+    const repo = makeRepo();
+    for (const action of ['APPROVE', 'VERIFY'] as const) {
+      const post = await repo.createPost({ ...input, status: 'PENDING_REVIEW' });
+      // Both analysts held the same pending snapshot. The HIDE reaches storage first.
+      const results = await Promise.all([
+        repo.moderateWithAudit({ id: post.id, target: 'post', action: 'HIDE' }),
+        repo.moderateWithAudit({ id: post.id, target: 'post', action }),
+      ]);
+      expect(results.map((result) => result.outcome)).toEqual(['updated', 'conflict']);
+      expect((await repo.getPost(post.id))?.status).toBe('HIDDEN');
+    }
+    const parent = await repo.createPost({ ...input, status: 'VERIFIED' });
+    const comment = await repo.addComment({ postId: parent.id, deviceHash: 'other', body: 'Chờ duyệt', status: 'PENDING_REVIEW' });
+    const results = await Promise.all([
+      repo.moderateWithAudit({ id: comment.id, target: 'comment', action: 'HIDE' }),
+      repo.moderateWithAudit({ id: comment.id, target: 'comment', action: 'APPROVE' }),
+    ]);
+    expect(results.map((result) => result.outcome)).toEqual(['updated', 'conflict']);
+    expect(await repo.listComments(parent.id, 'other')).toEqual([]);
+    expect((await repo.getPost(parent.id))?.commentCount).toBe(0);
+    for (const status of ['HIDDEN', 'REJECTED', 'UNVERIFIED', 'VERIFIED'] as const) {
+      const post = await repo.createPost({ ...input, status });
+      expect(await repo.moderateWithAudit({ id: post.id, target: 'post', action: 'APPROVE' })).toEqual({ outcome: 'conflict' });
+      if (status === 'HIDDEN' || status === 'REJECTED' || status === 'VERIFIED') {
+        expect(await repo.moderateWithAudit({ id: post.id, target: 'post', action: 'VERIFY' })).toEqual({ outcome: 'conflict' });
+      }
+    }
+    const visible = await repo.addComment({ postId: parent.id, deviceHash: 'visible', body: 'Công khai', status: 'VISIBLE' });
+    expect(await repo.moderateWithAudit({ id: visible.id, target: 'comment', action: 'APPROVE' })).toEqual({ outcome: 'conflict' });
+  });
+
+  it('aggregates all recent public reports before ordering and limiting burst results', async () => {
+    const repo = makeRepo();
+    const cutoff = '2026-11-29T00:00:00.000Z';
+    const add = async (count: number, ips: number, time: string, finalStatus = 'VERIFIED') => {
+      const post = await repo.createPost({ ...input, status: 'UNVERIFIED' });
+      for (let i = 0; i < count; i++) await repo.submitComment({ postId: post.id, deviceHash: `d-${i}`, quickReply: 'SAME_CALL',
+        status: 'VISIBLE', ipHash: `ip-${i % ips}`, nowIso: time });
+      await repo.setPostStatus(post.id, finalStatus as 'VERIFIED' | 'HIDDEN');
+      return post.id;
+    };
+    await add(25, 4, cutoff); // High count but too many IPs: must not consume the limit.
+    await add(30, 2, '2026-11-28T23:59:59.999Z');
+    await add(19, 2, cutoff);
+    await add(40, 2, cutoff, 'HIDDEN');
+    const smaller = await add(20, 3, cutoff);
+    const larger = await add(21, 2, cutoff);
+    const bursts = await repo.listReportBursts(cutoff, 1);
+    expect(bursts).toEqual([{ post: expect.objectContaining({ id: larger, status: 'VERIFIED' }), reports: 21, distinctIps: 2 }]);
+    expect((await repo.listReportBursts(cutoff, 10)).map((burst) => burst.post.id)).toEqual([larger, smaller]);
+    expect(await repo.listReportBursts(cutoff, 0)).toEqual([]);
+  });
+
   it('counts real reports by cluster and rejects a duplicate with no counter drift', async () => {
     const repo = makeRepo();
     const a = await repo.createPost({ ...input, status: 'UNVERIFIED' });
@@ -476,6 +575,36 @@ describe('Supabase CommunityRepo regressions', () => {
     clusterKey: 'quyen-gop.test.example', domainNormalized: 'quyen-gop.test.example',
     maskedAccount: '***0000', aiFlags: ['flag'], authorDeviceHash: 'author-a', sourceVerdictId: 'vrd-test',
   };
+
+  it('uses a single transactional RPC with attribution and propagates an audit failure for retry', async () => {
+    const options = { failModerationAudit: true };
+    const { repo, requests, tables } = createFakeSupabaseHarness(options);
+    const post = await repo.createPost({ ...input, status: 'PENDING_REVIEW' });
+    const decision = { id: post.id, target: 'post' as const, action: 'VERIFY' as const,
+      analystName: 'synthetic-analyst', sessionId: 'synthetic-session' };
+    requests.length = 0;
+    await expect(repo.moderateWithAudit(decision)).rejects.toThrow('synthetic audit insert failure');
+    expect(requests.map(({ table }) => table)).toEqual(['community_moderate_with_audit']);
+    expect(requests[0].payload).toEqual({
+      p_id: post.id, p_target: 'post', p_action: 'VERIFY', p_reason: null,
+      p_analyst_name: 'synthetic-analyst', p_session_id: 'synthetic-session',
+    });
+    expect(await repo.getPost(post.id)).toEqual(post);
+    expect(tables.audit_logs).toEqual([]);
+    options.failModerationAudit = false;
+    expect(await repo.moderateWithAudit(decision)).toMatchObject({ outcome: 'updated', content: { id: post.id, status: 'VERIFIED', reviewedAt: expect.any(String) } });
+    expect(tables.audit_logs).toEqual([{ actor: 'HUMAN_ANALYST', action: 'COMMUNITY_VERIFY', target_id: post.id }]);
+  });
+
+  it('sends the cutoff and bounded result limit to one bulk report RPC', async () => {
+    const { repo, requests } = createFakeSupabaseHarness();
+    expect(await repo.listReportBursts('2026-11-29T00:00:00.000Z', 1000)).toEqual([]);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatchObject({ table: 'community_list_report_bursts', method: 'POST',
+      payload: { p_since: '2026-11-29T00:00:00.000Z', p_limit: 100 } });
+    expect(await repo.listReportBursts(since, 0)).toEqual([]);
+    expect(requests).toHaveLength(1);
+  });
 
   it('reads public comments and the author pending comment in one query even if approved mid-read', async () => {
     let flipped = false;

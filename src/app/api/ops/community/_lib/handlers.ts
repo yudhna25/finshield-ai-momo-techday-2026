@@ -3,7 +3,7 @@ import type { FinShieldRepos } from '@/shared/db-interfaces';
 import type { CommunityPost, PostComment } from '@/shared/types';
 
 type ReviewDeps = {
-  repos: Pick<FinShieldRepos, 'community' | 'audit'>;
+  repos: Pick<FinShieldRepos, 'community'>;
   now?: () => Date;
   analystName?: string;
   sessionId?: string;
@@ -31,17 +31,14 @@ function json(body: unknown, status = 200) {
 
 // The route must requireOpsSession(request) before constructing deps or calling these handlers.
 export async function handleReviewList(deps: ReviewDeps) {
-  const [posts, comments] = await Promise.all([
+  const since = new Date((deps.now?.() ?? new Date()).getTime() - 2 * 3_600_000).toISOString();
+  const [queued, comments, flagged] = await Promise.all([
     deps.repos.community.listForReview(100),
     deps.repos.community.listCommentsForReview(100),
+    deps.repos.community.listReportBursts(since, 100),
   ]);
-  const since = new Date((deps.now?.() ?? new Date()).getTime() - 2 * 3_600_000).toISOString();
-  const bursts = (await Promise.all(posts.map(async (post) => {
-    const hashes = await deps.repos.community.recentReportIpHashes(post.id, since);
-    const distinctIps = new Set(hashes).size;
-    return hashes.length >= 20 && distinctIps <= 3
-      ? { postId: post.id, reports: hashes.length, distinctIps } : null;
-  }))).filter((burst) => burst !== null);
+  const posts = [...new Map([...flagged.map((burst) => burst.post), ...queued].map((post) => [post.id, post])).values()];
+  const bursts = flagged.map(({ post, reports, distinctIps }) => ({ postId: post.id, reports, distinctIps }));
   return json({ posts, comments, bursts } satisfies ReviewList);
 }
 
@@ -49,22 +46,10 @@ export async function handleReviewAction(id: string, body: unknown, deps: Review
   const parsed = actionSchema.safeParse(body);
   if (!parsed.success) return json({ message: 'Chọn thao tác hợp lệ và lý do khi từ chối.' }, 400);
   const { target, action, reason } = parsed.data;
-  let updated: CommunityPost | PostComment | null;
-  if (target === 'post') {
-    const post = await deps.repos.community.getPost(id);
-    if (!post) return json({ message: 'Không tìm thấy bài đăng.' }, 404);
-    if (action === 'APPROVE' && post.status !== 'PENDING_REVIEW') {
-      return json({ message: 'Bài này không còn chờ duyệt. Hãy tải lại hàng đợi.' }, 409);
-    }
-    const status = { APPROVE: 'UNVERIFIED', VERIFY: 'VERIFIED', REJECT: 'REJECTED', HIDE: 'HIDDEN' } as const;
-    updated = await deps.repos.community.setPostStatus(id, status[action], reason);
-  } else {
-    updated = await deps.repos.community.setCommentStatus(id, action === 'APPROVE' ? 'VISIBLE' : 'HIDDEN');
-  }
-  if (!updated) return json({ message: 'Không tìm thấy nội dung.' }, 404);
-  await deps.repos.audit.append({
-    actor: 'HUMAN_ANALYST', action: `COMMUNITY_${action}`, targetId: id,
-    metadata: { target, ...(reason ? { reason } : {}), analystName: deps.analystName, sessionId: deps.sessionId },
+  const result = await deps.repos.community.moderateWithAudit({
+    id, target, action, reason, analystName: deps.analystName, sessionId: deps.sessionId,
   });
-  return json(target === 'post' ? { post: updated } : { comment: updated });
+  if (result.outcome === 'not_found') return json({ message: 'Không tìm thấy nội dung.' }, 404);
+  if (result.outcome === 'conflict') return json({ message: 'Nội dung đã được xử lý. Hãy tải lại hàng đợi.' }, 409);
+  return json(target === 'post' ? { post: result.content } : { comment: result.content });
 }
