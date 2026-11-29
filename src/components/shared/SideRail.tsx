@@ -79,7 +79,7 @@ export function SideRail({ mode, pathname, onOpenQr, livePolicyCount }: SideRail
             );
           }
 
-          const targetHref = tab.fallbackHref ?? tab.href;
+          const targetHref = tab.href;
 
           return (
             <Link

@@ -219,7 +219,7 @@ describe('Task 5 Fix Round 1 — I5: /ops shows waiting state until session chec
   });
 
   it('renders a checking branch before gate or workspace in /ops page', () => {
-    const opsSrc = readFileSync(join(ROOT, 'src/app/(ops)/ops/page.tsx'), 'utf8');
+    const opsSrc = readFileSync(join(ROOT, 'src/components/ops/OpsWorkspace.tsx'), 'utf8');
     expect(opsSrc).toContain('resolveOpsViewState');
     expect(opsSrc).toContain("viewState === 'checking'");
     expect(opsSrc).toContain("viewState === 'gate'");

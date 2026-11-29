@@ -352,6 +352,25 @@ describe.each([
     expect(await repo.getSummary(post.id)).toEqual(second);
   });
 
+  it('lists all-device pending comments before visible comments regardless of parent status', async () => {
+    const repo = makeRepo();
+    const parent = await repo.createPost({ ...input, status: 'VERIFIED' });
+    const add = (deviceHash: string, status: 'VISIBLE' | 'PENDING_REVIEW' | 'HIDDEN', nowIso: string) =>
+      repo.submitComment({ postId: parent.id, deviceHash, body: deviceHash, status, nowIso });
+    const older = await add('other-a', 'PENDING_REVIEW', '2026-11-28T01:00:00.000Z');
+    const tiedA = await add('other-b', 'PENDING_REVIEW', '2026-11-28T02:00:00.000Z');
+    const tiedB = await add('other-c', 'PENDING_REVIEW', tiedA.createdAt);
+    const visible = await add('other-d', 'VISIBLE', '2026-11-28T03:00:00.000Z');
+    await add('other-e', 'HIDDEN', '2026-11-28T04:00:00.000Z');
+    const tied = [tiedA, tiedB].sort((a, b) => b.id.localeCompare(a.id));
+    expect(await repo.listCommentsForReview(10)).toEqual([...tied, older, visible]);
+    expect(await repo.listCommentsForReview(2)).toEqual(tied);
+    expect(await repo.listCommentsForReview(0)).toEqual([]);
+    expect(await repo.listComments(parent.id)).toEqual([visible]);
+    await repo.setPostStatus(parent.id, 'HIDDEN');
+    expect(await repo.listCommentsForReview(10)).toEqual([...tied, older, visible]);
+  });
+
   it('returns null or empty for malformed ids and nonexistent valid UUIDs', async () => {
     const repo = makeRepo();
     const validMissingUuid = '00000000-0000-4000-8000-999999999999';

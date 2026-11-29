@@ -18,8 +18,6 @@ export interface NavTab {
   icon: NavIconName;
   /** Nút trung tâm mở lớp phủ quét QR camera thay vì chuyển trang trực tiếp. */
   action?: 'qr';
-  /** Tạm trỏ về đường dẫn sẵn có cho đến khi các trang chuyên viên con được tách (Task 9). */
-  fallbackHref?: string;
 }
 
 export const MODE_LABELS: Record<AppMode, string> = {
@@ -37,10 +35,10 @@ export const USER_TABS: readonly NavTab[] = [
 
 export const SPECIALIST_TABS: readonly NavTab[] = [
   { href: '/ops', label: 'Duyệt bài', icon: 'clipboard-check' },
-  { href: '/ops/canh-bao', label: 'Cảnh báo', icon: 'bell-ring', fallbackHref: '/ops' },
-  { href: '/ops/dieu-tra', label: 'Điều tra', icon: 'radar', fallbackHref: '/ops' },
-  { href: '/ops/luat', label: 'Luật', icon: 'scale', fallbackHref: '/ops' },
-  { href: '/ops/thong-ke', label: 'Thống kê', icon: 'bar-chart-3', fallbackHref: '/ops' },
+  { href: '/ops/canh-bao', label: 'Cảnh báo', icon: 'bell-ring' },
+  { href: '/ops/dieu-tra', label: 'Điều tra', icon: 'radar' },
+  { href: '/ops/luat', label: 'Luật', icon: 'scale' },
+  { href: '/ops/thong-ke', label: 'Thống kê', icon: 'bar-chart-3' },
 ];
 
 export function modeForPath(pathname: string | null | undefined): AppMode {

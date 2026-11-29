@@ -489,6 +489,13 @@ function createInMemoryCommunityRepo(): CommunityRepo {
       requirePost(summary.postId);
       summaries.set(summary.postId, summary);
     },
+    async listCommentsForReview(limit) {
+      return [...comments.values()]
+        .filter((comment) => comment.status !== 'HIDDEN')
+        .sort((a, b) => Number(b.status === 'PENDING_REVIEW') - Number(a.status === 'PENDING_REVIEW')
+          || b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+        .slice(0, Math.max(0, limit));
+    },
   };
 }
 

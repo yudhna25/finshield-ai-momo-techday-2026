@@ -172,6 +172,8 @@ export interface CommunityRepo {
   setCommentStatus(id: string, status: PostComment['status']): Promise<PostComment | null>;
   getSummary(postId: string): Promise<PostSummary | null>;
   saveSummary(summary: PostSummary): Promise<void>;
+  // Chỉ gọi sau requireOpsSession(request).
+  listCommentsForReview(limit: number): Promise<PostComment[]>;
 }
 
 export interface FinShieldRepos {

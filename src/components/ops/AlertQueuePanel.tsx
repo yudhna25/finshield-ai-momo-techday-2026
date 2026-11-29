@@ -113,11 +113,12 @@ export function AlertQueuePanel({
         <button
           type="button"
           onClick={onOpenBatchModal}
-          className="pressable zen-focus inline-flex h-8 items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] px-3 text-xs font-semibold text-[var(--fs-ink-strong)] hover:border-[var(--fs-border-strong)] hover:bg-[var(--fs-neutral-soft-hover)]"
+          className="pressable zen-focus hidden h-8 items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] px-3 text-xs font-semibold text-[var(--fs-ink-strong)] hover:border-[var(--fs-border-strong)] hover:bg-[var(--fs-neutral-soft-hover)] lg:inline-flex"
         >
           <FileSpreadsheet className="h-3.5 w-3.5 text-[var(--fs-info)]" aria-hidden="true" />
           + Lô CSV ($0)
         </button>
+        <span className="text-base text-[var(--fs-ink-muted)] lg:hidden">Lô CSV · Mở trên máy tính</span>
       </div>
 
       {/* Search + Compact Filter Tabs */}

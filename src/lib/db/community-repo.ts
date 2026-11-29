@@ -319,5 +319,14 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
       }, { onConflict: 'post_id' });
       if (error) throw new Error(`Failed to save post summary: ${error.message}`);
     },
+    async listCommentsForReview(limit) {
+      if (limit <= 0) return [];
+      const { data, error } = await client.from('post_comments').select('*')
+        .in('status', ['PENDING_REVIEW', 'VISIBLE'])
+        .order('status').order('created_at', { ascending: false }).order('id', { ascending: false })
+        .limit(limit).returns<PostCommentRow[]>();
+      if (error) throw new Error(`Failed to list comments for review: ${error.message}`);
+      return data.map(mapComment);
+    },
   };
 }
