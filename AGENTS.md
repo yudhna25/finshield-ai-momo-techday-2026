@@ -22,14 +22,14 @@
 
 | Agent | Model & Effort | Primary Role | Current Active Role | Status | Rotates Across Leadership Roles? |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Claude** | `Opus 5.5` (`medium–xhigh`) | Orchestrator | **Orchestrator** | **ACTIVE** | Yes (rotates with Codex & Antigravity) |
-| **Codex** | `GPT Sol 6.1` (`xhigh`; `codex exec -m gpt-6.1-sol`) | Lead Engineer | *(Paused)* | PAUSED (Out of Usage) | Yes (rotates with Claude & Antigravity) |
-| **Kimi** | `Kimi K3` (`high`; `kimi -m kimi-code/k3 -p`) | Reserve (failover) | Takes any role whose holder is out of usage, before Claude | ACTIVE | Yes (any role) |
-| **Antigravity** | `Gemini 4 Neon` (`xhigh`) | Lead Developer | **Acting Lead Engineer + Lead Developer** | **ACTIVE** | Yes (rotates with Claude & Codex) |
+| **Claude** | `Opus 5.5` (`medium–xhigh`) | Orchestrator | *(Paused)* | PAUSED (Out of Usage) | Yes (rotates with Codex & Antigravity) |
+| **Codex** | `GPT Sol 6.1` (`xhigh`; `codex exec -m gpt-6.1-sol`) | Lead Engineer | **Lead Engineer + Acting Lead Developer** | **ACTIVE** (qua mốc hồi `11:04 29/11`) | Yes (rotates with Claude & Antigravity) |
+| **Kimi** | `Kimi K3` (`high`; `kimi -m kimi-code/k3 -p`) | Reserve (failover) | *(Paused — dự phòng chung khi hồi)* | PAUSED (5h limit từ `07:35 29/11`) | Yes (any role) |
+| **Antigravity** | `Gemini 4 Carbon (High)` / `Gemini 4 Neon` | Lead Developer | **Acting Orchestrator + Lead Developer** | **ACTIVE** | Yes (rotates with Claude & Codex) |
 | **Gemini 4 Hydrogen** | `Gemini 4 Hydrogen` (`xhigh`) | Code Worker & Researcher | Code Worker & Researcher | STANDBY | **NO — Strictly stays Code Worker & Researcher** |
 
-> **ACTIVE OVERRIDE NOTICE (cập nhật 2026-11-27 09:19):**  
-> **Claude (Opus 5.5)** đã nhận lại vai trò **Orchestrator** từ Antigravity. **Antigravity (Gemini 4 Neon)** vẫn tạm giữ **Acting Lead Engineer** (thay Codex) song song vai trò Lead Developer cho đến khi Codex quay lại — xem `.ai/ROSTER.md`.
+> **ACTIVE OVERRIDE NOTICE (cập nhật 2026-11-29 11:10 — ROSTER #14):**  
+> **Antigravity** đã tiếp nhận vai trò **Acting Orchestrator** từ **Claude (Opus 5.5)** (đang hết usage từ ~`08:11 29/11`). **Codex (GPT Sol 6.1, xhigh)** giữ **Lead Engineer** kiêm **Acting Lead Developer** (theo ROSTER #12–#13). Chi tiết tại `.ai/ROSTER.md` và `.ai/handoffs/20261129-1115_orchestrator_takeover-audit-t048.md`.
 
 ### Quy tắc phân vai cốt lõi
 - **Orchestrator:** Điều phối chiến lược, chia phase/task trong `.ai/BACKLOG.md`, kiểm soát deadline, phê duyệt ADR trong `.ai/DECISIONS.md`, tổng hợp rủi ro & kiểm soát tuân thủ thể lệ.

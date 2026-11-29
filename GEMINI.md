@@ -2,9 +2,9 @@
 
 Workspace này sử dụng **hai agent thuộc dòng Gemini** với trách nhiệm hoàn toàn tách biệt:
 
-## 1. Antigravity (`Gemini 4 Neon`, `xhigh` effort)
+## 1. Antigravity (`Gemini 4 Carbon (High)` / `Gemini 4 Neon`)
 - **Primary Role:** `Lead Developer`
-- **Current Active Role (Override as of 2026-11-25):** **`Acting Orchestrator` + `Lead Developer`** (tạm thời đảm nhận vị trí Orchestrator vì **Claude Opus 5.5** đang hết usage).
+- **Current Active Role (Override as of 2026-11-29 11:10 — ROSTER #14):** **`Acting Orchestrator` + `Lead Developer`** (tiếp nhận vị trí Orchestrator từ **Claude Opus 5.5** đang hết usage; đồng thời điều phối review độc lập cho các nhánh Codex/Kimi viết trong `T-048`).
 - **Rotation Capability:** Có thể xoay vòng với **Claude** và **Codex** để hỗ trợ hoặc thay thế các vai trò `Orchestrator` / `Lead Engineer` / `Lead Developer` khi một thành viên hết usage.
 - **Trách nhiệm hiện tại:** Điều phối dự án, giữ nhịp tiến độ đến `03/12/2026`, dẫn dắt phân tích đề bài & thiết kế sản phẩm end-to-end, bảo đảm bàn giao/báo cáo chuẩn mực sau mọi phiên.
 
