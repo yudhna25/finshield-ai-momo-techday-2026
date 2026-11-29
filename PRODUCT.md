@@ -12,7 +12,7 @@ web
 - **Người thân** nhận link `/guardian/[token]`: đọc nhanh tình huống và bấm đồng ý hoặc chặn. Có thể là người lớn tuổi, đọc trên điện thoại.
 - **Chuyên viên Fraud Ops** (`/ops`): điều tra cảnh báo với 3 AI agent, duyệt luật trước khi luật được áp dụng.
 - **Lập trình viên đối tác** (`/developers`): gọi `POST /api/v1/shield/check` để nhúng lá chắn vào ví hoặc ngân hàng của họ.
-- **Người đánh giá:** 11 lãnh đạo kỹ thuật/AI/Data của MoMo theo trang web ngày `28/11` (Thể lệ ghi 7) (MoMo Tech Contest 2026), chấm theo Sáng tạo · Chất lượng & hoàn thiện · Tiềm năng tác động. Họ xem tour 3 phút gồm 4 bước: kiểm tra trên `/` → nhờ người thân hoặc phanh 15 giây → `/ops` điều tra và duyệt luật → `/developers` gọi API v1.
+- **Người đánh giá:** 11 lãnh đạo kỹ thuật/AI/Data của MoMo theo trang web ngày `28/11` (Thể lệ ghi 7) (MoMo Tech Contest 2026), chấm theo Sáng tạo · Chất lượng & hoàn thiện · Tiềm năng tác động. Họ xem tour 3 phút gồm 4 bước: bảng tin `/` và kiểm tra ở `/kiem-tra` → nhờ người thân hoặc phanh 15 giây → `/ops` điều tra và duyệt luật → `/developers` gọi API v1.
 
 ## Product Purpose
 
@@ -33,7 +33,7 @@ FinShield AI kiểm tra nội dung **trước khi tiền rời ví**: tin nhắn
 ## Capabilities and Constraints
 
 - Next.js 15 App Router, React 19, Tailwind v4, deploy Vercel Hobby (`sin1`), Supabase, DeepSeek (`deepseek-flash`, có Vision).
-- Bề mặt: `/` (kiểm tra), màn kết quả, `/story` (câu chuyện 5 chương), `/guardian/[token]`, `/ops` (sau passcode, cookie HttpOnly), `/developers`, `/trust`, `/status`.
+- Bề mặt: `/` (bảng tin và nút trợ lý nổi), `/kiem-tra` (tin nhắn/ảnh/link/QR/quyên góp), `/bai/[id]` (thảo luận), `/tu-ve` (kế hoạch sau khi bị lừa và nhận biết), `/toi` (nhóm người dùng, lịch sử cục bộ, Dễ đọc); `/ops` và `/ops/{canh-bao,dieu-tra,luat,thong-ke}` (sau passcode, cookie HttpOnly); `/guardian/[token]` mở riêng; `/story`, `/developers`, `/trust`, `/status`.
 - Giao diện hoàn toàn tiếng Việt.
 - Hành vi bất biến: phanh 15 giây chỉ bật khi bấm "Tiếp tục chuyển" và không che bằng chứng; khoá 30 phút chỉ khi CRITICAL **và** đang nghe máy lạ, luôn ghi "Mô phỏng"; SIMO-ready ghi rõ "định dạng đề xuất, chưa tích hợp".
 
@@ -62,3 +62,12 @@ FinShield AI kiểm tra nội dung **trước khi tiền rời ví**: tin nhắn
 - Người lớn tuổi là người dùng thật: chế độ **Dễ đọc** (`.fs-easy-read`), vùng bấm lớn, tương phản cao; `/guardian/*` luôn nền sáng tương phản cao.
 - Tôn trọng `prefers-reduced-motion`.
 - Giữ nhãn ARIA, focus trap của dialog.
+
+## Community, assistant and recovery (ADR-010)
+
+- Mobile is primary. User mode starts light, specialist mode dark, with a mode switch and the same destinations on desktop.
+- Start without login. A random browser device ID supports one report per case per device, interests and seen posts. Clearing browser storage changes this identity. Phone/OTP and Google login remain future scope.
+- Community warnings are reports, not conclusions of guilt. Mask identifiers before storage; hold uncertain content for review; publish no images. Reports and specialist verification influence ranking alongside interests, age and seen status.
+- The assistant helps check content, compare donation accounts, prepare a warning draft and navigate. Its main job is personalizing post-scam steps: contact the bank, report to authorities, keep evidence, secure accounts and avoid recovery scams. It never transfers money, calls on the user's behalf, guarantees refunds or recommends recovery services. Chat history is not stored server-side.
+- Official numbers and links come only from the sourced contact and charity-account files. A match means that organisation published the account; it does not prove a fundraiser is genuine or that money reached a beneficiary. No match is insufficient to conclude fraud.
+- Comment summaries are labelled AI tóm tắt and use only visible comments; hide them when the source snapshot becomes invalid or AI is unavailable.

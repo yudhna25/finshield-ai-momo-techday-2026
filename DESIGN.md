@@ -251,7 +251,7 @@ Every screen is a forensic bench in a dark room. Evidence (a pasted message, a b
 
 The surface is dense with instruments rather than decoration: a ruler with real tick marks under the bench, corner brackets on the stage, mono measurements beside every claim, 1px lines instead of shadows. Tektur's chamfered instrument letterforms carry headings and the verdict word; Be Vietnam Pro carries everything a person must read in Vietnamese; JetBrains Mono appears only where something was measured. Lime is spent once per screen, on the action that protects money. Risk colour (ice, amber, red) lives on chips, tags and the verdict word, never on whole panels.
 
-The default world is dark (`data-theme="dark"` on `<html>`). A light "porcelain bench" theme mirrors every token, and `/guardian/*` always renders light so a relative opening a link sees a calm, high-contrast page. An Easy-read mode raises size and contrast globally. The build rejects the industry defaults the direction named: single-column SaaS form, split navy/cobalt hero, glowing-shield hero art, black-box scores, glass blur and gradient text.
+User mode defaults to the light porcelain bench, specialist mode defaults dark (ADR-010). Both themes mirror every token, and `/guardian/*` always renders light so a relative opening a link sees a calm, high-contrast page. An Easy-read mode raises size and contrast globally. The build rejects the industry defaults the direction named: single-column SaaS form, split navy/cobalt hero, glowing-shield hero art, black-box scores, glass blur and gradient text.
 
 **Key Characteristics:**
 - Carbon bench, bone ink, violet UV beam, acid-lime fluorescence; risk hues kept separate from brand hues.
@@ -310,7 +310,7 @@ All three load through `next/font` with the `vietnamese` subset.
 - **Headline** (700, clamp 30–50px): section statements on the home page, max ~24ch.
 - **Title** (650, `wdth` 94, 17–27px, 1.12): section heads, sheet titles (the brake sheet at clamp 22–26px), aside panel heads at 17px, layer names at 21px.
 - **Lead** (400, clamp 17–20px, 1.625): the paragraph under a display line, max 52ch.
-- **Body** (400, 15px, 1.625): explanations and evidence, max 46–62ch. Evidence titles step up to 15.5px/600.
+- **Body** (400, at least 16px on user screens, 1.625): explanations and evidence, max 46–62ch. User-mode evidence titles and captions also stay at least 16px; Easy-read raises them further.
 - **Button** (700, 16–17px): primary and ghost labels.
 - **Label** (700, 13px): risk chips.
 - **Measure** (JetBrains Mono 500, 12px, 0.12em, uppercase): instrument captions attached to a reading: the stage HUD ("Ví dụ · bill 8,5 triệu"), "Mức nguy hiểm" above the score, table column heads.
@@ -375,7 +375,15 @@ Tactile, square-shouldered instrument keys.
 - **Transfer fields:** 42px; amount and account numbers are set in mono tabular figures.
 
 ### Navigation
-A single 60px carbon row with a `border-pale` bottom rule, sticky. Left: the voxel mark and "FinShield AI" in Tektur 18/700. Links are 15px/500 muted; the active link gets an elevated fill. Right: the live rule count as a lime dot pill (`xl` only), the Easy-read toggle ("Aa" mono + "Dễ đọc"), the tour, and the theme switch. Below `lg`, links and toggles move into a dropdown panel of 48px rows. On `/guardian`, only the mark and Easy-read show.
+A mobile-first shell (ADR-010) has four labelled user destinations: Trang chủ (`/`, bảng tin), Kiểm tra (`/kiem-tra`), Tự vệ (`/tu-ve`), Tôi (`/toi`), with a central QR camera action. The bottom bar respects the bottom safe area; desktop uses a rail with the same labels. The header keeps the mode switch, Easy-read and theme controls. Specialist mode has Duyệt bài, Cảnh báo, Điều tra, Luật and Thống kê behind the existing passcode session. Guardian links open without this shell. Every navigation action has a target of at least 48px.
+
+### Community, Camera and Assistant (ADR-010)
+- User mode defaults to the light porcelain bench; specialist mode defaults dark. The theme toggle remains; guardian always starts light.
+- Post cards use neutral surfaces and plain typology labels. Status colour belongs on a chip. Show Chưa xác minh, Đã xác minh and Bài mẫu honestly. Report counts are community signals, never proof of guilt.
+- The home composer opens a focus-trapped sheet with a masked preview. Public posts have no images. Pending content is labelled Chờ duyệt for its author.
+- Camera and chat sheets load lazily. Both close on Escape, restore focus and respect reduced motion. Camera denial offers image upload and closing stops camera tracks.
+- The assistant floats at the bottom right of home above navigation; it is not a tab. At most three six-second nudges appear per session, starting after twenty seconds; dismissal and reduced motion suppress automatic prompts.
+- All new consumer text, including badges and summary captions, is at least 16px and grows with Easy-read. Keep 48px actions and wrapping at 375px; do not shrink labels to fit.
 
 ### Relief Stage (signature)
 The bench: a 16px card with a radial violet-to-carbon glow, corner brackets, a mono HUD across the top and the ruler along the bottom. The 2D canvas draws an isometric voxel field. Cell height and colour follow a ramp (empty → UV → lime → pale lime → red). anime.js drives the sweep, and the sweep's pace carries meaning: 3.4s for SAFE down to 1.8s for CRITICAL. On a real verdict, each signal becomes a cluster whose peak height follows its severity (5/44/72/94). Labels are opaque boxes with 6px corners and a 1.2px tone stroke, with leader lines running to the box edge; they wrap to two lines. The same labels are mirrored in a screen-reader list. During the 15s brake, the field "cools" over 15 000ms and warms back when the brake closes. Under reduced motion, the stage draws one static, already-lifted frame.

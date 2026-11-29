@@ -1,6 +1,8 @@
 # Project Live State — MoMo Tech Contest 2026
 
-> **Cập nhật lần cuối:** `2026-11-29 11:15 +07:00` bởi `Antigravity` — *Acting Orchestrator* (`ROSTER #14` tiếp nhận Orchestrator từ Claude Opus 5.5; kiểm toán toàn diện `T-048` trên `main @ 6ea8be1` + 4 worktree; production vẫn giữ `dpl_ByagQuCzxx5tqmx2W7ec7W5EhrLk` @ `d03af16`)
+> **Phiên Codex tiếp quản (`29/11 12:24`, ROSTER #15–#17):** Acting Orchestrator = Codex. T8 merge be47f50 và T14A merge bc3ce81 sau review Gemini đạt; main 71 file/635 test, typecheck/build PASS. T9 commit1cca30d review Sol6.2 tìm 3 Important, Sol6.1 sửa round1 ở m-hydrogen. T12 ở m-codex và T14B ở m-antigravity đang triển khai bằng Sol6.1 xhigh. agy hết credit; Kimi hết quota tháng; reviewer chỉ GPT Sol6.2 xhigh theo Team Lead, Astra đã dừng. T15 docs/trust/guide1trang/smoke/SQL seed offline đang chuẩn bị. Chưa migration thật, chưa push/deploy. Chi tiết liên tục: SDD progress.md.
+
+> **Mốc bàn giao trước:** `2026-11-29 11:15 +07:00` bởi `Antigravity` — *Acting Orchestrator* (`ROSTER #14` tiếp nhận Orchestrator từ Claude Opus 5.5; kiểm toán toàn diện `T-048` trên `main @ 6ea8be1` + 4 worktree; production vẫn giữ `dpl_ByagQuCzxx5tqmx2W7ec7W5EhrLk` @ `d03af16`)
 
 ---
 

@@ -61,14 +61,14 @@ const html = `<!doctype html>
 <style>
   @page { size: A4; margin: 12mm 14mm; }
   body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.2pt; line-height: 1.38; color: #0f172a; margin: 0; }
-  h1 { font-size: 17pt; margin: 0 0 4pt; color: #b0206f; }
+  h1 { font-size: 17pt; margin: 0 0 4pt; color: #0a0a0b; }
   h2 { font-size: 11.5pt; margin: 9pt 0 3pt; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 2pt; }
   p { margin: 3pt 0; }
   ul { margin: 2pt 0; padding-left: 14pt; }
   li { margin: 1pt 0; }
   table { width: 100%; border-collapse: collapse; font-size: 9.2pt; margin-top: 3pt; }
   th, td { border: 1px solid #e2e8f0; padding: 3pt 5pt; vertical-align: top; text-align: left; }
-  th { background: #fdf2f8; }
+  th { background: #eeefeb; }
   td:first-child { white-space: nowrap; font-weight: 600; }
   code { font-family: Consolas, monospace; font-size: 9pt; background: #f1f5f9; padding: 0 2pt; border-radius: 2pt; }
   em { color: #64748b; }

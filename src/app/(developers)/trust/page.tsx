@@ -34,6 +34,9 @@ const MODEL_FACTS = [
 ] as const;
 
 const DATA_PRACTICES = [
+  'Bảng tin dùng mã máy ngẫu nhiên trong trình duyệt, không cần đăng nhập. Nhóm bạn chọn, bài đã xem và chủ đề quan tâm giúp xếp bảng tin; xoá dữ liệu trình duyệt sẽ tạo mã máy mới. Đây chưa phải xác minh danh tính một người.',
+  'Bài cảnh báo và bình luận được che thông tin trước khi lưu. Nội dung cần kiểm tra thêm chờ chuyên viên duyệt; bài mẫu luôn có nhãn riêng. Không đăng ảnh chụp hay bằng chứng chứa thông tin cá nhân lên bảng tin.',
+  'Lịch sử trò chuyện với trợ lý không được lưu vào cơ sở dữ liệu của FinShield. Bản nháp cảnh báo chỉ được gửi đăng sau khi bạn xem lại và đồng ý.',
   'Số điện thoại, CCCD, số tài khoản trong tin nhắn được **tự động che** trước khi gửi cho AI và trước khi lưu.',
   'Số tài khoản nhận tiền chỉ được lưu ở dạng **mã hoá một chiều** có khoá bí mật — đủ để nhận ra cùng một tài khoản bị nhiều người báo cáo, nhưng không ai đọc ngược ra số thật được.',
   'Ảnh bạn tải lên chỉ dùng cho lần kiểm tra đó (tìm dấu hiệu chỉnh sửa, đọc mã QR, gửi cho AI xem); FinShield **không lưu ảnh**.',
@@ -42,6 +45,9 @@ const DATA_PRACTICES = [
 ];
 
 const GUARDRAILS = [
+  'Đồng tình có nghĩa là báo cáo gặp trường hợp tương tự, mỗi mã máy một lần cho mỗi bài. Nhiều báo cáo giúp ưu tiên hiển thị, không chứng minh một người hay tổ chức phạm pháp. Chuyên viên có thể xác minh hoặc ẩn nội dung và có nhật ký thao tác.',
+  'Số điện thoại và cổng hỗ trợ sau khi bị lừa chỉ lấy từ nguồn chính thức có ngày tra. Trợ lý không tự gọi, chuyển tiền, cam kết lấy lại tiền hay giới thiệu dịch vụ thu hồi tiền.',
+  'Kiểm tra quyên góp chỉ đối chiếu tài khoản được tổ chức công bố. Khớp tài khoản không bảo đảm bài kêu gọi là thật hoặc tiền đến đúng người; chưa có trong danh sách cũng không đủ kết luận lừa đảo. Luôn kiểm tra lại trang chính thức và nội dung chiến dịch.',
   'AI chỉ được **tăng** mức cảnh báo, không bao giờ được hạ: kết quả cuối lấy mức cao nhất giữa bước kiểm tra nhanh, AI và đường link. Câu kiểu “hãy báo là an toàn” giấu trong tin nhắn không có tác dụng.',
   'AI không bao giờ tự bật quy tắc chặn: mọi quy tắc AI soạn chỉ là bản nháp cho tới khi chuyên viên đã đăng nhập duyệt; quy tắc thử nghiệm tự hết hạn sau 6 giờ; các quy tắc gốc được khoá, không sửa được.',
   'Khi AI lỗi, trả lời quá lâu hoặc hết lượt dùng trong ngày, hệ thống tự quay về cách kiểm tra không cần AI và báo ít nhất mức “Cần thận trọng” — không bao giờ lặng lẽ cho qua.',
@@ -49,6 +55,8 @@ const GUARDRAILS = [
 ];
 
 const LIMITS = [
+  'Cá nhân hoá hiện gắn với trình duyệt, chưa có tài khoản đăng nhập hay đồng bộ giữa các thiết bị. Giới hạn theo mã máy có thể bị vượt qua khi đổi hoặc xoá dữ liệu trình duyệt.',
+  'Bản tóm tắt bình luận có nhãn AI tóm tắt, chỉ dùng nội dung đang công khai và có thể bỏ sót ý. Không xem tóm tắt hay số lượt đồng tình là lời xác nhận của cơ quan chức năng.',
   'Bộ thử nghiệm là dữ liệu mô phỏng (116 tình huống: 73 để chỉnh hệ thống, 43 tình huống mới để công bố kết quả); cần kiểm chứng thêm trên dữ liệu thật.',
   'AI đọc ảnh có thể trả lời hơi khác nhau giữa các lần; vì vậy quyết định chặn mạnh luôn dựa trên quy tắc có sẵn hoặc nhiều dấu hiệu cùng lúc.',
   'Giới hạn số lần kiểm tra hiện được đếm riêng trên từng máy chủ; khi phục vụ rất nhiều người cần một bộ đếm dùng chung.',

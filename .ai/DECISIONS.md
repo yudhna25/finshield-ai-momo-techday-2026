@@ -193,3 +193,8 @@ Bổ sung giao diện `CommunityRepo` trong `src/shared/db-interfaces.ts` (29/11
 ### Bổ sung (`2026-11-29`, T-048 Task 13)
 
 - Thêm (không đổi giá trị cũ) `CHARITY_CHECK` vào `ScanChannel` (`src/shared/types.ts`) và `ScanChannelEnum` (`src/shared/schemas.ts`) cho chế độ "Quyên góp" ở `/kiem-tra`. `CommunityRepo` có thêm các phương thức của Task 4 (giới hạn bình luận theo máy, đăng bài hai bước, ghi bình luận kèm báo cáo trong một giao dịch) — xem `src/shared/db-interfaces.ts`.
+
+### Bổ sung (`2026-11-29`, T-048 Task 14A và Task 9)
+
+- `listVerifiedSince(sinceIso, limit)` chọn bài VERIFIED trong cửa sổ thời gian trước khi giới hạn, xếp theo số báo cáo giảm dần, thời điểm và ID ổn định; có cả repo in-memory và Supabase cùng test parity. Đã merge với Task 14A.
+- Phê duyệt bổ sung `listCommentsForReview(limit)` cho API chuyên viên đã xác thực: PENDING_REVIEW trước VISIBLE, mới trước cũ và ổn định theo ID, loại HIDDEN. Task 9 chờ review và merge; khi tích hợp phải giữ đủ cả hai phương thức trên trong hợp đồng và hai repo. Không mở phương thức này cho API người dùng.
