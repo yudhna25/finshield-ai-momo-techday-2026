@@ -8,14 +8,20 @@ export function stripAssistantEmails(value: string): string {
 
 /** Whole tokens must disappear before moderation or numeric masking can split their private suffixes. */
 export function stripAssistantPrivateTokens(value: string): string {
-  // Retain only a PII label cue for community masking; every matched URI payload is removed.
-  return stripAssistantEmails(value)
-    .replace(/(?<![\p{L}\p{N}])[a-zａ-ｚ][a-zａ-ｚ\p{N}+＋.．－-]*[:：][^\s<>"']+|www\.[^\s<>"']+|\[[^\]\s]*::[^\]\s]*\](?:\/[^\s]*)?|(?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,}(?:\/[^\s]*)?|(?:^|\s)\/{1,2}[^\s]+/giu,
-      (token) => `${token.normalize('NFKC').match(/^(?:tk|stk|kh):/i)?.[0] ?? ''} [Đã ẩn đường dẫn] `);
+  // Normalize only for recognition, then discard the whole original token. This
+  // keeps compatibility schemes intact until removal, without turning numeric
+  // identifiers such as Roman numerals into ordinary letters before number masking.
+  return stripAssistantEmails(value).replace(/\S+/gu, token => {
+    const canonical = token.normalize('NFKC');
+    const privateToken = /(?<![\p{L}\p{N}])[a-z][a-z\d+.-]*:\S|www\.|\[[^\]\s]*::[^\]\s]*\]|(?:[\p{L}\p{N}-]+\.)+[\p{L}]{2,}|(?:\d{1,3}\.){3}\d{1,3}(?:[/:#?]|$)|^(?:[('"«]*)(?:\/{1,2})/iu;
+    return privateToken.test(canonical)
+      ? `${canonical.match(/^(?:tk|stk|kh):/i)?.[0] ?? ''} [Đã ẩn đường dẫn] `
+      : token;
+  });
 }
 
 function containsCredentialLabel(text: string): boolean {
-  const folded = text.normalize('NFKC').normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase();
+  const folded = text.normalize('NFKC').replace(/\p{Cf}/gu, '').normalize('NFD').replace(/\p{M}/gu, '').replace(/[đĐ]/g, 'd').toLowerCase();
   const compact = folded.replace(/[^a-z]/g, '');
   // Includes the security-label vocabulary used by psychology/charity detection and recovery.
   return /otp|password|matkhau|passcode|maxacnhan|maxacthuc|maxacminh|makhoiphuc|mabaomat|madangnhap/.test(compact)
@@ -36,8 +42,11 @@ function stripIdentifiers(text: string): string {
 
 /** Provider-only: credential-bearing content is omitted wholesale, including reference snippets. */
 export function maskAssistantPrivateText(value: string, limit = 1200): string {
-  const text = normalizedPrivateText(value);
-  const projected = containsCredentialLabel(text) ? '[Đã ẩn nội dung có thông tin bảo mật]' : stripIdentifiers(text);
+  // A URI-looking credential (password:first second) must be recognized while
+  // its label and all value words are still present, before any lossy filtering.
+  const source = value.slice(0, 8000);
+  const projected = containsCredentialLabel(source) ? '[Đã ẩn nội dung có thông tin bảo mật]'
+    : stripIdentifiers(normalizedPrivateText(source));
   return projected.slice(0, Math.max(0, Math.min(1200, limit)));
 }
 
@@ -68,8 +77,10 @@ function redactDraftCredentials(value: string): string {
 
 /** Display-only: retain warning context; drop credential values, not the whole generated warning. */
 export function sanitizeAssistantDraft(draft: { title: string; body: string }): { title: string; body: string } {
-  const title = normalizedPrivateText(maskDraftNameLabels(draft.title));
-  const body = normalizedPrivateText(redactDraftCredentials(maskDraftNameLabels(draft.body)));
+  // Both names and URI tokens can consume a credential cue. Resolve credential
+  // spans from raw input first; only then mask other fields and normalize them.
+  const title = containsCredentialLabel(draft.title) ? warningTitle : normalizedPrivateText(maskDraftNameLabels(draft.title));
+  const body = normalizedPrivateText(maskDraftNameLabels(redactDraftCredentials(draft.body.slice(0, 8000))));
   return { title: plainFreeText(containsCredentialLabel(title) ? warningTitle : stripIdentifiers(title)).slice(0, 120),
     body: plainFreeText(stripIdentifiers(body)).slice(0, 1000) };
 }

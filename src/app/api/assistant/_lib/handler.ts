@@ -3,7 +3,7 @@ import { analyzeShieldInput } from '@/lib/ai/consumer-agent';
 import { callDeepSeekJson } from '@/lib/ai/deepseek-client';
 import { INTENTS, foldAssistantText, isUnsafeAssistantRequest, resolveAssistantIntent, routeIntent, type Intent } from '@/lib/assistant/router';
 import { stripUnsourcedNumbers } from '@/lib/assistant/recovery';
-import { maskAssistantPrivateText, sanitizeAssistantDraft, stripAssistantPrivateTokens } from '@/lib/assistant/privacy';
+import { maskAssistantPrivateText, sanitizeAssistantDraft } from '@/lib/assistant/privacy';
 import { hashDeviceId } from '@/lib/community/device';
 import { moderatePost } from '@/lib/community/moderation';
 import { checkCharity } from '@/lib/detectors/charity';
@@ -82,9 +82,10 @@ export async function handleAssistant(body: AssistantBody, deps: AssistantDeps):
   if (isUnsafeAssistantRequest(text)) return { intent: 'OUT_OF_SCOPE', reply: safeText(refusal), actions: [{ label: 'Mở kế hoạch tại Tự vệ', href: '/tu-ve' }] };
   const model = deps.model ?? (async (opts: { systemPrompt: string; userPrompt: string }) =>
     (await callDeepSeekJson<unknown>({ ...opts, maxTokens: 500 })).data);
-  const masked = await moderatePost({ title: '', body: stripAssistantPrivateTokens(text) }, { hmacSecret: deps.hmacSecret });
+  // Withhold raw credential spans before moderation can erase their identifying cues.
+  const masked = await moderatePost({ title: '', body: maskAssistantPrivateText(text) }, { hmacSecret: deps.hmacSecret });
   const projectReference = async (value: string) => maskAssistantPrivateText(
-    (await moderatePost({ title: '', body: stripAssistantPrivateTokens(value.slice(0, 4000)) }, { hmacSecret: deps.hmacSecret })).body, 600);
+    (await moderatePost({ title: '', body: maskAssistantPrivateText(value) }, { hmacSecret: deps.hmacSecret })).body, 600);
   const intent = resolveAssistantIntent(text, input.chip) ?? await routeIntent(text, async () => {
     const result = z.object({ intent: z.enum(INTENTS) }).parse(await model({
       systemPrompt: systemPrompt + ' Phân loại vào intent: ' + INTENTS.join(', ') + '.',
@@ -117,8 +118,8 @@ export async function handleAssistant(body: AssistantBody, deps: AssistantDeps):
 
   if (intent === 'DRAFT_POST') {
     if (!text) return { intent, reply: safeText('Bạn hãy kể lại chuyện đã gặp. Mình sẽ soạn nháp để bạn xem và sửa trước khi đăng.') };
-    // Moderation must see the original PII labels, before display redaction touches them.
-    const draft = await moderatePost({ title: 'Cảnh báo chiêu lừa tôi vừa gặp', body: stripAssistantPrivateTokens(text) }, { hmacSecret: deps.hmacSecret });
+    // Resolve credentials on the raw draft before any name/URI filter can erase a cue.
+    const draft = await moderatePost(sanitizeAssistantDraft({ title: 'Cảnh báo chiêu lừa tôi vừa gặp', body: text }), { hmacSecret: deps.hmacSecret });
     return { intent, reply: safeText('Đây là bản nháp đã che thông tin. Bạn hãy xem, sửa và chọn loại chiêu lừa trong khung soạn trước khi đăng.'),
       card: { kind: 'DRAFT', data: { ...sanitizeAssistantDraft(draft), typology: 'URGENCY_IMPERSONATION' } } };
   }
