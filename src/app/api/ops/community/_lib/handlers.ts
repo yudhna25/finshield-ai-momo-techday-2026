@@ -42,6 +42,13 @@ export async function handleReviewList(deps: ReviewDeps) {
   return json({ posts, comments, bursts } satisfies ReviewList);
 }
 
+// Ordinary VERIFIED posts leave the queue; reviewers reopen them by ID so they can still be hidden later.
+export async function handleReviewLookup(postId: string, deps: ReviewDeps) {
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(postId)) return json({ message: 'Mã bài không hợp lệ.' }, 400);
+  const post = await deps.repos.community.getPost(postId);
+  return post ? json({ post }) : json({ message: 'Không tìm thấy bài với mã này.' }, 404);
+}
+
 export async function handleReviewAction(id: string, body: unknown, deps: ReviewDeps) {
   const parsed = actionSchema.safeParse(body);
   if (!parsed.success) return json({ message: 'Chọn thao tác hợp lệ và lý do khi từ chối.' }, 400);

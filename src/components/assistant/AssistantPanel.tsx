@@ -94,6 +94,7 @@ export default function AssistantPanel({ open, onClose, onDraftToCommunity, retu
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const logRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const controller = useRef<AbortController | null>(null);
   const conversation = useRef(createAssistantConversation(async (body) => {
     const response = await fetch('/api/assistant', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -118,8 +119,11 @@ export default function AssistantPanel({ open, onClose, onDraftToCommunity, retu
     return () => { controller.current?.abort(); document.body.style.overflow = overflow; };
   }, [open]);
   useEffect(() => {
-    if (open && logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight;
-  }, [open, messages, busy]);
+    // Bring the newest message's start into view: a long recovery plan must open at its urgent first step, not its end.
+    const log = logRef.current;
+    const last = listRef.current?.lastElementChild;
+    if (open && log && last) log.scrollTop += last.getBoundingClientRect().top - log.getBoundingClientRect().top - 16;
+  }, [open, messages.length]);
 
   const approveDraft = (raw: CommunityDraft) => {
     const draft = sanitizeAssistantDraft(raw);
@@ -171,7 +175,7 @@ export default function AssistantPanel({ open, onClose, onDraftToCommunity, retu
       <div ref={logRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
         <p className="text-base leading-relaxed text-[var(--fs-ink-muted)]">Mình không chuyển tiền hay gọi ngân hàng thay bạn. Hội thoại chỉ giữ trong phiên đang mở, không lưu ở máy chủ.</p>
         <div className="flex flex-wrap gap-2">{chips.map((c) => <button key={c.intent} type="button" disabled={busy} className={button} onClick={() => void send(c.intent)}>{c.label}</button>)}</div>
-        <div role="log" aria-label="Hội thoại với trợ lý" aria-live="polite" aria-relevant="additions" className="space-y-4">
+        <div ref={listRef} role="log" aria-label="Hội thoại với trợ lý" aria-live="polite" aria-relevant="additions" className="space-y-4">
           {messages.map((message, i) => <div key={i} className="break-words rounded-[var(--fs-radius-card)] border border-[var(--fs-border-subtle)] p-4">
             <p className="mb-2 text-base font-semibold text-[var(--fs-ink-muted)]">{message.role === 'user' ? 'Bạn' : 'Trợ lý'}</p>
             <p className="whitespace-pre-wrap text-base leading-relaxed">{message.text}</p>

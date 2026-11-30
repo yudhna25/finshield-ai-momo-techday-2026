@@ -279,7 +279,7 @@ function GuardianStatusBlock({
   }
   return (
     <div className="flex flex-col gap-3 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-5 sm:flex-row sm:items-center">
-      <p className="min-w-0 flex-1 text-[14.5px] leading-snug text-[var(--fs-ink-base)]">
+      <p className="min-w-0 flex-1 text-base leading-snug text-[var(--fs-ink-base)]">
         {expired
           ? 'Link nhờ người thân đã hết hạn. Tạo link mới nếu bạn vẫn cần tham khảo.'
           : link
@@ -289,7 +289,7 @@ function GuardianStatusBlock({
       <button
         type="button"
         onClick={expired ? onNewLink : onOpen}
-        className="pressable zen-focus inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-4 py-2 text-[14.5px] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)] sm:ml-auto"
+        className="pressable zen-focus inline-flex min-h-[48px] shrink-0 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-4 py-2 text-base font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)] sm:ml-auto"
       >
         <Users className="h-4 w-4" aria-hidden="true" />
         {expired ? 'Tạo link mới' : link ? 'Xem link & mã QR' : 'Nhờ người thân xem'}
@@ -374,7 +374,7 @@ function CreateForm({
         if (ready) void submit();
       }}
     >
-      <p className="text-[14px] leading-relaxed text-[var(--fs-ink-muted)]">
+      <p className="text-base leading-relaxed text-[var(--fs-ink-muted)]">
         FinShield tạo 1 link riêng (hiệu lực 30 phút, dùng 1 lần) kèm{' '}
         <strong className="font-semibold text-[var(--fs-ink-strong)]">mã đối chiếu 4 số</strong> để người thân xác thực
         chắc chắn link đúng là của bạn.
@@ -387,7 +387,7 @@ function CreateForm({
           maxLength={80}
           placeholder="Ví dụ: Cô Hoa"
           autoComplete="nickname"
-          className="min-h-[44px] w-full rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3.5 py-2.5 text-[14.5px] text-[var(--fs-ink-strong)] outline-none focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)]"
+          className="min-h-[48px] w-full rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3.5 py-2.5 text-base text-[var(--fs-ink-strong)] outline-none focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)]"
         />
       </label>
       <label className="block">
@@ -397,7 +397,7 @@ function CreateForm({
           onChange={(e) => setGuardian(e.target.value)}
           maxLength={80}
           placeholder="Ví dụ: Anh Minh, Con trai Nam"
-          className="min-h-[44px] w-full rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3.5 py-2.5 text-[14.5px] text-[var(--fs-ink-strong)] outline-none focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)]"
+          className="min-h-[48px] w-full rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3.5 py-2.5 text-base text-[var(--fs-ink-strong)] outline-none focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)]"
         />
       </label>
       {error && (
@@ -408,7 +408,7 @@ function CreateForm({
       <button
         type="submit"
         disabled={!ready}
-        className="pressable zen-focus inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-[15px] font-semibold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-40"
+        className="pressable zen-focus inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-base font-semibold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-40"
       >
         {busy ? <LoaderCircle className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
         Tạo link gửi người thân
