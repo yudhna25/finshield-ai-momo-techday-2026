@@ -149,6 +149,15 @@ function createFakeSupabaseHarness(options: FakeTransportOptions = {}) {
       return json(rows);
     }
 
+    if (table === 'community_public_summary_snapshot') {
+      const parent = post(payload.p_post_id);
+      if (!isPublicPost(parent)) return json(null);
+      const visible = tables.post_comments.filter((row) => row.post_id === payload.p_post_id && row.status === 'VISIBLE');
+      const comments = visible.toSorted((a, b) => String(b.created_at).localeCompare(String(a.created_at))
+        || String(b.id).localeCompare(String(a.id))).slice(0, 50).reverse();
+      return json({ visible_count: visible.length, comments });
+    }
+
     if (table === 'community_add_report') {
       const { p_post_id, p_device_hash, p_ip_hash, p_kind } = payload;
       if (!UUID_RE.test(String(p_post_id))) return invalidUuid(String(p_post_id));
@@ -617,6 +626,30 @@ describe.each([
 });
 
 describe('Supabase CommunityRepo regressions', () => {
+  it.each(['memory', 'supabase'])('reads a cloned, bounded atomic public summary snapshot (%s)', async (kind) => {
+    const harness = createFakeSupabaseHarness();
+    const repo = kind === 'memory' ? createInMemoryRepos().community : harness.repo;
+    const post = await repo.createPost({
+      title: 'Mẫu', body: 'Bài mẫu', typology: 'CHARITY_SCAM', status: 'UNVERIFIED', aiFlags: [], authorDeviceHash: 'author',
+    });
+    for (let i = 0; i < 55; i++) await repo.addComment({ postId: post.id, deviceHash: 'dev', status: 'VISIBLE', body: `Public ${i}` });
+    await repo.addComment({ postId: post.id, deviceHash: 'dev', status: 'PENDING_REVIEW', body: 'PRIVATE' });
+    harness.requests.length = 0;
+    const snapshot = await repo.readPublicSummarySnapshot(post.id);
+    expect(snapshot?.visibleCount).toBe(55);
+    expect(snapshot?.comments).toHaveLength(50);
+    expect(snapshot?.comments.every((comment) => comment.status === 'VISIBLE')).toBe(true);
+    const ordered = (await repo.listComments(post.id)).toSorted((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+    expect(snapshot?.comments.map((c) => c.id)).toEqual(ordered.slice(-50).map((c) => c.id));
+    snapshot!.comments[0].body = 'MUTATED SNAPSHOT';
+    expect((await repo.listComments(post.id)).some((c) => c.body === 'MUTATED SNAPSHOT')).toBe(false);
+    if (kind === 'supabase') {
+      expect(harness.requests[0]).toMatchObject({ method: 'POST', table: 'community_public_summary_snapshot' });
+    }
+    await repo.setPostStatus(post.id, 'HIDDEN');
+    expect(await repo.readPublicSummarySnapshot(post.id)).toBeNull();
+    expect(await repo.readPublicSummarySnapshot('missing')).toBeNull();
+  });
   const since = '2000-01-01T00:00:00.000Z';
   const input = {
     title: 'Tin lạ', body: 'Một lời kêu gọi giả.', typology: 'CHARITY_SCAM' as const,

@@ -4,6 +4,7 @@
  */
 import type { PostStatus, QuickReplyCode, RejectReason, ScamTypology } from '@/shared/types';
 import { getOrCreateDeviceId, readProfile } from './device-profile';
+import { validateSummaryCopy } from './community-copy';
 
 export interface CommunityFeedPost {
   id: string;
@@ -128,6 +129,13 @@ export async function fetchComments(postId: string): Promise<CommunityCommentVie
   if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
   const data = (await response.json()) as { comments?: CommunityCommentView[] };
   return Array.isArray(data.comments) ? data.comments : [];
+}
+
+export async function fetchPostSummary(postId: string): Promise<string | undefined> {
+  const response = await fetch(`/api/community/posts/${postId}/summary`, { cache: 'no-store' });
+  if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
+  const data = (await response.json()) as { summary?: unknown };
+  return validateSummaryCopy(data.summary);
 }
 
 export async function addComment(

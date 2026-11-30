@@ -48,5 +48,22 @@ export const AI_SUMMARY_LABEL = 'Mọi người đang nói gì';
 
 export const AI_SUMMARY_NOTE = 'AI tóm tắt';
 
+/** Model output selects only these codes; all visible summary text belongs to the application. */
+export const SUMMARY_THEME_COPY = {
+  SIMILAR_EXPERIENCES: 'Thảo luận nhắc đến những trải nghiệm tương tự.',
+  PAYMENT_PRESSURE: 'Một số bình luận nhắc đến việc bị thúc giục chuyển tiền.',
+  SUSPICIOUS_CONTACT: 'Thảo luận nhắc đến cuộc gọi hoặc tin nhắn đáng ngờ.',
+  CAUTION_SHARED: 'Các bình luận chia sẻ sự thận trọng khi chuyển tiền.',
+  THANKS: 'Một số bình luận gửi lời cảm ơn vì cảnh báo.',
+} as const;
+
+export function validateSummaryCopy(raw: unknown): string | undefined {
+  if (typeof raw !== 'string' || raw.length > 800) return undefined;
+  const lines = raw.split('\n');
+  const allowed: readonly string[] = Object.values(SUMMARY_THEME_COPY);
+  return lines.length >= 1 && lines.length <= 3 && new Set(lines).size === lines.length
+    && lines.every((line) => allowed.includes(line)) ? lines.join('\n') : undefined;
+}
+
 /** Khoá bản nháp trên sessionStorage: màn kết quả ghi, trang chủ đọc khi có `?soan-canh-bao=1`. */
 export const COMPOSER_PREFILL_KEY = 'finshield:composer-prefill';

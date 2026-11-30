@@ -174,6 +174,12 @@ export interface CommunityReportBurst {
   distinctIps: number;
 }
 
+export interface PublicSummarySnapshot {
+  visibleCount: number;
+  /** Latest at most 50 VISIBLE rows, ordered by createdAt/id ascending; parent is public in the same snapshot. */
+  comments: PostComment[];
+}
+
 export interface CommunityRepo {
   createPost(input: Omit<CommunityPost, 'id' | 'reportCount' | 'commentCount' | 'createdAt' | 'isSeed'>): Promise<CommunityPost>;
   publishPost(id: string, status: 'UNVERIFIED' | 'PENDING_REVIEW'): Promise<CommunityPost | null>;
@@ -190,6 +196,7 @@ export interface CommunityRepo {
   submitComment(input: SubmitCommentInput): Promise<PostComment>;
   countRecentDeviceComments(deviceHash: string, sinceIso: string): Promise<{ count: number; oldestCreatedAt?: string }>;
   listComments(postId: string, viewerDeviceHash?: string): Promise<PostComment[]>;
+  readPublicSummarySnapshot(postId: string): Promise<PublicSummarySnapshot | null>;
   setPostStatus(id: string, status: PostStatus, rejectReason?: RejectReason): Promise<CommunityPost | null>;
   setCommentStatus(id: string, status: PostComment['status']): Promise<PostComment | null>;
   getSummary(postId: string): Promise<PostSummary | null>;

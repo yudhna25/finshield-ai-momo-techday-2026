@@ -336,4 +336,28 @@ REVOKE EXECUTE ON FUNCTION public.community_list_report_bursts(TIMESTAMPTZ, INTE
 GRANT EXECUTE ON FUNCTION public.community_list_report_bursts(TIMESTAMPTZ, INTEGER)
   TO service_role;
 
+-- Read-only, one SQL statement: parent, total and bounded sources share one MVCC snapshot.
+CREATE FUNCTION public.community_public_summary_snapshot(p_post_id UUID)
+RETURNS JSONB
+LANGUAGE sql STABLE
+SET search_path = ''
+AS $$
+  SELECT (
+    SELECT pg_catalog.jsonb_build_object(
+      'visible_count', (SELECT pg_catalog.count(*) FROM public.post_comments c
+        WHERE c.post_id = p.id AND c.status = 'VISIBLE'),
+      'comments', COALESCE((
+        SELECT pg_catalog.jsonb_agg(pg_catalog.to_jsonb(latest) ORDER BY latest.created_at, latest.id)
+        FROM (SELECT c.* FROM public.post_comments c
+          WHERE c.post_id = p.id AND c.status = 'VISIBLE'
+          ORDER BY c.created_at DESC, c.id DESC LIMIT 50) latest
+      ), '[]'::jsonb)
+    ) FROM public.community_posts p
+    WHERE p.id = p_post_id AND p.status IN ('UNVERIFIED', 'VERIFIED')
+  );
+$$;
+
+REVOKE EXECUTE ON FUNCTION public.community_public_summary_snapshot(UUID) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.community_public_summary_snapshot(UUID) TO service_role;
+
 COMMIT;

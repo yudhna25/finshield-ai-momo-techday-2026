@@ -1,113 +1,75 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import {
-  CommunityApiError,
   DuplicateReportError,
   addComment,
   fetchComments,
   fetchPost,
+  fetchPostSummary,
   reportPost,
-  type CommunityCommentView,
-  type CommunityFeedPost,
 } from '@/components/community/community-client';
 import {
   AGREE_LABEL,
-  AI_SUMMARY_LABEL,
-  AI_SUMMARY_NOTE,
   COMMENT_BOX_PLACEHOLDER,
 } from '@/components/community/community-copy';
 import { markSeen, recordInterest } from '@/components/community/device-profile';
 import { CommentList } from '@/components/community/CommentList';
+import { AISummarySlot } from '@/components/community/AISummarySlot';
 import { PostCard } from '@/components/community/PostCard';
 import { QuickReplies } from '@/components/community/QuickReplies';
+import { createPostThreadController } from '@/components/community/post-thread';
 import { COMMENT_MAX } from '@/shared/constants';
-
-/**
- * Chỗ trống tóm tắt AI "Mọi người đang nói gì" — Task 14 điền nội dung.
- * Ẩn hoàn toàn khi chưa có tóm tắt (hiện tại API chưa trả tóm tắt).
- */
-function AISummarySlot({ summary }: { summary?: string }) {
-  if (!summary) return null;
-  return (
-    <section aria-label={AI_SUMMARY_LABEL} className="zen-card p-4 sm:p-5">
-      <p className="text-[13px] font-semibold text-[var(--fs-ink-muted)]">{AI_SUMMARY_LABEL} · {AI_SUMMARY_NOTE}</p>
-      <p className="mt-2 text-base leading-relaxed text-[var(--fs-ink-base)]">{summary}</p>
-    </section>
-  );
-}
 
 export default function PostDetailPage() {
   const params = useParams<{ id: string }>();
   const postId = typeof params?.id === 'string' ? params.id : '';
-  const [post, setPost] = useState<CommunityFeedPost | null>(null);
-  const [comments, setComments] = useState<CommunityCommentView[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [notFound, setNotFound] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const thread = useMemo(() => createPostThreadController({
+    fetchPost, fetchComments, fetchSummary: fetchPostSummary,
+    onPostLoaded: (fresh) => { markSeen(fresh.id); recordInterest(fresh.typology); },
+  }), [postId]);
+  const { post, comments, summary, loading, notFound, loadError, commentLoadError } = useSyncExternalStore(
+    thread.subscribe, thread.getSnapshot, thread.getSnapshot,
+  );
+  const setPost = thread.updatePost;
   const [agreeError, setAgreeError] = useState<string | null>(null);
   const [agreed, setAgreed] = useState(false);
   const [agreeing, setAgreeing] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [commentError, setCommentError] = useState<string | null>(null);
+  const visibleCommentError = commentError ?? commentLoadError;
   const [sendingComment, setSendingComment] = useState(false);
   const agreeRef = useRef(false);
   const commentRef = useRef(false);
-  const requestId = useRef(0);
-
-  const reload = useCallback(async () => {
-    const id = ++requestId.current;
-    try {
-      setLoadError(null);
-      const freshPost = await fetchPost(postId);
-      if (id !== requestId.current) return;
-      setPost(freshPost);
-      setNotFound(false);
-      markSeen(freshPost.id);
-      recordInterest(freshPost.typology);
-      if (freshPost.status === 'UNVERIFIED' || freshPost.status === 'VERIFIED' || freshPost.status === 'PENDING_REVIEW') {
-        try {
-          const freshComments = await fetchComments(postId);
-          if (id === requestId.current) setComments(freshComments);
-        } catch {
-          if (id === requestId.current) setCommentError('Chưa tải được bình luận. Bạn thử tải lại nhé.');
-        }
-      } else {
-        setComments([]);
-      }
-    } catch (err) {
-      if (id !== requestId.current) return;
-      if (err instanceof CommunityApiError && err.status === 404) setNotFound(true);
-      else setLoadError('Chưa tải được bài cảnh báo. Bạn thử tải lại nhé.');
-    } finally {
-      if (id === requestId.current) setLoading(false);
-    }
-  }, [postId]);
+  const reload = useCallback(() => thread.load(postId), [thread, postId]);
 
   useEffect(() => {
-    setLoading(true);
-    setPost(null);
-    setComments([]);
     setAgreed(false);
+    setAgreeing(false); setAgreeError(null); setCommentError(null); setSendingComment(false);
     agreeRef.current = false;
+    commentRef.current = false;
     void reload();
-    return () => { requestId.current += 1; };
-  }, [reload]);
+    return thread.dispose;
+  }, [reload, thread]);
 
   const agree = () => {
     if (!post || agreed || agreeRef.current) return;
     const previousCount = post.reportCount;
+    const id = thread.getVersion();
     agreeRef.current = true;
     setAgreeError(null);
     setAgreed(true);
     setAgreeing(true);
     setPost({ ...post, reportCount: post.reportCount + 1 });
-    reportPost(post.id)
-      .then((reportCount) => setPost((current) => (current ? { ...current, reportCount } : current)))
+    thread.run(() => reportPost(post.id))
+      .then((reportCount) => {
+        if (thread.isCurrent(id) && reportCount !== undefined) setPost((current) => current ? { ...current, reportCount } : current);
+      })
       .catch((err: unknown) => {
+        if (!thread.isCurrent(id)) return;
         if (err instanceof DuplicateReportError) {
           setPost((current) => current ? { ...current, reportCount: previousCount } : current);
         } else {
@@ -117,7 +79,7 @@ export default function PostDetailPage() {
           agreeRef.current = false;
         }
       })
-      .finally(() => setAgreeing(false));
+      .finally(() => { if (thread.isActive()) setAgreeing(false); });
   };
 
   const sendComment = async () => {
@@ -126,15 +88,16 @@ export default function PostDetailPage() {
     commentRef.current = true;
     setSendingComment(true);
     setCommentError(null);
+    const id = thread.getVersion();
     try {
-      await addComment(postId, { body: text });
-      setCommentText('');
+      await thread.run(() => addComment(postId, { body: text }));
+      if (!thread.isCurrent(id)) return;
+      setCommentText((current) => current.trim() === text ? '' : current);
       await reload();
     } catch (err) {
-      setCommentError(err instanceof Error ? err.message : 'Chưa gửi được bình luận. Vui lòng thử lại.');
+      if (thread.isCurrent(id)) setCommentError(err instanceof Error ? err.message : 'Chưa gửi được bình luận. Vui lòng thử lại.');
     } finally {
-      commentRef.current = false;
-      setSendingComment(false);
+      if (thread.isActive()) { commentRef.current = false; setSendingComment(false); }
     }
   };
 
@@ -195,12 +158,12 @@ export default function PostDetailPage() {
         {agreeError && <p role="alert" className="mt-2 text-base text-[var(--fs-ink-base)]">{agreeError}</p>}
       </div>
 
-      <AISummarySlot />
+      <AISummarySlot summary={summary} />
 
       {publicPost && <section aria-label="Trả lời nhanh" className="mt-5">
         <h2 className="fs-heading text-[1.0625rem] text-[var(--fs-ink-strong)]">Trả lời nhanh</h2>
         <div className="mt-2">
-          <QuickReplies postId={post.id} onSent={(code) => {
+          <QuickReplies key={post.id} postId={post.id} onUnavailable={thread.invalidate} onError={thread.clearSummary} onSent={(code) => {
             if (code !== 'THANKS') { setAgreed(true); agreeRef.current = true; }
             void reload();
           }} />
@@ -227,7 +190,7 @@ export default function PostDetailPage() {
               className="zen-focus w-full rounded-[var(--fs-radius-input)] border border-[var(--fs-border-strong)] bg-[var(--fs-surface)] p-3 text-base leading-relaxed"
             />
           </label>
-          {commentError && <p role="alert" className="text-base text-[var(--fs-ink-base)]">{commentError}</p>}
+          {visibleCommentError && <p role="alert" className="text-base text-[var(--fs-ink-base)]">{visibleCommentError}</p>}
           <button
             type="button"
             onClick={() => void sendComment()}
@@ -240,7 +203,7 @@ export default function PostDetailPage() {
 
         <div className="mt-4">
           <CommentList comments={comments} />
-          {commentError && <button type="button" onClick={() => { setCommentError(null); void reload(); }} className="zen-focus min-h-[48px] px-3 text-base underline">Thử tải lại bình luận</button>}
+          {visibleCommentError && <button type="button" onClick={() => { setCommentError(null); void reload(); }} className="zen-focus min-h-[48px] px-3 text-base underline">Thử tải lại bình luận</button>}
         </div>
       </section>
 

@@ -470,6 +470,15 @@ function createInMemoryCommunityRepo(appendAudit: (entry: AuditLogEntry) => void
       return [...comments.values()].filter((comment) => comment.postId === postId
         && (comment.status === 'VISIBLE' || (comment.status === 'PENDING_REVIEW' && comment.deviceHash === viewerDeviceHash)));
     },
+    async readPublicSummarySnapshot(postId) {
+      // No awaits: parent, count and contributing rows are captured in one synchronous turn.
+      const post = posts.get(postId);
+      if (!post || (post.status !== 'UNVERIFIED' && post.status !== 'VERIFIED')) return null;
+      const visible = [...comments.values()].filter((comment) => comment.postId === postId && comment.status === 'VISIBLE');
+      const latest = visible.sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
+        .slice(0, 50).reverse().map((comment) => ({ ...comment }));
+      return { visibleCount: visible.length, comments: latest };
+    },
     async setPostStatus(id, status, rejectReason) {
       const post = posts.get(id);
       if (!post) return null;
