@@ -6,12 +6,15 @@ import type { FinShieldRepos } from '@/shared/db-interfaces';
 import type { GuardianApprovalRequest, GuardianDecisionStatus, ScamAlertRecord } from '@/shared/types';
 import { ON_CALL_SUMMARY_LINE } from '@/components/shield/guardian-message';
 import {
+  ESCALATED_STOP_CODE,
   isGuardianNudgeCode,
   NUDGE_MAX_PER_LINK,
   NUDGE_MIN_INTERVAL_MS,
   type GuardianNudge,
+  type StoredGuardianEvent,
 } from '@/components/shield/guardian-nudges';
 import type { GuardianNudgeStore } from './guardian-nudges-store';
+import type { GuardianEscalator } from './guardian-escalation';
 import { redactPii } from './redact';
 
 /** Token do repo sinh ra: 16 byte ngẫu nhiên dạng hex. Chặn sớm mọi chuỗi lạ. */
@@ -30,19 +33,29 @@ export interface GuardianPublicView {
   respondedAt?: string;
   /** Lúc tạo yêu cầu: người thân biết tin này mới hay đã cũ. */
   createdAt: string;
-  /** Mã 4 số hiện ở CẢ màn hình người gửi lẫn trang người thân, đọc cho nhau qua điện thoại để chắc link là thật. */
+  /**
+   * Cặp từ đối chiếu (vd "Mèo Vàng") hiện ở CẢ màn hình người gửi lẫn trang người thân, đọc cho nhau qua
+   * điện thoại để chắc link là thật. Cố ý dùng chữ, KHÔNG dùng số: người lớn tuổi được dạy không bao giờ
+   * đọc dãy số trên màn hình (OTP) cho ai.
+   */
   verificationCode: string;
   /** Lời nhắn nhanh người thân đã gửi (câu soạn sẵn), cũ trước mới sau. */
   nudges: GuardianNudge[];
+  /** true khi người thân đã nâng từ "Tôi đã gọi nói chuyện" lên "Khuyên DỪNG". */
+  escalated: boolean;
 }
 
+/** Từ ngắn, quen thuộc, khó nghe nhầm qua điện thoại. 16 × 8 = 128 cặp. */
+const CODE_NOUNS = ['Mèo', 'Chó', 'Gà', 'Vịt', 'Cá', 'Chim', 'Trâu', 'Ngựa', 'Thỏ', 'Rùa', 'Ong', 'Bướm', 'Voi', 'Hổ', 'Gấu', 'Cò'];
+const CODE_COLORS = ['Vàng', 'Xanh', 'Đỏ', 'Tím', 'Trắng', 'Nâu', 'Hồng', 'Cam'];
+
 /**
- * Mã đối chiếu suy ra từ token (không cần thêm cột DB). Ai có link đều thấy mã — đó là chủ ý:
- * kẻ mạo danh gửi link của chính họ sẽ có mã khác với màn hình của người thân thật.
+ * Cặp từ đối chiếu suy ra từ token (không cần thêm cột DB). Ai có link đều thấy — đó là chủ ý:
+ * kẻ mạo danh gửi link của chính họ sẽ có cặp từ khác với màn hình của người thân thật.
  */
 export function guardianVerificationCode(token: string): string {
-  const n = createHash('sha256').update(`finshield-guardian:${token}`).digest().readUInt32BE(0);
-  return String(n % 10_000).padStart(4, '0');
+  const digest = createHash('sha256').update(`finshield-guardian:${token}`).digest();
+  return `${CODE_NOUNS[digest[0] % CODE_NOUNS.length]} ${CODE_COLORS[digest[1] % CODE_COLORS.length]}`;
 }
 
 export interface GuardianDeps {
@@ -80,14 +93,21 @@ async function safeAudit(deps: GuardianDeps, entry: { actor: 'CONSUMER' | 'GUARD
 
 const cleanName = (value: string) => value.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim();
 
-export function toGuardianPublicView(req: GuardianApprovalRequest, nudges: GuardianNudge[] = []): GuardianPublicView {
+/**
+ * `events` là mọi thứ trong kho lời nhắn (4 câu soạn sẵn + sự kiện nội bộ ESCALATED_STOP).
+ * Trạng thái hiển thị chỉ có thể NÂNG lên "Khuyên DỪNG", không bao giờ hạ xuống.
+ */
+export function toGuardianPublicView(req: GuardianApprovalRequest, events: StoredGuardianEvent[] = []): GuardianPublicView {
+  const escalated = events.some((e) => e.code === ESCALATED_STOP_CODE);
+  const nudges = events.filter((e): e is GuardianNudge => e.code !== ESCALATED_STOP_CODE);
   return {
     nudges,
+    escalated,
     senderAlias: req.senderAlias,
     guardianName: req.guardianName,
     amountVnd: req.amountVnd,
     riskSummary: req.riskSummary,
-    status: req.status,
+    status: escalated ? 'REJECTED_STOP_TRANSFER' : req.status,
     expiresAt: req.expiresAt,
     respondedAt: req.respondedAt,
     createdAt: req.createdAt,
@@ -123,7 +143,14 @@ async function findAlertByVerdictId(repos: GuardianDeps['repos'], verdictId: str
  * `alertId` trong body là `verdictId` của kết quả. Số tiền và tóm tắt rủi ro lấy từ cảnh báo
  * đã lưu, KHÔNG lấy theo body, để không ai dùng trang của FinShield gửi nội dung tự bịa cho người thân.
  */
-export async function handleGuardianCreate(body: unknown, deps: GuardianDeps): Promise<Response> {
+export async function handleGuardianCreate(
+  body: unknown,
+  deps: GuardianDeps & { allowCreate?: () => boolean },
+): Promise<Response> {
+  // Chặn việc dùng FinShield để rải hàng loạt link "người thân sắp mất tiền" gây hoảng.
+  if (deps.allowCreate && !deps.allowCreate()) {
+    return json(429, { error: 'Bạn vừa tạo nhiều link liên tiếp. Hãy gọi điện trực tiếp cho người thân, hoặc thử lại sau ít phút.' });
+  }
   const parsed = GuardianCreateSchema.safeParse(body);
   if (!parsed.success) {
     const field = parsed.error.issues[0]?.path[0];
@@ -195,7 +222,8 @@ export async function handleGuardianNudge(
   const now = deps.now?.() ?? new Date();
   if (new Date(found.expiresAt) <= now) return json(410, { error: 'Link đã hết hạn sau 30 phút.' });
 
-  const existing = await deps.nudges.list(token);
+  // Chỉ đếm lời nhắn thật; sự kiện nội bộ ESCALATED_STOP không được ăn vào giới hạn 3 giây / 20 tin.
+  const existing = (await deps.nudges.list(token)).filter((e) => e.code !== ESCALATED_STOP_CODE);
   const last = existing.at(-1);
   if (existing.length >= NUDGE_MAX_PER_LINK) {
     return json(429, { error: 'Đã gửi quá nhiều lời nhắn. Hãy thử gọi điện hoặc đến tận nơi.' });
@@ -227,13 +255,18 @@ const AUDIT_ACTION: Record<GuardianDecision, string> = {
 };
 
 /**
- * POST /api/shield/guardian/[token] — người thân trả lời, chỉ 1 lần.
- * 409 nếu đã trả lời, 410 nếu quá 30 phút. Thành công thì phát Realtime Broadcast cho người gửi.
+ * POST /api/shield/guardian/[token] — người thân trả lời.
+ * Trả lời 1 lần, NGOẠI TRỪ được nâng "đã gọi" → "Khuyên DỪNG". 409 nếu đã trả lời (và không phải nâng mức),
+ * 410 nếu quá 30 phút. Thành công thì phát Realtime Broadcast cho người gửi.
  */
 export async function handleGuardianRespond(
   token: string,
   body: unknown,
-  deps: GuardianDeps & { emitGuardianBroadcast: (token: string, decision: GuardianDecision) => Promise<unknown> },
+  deps: GuardianDeps & {
+    emitGuardianBroadcast: (token: string, decision: GuardianDecision) => Promise<unknown>;
+    /** Có Supabase: nâng APPROVED → DỪNG nguyên tử trong DB. Không có: dùng sự kiện ESCALATED_STOP trong kho lời nhắn. */
+    escalateToStop?: GuardianEscalator;
+  },
 ): Promise<Response> {
   if (!TOKEN_PATTERN.test(token)) return json(404, { error: 'Link không tồn tại.' });
   const parsed = GuardianRespondSchema.safeParse(body);
@@ -241,13 +274,52 @@ export async function handleGuardianRespond(
 
   const found = await deps.repos.guardian.getByToken(token);
   if (!found) return json(404, { error: 'Link không tồn tại.' });
-  // Kiểm tra "đã trả lời" trước "hết hạn": người đã bấm rồi thì nên thấy câu trả lời của mình.
-  if (found.status !== 'PENDING') {
-    return json(409, { error: 'Link này đã được trả lời rồi.', request: toGuardianPublicView(found) });
-  }
+  const events = (await deps.nudges?.list(token)) ?? [];
+  const view = toGuardianPublicView(found, events);
   const now = deps.now?.() ?? new Date();
+
+  // Chống "đốt link": kẻ gian cầm link bấm "Tôi đã gọi nói chuyện" trước để người thân thật không bấm
+  // DỪNG được nữa. Vì vậy cho phép NÂNG từ "đã gọi" lên "Khuyên DỪNG" (không bao giờ hạ xuống).
+  if (view.status === 'APPROVED' && parsed.data.decision === 'REJECTED_STOP_TRANSFER') {
+    if (new Date(found.expiresAt) <= now) {
+      return json(410, { error: 'Link đã hết hạn sau 30 phút.', request: view });
+    }
+    let escalatedView: GuardianPublicView;
+    try {
+      if (deps.escalateToStop) {
+        // Supabase: UPDATE nguyên tử APPROVED → DỪNG ngay trong guardian_requests.
+        const ok = await deps.escalateToStop(token, now);
+        const latest = (await deps.repos.guardian.getByToken(token)) ?? found;
+        escalatedView = toGuardianPublicView(latest, events);
+        if (!ok) return json(409, { error: 'Link này đã được trả lời rồi.', request: escalatedView });
+      } else if (deps.nudges) {
+        // Demo in-memory: ghi sự kiện nội bộ ESCALATED_STOP trong kho lời nhắn.
+        escalatedView = toGuardianPublicView(found, await deps.nudges.add(token, ESCALATED_STOP_CODE, now));
+      } else {
+        return json(409, { error: 'Link này đã được trả lời rồi.', request: view });
+      }
+    } catch (err) {
+      console.error('[shield/guardian] escalation not persisted', err);
+      return json(503, {
+        error: 'Chưa ghi nhận được lời khuyên DỪNG. Hãy bấm lời nhắn “Tắt cuộc gọi, gọi lại cho tôi” ở dưới.',
+        request: view,
+      });
+    }
+    try {
+      await deps.emitGuardianBroadcast(token, 'REJECTED_STOP_TRANSFER');
+    } catch (err) {
+      console.error('[shield/guardian] broadcast failed', err);
+    }
+    await safeAudit(deps, { actor: 'GUARDIAN', action: 'GUARDIAN_ESCALATED_STOP', targetId: found.alertId });
+    return json(200, { request: { ...escalatedView, escalated: true } });
+  }
+
+  // Kiểm tra "đã trả lời" trước "hết hạn": người đã bấm rồi thì nên thấy câu trả lời của mình.
+  if (view.status !== 'PENDING') {
+    return json(409, { error: 'Link này đã được trả lời rồi.', request: view });
+  }
   if (new Date(found.expiresAt) <= now) {
-    return json(410, { error: 'Link đã hết hạn sau 30 phút.', request: toGuardianPublicView(found) });
+    return json(410, { error: 'Link đã hết hạn sau 30 phút.', request: view });
   }
 
   let updated: GuardianApprovalRequest;

@@ -14,6 +14,18 @@ export interface GuardianNudge {
   sentAt: string;
 }
 
+/**
+ * Sự kiện nội bộ (không phải nút bấm): người thân NÂNG từ "Tôi đã gọi nói chuyện" lên "Khuyên DỪNG".
+ * Lưu chung kho với lời nhắn vì bảng guardian_requests chỉ cho trả lời 1 lần. Không bao giờ có chiều ngược lại.
+ */
+export const ESCALATED_STOP_CODE = 'ESCALATED_STOP' as const;
+export type GuardianStoredCode = GuardianNudgeCode | typeof ESCALATED_STOP_CODE;
+
+export interface StoredGuardianEvent {
+  code: GuardianStoredCode;
+  sentAt: string;
+}
+
 /** Giới hạn để kênh này không bị dùng để spam màn hình người gửi. */
 export const NUDGE_MIN_INTERVAL_MS = 3_000;
 export const NUDGE_MAX_PER_LINK = 20;
@@ -26,7 +38,7 @@ export function isGuardianNudgeCode(value: unknown): value is GuardianNudgeCode 
 export function nudgeTextForSender(code: GuardianNudgeCode, guardianName: string): string {
   switch (code) {
     case 'HANG_UP_CALL_ME':
-      return `Cúp máy ngay, gọi lại cho ${guardianName}!`;
+      return `Tắt cuộc gọi với người lạ ngay, rồi gọi lại cho ${guardianName}!`;
     case 'STOP_COMING_OVER':
       return `Đừng chuyển tiền! ${guardianName} đang tới chỗ bạn.`;
     case 'CHECK_ZALO':

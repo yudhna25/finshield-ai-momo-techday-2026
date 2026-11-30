@@ -30,6 +30,7 @@ import { ReliefStage, type ReliefHandle } from '@/components/shield/ReliefStage'
 import type { CoolingOffOutcome } from '@/components/shield/CognitiveCoolingOffModal';
 import { shouldOfferCoolingOff } from '@/components/shield/cooling-off';
 import { ActiveSafetyLockBanner, SafetyLockCard, useSafetyLock } from '@/components/shield/SafetyLockCard';
+import { OnCallCheck } from '@/components/shield/OnCallCheck';
 import { shouldOfferSafetyLock } from '@/components/shield/safety-lock';
 import { reportShieldDecision, type ConsumerDecision } from '@/components/shield/shield-decision';
 import { RECEIPT_CHECK_PRIMARY_ACTION_VI, isReceiptCheckVerdict } from '@/components/shield/verdict-display';
@@ -258,6 +259,13 @@ function ConsumerShieldCheckInner() {
       void refreshPolicies();
     }
   }, [verdict, policyRules, policiesReady, refreshPolicies]);
+
+  // Hỏi lại "đang nghe điện thoại?" cho kết quả rủi ro cao nếu người dùng chưa tích ô đó lúc nhập.
+  const [onCallAnswer, setOnCallAnswer] = useState<{ verdictId: string; onCall: boolean } | null>(null);
+  const askedOnCall = Boolean(analysis.lastRequest?.isOnSuspiciousCall);
+  const confirmedOnCall =
+    onCallAnswer && verdict && onCallAnswer.verdictId === verdict.verdictId ? onCallAnswer.onCall : null;
+  const senderOnCall = askedOnCall || confirmedOnCall === true;
 
   const reportedDecisionsRef = useRef<Set<string>>(new Set());
   const recordConsumerDecision = useCallback(
@@ -535,6 +543,13 @@ function ConsumerShieldCheckInner() {
                   </>
                 }
               >
+                {/* Người kiểm tra bill là bên NHẬN tiền nên không hỏi chuyện đang nghe điện thoại để chuyển tiền. */}
+                {!isReceiptCheck && verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD && !askedOnCall && (
+                  <OnCallCheck
+                    answer={confirmedOnCall}
+                    onAnswer={(onCall) => setOnCallAnswer({ verdictId: verdict.verdictId, onCall })}
+                  />
+                )}
                 {isReceiptCheck ? (
                   receiptConfirmed ? (
                     <div className="flex items-start gap-2.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] p-4 text-base font-medium text-[var(--fs-safe-ink)]">
@@ -573,7 +588,7 @@ function ConsumerShieldCheckInner() {
                         <GuardianCoSign
                           key={verdict.verdictId}
                           verdict={verdict}
-                          senderOnCall={Boolean(analysis.lastRequest?.isOnSuspiciousCall)}
+                          senderOnCall={senderOnCall}
                           presetDemo={isPresetRun}
                           onRequested={() => recordConsumerDecision('GUARDIAN_REQUESTED')}
                         />
@@ -629,7 +644,12 @@ function ConsumerShieldCheckInner() {
       )}
 
       {verdict && coolingOff && (
-        <CognitiveCoolingOffModal verdict={verdict} open={coolingOff.open} onClose={closeCoolingOff} />
+        <CognitiveCoolingOffModal
+          verdict={verdict}
+          open={coolingOff.open}
+          onClose={closeCoolingOff}
+          fastForward={isPresetRun}
+        />
       )}
     </main>
   );

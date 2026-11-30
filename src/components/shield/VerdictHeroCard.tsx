@@ -118,7 +118,8 @@ function RiskStack({ score, level, typology }: { score: number; level: RiskLevel
           <span className="text-[24px] text-[var(--fs-ink-muted)]">/100</span>
         </p>
         <span className={`mt-3 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-base font-bold ${LEVEL_CHIP[level]}`}>
-          {RISK_LEVEL_LABELS_VI[level]}
+          {/* Không bao giờ ghi "An toàn": tầng nhanh có thể bỏ sót kịch bản mới, nên chỉ nói điều chắc chắn. */}
+          {level === 'SAFE' ? 'Chưa thấy bất thường' : RISK_LEVEL_LABELS_VI[level]}
           {typology ? ` · ${typology}` : ''}
         </span>
       </div>
@@ -330,14 +331,21 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
           {children}
 
           {safe && onContinue && (
-            <button
-              type="button"
-              onClick={onContinue}
-              className="pressable zen-focus inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
-            >
-              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-              Tiếp tục an tâm · Kiểm tra giao dịch khác
-            </button>
+            <div className="space-y-2.5">
+              {/* Không "bảo chứng" giao dịch: tầng nhanh có thể bỏ sót kịch bản mới, nên chỉ nói điều chắc chắn. */}
+              <p className="text-base leading-relaxed text-[var(--fs-ink-base)]">
+                Chưa thấy dấu hiệu bất thường. Vẫn kiểm tra kỹ tên và số tài khoản người nhận trước khi chuyển, và đừng
+                chuyển nếu có ai đang giục bạn.
+              </p>
+              <button
+                type="button"
+                onClick={onContinue}
+                className="pressable zen-focus inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
+              >
+                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+                Đã hiểu · Kiểm tra nội dung khác
+              </button>
+            </div>
           )}
 
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-[var(--fs-border-pale)] pt-3 text-base text-[var(--fs-ink-muted)]">

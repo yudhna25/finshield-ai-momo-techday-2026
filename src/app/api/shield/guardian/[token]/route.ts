@@ -2,6 +2,7 @@ import { mintGuardianRealtimeJwt } from '@/lib/db';
 import { getShieldRepos } from '../../_lib/repos';
 import { handleGuardianGet, handleGuardianRespond } from '../../_lib/guardian';
 import { getGuardianNudgeStore } from '../../_lib/guardian-nudges-store';
+import { getGuardianEscalator } from '../../_lib/guardian-escalation';
 import { emitGuardianBroadcast } from '../../_lib/broadcast';
 
 export const runtime = 'nodejs';
@@ -19,7 +20,7 @@ export async function GET(_request: Request, { params }: Context) {
   });
 }
 
-/** POST — người thân trả lời (Dừng / Đã gọi nói chuyện), chỉ 1 lần. */
+/** POST — người thân trả lời (Dừng / Đã gọi nói chuyện); "đã gọi" vẫn nâng được lên DỪNG, không bao giờ hạ. */
 export async function POST(request: Request, { params }: Context) {
   const { token } = await params;
   let body: unknown;
@@ -32,5 +33,6 @@ export async function POST(request: Request, { params }: Context) {
     repos: getShieldRepos(),
     nudges: getGuardianNudgeStore(),
     emitGuardianBroadcast,
+    escalateToStop: getGuardianEscalator(),
   });
 }

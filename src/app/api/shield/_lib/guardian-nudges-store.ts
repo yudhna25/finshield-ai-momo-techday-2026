@@ -1,19 +1,22 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { GuardianNudge, GuardianNudgeCode } from '@/components/shield/guardian-nudges';
+import type { GuardianStoredCode, StoredGuardianEvent } from '@/components/shield/guardian-nudges';
 import { getServerSupabaseClient } from '@/lib/db';
 
 /**
  * Kho lưu lời nhắn nhanh của người thân theo share token.
  * Tự động dùng bảng `guardian_nudges` (Migration 003) trên Supabase khi cấu hình env,
  * và rơi về bộ nhớ cục bộ khi chạy chế độ demo không có Supabase.
+ *
+ * Ngoài 4 lời nhắn còn lưu sự kiện nội bộ `ESCALATED_STOP` (người thân nâng từ "đã gọi" lên "Khuyên DỪNG").
+ * Trên Supabase cần Migration thêm mã này vào CHECK của bảng (xem TEAM_NOTES.md), nếu không `add` sẽ ném lỗi.
  */
 export interface GuardianNudgeStore {
-  list(token: string): Promise<GuardianNudge[]>;
-  add(token: string, code: GuardianNudgeCode, sentAt: Date): Promise<GuardianNudge[]>;
+  list(token: string): Promise<StoredGuardianEvent[]>;
+  add(token: string, code: GuardianStoredCode, sentAt: Date): Promise<StoredGuardianEvent[]>;
 }
 
 interface GuardianNudgeRow {
-  code: GuardianNudgeCode;
+  code: GuardianStoredCode;
   created_at: string;
 }
 
@@ -44,7 +47,7 @@ export function createSupabaseNudgeStore(client: SupabaseClient): GuardianNudgeS
 }
 
 export function createInMemoryNudgeStore(): GuardianNudgeStore {
-  const byToken = new Map<string, GuardianNudge[]>();
+  const byToken = new Map<string, StoredGuardianEvent[]>();
   return {
     async list(token) {
       return [...(byToken.get(token) ?? [])];

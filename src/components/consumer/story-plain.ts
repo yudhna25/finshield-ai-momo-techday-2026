@@ -87,7 +87,7 @@ export const STORY_PLAIN: Record<string, PlainStoryChapter> = {
     points: [
       'Phanh 15 giây: chỉ bật khi bạn bấm “Tiếp tục chuyển” với giao dịch nguy hiểm, kèm 2 câu hỏi giúp bình tĩnh lại trước sức ép phải chuyển gấp.',
       'Khoá chuyển tiền 30 phút (bản mô phỏng): khi rất nguy hiểm mà bạn vẫn đang nghe máy người lạ, chỉ một chạm là tạm khoá 30 phút, kèm hướng dẫn cúp máy và gọi cho người thân hoặc ngân hàng.',
-      'Nhờ người thân xem giúp: gửi một link kèm mã 4 số để hai bên đối chiếu. Người thân mở ra là trang chữ to, nền sáng, có sẵn 4 lời nhắn nhanh. Cả ứng dụng cũng có nút “Dễ đọc” để phóng to chữ.',
+      'Nhờ người thân xem giúp: gửi một link kèm một cặp từ (ví dụ “Mèo Vàng”) để hai bên đối chiếu. Người thân mở ra là trang chữ to, nền sáng, có sẵn 4 lời nhắn nhanh. Cả ứng dụng cũng có nút “Dễ đọc” để phóng to chữ.',
     ],
     metrics: [
       {
@@ -97,7 +97,7 @@ export const STORY_PLAIN: Record<string, PlainStoryChapter> = {
       },
       {
         value: '2 chìa khoá',
-        label: 'Bạn và người thân cùng xác nhận; người thân thấy ngay qua một link riêng kèm mã đối chiếu 4 số',
+        label: 'Bạn và người thân cùng xác nhận; người thân thấy ngay qua một link riêng kèm cặp từ đối chiếu',
         source: 'Tính năng Nhờ người thân xem',
       },
       {

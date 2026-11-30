@@ -7,6 +7,8 @@ import {
   COOLING_OFF_SECONDS,
   COOLING_OFF_SKIP_AFTER_SECONDS,
   getCoolingOffQuestions,
+  isRedFlagAnswer,
+  isVerificationQuestion,
   secondsLeft,
 } from './cooling-off';
 
@@ -16,6 +18,11 @@ interface CognitiveCoolingOffModalProps {
   verdict: RiskVerdict;
   open: boolean;
   onClose: (outcome: CoolingOffOutcome) => void;
+  /**
+   * true khi kết quả đến từ tình huống mẫu: cho tua nhanh sau 3 giây để giám khảo thử nhiều lần.
+   * Với nội dung người dùng tự nhập thì KHÔNG có nút tua: kẻ gian đang hướng dẫn từng chạm sẽ bảo bấm ngay.
+   */
+  fastForward?: boolean;
 }
 
 /**
@@ -100,7 +107,7 @@ export function CoolingOffStatus({
  * - 2 câu tự kiểm (Có / Không) — trả lời "Có" hiện cảnh báo thao túng
  * - Dừng chuyển luôn là nút chính; "vẫn muốn chuyển" chỉ mở khi hết giờ.
  */
-export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCoolingOffModalProps) {
+export function CognitiveCoolingOffModal({ verdict, open, onClose, fastForward = false }: CognitiveCoolingOffModalProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [startedAt, setStartedAt] = useState(() => Date.now());
   const [now, setNow] = useState(() => Date.now());
@@ -110,9 +117,13 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
   const left = secondsLeft(startedAt, now);
   const elapsed = COOLING_OFF_SECONDS - left;
   const done = left === 0;
-  const canSkip = !done && elapsed >= COOLING_OFF_SKIP_AFTER_SECONDS;
+  // Chỉ tình huống mẫu mới được tua sau 3 giây. Nội dung tự nhập luôn phải chờ đủ 15 giây:
+  // kẻ gian đang giữ máy sẽ xúi bấm cho nhanh.
+  const canSkip = !done && fastForward && elapsed >= COOLING_OFF_SKIP_AFTER_SECONDS;
 
-  const hasRedFlagAnswer = answers[0] === 'yes' || answers[1] === 'yes';
+  const questions = [first, second];
+  // Câu "đã … chưa?": "Rồi" là tốt, "Chưa" là đáng lo. Câu "có ai … không?": ngược lại.
+  const hasRedFlagAnswer = questions.some((q, i) => answers[i] !== undefined && isRedFlagAnswer(q, answers[i]));
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -166,17 +177,23 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
         </p>
 
         <ol className="space-y-2.5">
-          {[first, second].map((question, i) => {
+          {questions.map((question, i) => {
             const val = answers[i];
+            const verify = isVerificationQuestion(question);
+            const red = val !== undefined && isRedFlagAnswer(question, val);
+            const yesIsRed = isRedFlagAnswer(question, 'yes');
+            const pressedClass = (isRed: boolean) =>
+              isRed ? 'bg-[var(--fs-danger)] text-[var(--fs-on-danger)]' : 'bg-[var(--fs-safe)] text-[var(--fs-on-safe)]';
+            const idleClass = 'border border-[var(--fs-border-strong)] text-[var(--fs-ink-base)] hover:bg-[var(--fs-surface)]';
             return (
               <li
                 key={i}
                 className={`rounded-[var(--fs-radius-control)] border p-4 transition-colors ${
-                  val === 'yes'
-                    ? 'border-[var(--fs-danger-border)]'
-                    : val === 'no'
-                      ? 'border-[var(--fs-safe-border)]'
-                      : 'border-[var(--fs-border-pale)]'
+                  val === undefined
+                    ? 'border-[var(--fs-border-pale)]'
+                    : red
+                      ? 'border-[var(--fs-danger-border)]'
+                      : 'border-[var(--fs-safe-border)]'
                 } bg-[var(--fs-surface-subtle)]`}
               >
                 <p className="text-[15px] font-medium leading-relaxed text-[var(--fs-ink-strong)]">
@@ -189,24 +206,20 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
                     onClick={() => setAnswers((prev) => ({ ...prev, [i]: 'yes' }))}
                     aria-pressed={val === 'yes'}
                     className={`pressable zen-focus min-h-[40px] rounded-full px-4 text-[14px] font-semibold ${
-                      val === 'yes'
-                        ? 'bg-[var(--fs-danger)] text-[var(--fs-on-danger)]'
-                        : 'border border-[var(--fs-border-strong)] text-[var(--fs-ink-base)] hover:border-[var(--fs-danger-border)]'
+                      val === 'yes' ? pressedClass(yesIsRed) : idleClass
                     }`}
                   >
-                    Có, đúng như vậy
+                    {verify ? 'Rồi, tôi đã làm' : 'Có, đúng như vậy'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setAnswers((prev) => ({ ...prev, [i]: 'no' }))}
                     aria-pressed={val === 'no'}
                     className={`pressable zen-focus min-h-[40px] rounded-full px-4 text-[14px] font-semibold ${
-                      val === 'no'
-                        ? 'bg-[var(--fs-safe)] text-[var(--fs-on-safe)]'
-                        : 'border border-[var(--fs-border-strong)] text-[var(--fs-ink-base)] hover:border-[var(--fs-safe-border)]'
+                      val === 'no' ? pressedClass(!yesIsRed) : idleClass
                     }`}
                   >
-                    Không
+                    {verify ? 'Chưa' : 'Không'}
                   </button>
                 </div>
               </li>
@@ -221,9 +234,9 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
           >
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-danger)]" aria-hidden="true" />
             <span>
-              <strong className="text-[var(--fs-danger-ink)]">Dấu hiệu thao túng tâm lý rõ rệt.</strong> Đây là kịch bản lừa
-              đảo rất phổ biến. Bạn hoàn toàn có quyền cúp máy ngay và gọi lại cho người thân hoặc tổng đài chính thức bạn tự
-              tra.
+              <strong className="text-[var(--fs-danger-ink)]">Hãy dừng lại trước đã.</strong> Bị giục gấp, hoặc chưa tự kiểm
+              tra trên ứng dụng chính thức, là đúng kịch bản lừa đảo phổ biến. Bạn hoàn toàn có quyền cúp máy và tự gọi lại
+              người thân hoặc tổng đài chính thức bạn tự tra.
             </span>
           </div>
         )}
@@ -252,7 +265,7 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
               onClick={() => onClose('skipped')}
               className="pressable zen-focus mx-auto min-h-[40px] px-3 text-[13px] font-medium text-[var(--fs-ink-muted)] underline-offset-4 hover:text-[var(--fs-ink-strong)] hover:underline"
             >
-              Bỏ qua đếm ngược
+              Tua nhanh (dành cho giám khảo)
             </button>
           )}
         </div>

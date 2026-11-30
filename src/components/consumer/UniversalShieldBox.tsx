@@ -210,7 +210,7 @@ export function UniversalShieldBox({
 
       <p className="-mt-1 flex items-center justify-center gap-1.5 text-center text-[12px] text-[var(--fs-ink-muted)]">
         <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
-        <span>Số điện thoại, CCCD, số tài khoản được tự động che · Không lưu ảnh của bạn.</span>
+        <span>Số điện thoại, CCCD, số tài khoản được tự động che · Ảnh gửi cho AI phân tích, không lưu lại.</span>
       </p>
     </form>
   );
