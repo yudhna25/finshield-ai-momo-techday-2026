@@ -60,4 +60,6 @@
 
 | 19 | 2026-11-29 23:25 | Task14B escalation round4 | Sol6.1 implementer / Sol6.2 reviewer | Fresh Sol6.2 implementer; fresh Sol6.1 reviewer | Sau 3 vòng sửa còn 2 Important, áp dụng fresh model mạnh hơn; giữ reviewer khác model viết diff và không dùng Astra. Chỉ đảo model cho vòng sửa Task14B này. | CLOSED (30/11 11:39 rr4 PASS) | SDD progress.md |
 
-| 20 | 2026-11-30 11:37 | Workflow / Orchestrator | Các agent CLI song song | Codex native; từng lượt có Team Lead duyệt | Team Lead yêu cầu native, làm từng phần rồi báo cáo và chỉ tiếp tục sau OK. Lượt1 resume native Sol6.1 re-review Task14B fix4 do Sol6.2 viết; không dùng Astra hoặc gọi agent qua CLI. | ACTIVE | SDD progress.md |
+| 20 | 2026-11-30 11:37 | Workflow / Orchestrator | Các agent CLI song song | Codex native; từng lượt có Team Lead duyệt | Team Lead yêu cầu native, làm từng phần rồi báo cáo và chỉ tiếp tục sau OK. Lượt1 resume native Sol6.1 re-review Task14B fix4 do Sol6.2 viết; không dùng Astra hoặc gọi agent qua CLI. | SUPERSEDED (#21 làm rõ không gọi agent nào) | SDD progress.md |
+
+| 21 | 2026-11-30 12:10 | Workflow correction | Diễn giải native thành agent tích hợp | Codex controller trực tiếp, KHÔNG gọi agent | Team Lead làm rõ native nghĩa là tự làm, không gọi agent nữa. Ghi đè cách hiểu ở#20 và các kế hoạch delegation; vẫn báo cáo/chờ OK từng lượt. Lượt4 trực tiếp review Task12 fix3:1C/1I còn mở, chưa sửa/merge. | ACTIVE | 20261130-1216_orchestrator_direct-task12-review.md |

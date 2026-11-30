@@ -32,6 +32,9 @@
 > Team Lead giao **Codex (GPT Sol 6.1, xhigh)** tiếp nhận **Acting Orchestrator**, kiêm Lead Engineer và Acting Lead Developer. Antigravity tạm nghỉ do agy hết credit; Kimi hết quota tháng; Team Lead cho phép **GPT Sol 6.2 xhigh** review độc lập code triển khai bởi **GPT Sol 6.1 xhigh** (ROSTER #17). Không dùng GPT Astra. Reviewer không triển khai task mình review. Chi tiết tại `.ai/ROSTER.md` và SDD `progress.md`.
 
 ### Quy tắc phân vai cốt lõi
+
+> **Workflow override của Team Lead (30/11/2026):** Trong các lượt tiếp theo, **native = Codex trực tiếp làm việc, không gọi agent**, kể cả agent native hoặc agent qua CLI. Chia việc thành từng lượt nhỏ, báo cáo kết quả và chờ Team Lead OK trước lượt tiếp theo. Chỉ khôi phục phân công/delegation khi Team Lead yêu cầu rõ ràng. Các mô tả đa-agent dưới đây là quy tắc lịch sử khi delegation được phép.
+
 - **Orchestrator:** Điều phối chiến lược, chia phase/task trong `.ai/BACKLOG.md`, kiểm soát deadline, phê duyệt ADR trong `.ai/DECISIONS.md`, tổng hợp rủi ro & kiểm soát tuân thủ thể lệ.
 - **Lead Engineer (Codex):** Kiến trúc hệ thống, thiết kế AI/agent pipeline, bảo mật, hiệu năng, hạ tầng deploy, đánh giá benchmark/evals, review kỹ thuật chuyên sâu.
 - **Lead Developer (Antigravity):** Thiết kế & triển khai end-to-end ứng dụng (UI/UX, API integration, full-stack features), đảm bảo sản phẩm dùng thử được ngay trong 3 phút, quản lý chất lượng code.
