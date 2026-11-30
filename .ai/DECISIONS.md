@@ -197,9 +197,16 @@ Bổ sung giao diện `CommunityRepo` trong `src/shared/db-interfaces.ts` (29/11
 ### Bổ sung (`2026-11-29`, T-048 Task 14A và Task 9)
 
 - `listVerifiedSince(sinceIso, limit)` chọn bài VERIFIED trong cửa sổ thời gian trước khi giới hạn, xếp theo số báo cáo giảm dần, thời điểm và ID ổn định; có cả repo in-memory và Supabase cùng test parity. Đã merge với Task 14A.
-- Phê duyệt bổ sung `listCommentsForReview(limit)` cho API chuyên viên đã xác thực: PENDING_REVIEW trước VISIBLE, mới trước cũ và ổn định theo ID, loại HIDDEN. Task 9 chờ review và merge; khi tích hợp phải giữ đủ cả hai phương thức trên trong hợp đồng và hai repo. Không mở phương thức này cho API người dùng.
+- Phê duyệt bổ sung `listCommentsForReview(limit)` cho API chuyên viên đã xác thực: PENDING_REVIEW trước VISIBLE, mới trước cũ và ổn định theo ID, loại HIDDEN. Task 9 đã merge; khi tích hợp giữ đủ cả hai phương thức trên trong hợp đồng và hai repo. Không mở phương thức này cho API người dùng.
 
 ### Bổ sung (29/11, Task9 vòng sửa1 đã merge)
 
 - CommunityModerationInput/Result và CommunityReportBurst được bổ sung vào hợp đồng. `moderateWithAudit(input)` kiểm tra trạng thái nguồn và ghi quyết định cùng audit trong một giao dịch; stale decision trả conflict. `listReportBursts(sinceIso,limit)` tổng hợp tất cả report gần đây của bài công khai, kể cả VERIFIED, trước khi giới hạn100. Hai repo đồng bộ; RPC community_moderate_with_audit/community_list_report_bursts chỉ service_role gọi, nằm trong migration004 chưa áp dụng production.
 - Task14Bfix1 được phép thêm phương thức/RPC đọc snapshot tóm tắt công khai nhất quán. Đầu ra AI là mã chủ đề trong tập đóng, ứng dụng dựng câu tiếng Việt; đổi cách diễn đạt tự do để thực thi yêu cầu không lộ tên/số liên hệ/URL. Endpoint tóm tắt tách khỏi đọc bình luận, có hạn mức và kiểm tra lại snapshot trước trả kết quả. Chi tiết chữ ký được chốt khi merge.
+
+### Bổ sung (30/11, hợp nhất Task12 + Task14B)
+
+- `PublicSummarySnapshot = { visibleCount: number; comments: PostComment[] }`; `readPublicSummarySnapshot(postId)` trả snapshot hoặc null khi bài không công khai. Một câu SQL STABLE đọc trạng thái bài, tổng số bình luận VISIBLE và tối đa50 nguồn mới nhất trong cùng MVCC snapshot; nguồn trả theo createdAt/id tăng dần. Không đưa bình luận chờ duyệt vào nguồn AI.
+- Hợp nhất giữ đủ cả năm phương thức `listVerifiedSince`, `listCommentsForReview`, `moderateWithAudit`, `listReportBursts`, `readPublicSummarySnapshot` trong hợp đồng và cả hai repo. Xung đột chỉ ở các khối bổ sung; giữ cả type moderation lẫn snapshot, cả fake-RPC/test của hai nhánh.
+- Migration004 chưa áp dụng production giữ một BEGIN/COMMIT, gồm RPC moderation+audit, burst và public-summary-snapshot; tất cả chỉ service_role execute. Không thay quyền trực tiếp anon/authenticated và không sửa migration001.
+- Task12 dùng tuỳ chọn bổ sung `providerTextProjection` của consumer-agent: chỉ luồng trợ lý gửi nội dung/mẫu tham khảo đã lọc và giới hạn tới provider; raw evidence vẫn phục vụ kiểm tra deterministic. Các caller cũ không truyền option giữ đường xử lý cũ. Nhận diện credential trên raw trước các bước có thể xoá nhãn; chỉ output thuộc tập ứng dụng kiểm soát được đưa ra giao diện.

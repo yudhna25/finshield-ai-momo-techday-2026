@@ -4,7 +4,7 @@
 > **Chủ đề dự thi (`ADR-001`):** **Chống lừa đảo** × **Trợ lý AI (Thanh toán & Tài chính)** × **An ninh mạng**  
 > **Mốc production (`28/11/2026`, lịch sử):** Hoàn tất **Phase 4** — sản phẩm **đang chạy production** tại https://finshield-ai-phi.vercel.app (Supabase + DeepSeek thật), đã qua Full-project review, live eval trên tập holdout độc lập, Phase 4c (Tier A), Tier B và **làm lại toàn bộ giao diện theo ngôn ngữ "Bằng chứng nổi khối"** (`ADR-009`, thay `ADR-006`; finish review độc lập kết luận *ship*, chuẩn thiết kế ở [`DESIGN.md`](./DESIGN.md)). Chiều `28/11`: **viết lại toàn bộ chữ trên màn người dùng bằng lời thường** cho sinh viên và người lớn tuổi (bỏ ELA, EXIF, HMAC, L1–L4, mã kỹ thuật…) và **tối ưu hiệu năng** (màn chờ trên điện thoại giả lập CPU chậm 4× từ 28 lên 60 khung hình/giây; JS tải lần đầu ở `/` từ 190 xuống 150 kB). Tối `28/11`: `/story` và `/trust` (đổi tên **Trang minh bạch**) cũng viết lại bằng lời thường, thuật ngữ kỹ thuật chỉ còn trong mục "Thuật ngữ kỹ thuật" thu gọn cho chuyên gia/BGK. `main`: 55 file / **375 test** đạt, `tsc` 0 lỗi, `next build` đạt. Thử nghiệm ngoài bản nộp: hàm đọc mã QR từ ảnh đã được port sang Rust bằng `rust-anything` trên nhánh riêng `exp/rust-anything` (khớp 229/229 ca hành vi, nhanh hơn 1,8×) nhưng **chưa bật và không thuộc mã nguồn nộp bài** — sản phẩm online vẫn chạy bản TypeScript. Việc còn lại: smoke test & Feature Freeze `01/12`, Slide / Video / Hướng dẫn sử dụng, nộp bài trước `18:00 03/12`.
 
-> **Nâng cấp mobile (`30/11/2026`, chưa deploy):** Task 1–11, 13 và 14A đã merge main; kiểm thử Đợt3a 73 file / 661 test, typecheck và build đạt. Bản sửa giao diện/camera đã được review và hợp nhất. Task12 fix4 `d350840` có 398 test liên quan/15 suites và typecheck đạt; tự kiểm tra các trường hợp riêng tư đã phát hiện không còn tái hiện (không phải review độc lập). Task14B fix4 `f971a93` có 66 test liên quan/typecheck đạt và scoped re-review PASS (282 kiểm tra độc lập). Hai nhánh này chưa merge và chưa kiểm thử toàn bộ bản kết hợp. Theo làm rõ của Team Lead, native nghĩa là Codex trực tiếp làm, không gọi agent; báo cáo/chờ OK từng lượt. Migration 004, dữ liệu cộng đồng production và deploy còn ở cổng duyệt Team Lead. Trạng thái mới nhất ở `.ai/STATE.md`.
+> **Nâng cấp mobile (`30/11/2026`, chưa deploy):** Code Task1–14, gồm chat Trợ lý AI và tóm tắt bình luận, đã hợp nhất vào main@`4b94a15`. **88 file/1080 test, typecheck và production build đều đạt; PostgreSQL offline11 nhóm đạt**, gồm migration/RPC và seed12 bài mô phỏng. Kiểm tra giao diện375/1366 trên bản hợp nhất còn ở lượt kế tiếp. Native nghĩa là Codex trực tiếp làm, không gọi agent; báo cáo/chờ OK từng lượt. Migration004, dữ liệu cộng đồng production và deploy vẫn chờ Team Lead duyệt. Trạng thái mới nhất ở `.ai/STATE.md`.
 
 ---
 
@@ -93,7 +93,7 @@ npm run dev          # mở http://localhost:3000
 ### 3.C. Kiểm thử & đánh giá
 
 ```bash
-npm test                                   # Vitest — 73 file / 661 test (main sau Đợt3a) (máy yếu: thêm -- --no-file-parallelism)
+npm test                                   # Vitest — 88 file / 1080 test (main sau hợp nhất mobile) (máy yếu: thêm -- --no-file-parallelism)
 npm run typecheck                          # tsc --noEmit
 npm run build                              # next build
 npm run eval -- --mode=deterministic       # Eval $0 trên data/eval-cases.json, ghi docs/research/EVAL_RESULTS.md
