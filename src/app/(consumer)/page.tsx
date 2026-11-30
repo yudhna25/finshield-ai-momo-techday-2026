@@ -2,6 +2,7 @@
 
 import React, { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { MessageSquarePlus } from 'lucide-react';
 import { OnboardingGroupSheet } from '@/components/community/OnboardingGroupSheet';
 import { FeedList } from '@/components/community/FeedList';
@@ -11,6 +12,8 @@ import { COMPOSER_PLACEHOLDER } from '@/components/community/community-copy';
 import { consumeComposerPrefill } from '@/components/community/composer-prefill';
 import type { CommunityDraft } from '@/components/community/draft-from-verdict';
 import { readProfile, setGroup } from '@/components/community/device-profile';
+
+const AssistantFab = dynamic(() => import('@/components/assistant/AssistantFab'), { ssr: false });
 
 function CommunityHome() {
   const searchParams = useSearchParams();
@@ -104,6 +107,11 @@ function CommunityHome() {
         </div>
         <FeedList posts={posts} loading={loading} error={error} onCompose={compose} onRetry={() => void loadFeed()} />
       </section>
+      <AssistantFab disabled={askGroup || composerOpen} onDraftToCommunity={(assistantDraft) => {
+        try { setDraft(consumeComposerPrefill('?soan-canh-bao=1', window.sessionStorage) ?? assistantDraft); }
+        catch { setDraft(assistantDraft); }
+        setComposerOpen(true);
+      }} />
     </main>
   );
 }

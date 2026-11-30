@@ -35,7 +35,9 @@ function phrases(text: string) {
 }
 
 export async function analyzeShieldInput(req: AnalyzeRequest,
-  deps: { repos: FinShieldRepos; hmacSecret: string; deepseekCall?: typeof callDeepSeekJson | null; persistAlert?: boolean },
+  deps: { repos: FinShieldRepos; hmacSecret: string; deepseekCall?: typeof callDeepSeekJson | null; persistAlert?: boolean;
+    /** Opt-in text-only provider projection. Raw evidence remains available to deterministic checks. */
+    providerTextProjection?: { text: string; reference: (text: string) => string | Promise<string> } },
   onEvent?: (ev: AnalyzeStreamEvent) => void) {
   const start = performance.now();
   function stage(stage: Extract<AnalyzeStreamEvent, { type: 'stage' }>['stage'], label: string, startedAt: number) {
@@ -73,14 +75,21 @@ export async function analyzeShieldInput(req: AnalyzeRequest,
       let assessment: z.infer<typeof assessmentSchema> | undefined;
       let imageUsed = false;
       try {
+        const project = deps.providerTextProjection;
+        const providerInput = project ? {
+          channel: req.channel, text: project.text.slice(0, 1200),
+          signals: layer.signals.slice(0, 12).map(s => ({ category: s.category, severity: s.severity })),
+          patterns: await Promise.all(patterns.slice(0, 3).map(async p => (await project.reference(p.patternText)).slice(0, 600))),
+          ...(layer.charity ? { charity: { status: layer.charity.match.status, redFlags: layer.charity.match.redFlags } } : {}),
+        } : { channel: req.channel, text: layer.piiRedactedPreview,
+          amountVnd: req.amountVnd ?? layer.decodedQr?.amountVnd, domains: layer.normalizedDomains,
+          signals: layer.signals.map(s => ({ category: s.category, title: s.title, severity: s.severity })),
+          patterns: patterns.map(p => p.patternText),
+          ...(layer.charity ? { charity: charityModelContext(layer.charity) } : {}) };
         const response = await (deps.deepseekCall ?? callDeepSeekJson)<unknown>({
           systemPrompt: systemPrompt + (layer.charity ? ' Với lời kêu gọi quyên góp, dùng kết quả đối chiếu charity làm bằng chứng; không tự viết số tài khoản, đường dẫn chính thức hoặc bảo đảm an toàn. Xem thêm tài khoản cá nhân xưng quỹ, tên không khớp, thúc giục, nhiều tài khoản, xin mã xác nhận và thiếu công khai thu chi.' : ''),
-          imageBase64: layer.imageUnreadable ? undefined : req.imageBase64,
-          userPrompt: JSON.stringify({ channel: req.channel, text: layer.piiRedactedPreview,
-            amountVnd: req.amountVnd ?? layer.decodedQr?.amountVnd, domains: layer.normalizedDomains,
-            signals: layer.signals.map(s => ({ category: s.category, title: s.title, severity: s.severity })),
-            patterns: patterns.map(p => p.patternText),
-            ...(layer.charity ? { charity: charityModelContext(layer.charity) } : {}) }),
+          imageBase64: project || layer.imageUnreadable ? undefined : req.imageBase64,
+          userPrompt: JSON.stringify(providerInput),
         });
         verdict.telemetry.estimatedCostVnd = response.estimatedCostVnd;
         verdict.telemetry.cacheHit = response.usage.cachedTokens > 0;
