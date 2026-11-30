@@ -202,7 +202,7 @@ function CommunityHome() {
         onClick={compose}
         className="zen-focus group flex w-full items-center gap-3 border-b border-[var(--fs-border-pale)] px-4 py-4 text-left transition-colors hover:bg-[var(--fs-neutral-soft)]"
       >
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface-elevated)] text-[var(--fs-ink-muted)]" aria-hidden="true">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--fs-neutral-soft-hover)] text-[var(--fs-ink-muted)]" aria-hidden="true">
           <UserRound className="h-5 w-5" />
         </span>
         <span className="min-w-0 flex-1">

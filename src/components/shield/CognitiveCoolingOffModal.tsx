@@ -80,7 +80,7 @@ export function CoolingOffStatus({
           <button
             type="button"
             onClick={onStop}
-            className="pressable zen-focus inline-flex min-h-[56px] flex-1 items-center justify-center gap-2.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-6 text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] sm:flex-none"
+            className="pressable zen-focus inline-flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-6 text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] sm:w-auto"
           >
             <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--fs-on-brand)]" aria-hidden="true" />
             Dừng chuyển · cúp máy
@@ -90,7 +90,7 @@ export function CoolingOffStatus({
           <button
             type="button"
             onClick={onOpen}
-            className="pressable zen-focus min-h-[48px] px-3 text-base font-medium text-[var(--fs-ink-muted)] underline decoration-[var(--fs-border-strong)] underline-offset-4 hover:text-[var(--fs-ink-strong)] sm:ml-auto"
+            className="pressable zen-focus mx-auto min-h-[48px] px-3 text-base font-medium text-[var(--fs-ink-muted)] underline decoration-[var(--fs-border-strong)] underline-offset-4 hover:text-[var(--fs-ink-strong)] sm:mx-0 sm:ml-auto"
           >
             Tiếp tục chuyển
           </button>
