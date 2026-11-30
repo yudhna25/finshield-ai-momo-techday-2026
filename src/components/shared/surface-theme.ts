@@ -12,20 +12,17 @@ export interface SurfaceConfig {
 }
 
 /**
- * Dual-Surface default theme resolver (contract used by tests & SSR, ADR-010):
- * - Chế độ Người dùng (`/`, `/kiem-tra`, `/tu-ve`, `/toi`, …) & `/guardian/*` -> `light`
- * - Chế độ Chuyên viên (`/ops*`) & `/developers*` -> `dark`
+ * Default theme resolver (contract used by tests & SSR; redesign 30/11/2026):
+ * mọi chế độ mặc định nền đen; chỉ `/guardian/*` (trang cho người thân) luôn sáng.
  */
 export function resolveSurfaceTheme(pathname: string | null | undefined): SurfaceTheme {
-  if (!pathname) return 'light';
-  if (pathname === '/ops' || pathname.startsWith('/ops/')) return 'dark';
-  if (pathname === '/developers' || pathname.startsWith('/developers/')) return 'dark';
-  return 'light';
+  if (pathname && (pathname === '/guardian' || pathname.startsWith('/guardian/'))) return 'light';
+  return 'dark';
 }
 
 /**
  * Adaptive Dual-Geometry & Theme-Lock configuration per surface (ADR-006).
- * - Consumer (`/`): Rounded Pill + Comfortable, Light default, toggleable.
+ * - Consumer (`/`): Rounded + Comfortable, Dark default (redesign 30/11), toggleable.
  * - Guardian (`/guardian/*`): Rounded Pill + Comfortable, PERMANENT Light AAA lock.
  * - Ops (`/ops`) & Developers (`/developers`): Standard Precision + Compact, Dark default, toggleable.
  */
@@ -59,7 +56,7 @@ export function resolveSurfaceConfig(pathname: string | null | undefined): Surfa
   }
   return {
     role: 'consumer',
-    defaultTheme: 'light',
+    defaultTheme: 'dark',
     radius: 'rounded',
     density: 'comfortable',
     allowThemeToggle: true,

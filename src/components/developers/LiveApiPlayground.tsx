@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from '@/components/shared/Toaster';
 import React, { useState } from 'react';
 import {
   AlertCircle,
@@ -153,6 +154,7 @@ export function LiveApiPlayground({
     if (!response) return;
     try {
       await navigator.clipboard.writeText(response.bodyText);
+      toast('Đã sao chép');
       setCopiedRes(true);
       setTimeout(() => setCopiedRes(false), 1800);
     } catch {

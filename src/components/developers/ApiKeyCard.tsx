@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from '@/components/shared/Toaster';
 import React, { useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import {
@@ -22,6 +23,7 @@ export function ApiKeyCard({
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(DEFAULT_SANDBOX_API_KEY);
+      toast('Đã sao chép');
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {

@@ -1,5 +1,6 @@
 'use client';
 
+import { toast } from '@/components/shared/Toaster';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { DEFAULT_SANDBOX_API_KEY } from '@/shared/constants';
@@ -33,6 +34,7 @@ export function CodeSnippetsTabs({ payloadJson }: CodeSnippetsTabsProps) {
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(activeCode);
+      toast('Đã sao chép');
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {

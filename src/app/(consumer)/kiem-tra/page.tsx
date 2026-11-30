@@ -356,48 +356,24 @@ function ConsumerShieldCheckInner() {
       {!isActiveStage ? (
         <>
           {/* Màn chờ: bàn nhập + bàn soi mẫu */}
-          <section className="grid grid-cols-1 items-stretch gap-6 pb-10 pt-4 lg:grid-cols-12 lg:gap-10 lg:pt-8">
-            <div className="lg:col-span-5">
-              <h1 className="fs-display text-[clamp(42px,5.6vw,84px)] text-[var(--fs-ink-strong)]">
-                Chỗ bị sửa sẽ <span className="text-[var(--fs-brand-ink)]">tự nổi lên.</span>
+          <section className="mx-auto grid max-w-[720px] grid-cols-1 gap-6 pb-10 pt-4 lg:pt-8">
+            <div>
+              <h1 className="fs-display fs-rise text-[clamp(36px,5.2vw,64px)] text-[var(--fs-ink-strong)]">
+                Chỗ bị sửa sẽ <span className="text-[var(--fs-ink-muted)]">tự nổi lên.</span>
               </h1>
-              <p className="mt-5 max-w-[52ch] text-[clamp(17px,1.35vw,20px)] leading-relaxed text-[var(--fs-ink-muted)]">
+              <p className="fs-rise mt-5 max-w-[52ch] text-[clamp(17px,1.35vw,20px)] leading-relaxed text-[var(--fs-ink-muted)]" style={{ animationDelay: '60ms' }}>
                 Trước khi chuyển tiền, hãy dán tin nhắn, đường link hoặc ảnh (bill, đoạn chat, mã QR) vào đây. FinShield chỉ
-                ra chỗ đáng ngờ — cột càng cao càng nguy hiểm.
+                ra chỗ đáng ngờ và giải thích vì sao.
               </p>
-              <div className="mt-7">{composer(false)}</div>
-              <p className="mt-4 text-[15px] text-[var(--fs-ink-muted)]">
-                Vì sao nên kiểm tra trước khi chuyển?{' '}
-                <Link href="/story" className="font-semibold text-[var(--fs-brand-ink)] underline underline-offset-4">
-                  Đọc câu chuyện 80 giây →
-                </Link>
-              </p>
-            </div>
-            <div className="relative h-[400px] sm:h-[440px] lg:col-span-7 lg:h-[min(680px,calc(100dvh-140px))] lg:self-start">
-              <ReliefStage
-                loop
-                labelTop={64}
-                className="absolute inset-0"
-                ariaLabel="Ảnh minh hoạ: bill mẫu 8,5 triệu (không có thật), chỗ số tiền bị sửa nổi lên thành cột"
-              />
-              <div className="pointer-events-none absolute inset-x-5 top-5 flex items-start justify-between gap-3 whitespace-nowrap">
-                <span className="fs-measure">
-                  <span className="sm:hidden">Ví dụ</span>
-                  <span className="hidden sm:inline">Ví dụ · bill 8,5 triệu</span>
-                </span>
-                <span className="fs-measure rounded-md border border-[var(--fs-warn-border)] px-2.5 py-1 text-[var(--fs-warn-ink)]">
-                  <span className="sm:hidden">Ảnh minh hoạ</span>
-                  <span className="hidden sm:inline">Ảnh minh hoạ · không có thật</span>
-                </span>
-              </div>
-              <div className="absolute bottom-12 left-5 right-5 sm:right-auto">
+              <div className="fs-rise mt-7" style={{ animationDelay: '120ms' }}>{composer(false)}</div>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                 <ShieldPulseHero isRunning={false} riskLevel={null} isOnSuspiciousCall={form.isOnSuspiciousCall} compact />
-              </div>
-              <div className="fs-ruler pointer-events-none" aria-hidden="true">
-                <span>Kiểm tra nhanh</span>
-                <span className="hidden sm:inline">Vụ lừa đã biết</span>
-                <span>AI đọc ảnh</span>
-                <span>Quy tắc chặn</span>
+                <p className="text-[15px] text-[var(--fs-ink-muted)]">
+                  Vì sao nên kiểm tra trước khi chuyển?{' '}
+                  <Link href="/story" className="font-semibold text-[var(--fs-ink-strong)] underline underline-offset-4">
+                    Đọc câu chuyện 80 giây →
+                  </Link>
+                </p>
               </div>
             </div>
           </section>
@@ -442,7 +418,7 @@ function ConsumerShieldCheckInner() {
                   <dt className="mt-1.5 text-[14px] text-[var(--fs-ink-muted)]">{m.label}</dt>
                   <dd
                     className={`fs-num text-[clamp(26px,2.4vw,36px)] font-bold leading-tight ${
-                      'lime' in m ? 'text-[var(--fs-brand-ink)]' : 'text-[var(--fs-ink-strong)]'
+                      'text-[var(--fs-ink-strong)]'
                     }`}
                   >
                     {m.value}
@@ -490,8 +466,20 @@ function ConsumerShieldCheckInner() {
 
           {!verdict ? (
             <div className="grid grid-cols-1 gap-6 pt-6 lg:grid-cols-12">
-              <div className="relative min-h-[320px] lg:col-span-7 lg:min-h-[460px]">
-                <ReliefStage scanning className="absolute inset-0" ariaLabel="Đang kiểm tra qua 4 bước" />
+              <div
+                role="img"
+                aria-label="Đang kiểm tra qua 4 bước"
+                className="relative min-h-[320px] overflow-hidden rounded-[var(--fs-radius-card)] border border-[var(--fs-border-subtle)] p-6 lg:col-span-7 lg:min-h-[460px]"
+              >
+                {/* Tia quét đen trắng thay cho bàn soi voxel (redesign 30/11). */}
+                <div className="grid gap-3" aria-hidden="true">
+                  {[92, 78, 85, 60, 88, 70, 95, 52].map((w, i) => (
+                    <span key={i} className="fs-skeleton h-3 rounded-full" style={{ width: `${w}%`, animationDelay: `${i * 90}ms` }} />
+                  ))}
+                </div>
+                <span aria-hidden="true" className="animate-zen-scan pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-transparent via-[var(--fs-ink-strong)]/15 to-transparent" />
+                <span aria-hidden="true" className="animate-zen-scan pointer-events-none absolute inset-x-0 top-14 h-px bg-[var(--fs-ink-strong)] opacity-70 shadow-[0_0_18px_var(--fs-ink-strong)]" />
+                <p className="fs-measure absolute bottom-5 left-6">Đang soi qua 4 bước…</p>
               </div>
               <div className="space-y-4 lg:col-span-5">
                 {streamStatus && (
@@ -507,7 +495,7 @@ function ConsumerShieldCheckInner() {
               </div>
             </div>
           ) : (
-            <div className="pt-6">
+            <div className="fs-stagger pt-6">
               {(requestChannel === 'CHARITY_CHECK' || verdict.signals.some(signal => signal.id.startsWith('charity-'))) && (
                 <CharityResult signals={verdict.signals} />
               )}

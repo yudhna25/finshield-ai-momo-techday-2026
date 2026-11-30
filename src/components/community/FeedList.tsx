@@ -94,15 +94,25 @@ export function FeedList({ posts, loading, error, onCompose, onRetry, heldPost }
 
   if (loading) {
     return (
-      <div className="zen-card p-5 text-base text-[var(--fs-ink-muted)]" role="status">
-        Đang tải bảng tin…
+      <div role="status" aria-label="Đang tải bảng tin" className="grid grid-cols-1">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="flex gap-3 border-b border-[var(--fs-border-pale)] px-4 py-4" aria-hidden="true">
+            <span className="fs-skeleton h-10 w-10 shrink-0 rounded-full" />
+            <div className="grid flex-1 gap-2">
+              <span className="fs-skeleton h-3.5 w-1/3 rounded-full" />
+              <span className="fs-skeleton h-3.5 w-11/12 rounded-full" />
+              <span className="fs-skeleton h-3.5 w-3/4 rounded-full" />
+            </div>
+          </div>
+        ))}
+        <span className="sr-only">Đang tải bảng tin…</span>
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="zen-card grid gap-3 p-5" role="alert">
+      <div className="fs-shake mx-4 my-4 grid gap-3 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-subtle)] p-5" role="alert">
         <p className="text-base text-[var(--fs-ink-base)]">{error}</p>
         {onRetry && (
           <button
@@ -119,7 +129,7 @@ export function FeedList({ posts, loading, error, onCompose, onRetry, heldPost }
 
   if (items.length === 0 && !heldPost) {
     return (
-      <div className="zen-card grid gap-3 p-5 text-center">
+      <div className="mx-4 my-6 grid gap-3 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-subtle)] p-5 text-center">
         <p className="text-base leading-relaxed text-[var(--fs-ink-muted)]">{EMPTY_FEED_TEXT}</p>
         <button
           type="button"
@@ -133,12 +143,13 @@ export function FeedList({ posts, loading, error, onCompose, onRetry, heldPost }
   }
 
   return (
-    <div ref={listRef} className="grid grid-cols-1 gap-3">
-      {agreeError && <p role="alert" className="text-base text-[var(--fs-ink-base)]">{agreeError}</p>}
+    <div ref={listRef} className="grid grid-cols-1">
+      {agreeError && <p role="alert" className="fs-shake px-4 py-2 text-base text-[var(--fs-danger-ink)]">{agreeError}</p>}
       {heldPost && <PostCard post={heldPost} agreed={false} ownPending />}
-      {items.map((post) => (
+      {items.map((post, index) => (
         <PostCard
           key={post.id}
+          index={index}
           post={post}
           agreed={agreedIds.has(post.id)}
           ownPending={post.status === 'PENDING_REVIEW'}

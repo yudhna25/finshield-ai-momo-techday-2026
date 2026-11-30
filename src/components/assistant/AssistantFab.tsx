@@ -2,9 +2,10 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { MessageCircle, X } from 'lucide-react';
+import { Sparkles, X } from 'lucide-react';
 import type { CommunityDraft } from '@/components/community/draft-from-verdict';
 import { NUDGES, nudgeSchedule } from './nudges';
+import { ASSISTANT_OPEN_EVENT } from '@/components/shared/AppShell';
 
 const AssistantPanel = dynamic(() => import('./AssistantPanel'), { ssr: false });
 const NUDGE_SESSION_KEY = 'finshield.assistantNudges.v1';
@@ -58,6 +59,26 @@ export default function AssistantFab({ disabled = false, onDraftToCommunity }: {
     return () => window.clearTimeout(timer);
   }, [ready, disabled, open, reducedMotion, nudgeState, bubble, retry]);
 
+  // Thanh trên (điện thoại) phát sự kiện mở trợ lý; `?tro-ly=1` mở ngay khi tới từ trang khác.
+  useEffect(() => {
+    if (disabled) return;
+    const onOpen = (event: Event) => {
+      event.preventDefault();
+      setBubble(null);
+      setLoaded(true);
+      setOpen(true);
+    };
+    window.addEventListener(ASSISTANT_OPEN_EVENT, onOpen);
+    const url = new URL(window.location.href);
+    if (url.searchParams.get('tro-ly') === '1') {
+      url.searchParams.delete('tro-ly');
+      window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+      setLoaded(true);
+      setOpen(true);
+    }
+    return () => window.removeEventListener(ASSISTANT_OPEN_EVENT, onOpen);
+  }, [disabled]);
+
   useEffect(() => {
     if (bubble === null) return;
     const timer = window.setTimeout(() => setBubble(null), 6000);
@@ -66,16 +87,16 @@ export default function AssistantFab({ disabled = false, onDraftToCommunity }: {
 
   if (disabled) return null;
   return <>
-    <div className={`${open ? 'hidden' : 'flex'} fixed bottom-[calc(100px+env(safe-area-inset-bottom))] right-4 z-50 max-w-[calc(100vw-2rem)] flex-col items-end gap-3 lg:bottom-6 lg:right-6`}>
+    <div className={`${open ? 'hidden' : 'flex'} fixed right-3 top-[calc(64px+env(safe-area-inset-top))] z-50 max-w-[calc(100vw-1.5rem)] flex-col items-end gap-3 lg:bottom-6 lg:right-6 lg:top-auto lg:flex-col-reverse`}>
       {bubble !== null && !reducedMotion && <div className="flex max-w-[320px] items-start rounded-[var(--fs-radius-card)] border border-[var(--fs-border-strong)] bg-[var(--fs-surface)] p-2 text-base text-[var(--fs-ink-strong)] shadow-lg">
         <button type="button" onClick={() => { setBubble(null); save({ ...nudgeState, dismissed: true }); setLoaded(true); setOpen(true); }} className="zen-focus min-h-[48px] rounded-[var(--fs-radius-control)] px-3 py-2 text-left text-base">{NUDGES[bubble]}</button>
         <button type="button" aria-label="Tắt gợi ý trợ lý trong phiên này" onClick={() => { setBubble(null); save({ ...nudgeState, dismissed: true }); }} className="zen-focus flex min-h-[48px] min-w-[48px] items-center justify-center rounded-[var(--fs-radius-control)]"><X className="h-5 w-5" aria-hidden="true" /></button>
       </div>}
       <button ref={triggerRef} type="button" aria-label="Mở trợ lý FinShield" aria-haspopup="dialog" aria-expanded={open} aria-controls={loaded ? 'assistant-panel' : undefined}
         onClick={() => { setBubble(null); save({ ...nudgeState, dismissed: true }); setLoaded(true); setOpen(true); }}
-        className="zen-focus inline-flex h-12 w-12 items-center justify-center gap-2 rounded-full border border-[var(--fs-border-strong)] bg-[var(--fs-surface)] text-[15px] font-bold text-[var(--fs-ink-strong)] shadow-lg hover:bg-[var(--fs-surface-subtle)] lg:w-auto lg:px-4">
-        <MessageCircle className="h-5 w-5 shrink-0 text-[var(--fs-uv-ink)]" aria-hidden="true" />
-        <span className="hidden lg:inline" aria-hidden="true">Trợ lý AI</span>
+        className="pressable zen-focus hidden h-12 items-center justify-center gap-2 rounded-full bg-[var(--fs-brand)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] shadow-lg hover:bg-[var(--fs-brand-hover)] lg:inline-flex">
+        <Sparkles className="h-5 w-5 shrink-0" aria-hidden="true" />
+        <span aria-hidden="true">Trợ lý AI</span>
       </button>
     </div>
     {loaded && <AssistantPanel open={open} onClose={() => setOpen(false)} onDraftToCommunity={onDraftToCommunity} returnFocusRef={triggerRef} />}

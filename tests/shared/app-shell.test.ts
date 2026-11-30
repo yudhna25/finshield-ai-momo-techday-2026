@@ -65,15 +65,15 @@ describe('Task 5: AppShell navigation, dual modes, and default themes', () => {
     expect(shellHiddenFor(null)).toBe(false);
   });
 
-  it('defaults theme per surface role: consumer light, ops dark, guardian locked light', () => {
+  it('defaults theme per surface role: every mode dark, guardian locked light (redesign 30/11)', () => {
     const consumer = resolveSurfaceConfig('/');
     expect(consumer.role).toBe('consumer');
-    expect(consumer.defaultTheme).toBe('light');
+    expect(consumer.defaultTheme).toBe('dark');
     expect(consumer.allowThemeToggle).toBe(true);
 
     const checkScreen = resolveSurfaceConfig('/kiem-tra');
     expect(checkScreen.role).toBe('consumer');
-    expect(checkScreen.defaultTheme).toBe('light');
+    expect(checkScreen.defaultTheme).toBe('dark');
 
     const ops = resolveSurfaceConfig('/ops/luat');
     expect(ops.role).toBe('ops');
@@ -85,14 +85,14 @@ describe('Task 5: AppShell navigation, dual modes, and default themes', () => {
     expect(guardian.defaultTheme).toBe('light');
     expect(guardian.allowThemeToggle).toBe(false);
 
-    expect(resolveSurfaceTheme('/')).toBe('light');
-    expect(resolveSurfaceTheme('/kiem-tra')).toBe('light');
+    expect(resolveSurfaceTheme('/')).toBe('dark');
+    expect(resolveSurfaceTheme('/kiem-tra')).toBe('dark');
     expect(resolveSurfaceTheme('/guardian/abc123')).toBe('light');
     expect(resolveSurfaceTheme('/ops')).toBe('dark');
     expect(resolveSurfaceTheme('/ops/cases/123')).toBe('dark');
     expect(resolveSurfaceTheme('/developers')).toBe('dark');
-    expect(resolveSurfaceTheme(null)).toBe('light');
-    expect(resolveSurfaceTheme('')).toBe('light');
+    expect(resolveSurfaceTheme(null)).toBe('dark');
+    expect(resolveSurfaceTheme('')).toBe('dark');
 
     // ThemeProvider must honour config.defaultTheme (not force dark on consumer)
     const providerSrc = readFileSync(join(process.cwd(), 'src/components/shared/ThemeProvider.tsx'), 'utf8');
@@ -102,14 +102,15 @@ describe('Task 5: AppShell navigation, dual modes, and default themes', () => {
   it('sets aria-label on every tab, uses safe-area-inset-bottom, and keeps mobile labels visible without xs:inline', () => {
     const bottomNavSrc = readFileSync(join(process.cwd(), 'src/components/shared/BottomNav.tsx'), 'utf8');
     const appShellSrc = readFileSync(join(process.cwd(), 'src/components/shared/AppShell.tsx'), 'utf8');
-    const sideRailSrc = readFileSync(join(process.cwd(), 'src/components/shared/SideRail.tsx'), 'utf8');
+    const sideRailSrc = readFileSync(join(process.cwd(), 'src/components/shared/NavPanel.tsx'), 'utf8');
 
     expect(bottomNavSrc).toContain('aria-label={tab.label}');
     expect(bottomNavSrc).toContain('env(safe-area-inset-bottom)');
     expect(bottomNavSrc).not.toContain('xs:inline');
     expect(bottomNavSrc).not.toMatch(/hidden\s+sm:inline/);
 
-    expect(sideRailSrc).toContain('aria-label={tab.label}');
+    // Thanh bên/ngăn kéo (NavPanel) hiện nhãn chữ cạnh icon nên không cần aria-label riêng.
+    expect(sideRailSrc).toContain('<span>{tab.label}</span>');
     expect(sideRailSrc).not.toContain('xs:inline');
 
     expect(appShellSrc).not.toContain('xs:inline');

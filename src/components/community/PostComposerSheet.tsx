@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
+import { haptic } from '@/components/shared/motion';
+import { toast } from '@/components/shared/Toaster';
 import { useDialogA11y } from '@/components/ops/useDialogA11y';
 import { plainTypology } from '@/components/shared/plain-copy';
 import { COMMUNITY_BODY_MAX, COMMUNITY_TITLE_MAX, SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
@@ -44,6 +46,7 @@ export function PostComposerSheet({ open, onClose, prefill, onCreated, sourceVer
   const [body, setBody] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
   useDialogA11y(open, () => { if (!submittingRef.current) onClose(); }, ref);
 
   useEffect(() => {
@@ -76,6 +79,12 @@ export function PostComposerSheet({ open, onClose, prefill, onCreated, sourceVer
         ...(url.trim() ? { url: url.trim() } : {}),
         ...(sourceVerdictId ? { sourceVerdictId } : {}),
       });
+      // Hiệu ứng: nút thành ✓ "Đã đăng", rồi bài bay vào đầu bảng tin.
+      haptic([12, 40, 20]);
+      setDone(true);
+      toast('Đã đăng cảnh báo');
+      await new Promise((r) => setTimeout(r, 650));
+      setDone(false);
       onCreated?.(post);
       onClose();
     } catch (err) {
@@ -208,10 +217,13 @@ export function PostComposerSheet({ open, onClose, prefill, onCreated, sourceVer
           <button
             type="button"
             onClick={() => void submit()}
-            disabled={!canSubmit}
-            className="pressable zen-focus inline-flex min-h-[52px] items-center justify-center rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-50"
+            disabled={!canSubmit && !done}
+            aria-busy={submitting}
+            className="pressable zen-focus relative inline-flex min-h-[52px] items-center justify-center gap-2 overflow-hidden rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-50"
           >
-            {submitting ? 'Đang đăng…' : 'Đăng cảnh báo'}
+            {submitting && !done && <span aria-hidden="true" className="fs-progress-fill absolute inset-y-0 left-0 w-full bg-[var(--fs-on-brand)] opacity-15" />}
+            {done ? <Check className="fs-pop h-5 w-5" aria-hidden="true" /> : submitting ? <span aria-hidden="true" className="fs-spinner h-4 w-4 rounded-full border-2 border-current border-t-transparent" /> : null}
+            <span className="relative">{done ? 'Đã đăng' : submitting ? 'Đang đăng…' : 'Đăng cảnh báo'}</span>
           </button>
         </div>
       </div>

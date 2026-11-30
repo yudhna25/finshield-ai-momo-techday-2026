@@ -2,37 +2,9 @@
 
 import React from 'react';
 import Link from 'next/link';
-import {
-  BarChart3,
-  BellRing,
-  ClipboardCheck,
-  Home,
-  QrCode,
-  Radar,
-  Scale,
-  ScanSearch,
-  ShieldAlert,
-  User,
-} from 'lucide-react';
-import {
-  isTabActive,
-  tabsForMode,
-  type AppMode,
-  type NavIconName,
-} from './nav-config';
-
-const ICON_MAP: Record<NavIconName, React.ComponentType<{ className?: string; 'aria-hidden'?: boolean }>> = {
-  home: Home,
-  'scan-search': ScanSearch,
-  'qr-code': QrCode,
-  'shield-alert': ShieldAlert,
-  user: User,
-  'clipboard-check': ClipboardCheck,
-  'bell-ring': BellRing,
-  radar: Radar,
-  scale: Scale,
-  'bar-chart-3': BarChart3,
-};
+import { haptic } from './motion';
+import { ICON_MAP } from './NavPanel';
+import { isTabActive, tabsForMode, type AppMode } from './nav-config';
 
 interface BottomNavProps {
   mode: AppMode;
@@ -41,104 +13,65 @@ interface BottomNavProps {
 }
 
 /**
- * Thanh điều hướng dưới đáy kiểu ứng dụng ví (< lg):
- * - 5 vị trí cố định, nút giữa nổi tròn ≥ 56px (Quét QR ở Người dùng, Điều tra ở Chuyên viên).
- * - Nhãn tab luôn hiện rõ, vùng bấm ≥ 48px, chừa khoảng safe-area-inset-bottom.
+ * Thanh đáy (< lg), redesign 30/11: thanh liền mép theo giao diện (tối: nền đen icon trắng; sáng: ngược lại),
+ * icon không chữ (chữ hiện khi bật Dễ đọc), icon đang chọn đậm + nảy, nút giữa tròn đảo màu.
+ * Vùng bấm ≥ 48px, chừa safe-area-inset-bottom.
  */
 export function BottomNav({ mode, pathname, onOpenQr }: BottomNavProps) {
   const tabs = tabsForMode(mode);
+  const label = 'hidden whitespace-nowrap text-[11px] font-semibold leading-none [.fs-easy-read_&]:block';
 
   return (
     <nav
       aria-label={mode === 'specialist' ? 'Điều hướng chuyên viên' : 'Điều hướng chính'}
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--fs-border-pale)] bg-[var(--fs-surface)] lg:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-[var(--fs-border-pale)] bg-[var(--fs-canvas)] lg:hidden"
     >
-      <div className="mx-auto grid max-w-[640px] grid-cols-5 items-end px-1 pb-1.5 pt-1">
+      <div className="mx-auto grid h-[60px] max-w-[640px] grid-cols-5 items-center px-2 [.fs-easy-read_&]:h-[68px]">
         {tabs.map((tab, index) => {
           const Icon = ICON_MAP[tab.icon];
           const active = isTabActive(pathname, tab);
+          const center = index === 2;
 
-          if (tab.action === 'qr') {
-            return (
-              <div key={tab.href} className="flex flex-col items-center">
-                <button
-                  type="button"
-                  onClick={onOpenQr}
-                  aria-label={tab.label}
-                  className="pressable zen-focus group flex min-h-[56px] w-full flex-col items-center justify-end gap-1 pb-0.5 text-center"
-                >
-                  <span
-                    className="-mt-6 flex h-[58px] w-[58px] items-center justify-center rounded-full border-[3px] border-[var(--fs-brand)] bg-[var(--fs-carbon)] text-[var(--fs-brand)] shadow-[var(--fs-shadow-2)] transition-transform group-hover:scale-[1.03]"
-                    aria-hidden="true"
-                  >
-                    <Icon className="h-6 w-6" aria-hidden={true} />
-                  </span>
-                  <span className="whitespace-nowrap text-[11px] font-bold leading-none text-[var(--fs-ink-strong)]">
-                    {tab.label}
-                  </span>
-                </button>
-              </div>
+          if (center) {
+            const inner = (
+              <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--fs-ink-strong)] text-[var(--fs-canvas)] shadow-[var(--fs-shadow-2)] transition-transform duration-300 group-hover:scale-105 group-active:scale-90" aria-hidden="true">
+                <Icon className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden={true} />
+              </span>
             );
-          }
-
-          const isSpecialistCenter = mode === 'specialist' && index === 2;
-          const targetHref = tab.href;
-
-          if (isSpecialistCenter) {
-            return (
-              <div key={tab.href} className="flex flex-col items-center">
-                <Link
-                  href={targetHref}
-                  aria-label={tab.label}
-                  aria-current={active ? 'page' : undefined}
-                  className="pressable zen-focus group flex min-h-[56px] w-full flex-col items-center justify-end gap-1 pb-0.5 text-center"
-                >
-                  <span
-                    className={`-mt-6 flex h-[56px] w-[56px] items-center justify-center rounded-full border-[2.5px] shadow-[var(--fs-shadow-2)] transition-transform group-hover:scale-[1.03] ${
-                      active
-                        ? 'border-[var(--fs-brand)] bg-[var(--fs-surface-elevated)] text-[var(--fs-brand)]'
-                        : 'border-[var(--fs-uv)] bg-[var(--fs-surface-elevated)] text-[var(--fs-uv-ink)]'
-                    }`}
-                    aria-hidden="true"
-                  >
-                    <Icon className="h-6 w-6" aria-hidden={true} />
-                  </span>
-                  <span
-                    className={`whitespace-nowrap text-[11px] leading-none ${
-                      active ? 'font-bold text-[var(--fs-ink-strong)]' : 'font-semibold text-[var(--fs-ink-muted)]'
-                    }`}
-                  >
-                    {tab.label}
-                  </span>
-                </Link>
-              </div>
+            const cls = 'pressable zen-focus group flex min-h-[48px] flex-col items-center justify-center gap-1 text-[var(--fs-ink-strong)]';
+            return tab.action === 'qr' ? (
+              <button key={tab.href} type="button" onClick={(e) => { haptic(12); onOpenQr(e); }} aria-label={tab.label} className={cls}>
+                {inner}
+                <span className={label}>{tab.label}</span>
+              </button>
+            ) : (
+              <Link key={tab.href} href={tab.href} onClick={() => haptic(8)} aria-label={tab.label} aria-current={active ? 'page' : undefined} className={cls}>
+                {inner}
+                <span className={label}>{tab.label}</span>
+              </Link>
             );
           }
 
           return (
             <Link
               key={tab.href}
-              href={targetHref}
+              href={tab.href}
+              onClick={() => haptic(8)}
               aria-label={tab.label}
               aria-current={active ? 'page' : undefined}
-              className={`pressable zen-focus flex min-h-[52px] flex-col items-center justify-center gap-1 rounded-[var(--fs-radius-control)] px-0.5 py-1 text-center ${
-                active ? 'text-[var(--fs-ink-strong)]' : 'text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]'
+              className={`pressable zen-focus flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-[var(--fs-radius-control)] transition-opacity ${
+                active ? 'text-[var(--fs-ink-strong)] opacity-100' : 'text-[var(--fs-ink-strong)] opacity-[0.55] hover:opacity-90'
               }`}
             >
-              <span
-                className={`flex h-7 w-10 items-center justify-center rounded-lg border transition-colors ${
-                  active
-                    ? 'border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] text-[var(--fs-brand-ink)]'
-                    : 'border-transparent bg-transparent'
-                }`}
-                aria-hidden="true"
-              >
-                <Icon className="h-[19px] w-[19px]" aria-hidden={true} />
-              </span>
-              <span className={`whitespace-nowrap text-[11px] leading-none ${active ? 'font-bold' : 'font-medium'}`}>
-                {tab.label}
-              </span>
+              <Icon
+                key={active ? 'on' : 'off'}
+                className={`h-[25px] w-[25px] ${active ? 'fs-pop' : ''}`}
+                strokeWidth={active ? 2.6 : 2}
+                fill={active && (tab.icon === 'home' || tab.icon === 'user') ? 'currentColor' : 'none'}
+                aria-hidden={true}
+              />
+              <span className={label}>{tab.label}</span>
             </Link>
           );
         })}

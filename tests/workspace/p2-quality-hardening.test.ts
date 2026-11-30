@@ -193,7 +193,8 @@ describe('Codex Independent Review — P2 #6-#14 Quality & Integrity Fixes', () 
       path.join(process.cwd(), 'src/components/shared/BottomNav.tsx'),
       'utf8',
     );
-    expect(shellSrc).toContain('flex-wrap');
+    // Thanh trên 1 hàng: 48px · logo co giãn · 48px — không thể tràn ngang ở 390px.
+    expect(shellSrc).toContain('grid-cols-[48px_1fr_48px]');
     expect(shellSrc).not.toContain('xs:inline');
     expect(bottomNavSrc).not.toContain('xs:inline');
     expect(bottomNavSrc).toContain('aria-label={tab.label}');

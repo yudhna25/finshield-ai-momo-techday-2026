@@ -1,7 +1,11 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { BrandLogo } from './BrandLogo';
+import { haptic, prefersReducedMotion } from './motion';
 import { MODE_LABELS, type AppMode } from './nav-config';
 
 interface ModeSwitchProps {
@@ -13,8 +17,30 @@ interface ModeSwitchProps {
  * Sang Chuyên viên mở `/ops` (nếu chưa có cookie phiên, cổng passcode hiện ngay);
  * về Người dùng mở `/` không cần passcode.
  * Vùng chạm giữ 48px dưới lg (I8) nhưng phần nhìn thấy chỉ là rãnh 34px để thanh trên gọn.
+ * (f) Chuyển chế độ: lớp phủ toàn màn hình, logo "Nếp lật" gập như lật trang rồi mới chuyển trang.
  */
 export function ModeSwitch({ mode }: ModeSwitchProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [switching, setSwitching] = useState<AppMode | null>(null);
+
+  useEffect(() => {
+    if (!switching) return;
+    const t = window.setTimeout(() => setSwitching(null), 2500); // an toàn nếu điều hướng bị chặn
+    return () => window.clearTimeout(t);
+  }, [switching]);
+  useEffect(() => {
+    const t = window.setTimeout(() => setSwitching(null), 260);
+    return () => window.clearTimeout(t);
+  }, [pathname]);
+
+  const go = (e: React.MouseEvent, key: AppMode, href: string) => {
+    if (key === mode || prefersReducedMotion()) return;
+    e.preventDefault();
+    haptic([10, 50, 18]);
+    setSwitching(key);
+    window.setTimeout(() => router.push(href), 480);
+  };
   const items: Array<{ href: string; key: AppMode }> = [
     { href: '/', key: 'user' },
     { href: '/ops', key: 'specialist' },
@@ -33,6 +59,7 @@ export function ModeSwitch({ mode }: ModeSwitchProps) {
             key={key}
             href={href}
             aria-current={active ? 'true' : undefined}
+            onClick={(e) => go(e, key, href)}
             className="pressable zen-focus group relative inline-flex min-h-[48px] items-center justify-center rounded-full px-[3px] lg:min-h-[38px]"
           >
             <span
@@ -47,6 +74,13 @@ export function ModeSwitch({ mode }: ModeSwitchProps) {
           </Link>
         );
       })}
+      {switching && typeof document !== 'undefined' && createPortal(
+        <div role="status" className="fs-mode-overlay fixed inset-0 z-[200] flex flex-col items-center justify-center gap-5 bg-[var(--fs-canvas)] text-[var(--fs-ink-strong)]">
+          <BrandLogo symbolOnly loading className="h-16 w-16" />
+          <p className="fs-rise text-base font-semibold">Đang chuyển sang chế độ {MODE_LABELS[switching]}…</p>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 }

@@ -150,3 +150,17 @@ describe('in-memory CommunityRepo', () => {
     expect(await repo.getSummary(post.id)).toEqual(refreshed);
   });
 });
+
+describe('shared domain errors across route bundles (409 not 500)', () => {
+  it('recognises an error thrown by another bundle copy of the class by name', async () => {
+    // Giả lập lớp lỗi bị nhân bản ở bundle khác: khác danh tính lớp, cùng `name`.
+    class ForeignDuplicate extends Error { constructor() { super('dup'); this.name = 'DuplicateReportError'; } }
+    const foreign = new ForeignDuplicate();
+    const { DuplicateReportError: Dup, PostNotPublicError } = await import('@/shared/db-interfaces');
+    expect(foreign instanceof Dup).toBe(true);
+    expect(new Dup() instanceof Dup).toBe(true);
+    expect(new Dup().name).toBe('DuplicateReportError');
+    expect(foreign instanceof PostNotPublicError).toBe(false);
+    expect(new Error('x') instanceof Dup).toBe(false);
+  });
+});

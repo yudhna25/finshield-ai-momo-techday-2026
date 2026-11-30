@@ -25,7 +25,7 @@ export function CommentList({ comments }: CommentListProps) {
   return (
     <ol className="grid grid-cols-1 gap-3">
       {comments.map((comment) => (
-        <li key={comment.id} className="rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-4">
+        <li key={comment.id} className="fs-rise rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-4">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-base font-semibold text-[var(--fs-ink-muted)]">Khách</span>
             {comment.createdAt && (

@@ -1,5 +1,6 @@
 'use client';
 
+import { haptic } from '@/components/shared/motion';
 import React, { useId, useState } from 'react';
 import {
   ChevronDown,
@@ -126,6 +127,12 @@ export function UniversalShieldBox({
           }
         }}
         onPaste={(e) => {
+          // Hiệu ứng: ô nhập loé viền + rung nhẹ khi dán.
+          const box = e.currentTarget;
+          box.classList.remove('fs-paste-flash');
+          void box.offsetWidth;
+          box.classList.add('fs-paste-flash');
+          haptic(10);
           const file = Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/'));
           if (file && !isLoading) {
             e.preventDefault();

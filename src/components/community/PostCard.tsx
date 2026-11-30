@@ -1,9 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
-import { MessageSquare, ThumbsUp } from 'lucide-react';
+import { BadgeCheck, Bookmark, Check, Hand, MessageCircle, Send } from 'lucide-react';
 import { plainTypology } from '@/components/shared/plain-copy';
+import { BURST_VECTORS, haptic } from '@/components/shared/motion';
 import { SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
 import type { CommunityFeedPost } from './community-client';
 import {
@@ -15,19 +16,22 @@ import {
   STATUS_LABEL,
 } from './community-copy';
 
-function formatPostTime(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+/** "3 giờ", "2 ngày" như Threads; quá 7 ngày thì ghi ngày. */
+export function formatRelative(iso: string, now = Date.now()): string {
+  const t = new Date(iso).getTime();
+  if (Number.isNaN(t)) return '';
+  const s = Math.max(0, Math.round((now - t) / 1000));
+  if (s < 60) return 'vừa xong';
+  if (s < 3600) return `${Math.floor(s / 60)} phút`;
+  if (s < 86400) return `${Math.floor(s / 3600)} giờ`;
+  if (s < 7 * 86400) return `${Math.floor(s / 86400)} ngày`;
+  return new Date(t).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
 }
 
-const STATUS_CHIP_CLASS: Record<string, string> = {
-  UNVERIFIED: 'border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] text-[var(--fs-warn-ink)]',
-  VERIFIED: 'border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]',
-  PENDING_REVIEW: 'border-[var(--fs-border-strong)] bg-[var(--fs-surface-subtle)] text-[var(--fs-ink-muted)]',
-  REJECTED: 'border-[var(--fs-danger-border,var(--fs-warn-border))] text-[var(--fs-danger,var(--fs-warn-ink))]',
-  HIDDEN: 'border-[var(--fs-border-strong)] text-[var(--fs-ink-muted)]',
-};
+const SAVED_KEY = 'finshield.savedPosts.v1';
+function readSaved(): Set<string> {
+  try { return new Set(JSON.parse(window.localStorage.getItem(SAVED_KEY) ?? '[]') as string[]); } catch { return new Set(); }
+}
 
 export interface PostCardProps {
   post: CommunityFeedPost;
@@ -39,96 +43,136 @@ export interface PostCardProps {
   /** Bài của chính máy này đang chờ duyệt — hiện ghi chú riêng. */
   ownPending?: boolean;
   detail?: boolean;
+  /** Thứ tự trong bảng tin, để bài hiện lần lượt. */
+  index?: number;
 }
 
-export function PostCard({ post, agreed, agreeing = false, onAgree, ownPending = false, detail = false }: PostCardProps) {
+/** Thẻ bài kiểu Threads (redesign 30/11): avatar ẩn danh · ✓ xác minh · chữ phụ xám · hàng nút có hiệu ứng. */
+export function PostCard({ post, agreed, agreeing = false, onAgree, ownPending = false, detail = false, index = 0 }: PostCardProps) {
   const typologyLabel = plainTypology(SCAM_TYPOLOGY_LABELS_VI[post.typology]);
   const Heading = detail ? 'h1' : 'h3';
   const publicPost = post.status === 'UNVERIFIED' || post.status === 'VERIFIED';
+  const verified = post.status === 'VERIFIED';
+  const author = post.isSeed ? 'FinShield' : 'Người dùng ẩn danh';
+  const [burst, setBurst] = useState(0);
+  const [saved, setSaved] = useState(false);
+  const [shared, setShared] = useState(false);
+
+  React.useEffect(() => { setSaved(readSaved().has(post.id)); }, [post.id]);
+
+  const agree = () => {
+    if (!onAgree || agreed || agreeing || ownPending) return;
+    haptic([12, 30, 12]);
+    setBurst((n) => n + 1);
+    onAgree();
+  };
+  const toggleSave = () => {
+    haptic(8);
+    const next = readSaved();
+    if (next.has(post.id)) next.delete(post.id); else next.add(post.id);
+    try { window.localStorage.setItem(SAVED_KEY, JSON.stringify([...next])); } catch { /* bộ nhớ bị chặn */ }
+    setSaved(next.has(post.id));
+  };
+  const share = async () => {
+    haptic(8);
+    const url = `${window.location.origin}/bai/${post.id}`;
+    try {
+      if (navigator.share) await navigator.share({ title: post.title, url });
+      else await navigator.clipboard.writeText(url);
+      setShared(true);
+      window.setTimeout(() => setShared(false), 1600);
+    } catch { /* người dùng huỷ chia sẻ */ }
+  };
+
+  const action = 'pressable zen-focus group relative inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-2.5 text-[0.9375rem] text-[var(--fs-ink-base)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]';
+
   return (
-    <article data-post-id={post.id} className="zen-card min-w-0 p-4 [overflow-wrap:anywhere] sm:p-5">
-      <div className="flex flex-wrap items-center gap-2">
-        <span
-          className={`inline-flex min-h-[32px] items-center rounded-full border px-3 text-[13px] font-semibold ${STATUS_CHIP_CLASS[post.status] ?? STATUS_CHIP_CLASS.UNVERIFIED}`}
-        >
-          {STATUS_LABEL[post.status]}
-        </span>
-        {post.isSeed && (
-          <span className="inline-flex min-h-[32px] items-center rounded-full border border-[var(--fs-border-strong)] px-3 text-[13px] font-semibold text-[var(--fs-ink-muted)]">
-            {SEED_LABEL}
-          </span>
-        )}
-        <span className="text-[13.5px] font-medium text-[var(--fs-ink-muted)]">{typologyLabel}</span>
-        {post.createdAt && (
-          <time dateTime={post.createdAt} className="ml-auto text-[13px] text-[var(--fs-ink-muted)]">
-            {formatPostTime(post.createdAt)}
-          </time>
-        )}
-      </div>
+    <article
+      data-post-id={post.id}
+      className={`fs-rise flex min-w-0 gap-3 border-b border-[var(--fs-border-pale)] px-4 py-4 [overflow-wrap:anywhere] ${detail ? '' : 'transition-colors hover:bg-[var(--fs-neutral-soft)]'}`}
+      style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
+    >
+      <span aria-hidden="true" className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[0.9375rem] font-bold ${post.isSeed ? 'bg-[var(--fs-ink-strong)] text-[var(--fs-canvas)]' : 'bg-[var(--fs-surface-elevated)] text-[var(--fs-ink-strong)]'}`}>
+        {post.isSeed ? 'F' : typologyLabel.trim().charAt(0).toUpperCase() || '?'}
+      </span>
 
-      <Heading className="fs-heading mt-3 text-[1.125rem] leading-snug text-[var(--fs-ink-strong)]">
-        {detail ? post.title : <Link href={`/bai/${post.id}`} className="zen-focus inline-flex min-h-[48px] items-center hover:underline hover:underline-offset-4">
-          {post.title}
-        </Link>}
-      </Heading>
-      <p className="mt-2 whitespace-pre-line text-base leading-relaxed text-[var(--fs-ink-base)]">
-        {!detail && post.body.length > 240 ? `${post.body.slice(0, 240)}…` : post.body}
-      </p>
-
-      {(post.maskedAccount || post.domainNormalized) && (
-        <div className="mt-3 grid gap-1 text-base text-[var(--fs-ink-muted)]">
-          {post.maskedAccount && (
-            <span>
-              Số tài khoản nhận tiền: <span className="font-mono">{post.maskedAccount}</span>
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.9375rem]">
+          <span className="font-bold text-[var(--fs-ink-strong)]">{author}</span>
+          {verified && (
+            <span className="inline-flex items-center gap-1 text-[var(--fs-ink-strong)]" title={STATUS_LABEL.VERIFIED}>
+              <BadgeCheck className="h-[17px] w-[17px]" fill="currentColor" stroke="var(--fs-canvas)" aria-hidden="true" />
+              <span className="sr-only">{STATUS_LABEL.VERIFIED}</span>
             </span>
           )}
-          {post.domainNormalized && (
-            <span>
-              Trang web: <span className="font-mono">{post.domainNormalized}</span>
-            </span>
+          {post.createdAt && (
+            <time dateTime={post.createdAt} className="text-[var(--fs-ink-subtle)]">{formatRelative(post.createdAt)}</time>
           )}
         </div>
-      )}
-
-      {ownPending && (
-        <p className="mt-3 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3 text-base text-[var(--fs-ink-muted)]">
-          {PENDING_NOTE}
+        <p className="text-[0.8125rem] text-[var(--fs-ink-subtle)]">
+          {post.isSeed && <>{SEED_LABEL} · </>}
+          {typologyLabel}
+          {!publicPost && <> · {STATUS_LABEL[post.status]}</>}
+          {post.status === 'UNVERIFIED' && <> · {STATUS_LABEL.UNVERIFIED}</>}
         </p>
-      )}
 
-      {post.status === 'REJECTED' && post.rejectReason && (
-        <p className="mt-3 text-base text-[var(--fs-ink-muted)]">Lý do: {REJECT_REASON_LABEL[post.rejectReason]}</p>
-      )}
+        <Heading className="mt-1.5 text-base font-semibold leading-snug text-[var(--fs-ink-strong)]">
+          {detail ? post.title : <Link href={`/bai/${post.id}`} className="zen-focus hover:underline hover:underline-offset-4">{post.title}</Link>}
+        </Heading>
+        <p className="mt-1 whitespace-pre-line text-[0.9375rem] leading-relaxed text-[var(--fs-ink-base)]">
+          {!detail && post.body.length > 240 ? `${post.body.slice(0, 240)}…` : post.body}
+        </p>
 
-      <div className="mt-4 flex flex-wrap items-center gap-2">
-        {onAgree && publicPost && (
-          <button
-            type="button"
-            onClick={onAgree}
-            disabled={agreed || agreeing || ownPending}
-            aria-pressed={agreed}
-            aria-label={agreed ? AGREED_LABEL : `${AGREE_LABEL} — ${post.reportCount} lượt`}
-            className={`pressable zen-focus inline-flex min-h-[48px] items-center gap-2 rounded-[var(--fs-radius-control)] border px-4 text-base font-semibold disabled:opacity-60 ${
-              agreed
-                ? 'border-[var(--fs-border-active)] bg-[var(--fs-uv-soft)] text-[var(--fs-uv-ink)]'
-                : 'border-[var(--fs-border-strong)] bg-[var(--fs-surface)] text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)]'
-            }`}
-          >
-            <ThumbsUp className="h-[18px] w-[18px]" aria-hidden="true" />
-            <span>{agreed ? AGREED_LABEL : AGREE_LABEL}</span>
-            <span className="font-mono text-[14px]">{post.reportCount}</span>
-          </button>
+        {(post.maskedAccount || post.domainNormalized) && (
+          <div className="mt-3 grid gap-1 rounded-[var(--fs-radius-card-sm)] border border-[var(--fs-border-subtle)] px-3 py-2.5 text-[0.875rem] text-[var(--fs-ink-muted)]">
+            {post.maskedAccount && <span>Số tài khoản nhận tiền: <span className="font-mono text-[var(--fs-ink-strong)]">{post.maskedAccount}</span></span>}
+            {post.domainNormalized && <span>Trang web: <span className="font-mono text-[var(--fs-ink-strong)]">{post.domainNormalized}</span></span>}
+          </div>
         )}
-        <Link
-          href={detail ? '#binh-luan' : `/bai/${post.id}`}
-          className="zen-focus inline-flex min-h-[48px] items-center gap-2 rounded-[var(--fs-radius-control)] px-3 text-base font-medium text-[var(--fs-brand-ink)] hover:underline hover:underline-offset-4"
-        >
-          <MessageSquare className="h-[18px] w-[18px]" aria-hidden="true" />
-          <span>Bình luận</span>
-          <span className="font-mono text-[14px]">{post.commentCount}</span>
-        </Link>
+
+        {ownPending && (
+          <p className="mt-3 rounded-[var(--fs-radius-card-sm)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3 text-[0.9375rem] text-[var(--fs-ink-muted)]">{PENDING_NOTE}</p>
+        )}
+        {post.status === 'REJECTED' && post.rejectReason && (
+          <p className="mt-3 text-[0.9375rem] text-[var(--fs-ink-muted)]">Lý do: {REJECT_REASON_LABEL[post.rejectReason]}</p>
+        )}
+
+        <div className="-ml-2.5 mt-2 flex flex-wrap items-center gap-1">
+          {onAgree && publicPost && (
+            <button
+              type="button"
+              onClick={agree}
+              disabled={agreeing || ownPending}
+              aria-pressed={agreed}
+              aria-label={agreed ? `${AGREED_LABEL} — ${post.reportCount} lượt` : `${AGREE_LABEL} — ${post.reportCount} lượt`}
+              className={`${action} ${agreed ? 'font-bold text-[var(--fs-ink-strong)]' : ''} disabled:opacity-60`}
+            >
+              <span className={`relative -m-1 inline-flex rounded-full p-1 transition-colors ${agreed ? 'bg-[var(--fs-neutral-soft-hover)]' : ''}`}>
+                {/* Không tô đặc: icon Hand vẽ bằng nét, tô đặc sẽ lấp khe ngón thành "nắm đấm". */}
+                <Hand key={burst} className={`h-[20px] w-[20px] ${burst ? 'fs-pop' : ''}`} strokeWidth={agreed ? 2.6 : 2} aria-hidden="true" />
+                {burst > 0 && BURST_VECTORS.map(([dx, dy], i) => (
+                  <span key={`${burst}-${i}`} className="fs-burst-dot" style={{ ['--dx' as string]: `${dx}px`, ['--dy' as string]: `${dy}px` } as React.CSSProperties} />
+                ))}
+              </span>
+              <span key={post.reportCount} className="fs-count-up font-mono text-[0.875rem]">{post.reportCount}</span>
+              <span className="sr-only">{agreed ? AGREED_LABEL : AGREE_LABEL}</span>
+            </button>
+          )}
+          <Link href={detail ? '#binh-luan' : `/bai/${post.id}#binh-luan`} aria-label={`Bình luận — ${post.commentCount}`} className={action}>
+            <MessageCircle className="h-[20px] w-[20px] transition-transform group-hover:-rotate-6" aria-hidden="true" />
+            <span className="font-mono text-[0.875rem]">{post.commentCount}</span>
+          </Link>
+          {publicPost && (
+            <button type="button" onClick={() => void share()} aria-label={shared ? 'Đã sao chép liên kết' : 'Chia sẻ bài này'} className={action}>
+              {shared ? <Check className="h-[20px] w-[20px] fs-pop" aria-hidden="true" /> : <Send className="h-[19px] w-[19px] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />}
+            </button>
+          )}
+          <button type="button" onClick={toggleSave} aria-pressed={saved} aria-label={saved ? 'Bỏ lưu bài' : 'Lưu bài'} className={action}>
+            <Bookmark key={saved ? 'on' : 'off'} className={`h-[19px] w-[19px] ${saved ? 'fs-pop' : ''}`} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+          </button>
+        </div>
+        {!onAgree && <p className="mt-1 text-[0.875rem] text-[var(--fs-ink-muted)]">{post.reportCount} lượt đồng tình</p>}
       </div>
-      {!onAgree && <p className="mt-2 text-base text-[var(--fs-ink-muted)]">{post.reportCount} lượt đồng tình</p>}
     </article>
   );
 }

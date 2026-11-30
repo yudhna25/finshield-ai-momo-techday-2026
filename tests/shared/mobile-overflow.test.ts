@@ -9,7 +9,7 @@ describe('Mobile overflow & compact controls (UI fix 30/11)', () => {
   it('single-column grids use minmax(0,1fr) so a long nowrap QR payload or URL cannot widen the page', () => {
     // `grid` without a template sizes its auto column to min-content; on iOS this widened the layout to 540px.
     expect(read('src/components/consumer/UniversalShieldBox.tsx')).toContain('grid grid-cols-1 gap-3');
-    expect(read('src/components/community/FeedList.tsx')).toContain('grid grid-cols-1 gap-3');
+    expect(read('src/components/community/FeedList.tsx')).toContain('grid grid-cols-1');
     expect(read('src/components/community/CommentList.tsx')).toContain('grid grid-cols-1 gap-3');
   });
 
@@ -17,11 +17,14 @@ describe('Mobile overflow & compact controls (UI fix 30/11)', () => {
     expect(read('src/app/globals.css')).toMatch(/body\s*\{[^}]*overflow-wrap:\s*break-word/);
   });
 
-  it('assistant FAB is a 48px round button below lg, label only from lg', () => {
+  it('assistant opens from the 48px top-bar button below lg; the floating button exists only from lg', () => {
     const fab = read('src/components/assistant/AssistantFab.tsx');
     expect(fab).not.toContain('min-h-[56px]');
-    expect(fab).toContain('h-12 w-12');
-    expect(fab).toContain('hidden lg:inline');
+    expect(fab).toContain('lg:inline-flex');
+    expect(fab).toContain('ASSISTANT_OPEN_EVENT');
+    const shell = read('src/components/shared/AppShell.tsx');
+    expect(shell).toContain('aria-label="Mở Trợ lý AI"');
+    expect(shell).toContain('h-12 w-12');
   });
 
   it('mode switch shows a 34px track while keeping the 48px hit area', () => {

@@ -1,5 +1,7 @@
 'use client';
 
+import { haptic } from '@/components/shared/motion';
+import { toast } from '@/components/shared/Toaster';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -96,6 +98,8 @@ export default function PostDetailPage() {
       await thread.run(() => addComment(postId, { body: text }));
       if (!thread.isCurrent(id)) return;
       setCommentText((current) => current.trim() === text ? '' : current);
+      haptic(12);
+      toast('Đã gửi bình luận');
       await reload();
     } catch (err) {
       if (thread.isCurrent(id)) setCommentError(err instanceof Error ? err.message : 'Chưa gửi được bình luận. Vui lòng thử lại.');

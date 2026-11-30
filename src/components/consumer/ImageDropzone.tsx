@@ -139,7 +139,7 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
           <img
             src={image.imageBase64}
             alt="Ảnh bạn đã chọn"
-            className="h-14 w-14 shrink-0 rounded-xl object-cover ring-1 ring-[var(--fs-border-pale)]"
+            className="fs-pop h-14 w-14 shrink-0 rounded-xl object-cover ring-1 ring-[var(--fs-border-pale)]"
           />
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">

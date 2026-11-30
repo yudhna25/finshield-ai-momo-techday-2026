@@ -411,8 +411,8 @@ describe('Task 5 Fix Round 1 — I8: >= 48px touch targets throughout BottomNav 
     // They stay min-h-[48px] below lg and only compact at lg:
     expect(modeSrc).toContain('min-h-[48px]');
     expect(modeSrc).toContain('lg:min-h-[38px]');
-    expect(shellSrc).toContain('min-h-[48px]');
-    expect(shellSrc).toContain('lg:min-h-[40px]');
+    // Thanh trên mới (redesign 30/11): nút ☰ và Trợ lý AI 48×48.
+    expect(shellSrc).toContain('h-12 w-12');
     expect(tourSrc).toContain('min-h-[48px]');
     expect(tourSrc).toContain('lg:min-h-[40px]');
   });

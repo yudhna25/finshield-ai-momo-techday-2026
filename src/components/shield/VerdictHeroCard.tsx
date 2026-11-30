@@ -61,8 +61,8 @@ const LAYER_TAG: Record<ForensicsSignal['layer'], { tag: string; name: string }>
 
 /** Thang chồng khối cùng dải màu với bàn soi (tối/sáng). */
 const STACK_RAMP = {
-  dark: [[0, '#3b2f9e'], [20, '#7b5cff'], [40, '#c6ff3d'], [70, '#e6ff8c'], [85, '#ff4040']],
-  light: [[0, '#b9aef3'], [20, '#7b67e8'], [40, '#7fb800'], [70, '#a6d400'], [85, '#d11f1f']],
+  dark: [[0, '#2e2e2e'], [20, '#6b6b6b'], [40, '#bdbdbd'], [70, '#f5f5f5'], [85, '#ff4040']],
+  light: [[0, '#cfcfcf'], [20, '#9a9a9a'], [40, '#5c5c5c'], [70, '#262626'], [85, '#d11f1f']],
 } as const;
 
 function formatVnd(amount: number) {
