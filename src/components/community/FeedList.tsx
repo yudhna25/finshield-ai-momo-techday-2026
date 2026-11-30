@@ -133,7 +133,7 @@ export function FeedList({ posts, loading, error, onCompose, onRetry, heldPost }
   }
 
   return (
-    <div ref={listRef} className="grid gap-3">
+    <div ref={listRef} className="grid grid-cols-1 gap-3">
       {agreeError && <p role="alert" className="text-base text-[var(--fs-ink-base)]">{agreeError}</p>}
       {heldPost && <PostCard post={heldPost} agreed={false} ownPending />}
       {items.map((post) => (

@@ -1,0 +1,87 @@
+# REPORT — Logo concept, hướng redesign, sửa 3 lỗi UI mobile
+
+- Thời gian (GMT+7): 30/11/2026 16:10. Người làm: Claude (Opus 5.5), vai PM + UX/UI Designer theo yêu cầu Team Lead (vẫn giữ Orchestrator).
+- Trạng thái: **sửa UI xong trên cây làm việc, CHƯA commit/deploy** (chờ Team Lead OK).
+
+## 1. Chuẩn bị kỹ năng (claude-code-setup)
+Đã có sẵn đủ: `logo-design`, `impeccable`, `ui-ux-pro-max`, `design-taste-frontend`, Playwright/Chrome DevTools MCP, trình duyệt tích hợp. Không cài thêm.
+
+## 2. Logo — 3 concept (dừng ở checkpoint, chưa làm full kit)
+Thư mục `deliverables/brand/logo/concepts/` (bản đen trắng, `concepts.png` là bảng tổng quan; lockup đang dùng `<text>` tạm, cần dựng chữ thành path khi chốt).
+- **A · Cột nổi (khuyến nghị):** khiên ghép từ 5 cột bằng chứng, một cột "bị sửa" nhô lên — trùng khẩu hiệu "Chỗ bị sửa sẽ tự nổi lên". Rủi ro: có thể bị đọc như sóng âm/mã vạch.
+- **B · Khối lạ:** 6 khối ghép chữ F, khối thứ 7 xoay lệch = chiêu lừa. Giữ được tinh thần lưới voxel hiện tại.
+- **C · Khung soi:** khung quét QR khép thành khiên, giữ một khối ở giữa. Rủi ro: dễ đọc thành "mặt robot".
+Đã render và tự xem ở 64/32/16 px; chưa kiểm tra nhãn hiệu.
+
+## 3. Hướng redesign
+`docs/design/REDESIGN_DIRECTIONS_20261130.md`: chẩn đoán 5 vấn đề, 3 hướng (Tinh gọn / Phòng soi UV / Ngân hàng điềm tĩnh), khuyến nghị Hướng 1 trước 03/12 + mượn khoảnh khắc của Hướng 2 cho màn kết quả/loader. Có nguồn tham khảo.
+
+## 4. Sửa lỗi UI (ảnh điện thoại thật)
+| Ảnh | Nguyên nhân gốc | Sửa |
+|---|---|---|
+| 2 — thêm ảnh ở Kiểm tra làm trang "nhảy sang desktop" | `<form class="grid">` không khai báo cột → cột `auto` rộng theo chuỗi QR `nowrap` (~390px) → layout 540px → iOS thu nhỏ cả trang | `grid-cols-1` (`minmax(0,1fr)`) ở `UniversalShieldBox`; cùng mẫu ở `FeedList`, `CommentList` |
+| 1 — tràn viền thẻ ở Tự vệ | email dài `tiepnhantogiactoipham@mps.gov.vn` không có điểm ngắt | `body { overflow-wrap: break-word }` trong `globals.css` |
+| 3 — nút chế độ & Trợ lý AI quá to | pill 48px; FAB 56px có chữ (~170px rộng) | ModeSwitch: rãnh nhìn thấy 34px, vùng chạm vẫn 48px (giữ quy tắc I8). FAB: tròn 48×48 chỉ biểu tượng dưới `lg`, có chữ từ `lg` |
+
+Kiểm chứng trên trình duyệt 375px: nạp 3 ảnh mẫu (QR, bill, chat) → `innerWidth` giữ 375 (trước: 540). Email: không sửa tràn 68px, có sửa vừa khít. FAB 48×48 mobile / 123×48 desktop; vùng chạm công tắc 94×48 và 98×48. Test: **89 file / 1092 test** (thêm `tests/shared/mobile-overflow.test.ts`), typecheck, build đạt; bộ đầy đủ 88 file/1088 test chạy tuần tự trước khi thêm file mới đều đạt.
+
+## 5. Chưa làm / chú ý
+- Chưa kiểm tra trên iPhone thật; chưa deploy.
+- Nút "Hướng dẫn 1/4" ở 375px chữ sát mép — chưa sửa (nằm trong Hướng 1).
+- Hàng nút thứ 2 (Dễ đọc/Hướng dẫn/Sáng-Tối) vẫn 48px theo QA-M1 — đề xuất gom vào menu ở Hướng 1.
+
+## 6. Logo vòng 2 (Team Lead: "tất cả đều tệ")
+Lý do vòng 1 hỏng: chỉ là khối chữ nhật ghép lại, không có đường cong hay chi tiết riêng, chữ phải dùng Arial Black thay font.
+Vòng 2 ở `deliverables/brand/logo/concepts/round2/` (`round2-board.png`): chữ Tektur 700/wdth 92 dựng thành path bằng fontTools (font OFL của app), có màu, nền tối/sáng, header điện thoại, favicon 16px.
+- **A · Khiên lệch:** khiên tách đôi, nửa phải lệch lên (đường nối bị sửa lộ ra).
+- **B · Khiên chữ F:** F khoét trong khiên, thanh giữa cắt rời và nhích lên.
+- **C · Dấu chấm nổi:** wordmark, dấu chấm chữ i thứ hai đổi màu và nổi lên; icon F + ô vuông.
+svg_audit 99–100/100. Vẫn chờ Team Lead chọn hoặc góp ý.
+
+## 7. Logo vòng 3 (Team Lead: "đại trà, AI slop, không có chất nghệ thuật")
+Nghiên cứu: Dribbble (`security logo mark` cũng toàn khiên/ổ khoá — vùng cần tránh; `guilloche logo`), Behance (nhận diện thương hiệu Việt: Bảo tàng Gốm cổ Sông Hương — mảnh gốm dựng từ nhịp nét song song + lớp nhiễu hạt; LOGOFOLIO dùng dấu tiếng Việt làm chi tiết), Pinterest (bắt đăng nhập, chỉ xem được lưới hoa văn guilloche phía sau). Rút ra: mẫu có nghệ thuật = chủ đề cụ thể có thật + nhịp nét lặp + dấu vết kỹ thuật thủ công + nhiều cách đọc.
+Hướng mới "Ngôn ngữ chống làm giả" — `deliverables/brand/logo/concepts/round3/` (`round3-board.png`, script tái tạo `gen_r3.py`):
+- **A · Ấn triện:** F và S gấp khúc theo lối cửu điệp triện trong khung dấu; tiến hoá từ lưới voxel 3×3. Rủi ro: chữ F nửa dưới gần giống P.
+- **B · Guilloche lệch nhịp:** hoa văn khắc trên tiền, một cung bị lệch. Rủi ro: bản 16px trông như bánh răng; bản lớn dùng nét (stroke) cần chuyển thành viền khi chốt.
+- **C · Ảnh ẩn:** chữ F chỉ hiện ra vì vạch lệch nửa nhịp (ảnh chìm trên tiền polymer). Dùng clipPath ở bản concept, cần làm phẳng khi chốt.
+Chữ đi kèm đổi sang Be Vietnam Pro SemiBold (dựng thành path). Chưa kiểm tra nhãn hiệu.
+
+## 8. Logo vòng 4 (sau khi hỏi gu Team Lead)
+Team Lead loại vòng 3 ("nghệ thuật nhưng xấu"). Đã hỏi lại: phong cách **tối giản, sang**; điểm xấu = hình cứng/thô, màu lime+đen, ý tưởng khó hiểu, chữ; **được đổi màu**; moodboard (`deliverables/brand/logo/moodboard/`) gần đúng → **kiểu Framer: nhìn ra chữ F, góc cạnh, nghệ thuật, độc đáo**; cho phép tải font (đã tải Inter + Manrope OFL từ github.com/google/fonts vào scratchpad).
+Vòng 4 ở `deliverables/brand/logo/concepts/round4/` (`round4-board.png`, tái tạo bằng `gen_r4.py <thư mục có Manrope-600.ttf>`), chữ Manrope SemiBold dựng thành path, thử 3 bảng màu (Mực đêm+Ngọc, Rêu sâu+Bạc hà, Chàm+Tím nhạt; có sắc đậm riêng cho nền sáng):
+- **A · Cờ F:** chữ F là lá cờ đuôi én; lá dưới màu nhấn = "gắn cờ" chiêu lừa.
+- **B · F khiên gấp:** ba mảng cắt 45°, thân nhọn như mũi khiên.
+- **C · F cắt ghép:** F đặc, một nhát cắt 30°, nửa trên trượt lệch.
+Đã loại ở bước phác: F nổi khối (giống cái hộp), F khung quét (góc khung đọc như khối lạc). svg_audit 99–100/100.
+
+## 9. Logo vòng 5 (Team Lead: vòng 4 "lộ chữ F quá, quay lại AI slop, muốn đúng kiểu Framer")
+Phân tích Framer (library `framer.svg`): lưới 2×3 ô 128, chỉ ô vuông + nửa ô 45°, mảng chung đỉnh, không khe → một dải gấp; F là cách đọc thứ hai. Dựng `round5/grid_mark.py` theo cùng ngữ pháp, phác 12 biến thể (`explore.png`), loại các mẫu lộ F/T, quá giống Framer hoặc rối.
+Vòng 5 ở `deliverables/brand/logo/concepts/round5/` (`round5-board.png`): **Nếp lật** `["b##","#B.","b.."]`, **Băng gấp** `["###","#A.","b.."]`, **Cánh gấp** `["d##","#C.","b.."]` (chữ hoa = mảng màu nhấn). Rủi ro: cùng ngữ pháp với Framer nên cần shelf test và tra nhãn hiệu trước khi chốt.
+
+## 10. Nếp lật v2 (Team Lead: "đúng ý hơn nhưng giống Framer, rủi ro có thật")
+Shelf test (`round5/refine/shelf.png`): Nếp lật v1 khi làm mờ gần trùng Framer. Nguyên nhân: toàn đường chéo "\\", vát trái thanh trên và đuôi tam giác dưới trái giống hai chữ ký của Framer, cùng phẳng một màu.
+Sửa (`round5/refine/shelf2.png` → `round5/nep-lat-v2/`, bảng `nep-lat-v2-board.png`): lưới 3×4, thân `(0,0)(3,0)(2,1)(1,1)(1,3)(0,4)`, mảng lật `(1,1)(2,1)(1,2)` tách bằng khe gấp 0,08 ô; ba đường chéo "/" song song; mảng lật màu nhấn = mặt sau tờ giấy. Bản 16–24px bỏ khe (`symbol-small.svg`). svg_audit 100/100. Khi làm mờ khác rõ Framer. Chưa tra nhãn hiệu; mảng lật hơi nhỏ trong lockup ngang.
+
+## 11. Nếp lật v3 (Team Lead: "mảng lật to, rõ hơn" + "thêm chất riêng")
+`round5/nep-lat-v3/` (bảng `nep-lat-v3-board.png`, so sánh phương án `v3-compare.png`): mảng lật phóng lên 2×2 ô `(1,1)(3,1)(1,3)`, cạnh huyền thẳng hàng với mũi chân thành một đường chéo liền; chỗ khuyết ở đầu thanh trên cho thấy góc giấy vừa lật. Bản màu: mảng lật chia hai sắc theo đường trung tuyến (origami); bản một màu: khe gấp 0,07 ô; bản 16–24px bỏ khe (`final-small.svg`). Loại phương án "nhấc lên" (làm gãy đường chéo liền). svg_audit 100/100; làm mờ vẫn khác Framer. Chờ Team Lead chốt để làm full kit.
+
+## 12. Vòng 6 (Team Lead: v3 "quá đơn điệu, đang gò bó vào chữ F"; muốn cách Framer cách điệu chữ, không phải chữ F giống Framer)
+Đã lấy ý kiến qua bảng 8 biến thể (`round5/v3-matrix.png`): giữ độ dày v3, sắc và cao, origami đảo sắc; nhưng điều cốt lõi là mở hướng. Phân tích logo chữ cái mẫu mực trong thư viện (Zendesk, Dashlane, Gatsby, Kotlin): ghép 2–4 hình khác loại trên lưới, có đối lập cong–sắc.
+`round6/` (`prim.py` = DSL ô vuông/tam giác/cung phần tư/bán nguyệt; khám phá 16 mẫu `explore.png`; bảng `round6-board.png`): **Chim canh gác** (đầu chim nhìn phải + mắt, F ẩn), **S hai cánh** (S từ hai cung), **Khiên buồm** (nửa khiên + buồm cong), **F cong**. Bản một màu còn đường nối mảnh giữa các ô — sẽ gộp đa giác khi chốt.
+
+## 13. Vòng 7 — khiên làm từ chữ F (ý tưởng của Team Lead: "khiên từ chữ F như Khiên buồm nhưng không có buồm, có chất Framer")
+`round7/` (`shield_f.py`, khám phá `explore.png`, bảng `round7-board.png`): nửa trái = thân F chạy xuống mũi khiên; nửa phải = hai thanh F, đầu thanh theo đường viền khiên; khe + khoảng khuyết = phần rỗng của F, mắt tự nối thành khiên (closure). Giữ 4: **Khe xiên**, **Sống khiên** (nửa trái hai mặt), **Đáy cong**, **Đáy cong + sống**. Loại v4 (lỗi hình mảnh), v6 (mất mũi khiên), v1 (trơn). Làm mờ khác Framer. Bản một màu của các bản "sống" còn đường nối mảnh giữa hai mặt — gộp khi chốt.
+
+## 14. Khiên chữ F · 2 mảnh (Team Lead chọn Khe xiên + Sống khiên, muốn tách 2 phần như Framer)
+`round7/two/` (`two_part.py`, khám phá `two-explore.png`, bảng `two-board.png`): **Khe xiên · 2 mảnh** (`x2-khe-mo`: khe mở dần sang phải, hai mảnh chỉ chạm ở mép trái) và **Sống khiên · 2 mảnh** (`s2-song-mo`: mặt sáng gồm hai thanh F + mặt tối, chạm ở đỉnh, khe gấp mở về mũi khiên). Mỗi bản có phối Ngọc và Xanh thép, icon 72/32/16, logo ngang nền tối/sáng. Loại x1 (khe song song, tĩnh) và s1 (khe đều). Làm mờ vẫn khác Framer.
+
+## 15. Trên–dưới như Framer (Team Lead: bản 2 mảnh ở mục 14 "siêu tệ"; ý đúng = Framer chia trên/dưới, mình đang 3 mảnh trái + 2 phải; muốn trên–dưới nhưng vẫn có trái–phải, tối đa 2–3 mảnh)
+Bỏ `round7/two/`. Lần 1 (`tb-explore.png`): nắp trên dày dạng nêm làm thân ngắn, mất dáng khiên → loại. Lần 2 (`tb-explore2.png` → `tb-board.png`, hình học trong `tb/variants-v.json`): nắp trên mỏng, mặt dưới gãy chữ V (trái nghiêng xuống, phải là khe xiên cũ), thân trái gần cao như gốc. Ba bản: **Khe xiên · 3 mảnh** (nắp / thân / thanh giữa), **Khe xiên · 2 mảnh** (nắp / thân + thanh giữa liền), **Sống khiên · 3 mảnh** (nắp / mặt sáng / mặt tối). Làm mờ khác Framer.
+
+## 16. CHỐT logo "Nếp lật" (Team Lead tự chỉnh từ Nếp lật v1: cắt chéo góc trên phải) — kit + thay trong app
+- Chọn: bản A (cắt góc, không viền); màu **đen trắng kiểu X/Grok**; làm kit + thay logo trong app.
+- Hình học: 2 mảnh trên lưới 3×3 chạm nhau ở (1,1): `PIECE_A=(0,0)(2,0)(3,1)(2,1)(2,2)(1,1)`, `PIECE_B=(0,1)(1,1)(1,3)(0,2)`. Chữ Manrope Bold (OFL) −3% tracking, dựng path.
+- Kit `deliverables/brand/logo/final/`: `build_logo.py` (tái tạo), masters `finshield-symbol/horizontal/stacked.svg`, `finshield-icon-tile.svg`, `finshield-icon-bleed.svg`; biến thể `symbol/`, `horizontal/`, `stacked/`; bộ web `web/` (favicon.ico/svg, 16/32/48/180/192/512, maskable, webmanifest, head-snippet); `brand-board.png`; `README.md` (quy tắc dùng). Lưu ý: `export_variants.py` ép màu nguồn favicon thành trắng nên apple-touch/icon/maskable được render riêng từ `finshield-icon-bleed.svg`.
+- App: `src/components/shared/BrandLogo.tsx` viết lại (SVG một màu `currentColor`, 22px), `AppShell.tsx` dùng `BrandLogo` (xoá `ShellBrandMark`/lưới voxel trùng); thêm `src/app/favicon.ico`, `src/app/icon.svg`, `src/app/apple-icon.png`; `DESIGN.md` cập nhật mô tả brand mark.
+- Kiểm chứng: typecheck PASS; Vitest tuần tự 89 file/1092 test PASS; `npm run build` PASS (route `/icon.svg`, `/apple-icon.png`); trình duyệt 375px: `/favicon.ico` 200, 3 link icon trong `<head>`, logo 112×22px, đổi màu đúng nền sáng (#0a0a0b) và tối (#f2f3ee).
+- Chưa: commit/deploy; tra nhãn hiệu (cùng "ngữ pháp" Framer).

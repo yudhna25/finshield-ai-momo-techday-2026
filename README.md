@@ -6,6 +6,8 @@
 
 > **Nâng cấp mobile (`30/11/2026`, ĐÃ LÊN PRODUCTION):** Khung app 2 chế độ, bảng tin cộng đồng chống lừa đảo, Trợ lý AI, quét QR bằng camera, kiểm tra quyên góp và tóm tắt bình luận đang chạy tại https://finshield-ai-phi.vercel.app (deployment `dpl_9tWZx9cM5ZdiA57S4aChVzs8snse`, commit `f2d55eb`). Supabase đã chạy migration `004_community` và nạp 12 bài mẫu mô phỏng (gắn nhãn "Bài mẫu", không có người/giao dịch thật). Kiểm chứng: **88 file / 1088 test**, typecheck, production build; smoke production 375/1366 phần chỉ đọc đạt — xem [báo cáo](./.ai/reports/20261130-1530_orchestrator_triage-migration-deploy.md). Orchestrator: Claude (từ 30/11 14:45). Trạng thái mới nhất ở `.ai/STATE.md`.
 
+> **Thiết kế (`30/11/2026`, chưa deploy):** logo mới **"Nếp lật"** (đen trắng) — bộ nhận diện tại `deliverables/brand/logo/final/` và đã thay trong header + favicon; sửa 3 lỗi UI mobile (trang bị kéo rộng khi thêm ảnh, email tràn thẻ, nút chế độ/Trợ lý AI quá to); hướng redesign tại `docs/design/REDESIGN_DIRECTIONS_20261130.md`. Test: **89 file / 1092 test**.
+
 ---
 
 ## 1. Tổng quan sản phẩm & Link dùng thử trực tuyến
@@ -93,7 +95,7 @@ npm run dev          # mở http://localhost:3000
 ### 3.C. Kiểm thử & đánh giá
 
 ```bash
-npm test                                   # Vitest — 88 file / 1088 test (main sau hợp nhất mobile) (máy yếu: thêm -- --no-file-parallelism)
+npm test                                   # Vitest — 89 file (thêm test chống tràn mobile 30/11) (máy yếu: thêm -- --no-file-parallelism)
 npm run typecheck                          # tsc --noEmit
 npm run build                              # next build
 npm run eval -- --mode=deterministic       # Eval $0 trên data/eval-cases.json, ghi docs/research/EVAL_RESULTS.md

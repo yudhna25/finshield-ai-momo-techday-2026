@@ -73,8 +73,9 @@ export default function AssistantFab({ disabled = false, onDraftToCommunity }: {
       </div>}
       <button ref={triggerRef} type="button" aria-label="Mở trợ lý FinShield" aria-haspopup="dialog" aria-expanded={open} aria-controls={loaded ? 'assistant-panel' : undefined}
         onClick={() => { setBubble(null); save({ ...nudgeState, dismissed: true }); setLoaded(true); setOpen(true); }}
-        className="zen-focus inline-flex min-h-[56px] items-center gap-2 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] bg-[var(--fs-surface)] px-4 text-base font-bold text-[var(--fs-ink-strong)] shadow-lg hover:bg-[var(--fs-surface-subtle)]">
-        <MessageCircle className="h-6 w-6 text-[var(--fs-uv-ink)]" aria-hidden="true" />Trợ lý AI
+        className="zen-focus inline-flex h-12 w-12 items-center justify-center gap-2 rounded-full border border-[var(--fs-border-strong)] bg-[var(--fs-surface)] text-[15px] font-bold text-[var(--fs-ink-strong)] shadow-lg hover:bg-[var(--fs-surface-subtle)] lg:w-auto lg:px-4">
+        <MessageCircle className="h-5 w-5 shrink-0 text-[var(--fs-uv-ink)]" aria-hidden="true" />
+        <span className="hidden lg:inline" aria-hidden="true">Trợ lý AI</span>
       </button>
     </div>
     {loaded && <AssistantPanel open={open} onClose={() => setOpen(false)} onDraftToCommunity={onDraftToCommunity} returnFocusRef={triggerRef} />}

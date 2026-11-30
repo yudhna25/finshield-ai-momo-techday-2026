@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Moon, Sun } from 'lucide-react';
 import { BottomNav } from './BottomNav';
+import { BrandLogo } from './BrandLogo';
 import { JudgeTourPopover } from './JudgeTourPopover';
 import { ModeSwitch } from './ModeSwitch';
 import { SideRail } from './SideRail';
@@ -37,32 +38,9 @@ export function useAppShell(): AppShellContextValue {
   return ctx;
 }
 
-/** Ô voxel 3×3: dấu hiệu nhận diện FinShield (DESIGN.md). */
-const VOXEL_LIT = new Set([1, 3, 4, 7]);
-
-function ShellBrandMark() {
-  return (
-    <span className="inline-flex select-none items-center gap-2">
-      <span className="grid h-[22px] w-[22px] shrink-0 grid-cols-3 grid-rows-3 gap-[2px]" aria-hidden="true">
-        {Array.from({ length: 9 }, (_, i) => (
-          <span
-            key={i}
-            className={`rounded-[1px] ${
-              VOXEL_LIT.has(i) ? 'bg-[var(--fs-brand)]' : 'bg-[var(--fs-border-strong)]'
-            }`}
-          />
-        ))}
-      </span>
-      <span className="font-display text-[17px] font-bold tracking-[-0.015em] text-[var(--fs-ink-strong)]">
-        FinShield
-      </span>
-    </span>
-  );
-}
-
 /**
  * Khung ứng dụng 2 chế độ (ADR-010):
- * - Thanh trên: dấu FinShield + chuyển chế độ Người dùng ↔ Chuyên viên + Dễ đọc + Hướng dẫn + Sáng/Tối.
+ * - Thanh trên: logo FinShield + chuyển chế độ Người dùng ↔ Chuyên viên + Dễ đọc + Hướng dẫn + Sáng/Tối.
  * - Di động (< lg): thanh đáy 5 tab cố định với nút Quét QR nổi giữa.
  * - Máy tính (≥ lg): cột điều hướng trái 5 mục; nội dung chính nằm bên phải.
  * - `/guardian/*`: ẩn hoàn toàn khung app, giữ nền sáng tương phản cao cho người thân.
@@ -115,7 +93,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               className="zen-focus inline-flex min-h-[48px] shrink-0 items-center rounded-lg"
               aria-label="FinShield AI — về trang chủ"
             >
-              <ShellBrandMark />
+              <BrandLogo />
             </Link>
             <ModeSwitch mode={mode} />
           </div>

@@ -235,6 +235,8 @@ html {
 
 body {
   min-height: 100dvh;
+  /* Email/URL/mã dài không có dấu cách phải xuống dòng thay vì tràn khỏi thẻ trên di động. */
+  overflow-wrap: break-word;
   background-color: var(--fs-canvas);
   color: var(--fs-ink-strong);
   transition: background-color var(--fs-motion-fast) var(--fs-ease-standard),

@@ -55,7 +55,7 @@ export function UniversalShieldBox({
         e.preventDefault();
         if (canSubmit) onSubmit();
       }}
-      className={`grid gap-3 ${charity ? '[&_input]:min-h-[48px] [&_input]:text-[1rem] [&_textarea]:text-[1rem] [&_label]:text-[1rem] [&_button]:min-h-[48px] [&_button]:text-[1rem] [&_p]:text-[1rem]' : ''}`}
+      className={`grid grid-cols-1 gap-3 ${charity ? '[&_input]:min-h-[48px] [&_input]:text-[1rem] [&_textarea]:text-[1rem] [&_label]:text-[1rem] [&_button]:min-h-[48px] [&_button]:text-[1rem] [&_p]:text-[1rem]' : ''}`}
     >
       {/* A2 (Revolut / BioCatch): hỏi tín hiệu mạnh nhất TRƯỚC ô nhập — một hàng công tắc, viền hổ phách 1px. */}
       <label
