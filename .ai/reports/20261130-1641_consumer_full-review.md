@@ -126,3 +126,34 @@ Các mục C1, C2, L1, L3 và S1 dưới đây đều bắt nguồn từ việc 
 3. S3, S4, G6: sửa chữ trên giao diện.
 4. S1, S2: cần Team Lead và Dương chốt (cặp từ hay 4 số; "Tua nhanh" chỉ khi chạy mẫu hay giữ "Bỏ qua" 3 giây cho mọi lần).
 5. G1–G5, G7, G8: làm khi còn thời gian trước hạn 03/12.
+
+## 9. Cập nhật 30/11 (sau review): đã đưa PR #3 lên lại
+
+Dương chọn "đưa lại PR #3 lên main trước", và chọn giữ nút tua nhanh **theo PR #3** (chỉ hiện khi chạy mẫu), không theo ghi chú 28/11. **Cần báo Team Lead** vì điều này đổi quyết định 28/11.
+
+- **Nhánh:** `fix/reland-consumer-hardening` (tạo từ `origin/main @ 4141f44`), merge commit `e14c237`. Chưa push, chưa mở PR, chưa deploy.
+- **Cách làm:** `git merge origin/feat/consumer-shield-hardening`. Có 7 file xung đột, chủ yếu do màn hình đã đổi giao diện theo ADR-009. Mình giữ giao diện mới của `main`, rồi đưa lại logic của PR #3 vào:
+  - `CognitiveCoolingOffModal.tsx`: xét chiều từng câu hỏi (`isRedFlagAnswer`); nút trả lời "Rồi, tôi đã làm / Chưa"; prop `fastForward`, nên "Tua nhanh (dành cho giám khảo)" chỉ hiện khi chạy mẫu.
+  - `GuardianCoSignDrawer.tsx`: cặp từ đối chiếu; link và QR ẩn cho tới khi người gửi bấm "Hiện link & mã QR"; nút "Xem thử trang người thân sẽ thấy" chỉ hiện khi chạy mẫu hoặc đã bấm hiện link.
+  - `GuardianResponsePage.tsx`: khi người khác đã bấm "đã gọi", trang hiện "Đã có người báo là đã gọi nói chuyện với X" kèm nút DỪNG. Đã sửa luôn câu sai ở trường hợp link đã hết hạn.
+  - `VerdictHeroCard.tsx`: chip của kết quả an toàn ghi "Chưa thấy bất thường"; nút ghi "Đã hiểu · Kiểm tra nội dung khác", kèm câu nhắc kiểm tra người nhận.
+  - `OnCallCheck` (hỏi lại "đang nghe máy?") chuyển sang `kiem-tra/page.tsx`, chữ 16px và nút 48px theo DESIGN.md.
+  - `_lib/rate-limit.ts`: giữ 20 lần / 15 phút, nhưng lấy IP theo quy tắc của `src/lib/security/rate-limit.ts` (`x-vercel-forwarded-for` + `isIP`, chỉ khi `VERCEL=1`). Bản PR #3 đọc `x-forwarded-for`, header này giả được.
+  - `story-plain.ts` và hướng dẫn A4: đổi "mã 4 số" thành "cặp từ"; hướng dẫn thêm ý "Tua nhanh chỉ cho mẫu" và "người thân luôn còn nút DỪNG". `story-chapters.ts` (nguồn đóng băng theo T-044) giữ nguyên.
+- **Supabase:** không cần migration mới. `guardian_requests` không có trigger chặn đổi trạng thái; việc nâng lên DỪNG là 1 lệnh UPDATE có điều kiện `status = 'APPROVED'` và còn hạn.
+- **Kiểm tra:** typecheck PASS; **89 file / 1096 test PASS** (thêm 8 test của PR #3); build PASS.
+- **QA trình duyệt (cổng 3200, in-memory):**
+
+| Mục | Kết quả |
+|---|---|
+| C1 | `APPROVED` → `REJECTED_STOP_TRANSFER` trả 200, `escalated: true`; thử hạ lại về `APPROVED` trả 409. Người thân thật thấy nút DỪNG; bấm xong thì màn người gửi hiện khung đỏ "khuyên bạn DỪNG GIAO DỊCH NGAY!" |
+| C2 | Câu 2 "Rồi, tôi đã làm" → viền xanh, không cảnh báo; "Chưa" → viền đỏ và cảnh báo "Hãy dừng lại trước đã" |
+| L1 | Đủ 20 link (18 + 2 tạo trước đó) thì trả 429, form hiện câu tiếng Việt |
+| L3 | Test QR màu đảo PASS |
+| S1 | Hiện cặp từ ("Bướm Vàng", "Rùa Cam") ở cả màn người gửi lẫn trang người thân |
+| S2 | Mẫu: có "Tua nhanh" sau 3 giây. Tự nhập: không có nút tua, phải chờ đủ 15 giây |
+
+- **Còn mở:**
+  - Chưa làm: L2 (giới hạn đăng nhập ops), S3, S4, G1–G8.
+  - Tin nhắn chia sẻ vẫn kèm cặp từ (S1, phần "Thêm").
+  - Còn chữ "An toàn" ở tiêu đề kết quả (lấy từ `verdict.headline`) và nhãn mẫu 04 (`QuickSampleStrip.tsx`). PR #3 không sửa hai chỗ này.
