@@ -1,20 +1,20 @@
-# HANDOFF — Logo concept + hướng redesign + sửa UI mobile (chờ OK)
+# HANDOFF: Logo "Nếp lật" + redesign đen trắng + review bước 3, ĐÃ LÊN PRODUCTION
 
-- Thời gian (GMT+7): 30/11/2026 16:10. Từ: Claude (Opus 5.5) — Orchestrator, phiên này vai PM + UX/UI Designer. Tới: Team Lead.
-- Report: `.ai/reports/20261130-1610_orchestrator_logo-redesign-ui-fixes.md`.
+- Thời gian (GMT+7): cập nhật 01/12/2026 ~02:00. Từ: Claude (Opus 5.5), Orchestrator, phiên này vai PM + UX/UI Designer. Tới: Team Lead.
+- Report: `.ai/reports/20261130-1610_orchestrator_logo-redesign-ui-fixes.md` (mục 1–22).
 
 ## Trạng thái
-- `main` chưa commit các sửa đổi: `globals.css`, `ModeSwitch.tsx`, `AssistantFab.tsx`, `UniversalShieldBox.tsx`, `FeedList.tsx`, `CommentList.tsx`, test mới `tests/shared/mobile-overflow.test.ts`; tài liệu `docs/design/REDESIGN_DIRECTIONS_20261130.md`; concept logo `deliverables/brand/logo/concepts/`.
-- Production vẫn `dpl_9tWZx9cM5ZdiA57S4aChVzs8snse` @ `f2d55eb` (chưa có các sửa này).
-- Không có lock nào đang mở; dev server đã dừng.
+- `main` = `origin/main` @ `3e5abc9` (code giống `f68a7b3`, thêm tài liệu). Nhánh `claude/brand-logo-ui-fixes-20261130` đã push, trùng `main`.
+- **Production:** `dpl_52fULJ2zzuRzg3LZueSDaySbLkvV` @ `f68a7b3` tại https://finshield-ai-phi.vercel.app. Rollback an toàn: `dpl_9tWZx9cM5ZdiA57S4aChVzs8snse` @ `f2d55eb` (trước toàn bộ redesign).
+- Supabase: migration `005_community_unagree` đã chạy (hủy đồng tình).
+- Kiểm chứng: typecheck, 90 file / 1097 test, build PASS; kiểm bản production đạt (report mục 22); Vercel runtime errors 0.
+- Không có lock; dev server và server production cục bộ đã dừng.
 
-## Cập nhật 30/11 chiều
-- Logo **đã chốt**: "Nếp lật" (bản Team Lead chỉnh), đen trắng kiểu X/Grok; kit ở `deliverables/brand/logo/final/` (xem `README.md` ở đó); đã thay trong header app + favicon/apple icon. Chi tiết report mục 16. Các vòng concept 1–7 nằm ở `deliverables/brand/logo/concepts/` (tham khảo, không dùng).
-
-## Chờ Team Lead quyết (cũ)
-1. ~~Chọn logo~~ — XONG (Nếp lật).
-2. Chọn hướng redesign (khuyến nghị Hướng 1 "Tinh gọn").
-3. OK commit + deploy các sửa UI **và logo mới** (quy tắc: test/build xanh → Vercel `create_deployment` từ `main`), rồi thử trên iPhone thật.
+## Việc tiếp theo
+1. Thử trên điện thoại thật (rung, kéo làm mới, navbar lật trang, màn trập camera, Dễ đọc).
+2. Xem lại bản cuối `dpl_52fUL…` bằng mắt: IP máy dev đang bị Vercel Security Checkpoint (403) sau khi kiểm tự động nhiều; trình duyệt thật thường tự qua thử thách, nếu không thì đợi hoặc dùng mạng khác.
+3. Hồ sơ nộp bài T-017 (slide), T-018 (video), T-019 (link/PDF hướng dẫn); hạn nội bộ 03/12 18:00.
+4. Tuỳ chọn: thanh tìm kiếm (hoãn), tra cứu nhãn hiệu logo.
 
 ## Giữ nguyên
 File untracked có sẵn: `.impeccable/config.json`, `.impeccable/sketches/`, `deliverables/product-guide/FinShield_AI_Huong_Dan_Su_Dung.{html,pdf}`.
