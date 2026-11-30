@@ -60,7 +60,7 @@ const html = `<!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><title>FinShield AI — Hướng dẫn sử dụng</title>
 <style>
   @page { size: A4; margin: 12mm 14mm; }
-  body { font-family: "Segoe UI", Arial, sans-serif; font-size: 10.2pt; line-height: 1.38; color: #0f172a; margin: 0; }
+  body { font-family: "Be Vietnam Pro", ui-sans-serif, system-ui, "Segoe UI", sans-serif; font-size: 10.2pt; line-height: 1.38; color: #0f172a; margin: 0; }
   h1 { font-size: 17pt; margin: 0 0 4pt; color: #0a0a0b; }
   h2 { font-size: 11.5pt; margin: 9pt 0 3pt; color: #0f172a; border-bottom: 1px solid #e2e8f0; padding-bottom: 2pt; }
   p { margin: 3pt 0; }
