@@ -50,7 +50,7 @@ describe('Guardian co-sign API (Review Focus #3)', () => {
     const { shareToken, request } = await res.json();
     expect(shareToken).toMatch(/^[a-f0-9]{32}$/);
     expect(request.amountVnd).toBe(15_000_000);
-    expect(request.riskSummary).toContain('95/100 — Rất nguy hiểm');
+    expect(request.riskSummary).toContain('95/100 · Rất nguy hiểm');
     expect(request.riskSummary).not.toContain('AN TOÀN');
     expect(request.riskSummary).toContain('***5678'); // SĐT trong bằng chứng đã bị che
     expect(request).not.toHaveProperty('alertId');

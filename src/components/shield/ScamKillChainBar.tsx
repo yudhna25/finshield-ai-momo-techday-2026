@@ -135,7 +135,7 @@ export function ScamKillChainBar({ verdict }: ScamKillChainBarProps) {
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--fs-danger)]" aria-hidden="true" />
                 <span className="min-w-0 break-words">
                   <strong className="font-semibold text-[var(--fs-ink-strong)]">{plainTitle(sig.title)}</strong>
-                  {sig.evidence && sig.evidence.trim() !== sig.title.trim() ? ` — ${plainEvidence(sig.evidence)}` : ''}
+                  {sig.evidence && sig.evidence.trim() !== sig.title.trim() ? `: ${plainEvidence(sig.evidence)}` : ''}
                 </span>
               </li>
             ))}

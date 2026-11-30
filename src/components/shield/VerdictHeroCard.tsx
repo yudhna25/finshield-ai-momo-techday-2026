@@ -45,9 +45,9 @@ const LEVEL_CHIP: Record<RiskLevel, string> = {
 };
 
 const ACTION_LABEL_VI: Record<RiskVerdict['recommendedAction'], string> = {
-  PROCEED: 'Có thể tiếp tục, vẫn luôn đối chiếu kỹ tên người nhận',
-  COOLING_OFF_15S: 'Dừng lại 15 giây và tự kiểm chứng trước khi chuyển',
-  REQUIRE_GUARDIAN_COSIGN: 'Gọi hỏi ý kiến người thân trước khi chuyển tiền',
+  PROCEED: 'Có thể tiếp tục. Nhớ xem kỹ tên người nhận',
+  COOLING_OFF_15S: 'Dừng 15 giây, kiểm tra lại rồi hãy chuyển',
+  REQUIRE_GUARDIAN_COSIGN: 'Gọi hỏi người thân trước khi chuyển',
   BLOCK_RECOMMENDED: 'Tuyệt đối KHÔNG chuyển tiền',
 };
 
@@ -253,7 +253,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
               <p className="mt-2 break-words text-base leading-relaxed text-[var(--fs-ink-base)]">{plainEvidence(communitySignal.evidence)}</p>
               <p className="mt-2.5 inline-flex items-start gap-1.5 text-base text-[var(--fs-ink-muted)]">
                 <Lock className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
-                Trí tuệ cộng đồng · báo cáo ẩn danh, số tài khoản được giữ kín
+                Trí tuệ cộng đồng · báo cáo ẩn danh
               </p>
             </div>
           )}
@@ -262,8 +262,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
             <p className="flex items-start gap-2.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-4 text-base leading-relaxed text-[var(--fs-ink-base)]">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-info)]" aria-hidden="true" />
               <span>
-                Ảnh chụp biên lai không bao giờ đủ để xác nhận tiền đã vào tài khoản. Cách chắc chắn duy nhất là mở trực tiếp
-                ứng dụng ngân hàng/ví của bạn để kiểm tra biến động số dư thật.
+                Ảnh bill không chứng minh được tiền đã về. Hãy mở app ngân hàng xem số dư.
               </span>
             </p>
           )}
@@ -296,7 +295,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
             <div className="zen-card p-5 text-base">
               <p className="flex items-center gap-2 font-bold text-[var(--fs-ink-strong)]">
                 <QrCode className="h-4 w-4 text-[var(--fs-info)]" aria-hidden="true" />
-                Thông tin đọc được từ mã QR chuyển khoản
+                Thông tin trong mã QR
               </p>
               <dl className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 break-words text-[var(--fs-ink-base)]">
                 {verdict.decodedQr.bankName && (
@@ -347,7 +346,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
               <span>Kiểm tra xong trong {plainDuration(verdict.telemetry.totalMs)}</span>
             )}
             {verdict.telemetry.fallbackUsed && (
-              <span className="text-[var(--fs-warn-ink)]">AI tạm thời không phản hồi — kết quả từ kiểm tra cơ bản</span>
+              <span className="text-[var(--fs-warn-ink)]">AI tạm thời không phản hồi, kết quả từ kiểm tra cơ bản</span>
             )}
             {isSimulated && (
               <span className="font-semibold text-[var(--fs-warn-ink)]">Dữ liệu mô phỏng (chưa nối AI thật)</span>

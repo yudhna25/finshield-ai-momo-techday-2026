@@ -39,7 +39,7 @@ export function SimoInterbankCard() {
             id="simo-ready-heading"
             className="fs-heading max-w-[24ch] text-[clamp(26px,3vw,40px)] text-[var(--fs-ink-strong)]"
           >
-            Sẵn sàng chia sẻ tín hiệu cảnh báo liên ngân hàng — không lộ PII.
+            Sẵn sàng chia sẻ tín hiệu cảnh báo liên ngân hàng, không lộ PII.
           </h2>
           <p className="mt-3 max-w-[72ch] text-[15px] leading-relaxed text-[var(--fs-ink-muted)]">
             Phản hồi của <code className="font-mono text-[var(--fs-info-ink)]">POST /api/v1/shield/check</code> trả
@@ -102,7 +102,7 @@ export function SimoInterbankCard() {
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
             <span>
               Mọi thực thể chia sẻ chỉ truyền mã băm HMAC cùng hậu tố che 4 số cuối (<code className="font-mono">••••8821</code>)
-              — đáp ứng nguyên tắc tối thiểu hoá dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP.
+             , đáp ứng nguyên tắc tối thiểu hoá dữ liệu cá nhân theo Nghị định 13/2023/NĐ-CP.
             </span>
           </div>
         </div>

@@ -1,13 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import {
-  DuplicateReportError,
-  reportPost,
-  type CommunityFeedPost,
-} from './community-client';
+import type { CommunityFeedPost } from './community-client';
 import { EMPTY_FEED_TEXT } from './community-copy';
-import { markSeen, recordInterest } from './device-profile';
+import { markSeen } from './device-profile';
 import { PostCard } from './PostCard';
 
 export interface FeedListProps {
@@ -20,18 +16,10 @@ export interface FeedListProps {
   heldPost?: CommunityFeedPost | null;
 }
 
-/**
- * Bảng tin: đánh dấu đã xem khi bài hiện ra; "Đồng tình" lạc quan — tăng số ngay,
- * máy chủ trả 409 (đã đồng tình trước đó) thì hoàn lại, số chỉ tăng đúng một lần.
- */
+/** Bảng tin: đánh dấu đã xem khi bài hiện ra. Đồng tình/Đăng lại do từng PostCard tự lo (post-reaction.ts). */
 export function FeedList({ posts, loading, error, onCompose, onRetry, heldPost }: FeedListProps) {
   const [items, setItems] = useState<CommunityFeedPost[]>(posts);
-  const [agreedIds, setAgreedIds] = useState<Set<string>>(new Set());
-  const [agreeingIds, setAgreeingIds] = useState<Set<string>>(new Set());
-  const pendingIds = useRef(new Set<string>());
-  const agreedRef = useRef(new Set<string>());
   const listRef = useRef<HTMLDivElement>(null);
-  const [agreeError, setAgreeError] = useState<string | null>(null);
   const seenMarkedRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
@@ -53,44 +41,6 @@ export function FeedList({ posts, loading, error, onCompose, onRetry, heldPost }
     listRef.current.querySelectorAll('[data-post-id]').forEach((node) => observer.observe(node));
     return () => observer.disconnect();
   }, [items, loading, error, heldPost]);
-
-  const agree = (postId: string) => {
-    if (agreedRef.current.has(postId) || pendingIds.current.has(postId)) return;
-    const previousCount = items.find((post) => post.id === postId)?.reportCount ?? 0;
-    pendingIds.current.add(postId);
-    agreedRef.current.add(postId);
-    setAgreeError(null);
-    setAgreedIds((current) => new Set(current).add(postId));
-    setItems((current) =>
-      current.map((post) => (post.id === postId ? { ...post, reportCount: post.reportCount + 1 } : post)),
-    );
-    setAgreeingIds(new Set(pendingIds.current));
-    reportPost(postId)
-      .then((reportCount) => {
-        setItems((current) => current.map((post) => (post.id === postId ? { ...post, reportCount } : post)));
-      })
-      .catch((err: unknown) => {
-        if (err instanceof DuplicateReportError) {
-          // Máy này đã đồng tình trước đó (ví dụ tab khác): hoàn lại số lạc quan, vẫn coi như đã đồng tình.
-          setItems((current) => current.map((post) => post.id === postId ? { ...post, reportCount: previousCount } : post));
-        } else {
-          setItems((current) => current.map((post) => post.id === postId ? { ...post, reportCount: previousCount } : post));
-          agreedRef.current.delete(postId);
-          setAgreeError('Chưa ghi nhận được lượt đồng tình. Vui lòng thử lại.');
-          setAgreedIds((current) => {
-            const next = new Set(current);
-            next.delete(postId);
-            return next;
-          });
-        }
-      })
-      .finally(() => {
-        pendingIds.current.delete(postId);
-        setAgreeingIds(new Set(pendingIds.current));
-      });
-    const post = items.find((item) => item.id === postId);
-    if (post) recordInterest(post.typology);
-  };
 
   if (loading) {
     return (
@@ -144,17 +94,13 @@ export function FeedList({ posts, loading, error, onCompose, onRetry, heldPost }
 
   return (
     <div ref={listRef} className="grid grid-cols-1">
-      {agreeError && <p role="alert" className="fs-shake px-4 py-2 text-base text-[var(--fs-danger-ink)]">{agreeError}</p>}
-      {heldPost && <PostCard post={heldPost} agreed={false} ownPending />}
+      {heldPost && <PostCard post={heldPost} ownPending />}
       {items.map((post, index) => (
         <PostCard
           key={post.id}
           index={index}
           post={post}
-          agreed={agreedIds.has(post.id)}
           ownPending={post.status === 'PENDING_REVIEW'}
-          agreeing={agreeingIds.has(post.id)}
-          onAgree={() => agree(post.id)}
         />
       ))}
     </div>

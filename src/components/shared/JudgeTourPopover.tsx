@@ -26,7 +26,7 @@ const TOUR_STEPS: TourStep[] = [
     id: 'scan_consumer',
     order: '01',
     title: 'Kiểm tra một tin nhắn, ảnh bill hoặc mã QR',
-    hint: 'Vào tab Kiểm tra, thả ảnh bill / mã QR — hoặc chọn tình huống mẫu (ví dụ “Bill 8,5 triệu”), thử Phanh 15 giây và nhờ người thân.',
+    hint: 'Vào tab Kiểm tra, thả ảnh bill / mã QR, hoặc chọn tình huống mẫu (ví dụ “Bill 8,5 triệu”), thử Phanh 15 giây và nhờ người thân.',
     href: '/kiem-tra',
     ctaLabel: 'Mở tab Kiểm tra',
   },

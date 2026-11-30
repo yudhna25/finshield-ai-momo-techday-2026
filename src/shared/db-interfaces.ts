@@ -232,6 +232,8 @@ export interface CommunityRepo {
   listVerifiedSince(sinceIso: string, limit: number): Promise<CommunityPost[]>;
   listForReview(limit: number): Promise<CommunityPost[]>;
   addReport(postId: string, deviceHash: string, ipHash: string, kind: 'AGREE' | QuickReplyCode): Promise<CommunityPost>;
+  /** Huỷ lượt AGREE của máy này (idempotent: không có thì trả bài như cũ). */
+  removeReport(postId: string, deviceHash: string): Promise<CommunityPost>;
   countReportsByCluster(clusterKey: string): Promise<number>;
   recentReportIpHashes(postId: string, sinceIso: string): Promise<string[]>;
   addComment(input: Omit<PostComment, 'id' | 'createdAt'>): Promise<PostComment>;

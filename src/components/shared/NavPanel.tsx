@@ -104,7 +104,7 @@ export function NavPanel({ variant, mode, pathname, onNavigate, onOpenQr }: NavP
   return (
     <div className="flex h-full flex-col gap-4">
       {rail ? (
-        <Link href={isUser ? '/' : '/ops'} onClick={onNavigate} aria-label="FinShield AI — về trang chủ" className="zen-focus inline-flex min-h-[48px] items-center rounded-lg px-2">
+        <Link href={isUser ? '/' : '/ops'} onClick={onNavigate} aria-label="FinShield AI, về trang chủ" className="zen-focus inline-flex min-h-[48px] items-center rounded-lg px-2">
           <BrandLogo className="h-[24px] w-auto" />
         </Link>
       ) : (

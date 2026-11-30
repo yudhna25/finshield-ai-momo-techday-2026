@@ -11,7 +11,7 @@ import { getServerRepos } from '@/lib/db';
 import { SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
 
 export const metadata: Metadata = {
-  title: 'Tự vệ — FinShield AI',
+  title: 'Tự vệ | FinShield AI',
   description: 'Xử lý nhanh khi lỡ bị lừa và nhận biết các chiêu trò lừa đảo phổ biến.',
 };
 

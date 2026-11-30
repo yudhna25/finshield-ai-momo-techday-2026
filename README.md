@@ -74,7 +74,7 @@ npm run dev          # mở http://localhost:3000
 ### 3.B. Chế độ đầy đủ (Supabase + DeepSeek, giống bản online)
 
 1. **Tạo `.env.local`:** `npm run env:init` → sinh sẵn `FINSHIELD_HMAC_SECRET`, `FINSHIELD_OPS_SESSION_SECRET`, `OPS_DEMO_PASSCODE`; tự dán các khoá còn lại theo bảng dưới. **Không commit `.env.local`.**
-2. **Supabase:** tạo project (region Singapore), mở SQL Editor và chạy **theo đúng thứ tự** `supabase/migrations/001_init.sql` → `002_ops_security_and_tx.sql` → `003_guardian_nudges.sql` → `004_community.sql` (bản nâng cấp); sau đó chạy `supabase/verify/post-migration-checks.sql` — mọi dòng phải `ok = true`.
+2. **Supabase:** tạo project (region Singapore), mở SQL Editor và chạy **theo đúng thứ tự** `supabase/migrations/001_init.sql` → `002_ops_security_and_tx.sql` → `003_guardian_nudges.sql` → `004_community.sql` (bản nâng cấp) → `005_community_unagree.sql` (huỷ đồng tình); sau đó chạy `supabase/verify/post-migration-checks.sql` — mọi dòng phải `ok = true`.
 3. **Kiểm tra DeepSeek:** `npm run smoke:deepseek` (2 lời gọi: JSON văn bản → Vision). Nếu báo Vision không dùng được, đặt `DEEPSEEK_VISION_ENABLED=false` (`ADR-007`).
 4. **Chạy:** `npm run dev` → `http://localhost:3000/api/health` phải trả `"dbMode":"supabase"`. Vào `/ops` bằng `OPS_DEMO_PASSCODE`.
 

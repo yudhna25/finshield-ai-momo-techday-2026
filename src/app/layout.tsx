@@ -22,7 +22,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'FinShield AI — Soi bằng chứng trước khi tiền rời ví',
+  title: 'FinShield AI, Soi bằng chứng trước khi tiền rời ví',
   description:
     'Dán tin nhắn, thả ảnh bill hay mã VietQR: FinShield AI soi qua 4 tầng, làm nổi khối chỗ bị sửa, mời người thân đồng duyệt và nối thẳng vào vòng điều tra Ops có người duyệt.',
 };

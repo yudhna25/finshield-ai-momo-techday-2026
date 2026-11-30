@@ -165,10 +165,10 @@ describe('A3 UI: Consumer decision reporting & Ops Stop Rate KPI', () => {
     const zero = parseStopRateResponse({ decisions: 0, stopped: 0, proceeded: 0, guardian: 0, stopRate: null });
     expect(zero).toEqual({ decisions: 0, stopped: 0, proceeded: 0, guardian: 0, stopRate: null });
     expect(formatStopRateCard(zero)).toEqual({
-      value: '—',
+      value: '-',
       delta: 'Chưa có lượt chọn',
     });
-    expect(formatStopRateCard(null).value).toBe('—');
+    expect(formatStopRateCard(null).value).toBe('-');
 
     const populated = parseStopRateResponse({
       decisions: 8,

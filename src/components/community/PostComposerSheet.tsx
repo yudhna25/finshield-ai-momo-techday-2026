@@ -165,7 +165,7 @@ export function PostComposerSheet({ open, onClose, prefill, onCreated, sourceVer
 
           <label className="grid gap-2 text-base text-[var(--fs-ink-base)]">
             <span className="font-semibold text-[var(--fs-ink-strong)]">
-              Số tài khoản nhận tiền <span className="font-normal text-[var(--fs-ink-muted)]">(không bắt buộc — hệ thống tự che)</span>
+              Số tài khoản nhận tiền <span className="font-normal text-[var(--fs-ink-muted)]">(không bắt buộc, hệ thống tự che)</span>
             </span>
             <input
               value={account}

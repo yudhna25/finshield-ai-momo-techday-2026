@@ -56,7 +56,7 @@ export function parseStopRateResponse(raw: unknown): StopRateMetrics | null {
 export function formatStopRateCard(data: StopRateMetrics | null): StopRateDisplay {
   if (!data || data.stopRate === null || data.decisions <= 0) {
     return {
-      value: '—',
+      value: '-',
       delta: 'Chưa có lượt chọn',
     };
   }

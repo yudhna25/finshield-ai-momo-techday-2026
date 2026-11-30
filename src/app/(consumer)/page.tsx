@@ -166,7 +166,7 @@ function CommunityHome() {
         }}
       />
 
-      <h1 className="sr-only">Cộng đồng chống lừa đảo — {filterLabel}</h1>
+      <h1 className="sr-only">Cộng đồng chống lừa đảo, {filterLabel}</h1>
 
       <div className="sticky top-0 z-20 hidden items-center justify-between border-b border-[var(--fs-border-pale)] bg-[var(--fs-canvas)]/90 px-4 py-3 backdrop-blur-md lg:flex">
         <p className="text-base font-bold text-[var(--fs-ink-strong)]">{filterLabel}</p>

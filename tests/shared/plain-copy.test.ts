@@ -48,9 +48,9 @@ describe('plain-copy: lời thường cho người dùng phổ thông', () => {
   });
 
   it('simplifies typology, pulse labels, scam steps and durations', () => {
-    expect(plainTypology('Quishing — Mã QR / Đường link giả thương hiệu')).toBe('Mã QR hoặc đường link giả');
+    expect(plainTypology('Quishing: Mã QR / Đường link giả thương hiệu')).toBe('Mã QR hoặc đường link giả');
     expect(plainTypology('Nhãn chưa biết')).toBe('Nhãn chưa biết');
-    expect(plainPulse('Nhịp báo động đỏ · Rất nguy hiểm')).toBe('Rất nguy hiểm — hãy dừng lại');
+    expect(plainPulse('Nhịp báo động đỏ · Rất nguy hiểm')).toBe('Rất nguy hiểm, hãy dừng lại');
     expect(plainPulse('Quét L1 · Kho thủ đoạn · Vision AI · Luật Ops')).not.toMatch(/L1|Vision|Ops/);
     expect(Object.keys(PLAIN_PHASE)).toEqual(['lure', 'isolation', 'urgency', 'takeover']);
     expect(plainDuration(5641)).toBe('5,6 giây');

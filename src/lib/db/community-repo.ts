@@ -205,6 +205,15 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
       if (error) throw new Error(`Failed to report community post: ${error.message}`);
       return mapPost(data);
     },
+    async removeReport(postId, deviceHash) {
+      if (!isUuid(postId)) throw new PostNotPublicError('Community post not found.');
+      const { data, error } = await client.rpc('community_remove_report', {
+        p_post_id: postId, p_device_hash: deviceHash,
+      }).single<CommunityPostRow>();
+      if (error?.code === 'P0002') throw new PostNotPublicError('Community post is not open for interaction.');
+      if (error) throw new Error(`Failed to remove community report: ${error.message}`);
+      return mapPost(data);
+    },
     async countReportsByCluster(clusterKey) {
       const { count, error } = await client.from('post_reports')
         .select('community_posts!inner(cluster_key)', { count: 'exact', head: true })

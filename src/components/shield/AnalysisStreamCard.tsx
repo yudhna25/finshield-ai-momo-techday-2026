@@ -20,22 +20,22 @@ const STAGE_ORDER: { stage: StageEvent['stage']; label: string; sub: string }[] 
   {
     stage: 'LAYER1',
     label: 'Bước 1 · Kiểm tra nhanh',
-    sub: 'Đọc mã QR, đường link, file đính kèm và những câu dọa dẫm, thúc giục',
+    sub: 'Mã QR, link, câu dọa dẫm',
   },
   {
     stage: 'THREAT_KB',
     label: 'Bước 2 · So với các vụ lừa đã biết',
-    sub: 'So với các mẫu lừa đảo đã được báo cáo ở Việt Nam',
+    sub: 'So với báo cáo của cộng đồng',
   },
   {
     stage: 'VISION_AI',
     label: 'Bước 3 · AI đọc ảnh và tin nhắn',
-    sub: 'Đọc ảnh bill, ảnh đoạn chat và hoàn cảnh cuộc gọi',
+    sub: 'Đọc ảnh bill, ảnh chat',
   },
   {
     stage: 'POLICY_CHECK',
     label: 'Bước 4 · Quy tắc chặn của chuyên gia',
-    sub: 'Áp các quy tắc chặn mới nhất do chuyên gia duyệt',
+    sub: 'Quy tắc do chuyên viên duyệt',
   },
 ];
 

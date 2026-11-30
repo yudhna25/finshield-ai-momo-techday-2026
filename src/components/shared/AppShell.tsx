@@ -7,7 +7,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Menu, Sparkles } from 'lucide-react';
 import { BottomNav } from './BottomNav';
 import { BrandLogo } from './BrandLogo';
-import { haptic } from './motion';
+import { haptic, prefersReducedMotion } from './motion';
 import { NavPanel } from './NavPanel';
 import { SideRail } from './SideRail';
 import { SpecialistFx } from './SpecialistFx';
@@ -124,8 +124,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, [phase, closeDrawer]);
 
-  // Đổi trang: hiện lại thanh trên.
-  useEffect(() => { setBarHidden(false); }, [pathname]);
+  // Đổi trang: hiện lại thanh trên; nội dung hiện lên (Chuyên viên: mở từ trên xuống như được quét).
+  // Chạy bằng Web Animations, không gắn key, để layout /ops (OpsWorkspace) không bị dựng lại.
+  const pageRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    setBarHidden(false);
+    const el = pageRef.current;
+    if (!el || prefersReducedMotion() || typeof el.animate !== 'function') return;
+    const ops = pathname?.startsWith('/ops');
+    const anim = el.animate(
+      ops
+        ? [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }]
+        : [{ opacity: 0, transform: 'translateY(14px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'none' }],
+      { duration: ops ? 720 : 480, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+    );
+    return () => anim.cancel();
+  }, [pathname]);
 
   // Thanh trên ẩn khi cuộn xuống, hiện khi cuộn lên (như Threads).
   useEffect(() => {
@@ -141,6 +155,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+
+  // Tải sẵn khung quét QR khi rảnh: màn trập ở nút camera mở ra là thấy khung quét ngay, không chờ tải.
+  useEffect(() => {
+    const t = window.setTimeout(() => { void import('@/components/consumer/QrScannerSheet'); }, 2500);
+    return () => window.clearTimeout(t);
+  }, []);
 
   const openAssistant = () => {
     haptic(10);
@@ -185,7 +205,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <button type="button" onClick={phase === 'open' ? closeDrawer : openDrawer} aria-label="Mở menu" aria-expanded={phase === 'open'} aria-controls="app-drawer" className={iconBtn}>
               <Menu className="h-6 w-6" aria-hidden="true" />
             </button>
-            <Link href={mode === 'specialist' ? '/ops' : '/'} aria-label="FinShield AI — về trang chủ" className="zen-focus mx-auto inline-flex min-h-[44px] items-center rounded-lg">
+            <Link href={mode === 'specialist' ? '/ops' : '/'} aria-label="FinShield AI, về trang chủ" className="zen-focus mx-auto inline-flex min-h-[44px] items-center rounded-lg">
               <BrandLogo className="h-[22px] w-auto" pull={logo.pull} loading={logo.loading} />
             </Link>
             <button type="button" onClick={openAssistant} aria-label="Mở Trợ lý AI" className={iconBtn}>
@@ -202,7 +222,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           className="min-h-dvh min-w-0 pb-[calc(76px+env(safe-area-inset-bottom))] pt-[calc(56px+env(safe-area-inset-top))] lg:pb-0 lg:pl-[264px] lg:pt-0"
           style={locked ? { transform: `translateY(-${scrollYRef.current}px)` } : undefined}
         >
-          {children}
+          <div ref={pageRef}>{children}</div>
         </div>
 
         <BottomNav mode={mode} pathname={pathname} onOpenQr={openQrScanner} />

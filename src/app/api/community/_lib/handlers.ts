@@ -260,6 +260,21 @@ export async function handleReport(postId: string, body: unknown, deps: Communit
   }
 }
 
+export async function handleRemoveReport(postId: string, body: unknown, deps: CommunityDeps, request: Request) {
+  const parsed = CommunityReportSchema.pick({ deviceId: true }).safeParse(body);
+  if (!parsed.success) return invalid();
+  const limited = limitCommunityRequest('report', request, deps.now?.().getTime());
+  if (limited) return limited;
+  if (!isPublic(await deps.repos.community.getPost(postId))) return notFound();
+  try {
+    const post = await deps.repos.community.removeReport(postId, hashDeviceId(parsed.data.deviceId, deps.hmacSecret));
+    return json({ reportCount: post.reportCount });
+  } catch (error) {
+    if (error instanceof PostNotPublicError) return notFound();
+    throw error;
+  }
+}
+
 export async function handleListComments(postId: string, deviceId: string | undefined, deps: CommunityDeps) {
   if (!postId || postId.length > 128) return invalid();
   const parsed = CommunityDeviceIdSchema.optional().safeParse(deviceId);

@@ -110,7 +110,7 @@ export default function ToiPage() {
       <header>
         <h1 className="fs-display text-[clamp(30px,5vw,42px)] text-[var(--fs-ink-strong)]">Tôi</h1>
         <p className="mt-2 text-base leading-relaxed text-[var(--fs-ink-muted)]">
-          Mọi tuỳ chọn và lịch sử đều lưu riêng trên thiết bị này — không cần tài khoản, không hỏi số điện thoại.
+          Mọi tuỳ chọn và lịch sử đều lưu riêng trên thiết bị này, không cần tài khoản, không hỏi số điện thoại.
         </p>
       </header>
 

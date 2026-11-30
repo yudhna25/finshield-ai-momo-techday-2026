@@ -39,7 +39,7 @@ export function CoolingOffStatus({
     return (
       <div className="mt-8 flex items-start gap-2.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-safe-border)] bg-[var(--fs-surface)] p-4 text-[15px] font-medium text-[var(--fs-ink-strong)]">
         <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
-        <span>Bạn đã chọn dừng lại. Quyết định sáng suốt: kẻ gian không thể lấy tiền nếu bạn chưa chuyển.</span>
+        <span>Bạn đã dừng lại. Chưa chuyển thì kẻ gian không lấy được tiền.</span>
       </div>
     );
   }

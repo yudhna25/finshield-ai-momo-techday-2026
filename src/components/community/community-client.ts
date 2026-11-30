@@ -113,6 +113,18 @@ export async function reportPost(postId: string): Promise<number> {
   return data.reportCount;
 }
 
+/** Huỷ lượt đồng tình (cũng là huỷ đăng lại) của máy này; trả số đồng tình mới. */
+export async function unreportPost(postId: string): Promise<number> {
+  const response = await fetch(`/api/community/posts/${postId}/report`, {
+    method: 'DELETE',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deviceId: getOrCreateDeviceId() }),
+  });
+  if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
+  const data = (await response.json()) as { reportCount: number };
+  return data.reportCount;
+}
+
 export async function fetchPost(postId: string): Promise<CommunityFeedPost> {
   const response = await fetch(`/api/community/posts/${postId}`, {
     headers: { 'x-finshield-device': getOrCreateDeviceId() },

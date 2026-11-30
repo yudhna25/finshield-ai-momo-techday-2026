@@ -81,8 +81,8 @@ export function UniversalShieldBox({
             }`}
           >
             {values.isOnSuspiciousCall
-              ? 'Rủi ro rất cao: kẻ gian giữ máy để thúc ép và cô lập bạn. Hãy cúp máy trước khi chuyển tiền.'
-              : 'Tín hiệu quan trọng nhất khi bị thao túng qua điện thoại.'}
+              ? 'Hãy cúp máy trước khi chuyển tiền.'
+              : 'Kẻ gian hay giữ máy để thúc ép bạn.'}
           </span>
         </span>
 
@@ -101,7 +101,7 @@ export function UniversalShieldBox({
 
       <div className="relative">
         <label htmlFor={`${ids}-content`} className="sr-only">
-          {charity ? 'Dán lời kêu gọi quyên góp, đường link hoặc mã QR' : 'Dán tin nhắn, đường link hoặc mã QR nghi ngờ'}
+          {charity ? 'Dán lời kêu gọi quyên góp, đường link hoặc mã QR' : 'Dán tin nhắn hoặc link'}
         </label>
         {hasAnyValue && !isLoading && (
           <button
@@ -155,7 +155,7 @@ export function UniversalShieldBox({
         aria-expanded={showTransfer}
         className="pressable zen-focus flex w-full items-center justify-between gap-3 rounded-xl px-2 py-1.5 text-left text-base font-medium text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]"
       >
-        <span>Sắp chuyển tiền? Thêm số tiền &amp; người nhận (không bắt buộc)</span>
+        <span>Thêm số tiền và người nhận (không bắt buộc)</span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 transition-transform duration-200 ${showTransfer ? 'rotate-180' : ''}`}
           aria-hidden="true"
@@ -217,7 +217,7 @@ export function UniversalShieldBox({
 
       <p className="-mt-1 flex items-center justify-center gap-1.5 text-center text-[12px] text-[var(--fs-ink-muted)]">
         <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
-        <span>Số điện thoại, CCCD, số tài khoản được tự động che · Không lưu ảnh của bạn.</span>
+        <span>Tự che số điện thoại, CCCD, số tài khoản. Không lưu ảnh.</span>
       </p>
     </form>
   );

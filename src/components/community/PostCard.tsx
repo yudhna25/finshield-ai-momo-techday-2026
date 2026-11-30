@@ -2,11 +2,14 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { BadgeCheck, Bookmark, Check, Hand, MessageCircle, Send } from 'lucide-react';
+import { BadgeCheck, Bookmark, Check, Hand, MessageCircle, Repeat2, Send } from 'lucide-react';
 import { plainTypology } from '@/components/shared/plain-copy';
 import { BURST_VECTORS, haptic } from '@/components/shared/motion';
+import { toast } from '@/components/shared/Toaster';
 import { SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
 import type { CommunityFeedPost } from './community-client';
+import { recordInterest } from './device-profile';
+import { usePostReaction } from './post-reaction';
 import {
   AGREED_LABEL,
   AGREE_LABEL,
@@ -35,11 +38,8 @@ function readSaved(): Set<string> {
 
 export interface PostCardProps {
   post: CommunityFeedPost;
-  /** Máy này đã bấm Đồng tình bài này. */
-  agreed: boolean;
-  /** Đang chờ máy chủ xác nhận lượt đồng tình. */
-  agreeing?: boolean;
-  onAgree?: () => void;
+  /** false: chỉ hiện số đồng tình, không có nút (mặc định true). */
+  interactive?: boolean;
   /** Bài của chính máy này đang chờ duyệt — hiện ghi chú riêng. */
   ownPending?: boolean;
   detail?: boolean;
@@ -48,26 +48,42 @@ export interface PostCardProps {
 }
 
 /** Thẻ bài kiểu Threads (redesign 30/11): avatar ẩn danh · ✓ xác minh · chữ phụ xám · hàng nút có hiệu ứng. */
-export function PostCard({ post, agreed, agreeing = false, onAgree, ownPending = false, detail = false, index = 0 }: PostCardProps) {
+export function PostCard({ post, interactive = true, ownPending = false, detail = false, index = 0 }: PostCardProps) {
   const typologyLabel = plainTypology(SCAM_TYPOLOGY_LABELS_VI[post.typology]);
   const Heading = detail ? 'h1' : 'h3';
   const publicPost = post.status === 'UNVERIFIED' || post.status === 'VERIFIED';
   const verified = post.status === 'VERIFIED';
   const author = post.isSeed ? 'FinShield' : 'Người dùng ẩn danh';
+  const { reaction, count, busy, toggleAgree, toggleRepost } = usePostReaction(post.id, post.reportCount, toast);
+  const agreed = reaction !== 'none';
+  const reposted = reaction === 'reposted';
   const [burst, setBurst] = useState(0);
+  const [repostBurst, setRepostBurst] = useState(0);
   const [saved, setSaved] = useState(false);
   const [shared, setShared] = useState(false);
 
   React.useEffect(() => { setSaved(readSaved().has(post.id)); }, [post.id]);
 
+  const canReact = interactive && publicPost && !ownPending;
   const agree = () => {
-    if (!onAgree || agreed || agreeing || ownPending) return;
+    if (!canReact || busy) return;
+    if (agreed) { haptic(6); toggleAgree(); return; }
     haptic([12, 30, 12]);
     setBurst((n) => n + 1);
-    onAgree();
+    recordInterest(post.typology);
+    toggleAgree();
+  };
+  const repost = () => {
+    if (!canReact || busy) return;
+    if (reposted) { haptic(6); toggleRepost(); toast('Đã huỷ đăng lại'); return; }
+    haptic([10, 40, 10, 40, 16]);
+    setRepostBurst((n) => n + 1);
+    recordInterest(post.typology);
+    toggleRepost();
+    toast('Đã đăng lại. Tính 1 lượt đồng tình');
   };
   const toggleSave = () => {
-    haptic(8);
+    haptic(saved ? 6 : [8, 24, 8]);
     const next = readSaved();
     if (next.has(post.id)) next.delete(post.id); else next.add(post.id);
     try { window.localStorage.setItem(SAVED_KEY, JSON.stringify([...next])); } catch { /* bộ nhớ bị chặn */ }
@@ -80,6 +96,7 @@ export function PostCard({ post, agreed, agreeing = false, onAgree, ownPending =
       if (navigator.share) await navigator.share({ title: post.title, url });
       else await navigator.clipboard.writeText(url);
       setShared(true);
+      if (!navigator.share) toast('Đã sao chép liên kết');
       window.setTimeout(() => setShared(false), 1600);
     } catch { /* người dùng huỷ chia sẻ */ }
   };
@@ -89,14 +106,19 @@ export function PostCard({ post, agreed, agreeing = false, onAgree, ownPending =
   return (
     <article
       data-post-id={post.id}
-      className={`fs-rise flex min-w-0 gap-3 border-b border-[var(--fs-border-pale)] px-4 py-4 [overflow-wrap:anywhere] ${detail ? '' : 'transition-colors hover:bg-[var(--fs-neutral-soft)]'}`}
+      className={`fs-rise flex min-w-0 flex-wrap gap-3 border-b border-[var(--fs-border-pale)] px-4 py-4 [overflow-wrap:anywhere] ${detail ? '' : 'transition-colors hover:bg-[var(--fs-neutral-soft)]'}`}
       style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
     >
+      {reposted && (
+        <p key={repostBurst} className="fs-rise -mb-1 -mt-1 flex basis-full items-center gap-1.5 pl-[3.25rem] text-[0.8125rem] font-semibold text-[var(--fs-ink-subtle)]">
+          <Repeat2 className="h-3.5 w-3.5" aria-hidden="true" /> Bạn đã đăng lại
+        </p>
+      )}
       <span aria-hidden="true" className={`mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[0.9375rem] font-bold ${post.isSeed ? 'bg-[var(--fs-ink-strong)] text-[var(--fs-canvas)]' : 'bg-[var(--fs-surface-elevated)] text-[var(--fs-ink-strong)]'}`}>
         {post.isSeed ? 'F' : typologyLabel.trim().charAt(0).toUpperCase() || '?'}
       </span>
 
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 basis-0">
         <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[0.9375rem]">
           <span className="font-bold text-[var(--fs-ink-strong)]">{author}</span>
           {verified && (
@@ -138,40 +160,53 @@ export function PostCard({ post, agreed, agreeing = false, onAgree, ownPending =
         )}
 
         <div className="-ml-2.5 mt-2 flex flex-wrap items-center gap-1">
-          {onAgree && publicPost && (
+          {canReact && (
             <button
               type="button"
               onClick={agree}
-              disabled={agreeing || ownPending}
               aria-pressed={agreed}
-              aria-label={agreed ? `${AGREED_LABEL} — ${post.reportCount} lượt` : `${AGREE_LABEL} — ${post.reportCount} lượt`}
-              className={`${action} ${agreed ? 'font-bold text-[var(--fs-ink-strong)]' : ''} disabled:opacity-60`}
+              aria-label={`${agreed ? AGREED_LABEL : AGREE_LABEL}, ${count} lượt${agreed ? '. Bấm để huỷ' : ''}`}
+              className={`${action} ${agreed ? 'font-bold text-[var(--fs-ink-strong)]' : ''}`}
             >
               <span className={`relative -m-1 inline-flex rounded-full p-1 transition-colors ${agreed ? 'bg-[var(--fs-neutral-soft-hover)]' : ''}`}>
                 {/* Không tô đặc: icon Hand vẽ bằng nét, tô đặc sẽ lấp khe ngón thành "nắm đấm". */}
-                <Hand key={burst} className={`h-[20px] w-[20px] ${burst ? 'fs-pop' : ''}`} strokeWidth={agreed ? 2.6 : 2} aria-hidden="true" />
-                {burst > 0 && BURST_VECTORS.map(([dx, dy], i) => (
+                <Hand key={`${burst}-${agreed}`} className={`h-[20px] w-[20px] ${burst && agreed ? 'fs-wave' : agreed ? '' : burst ? 'fs-drop' : ''}`} strokeWidth={agreed ? 2.6 : 2} aria-hidden="true" />
+                {burst > 0 && agreed && <span key={`r${burst}`} className="fs-ripple" aria-hidden="true" />}
+                {burst > 0 && agreed && BURST_VECTORS.map(([dx, dy], i) => (
                   <span key={`${burst}-${i}`} className="fs-burst-dot" style={{ ['--dx' as string]: `${dx}px`, ['--dy' as string]: `${dy}px` } as React.CSSProperties} />
                 ))}
               </span>
-              <span key={post.reportCount} className="fs-count-up font-mono text-[0.875rem]">{post.reportCount}</span>
-              <span className="sr-only">{agreed ? AGREED_LABEL : AGREE_LABEL}</span>
+              <span key={count} className="fs-count-up font-mono text-[0.875rem]">{count}</span>
             </button>
           )}
-          <Link href={detail ? '#binh-luan' : `/bai/${post.id}#binh-luan`} aria-label={`Bình luận — ${post.commentCount}`} className={action}>
+          <Link href={detail ? '#binh-luan' : `/bai/${post.id}#binh-luan`} aria-label={`Bình luận, ${post.commentCount}`} className={action}>
             <MessageCircle className="h-[20px] w-[20px] transition-transform group-hover:-rotate-6" aria-hidden="true" />
             <span className="font-mono text-[0.875rem]">{post.commentCount}</span>
           </Link>
+          {canReact && (
+            <button
+              type="button"
+              onClick={repost}
+              aria-pressed={reposted}
+              aria-label={reposted ? 'Huỷ đăng lại' : 'Đăng lại (tính 1 lượt đồng tình)'}
+              className={`${action} ${reposted ? 'text-[var(--fs-ink-strong)]' : ''}`}
+            >
+              <span className={`relative -m-1 inline-flex rounded-full p-1 transition-colors ${reposted ? 'bg-[var(--fs-neutral-soft-hover)]' : ''}`}>
+                <Repeat2 key={`${repostBurst}-${reposted}`} className={`h-[20px] w-[20px] ${repostBurst && reposted ? 'fs-spin-once' : ''}`} strokeWidth={reposted ? 2.6 : 2} aria-hidden="true" />
+                {repostBurst > 0 && reposted && <span key={`r${repostBurst}`} className="fs-ripple" aria-hidden="true" />}
+              </span>
+            </button>
+          )}
           {publicPost && (
             <button type="button" onClick={() => void share()} aria-label={shared ? 'Đã sao chép liên kết' : 'Chia sẻ bài này'} className={action}>
               {shared ? <Check className="h-[20px] w-[20px] fs-pop" aria-hidden="true" /> : <Send className="h-[19px] w-[19px] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />}
             </button>
           )}
           <button type="button" onClick={toggleSave} aria-pressed={saved} aria-label={saved ? 'Bỏ lưu bài' : 'Lưu bài'} className={action}>
-            <Bookmark key={saved ? 'on' : 'off'} className={`h-[19px] w-[19px] ${saved ? 'fs-pop' : ''}`} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
+            <Bookmark key={saved ? 'on' : 'off'} className={`h-[19px] w-[19px] ${saved ? 'fs-bookmark-drop' : ''}`} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
           </button>
         </div>
-        {!onAgree && <p className="mt-1 text-[0.875rem] text-[var(--fs-ink-muted)]">{post.reportCount} lượt đồng tình</p>}
+        {!canReact && <p className="mt-1 text-[0.875rem] text-[var(--fs-ink-muted)]">{count} lượt đồng tình</p>}
       </div>
     </article>
   );

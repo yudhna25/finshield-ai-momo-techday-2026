@@ -380,9 +380,11 @@ body {
 }
 
 .pressable:active:not(:disabled) {
-  transform: translateY(1px) scale(0.96);
+  transform: translateY(1px) scale(0.92);
   transition-duration: var(--fs-motion-instant);
 }
+/* Thả tay: nảy về như lò xo (mạnh hơn bản cũ). */
+.pressable:not(:active) { transition-timing-function: var(--fs-ease-spring), var(--fs-ease-standard), var(--fs-ease-standard), var(--fs-ease-standard), var(--fs-ease-standard); }
 
 .pressable:disabled {
   cursor: not-allowed;
@@ -545,7 +547,11 @@ html[data-surface="ops"][data-theme="dark"] main .zen-card {
   50% { transform: perspective(600px) rotateX(180deg) scale(1.08); }
   100% { transform: perspective(600px) rotateX(360deg) scale(1); }
 }
-.fs-mode-overlay { animation: fs-mode-in 220ms var(--fs-ease-standard) both; }
+@keyframes fs-mode-peel {
+  from { clip-path: polygon(100% 0, 100% 0, 100% 0); }
+  to { clip-path: polygon(-110% 0, 100% 0, 100% 210%); }
+}
+.fs-mode-overlay { animation: fs-mode-peel 520ms cubic-bezier(0.7, 0, 0.2, 1) both; }
 .fs-mode-overlay svg { animation: fs-mode-fold 900ms var(--fs-ease-emphasized) both; }
 html { transition: font-size var(--fs-motion-base) var(--fs-ease-emphasized); }
 
@@ -557,8 +563,9 @@ html { transition: font-size var(--fs-motion-base) var(--fs-ease-emphasized); }
 @keyframes fs-fade-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fs-progress { from { transform: scaleX(0); } to { transform: scaleX(0.92); } }
 @keyframes fs-toast-in {
-  from { transform: translateY(16px) scale(0.96); opacity: 0; }
-  to { transform: translateY(0) scale(1); opacity: 1; }
+  0% { transform: translateY(48px) scale(0.7); opacity: 0; filter: blur(6px); }
+  60% { transform: translateY(-6px) scale(1.04); opacity: 1; filter: blur(0); }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
 }
 /* Mọi hộp thoại/sheet: trượt lên có nảy; lớp nền mờ dần vào. */
 [role="dialog"][aria-modal="true"] { animation: fs-sheet-in 460ms var(--fs-ease-spring) both; }
@@ -723,3 +730,376 @@ html.fs-easy-read[data-theme="dark"] {
 .fs-easy-read .zen-focus:focus-visible {
   outline-width: 3px;
 }
+
+/* ── Thanh đáy "Nếp lật" (30/11 vòng 3) ──────────────────────────────────── */
+.fs-nav-slot {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 20%;
+  display: grid;
+  place-items: center;
+}
+.fs-nav-slot--glide { transition: transform 620ms cubic-bezier(0.34, 1.32, 0.5, 1); }
+.fs-nav-tile,
+.fs-nav-face {
+  position: relative;
+  width: 54px;
+  height: 44px;
+  border-radius: 13px;
+  background: var(--fs-ink-strong);
+  /* Góc trên phải cắt chéo như logo. */
+  -webkit-mask: linear-gradient(225deg, transparent 10px, #000 10.5px);
+  mask: linear-gradient(225deg, transparent 10px, #000 10.5px);
+}
+.fs-easy-read .fs-nav-tile,
+.fs-easy-read .fs-nav-face { width: 66px; height: 58px; }
+.fs-nav-tile { box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--fs-ink-strong) 80%, transparent); }
+.fs-nav-flap {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14.5px;
+  height: 14.5px;
+  background: color-mix(in srgb, var(--fs-ink-strong) 50%, var(--fs-canvas));
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  border-bottom-left-radius: 3px;
+  transform-origin: 50% 50%;
+}
+/* Ô đích: hiện ra đúng lúc tờ giấy đáp xuống, nảy rồi góc gập lại. */
+.fs-nav-tile[data-moved] { animation: fs-nav-land 520ms 500ms cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+.fs-nav-tile[data-moved] .fs-nav-flap { animation: fs-nav-flap-fold 560ms 780ms cubic-bezier(0.34, 1.6, 0.6, 1) both; }
+.fs-nav-tile[data-flutter] { animation: fs-nav-bump 420ms var(--fs-ease-spring) both; }
+.fs-nav-tile[data-flutter] .fs-nav-flap { animation: fs-nav-flutter 620ms var(--fs-ease-standard) both; }
+
+/* Tờ giấy bay: rãnh (rộng 1 ô) chạy từ --from sang --to; tờ giấy nhảy vòng cung, lật trọn 360°, có mặt sau xám. */
+.fs-nav-leaf-track { z-index: 1; animation: fs-nav-travel 640ms cubic-bezier(0.6, 0, 0.25, 1) both; }
+.fs-nav-leaf {
+  position: relative;
+  display: grid;
+  transform-style: preserve-3d;
+  animation: fs-nav-turn 640ms cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+.fs-nav-face { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.fs-nav-face--back {
+  transform: rotateY(180deg);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--fs-ink-strong) 38%, var(--fs-canvas)), color-mix(in srgb, var(--fs-ink-strong) 68%, var(--fs-canvas)));
+  -webkit-mask: linear-gradient(135deg, transparent 10px, #000 10.5px);
+  mask: linear-gradient(135deg, transparent 10px, #000 10.5px);
+}
+.fs-nav-face--front::after {
+  /* Nếp uốn: dải tối lướt qua mặt trước khi tờ giấy nghiêng. */
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(0, 0, 0, 0.35), transparent);
+  animation: fs-nav-crease 640ms linear both;
+}
+.fs-nav-leaf-shadow {
+  position: absolute;
+  bottom: 3px;
+  width: 46px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--fs-ink-strong);
+  filter: blur(6px);
+  animation: fs-nav-shadow 640ms cubic-bezier(0.5, 0, 0.3, 1) both;
+}
+@keyframes fs-nav-travel {
+  from { transform: translateX(calc(var(--from) * 100%)); }
+  to { transform: translateX(calc(var(--to) * 100%)); }
+}
+@keyframes fs-nav-turn {
+  0% { transform: perspective(260px) translateY(0) rotateY(0) scale(1); opacity: 1; }
+  45% { transform: perspective(260px) translateY(-18px) rotateY(calc(var(--dir) * -170deg)) skewY(calc(var(--dir) * 7deg)) scale(1.3); }
+  85% { transform: perspective(260px) translateY(-2px) rotateY(calc(var(--dir) * -345deg)) scale(1.04); opacity: 1; }
+  100% { transform: perspective(260px) translateY(0) rotateY(calc(var(--dir) * -360deg)) scale(1); opacity: 0; }
+}
+@keyframes fs-nav-shadow {
+  0% { transform: scaleX(1); opacity: 0.3; }
+  45% { transform: scaleX(0.5); opacity: 0.08; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+@keyframes fs-nav-crease {
+  0%, 100% { opacity: 0; transform: translateX(-60%); }
+  50% { opacity: 1; transform: translateX(60%); }
+}
+@keyframes fs-nav-land {
+  0% { opacity: 0; transform: scale(0.9); }
+  30% { opacity: 1; transform: scale(1.16, 0.82); }
+  60% { transform: scale(0.94, 1.08); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes fs-nav-flap-fold {
+  0% { transform: rotate3d(1, 1, 0, 180deg); }
+  100% { transform: rotate3d(1, 1, 0, 0deg); }
+}
+@keyframes fs-nav-flutter {
+  0%, 100% { transform: rotate3d(1, 1, 0, 0deg); }
+  25% { transform: rotate3d(1, 1, 0, 150deg); }
+  50% { transform: rotate3d(1, 1, 0, 20deg); }
+  75% { transform: rotate3d(1, 1, 0, 90deg); }
+}
+@keyframes fs-nav-bump {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-6px) scale(1.06); }
+  100% { transform: translateY(0) scale(1); }
+}
+/* Icon: đích hiện sau khi giấy đáp; icon trên đường bay lật domino; icon rời đi co lại. */
+.fs-nav-icon-in { animation: fs-nav-icon-in 520ms 440ms var(--fs-ease-spring) both; }
+.fs-nav-domino { animation: fs-nav-domino 520ms var(--fs-ease-emphasized) both; }
+.fs-nav-icon-out { animation: fs-nav-icon-out 420ms var(--fs-ease-emphasized) both; }
+@keyframes fs-nav-icon-in {
+  0% { transform: scale(0.3) rotate(calc(var(--dir, 1) * -40deg)); opacity: 0; }
+  60% { transform: scale(1.22) rotate(calc(var(--dir, 1) * 6deg)); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+@keyframes fs-nav-domino {
+  0% { transform: perspective(120px) rotateY(0); }
+  50% { transform: perspective(120px) rotateY(calc(var(--dir, 1) * -180deg)) translateY(-5px) scale(1.15); }
+  100% { transform: perspective(120px) rotateY(calc(var(--dir, 1) * -360deg)); }
+}
+@keyframes fs-nav-icon-out {
+  0% { transform: scale(1); }
+  35% { transform: scale(0.7) rotate(calc(var(--dir, 1) * 25deg)); }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* ── Nút Quét QR: nút tròn nổi, góc ngắm dò nét, màn trập ── */
+.fs-cam-wrap { position: relative; display: grid; place-items: center; width: 58px; height: 58px; transform: translateY(-12px); }
+.fs-easy-read .fs-cam-wrap { transform: translateY(-6px); }
+.fs-cam {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 50px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--fs-ink-strong);
+  color: var(--fs-canvas);
+  box-shadow: 0 0 0 5px var(--fs-canvas), 0 12px 26px -8px color-mix(in srgb, var(--fs-ink-strong) 60%, transparent);
+  transition: transform 320ms var(--fs-ease-spring);
+}
+.group:hover .fs-cam { transform: scale(1.06); }
+.group:active .fs-cam { transform: scale(0.86); }
+.fs-cam-scan {
+  position: absolute;
+  inset-inline: 8px;
+  top: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--fs-canvas);
+  box-shadow: 0 0 8px var(--fs-canvas);
+  opacity: 0;
+  animation: fs-cam-scan 3.6s 1.2s ease-in-out infinite;
+}
+.fs-cam-finder { position: absolute; inset: -4px; animation: fs-cam-hunt 2.8s ease-in-out infinite; }
+.fs-cam-finder i {
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border-color: var(--fs-ink-strong);
+  border-style: solid;
+  border-width: 0;
+}
+.fs-cam-finder i:nth-child(1) { top: 0; left: 0; border-top-width: 2.5px; border-left-width: 2.5px; border-top-left-radius: 6px; }
+.fs-cam-finder i:nth-child(2) { top: 0; right: 0; border-top-width: 2.5px; border-right-width: 2.5px; border-top-right-radius: 6px; }
+.fs-cam-finder i:nth-child(3) { bottom: 0; left: 0; border-bottom-width: 2.5px; border-left-width: 2.5px; border-bottom-left-radius: 6px; }
+.fs-cam-finder i:nth-child(4) { bottom: 0; right: 0; border-bottom-width: 2.5px; border-right-width: 2.5px; border-bottom-right-radius: 6px; }
+.fs-cam-wrap[data-shot] .fs-cam-finder { animation: fs-cam-lock 520ms var(--fs-ease-spring) both, fs-cam-hunt 2.8s 900ms ease-in-out infinite; }
+.fs-cam-shutter { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fs-cam-flash {
+  position: absolute;
+  inset: 4px;
+  border-radius: 9999px;
+  background: var(--fs-ink-strong);
+  pointer-events: none;
+  animation: fs-cam-flash 520ms 120ms var(--fs-ease-emphasized) both;
+}
+.fs-cam-wrap[data-shot] .fs-cam-icon { animation: fs-cam-icon 520ms var(--fs-ease-spring) both; }
+@keyframes fs-cam-hunt {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(0.9); opacity: 0.55; }
+}
+@keyframes fs-cam-lock {
+  0% { transform: scale(1.25); opacity: 0.4; }
+  45% { transform: scale(0.78); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+@keyframes fs-cam-scan {
+  0% { transform: translateY(8px); opacity: 0; }
+  10% { opacity: 0.9; }
+  40% { transform: translateY(40px); opacity: 0.9; }
+  50%, 100% { transform: translateY(40px); opacity: 0; }
+}
+@keyframes fs-cam-flash {
+  0% { transform: scale(1); opacity: 0.8; }
+  100% { transform: scale(3.2); opacity: 0; }
+}
+@keyframes fs-cam-icon {
+  0% { transform: scale(1); }
+  30% { transform: scale(0.5) rotate(-30deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+/* Lá màn trập: nhỏ trong nút thì đóng rồi mở (chớp); lớn toàn màn hình thì mở ra để lộ khung quét. */
+.fs-ap-blade {
+  fill: var(--fs-canvas);
+  stroke: color-mix(in srgb, var(--fs-ink-strong) 35%, var(--fs-canvas));
+  stroke-width: 0.8;
+}
+.fs-ap-blade--blink { fill: var(--fs-ink-strong); stroke: var(--fs-canvas); animation: fs-ap-blink 460ms var(--fs-ease-standard) both; }
+.fs-iris[data-open] .fs-ap-blade--open { animation: fs-ap-open 560ms cubic-bezier(0.65, 0, 0.35, 1) both; }
+.fs-ap-spin { transform-box: view-box; transform-origin: center; }
+.fs-cam-shutter .fs-ap-spin { animation: fs-ap-spin 460ms var(--fs-ease-standard) both; }
+.fs-iris[data-open] .fs-iris-disc .fs-ap-spin { animation: fs-ap-spin 560ms cubic-bezier(0.65, 0, 0.35, 1) both; }
+@keyframes fs-ap-blink {
+  0% { transform: translateY(62px); }
+  45%, 55% { transform: translateY(0); }
+  100% { transform: translateY(62px); }
+}
+@keyframes fs-ap-open {
+  from { transform: translateY(0); }
+  to { transform: translateY(62px); }
+}
+@keyframes fs-ap-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(-60deg); }
+}
+.fs-iris { position: fixed; inset: 0; z-index: 220; pointer-events: none; overflow: hidden; }
+.fs-iris-disc {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  animation: fs-iris-grow 330ms cubic-bezier(0.7, 0, 0.3, 1) both;
+}
+.fs-iris-flash {
+  position: absolute;
+  inset: 0;
+  background: var(--fs-ink-strong);
+  opacity: 0;
+}
+.fs-iris[data-open] .fs-iris-flash {
+  animation: fs-iris-flash 380ms ease-out both;
+}
+@keyframes fs-iris-grow {
+  from { clip-path: circle(0% at 50% 50%); }
+  to { clip-path: circle(50% at 50% 50%); }
+}
+@keyframes fs-iris-flash {
+  0% { opacity: 0; }
+  25% { opacity: 0.35; }
+  100% { opacity: 0; }
+}
+
+/* Chuyên viên: tia quét trên mép thanh + vệt sáng lướt qua ô. */
+.fs-nav-laser {
+  position: absolute;
+  top: -1px;
+  left: 18%;
+  right: 18%;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--fs-ink-strong);
+  box-shadow: 0 0 12px 1px var(--fs-ink-strong);
+  animation: fs-nav-laser 2.4s ease-in-out infinite;
+}
+.fs-nav-sheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 30%, color-mix(in srgb, var(--fs-canvas) 45%, transparent) 50%, transparent 70%);
+  background-size: 250% 100%;
+  animation: fs-nav-sheen 2.8s 600ms ease-in-out infinite;
+}
+@keyframes fs-nav-laser {
+  0%, 100% { opacity: 0.35; transform: scaleX(0.6); }
+  50% { opacity: 1; transform: scaleX(1); }
+}
+@keyframes fs-nav-sheen {
+  0% { background-position: 120% 0; }
+  45%, 100% { background-position: -120% 0; }
+}
+
+/* ── Micro-interaction mạnh hơn (30/11, vòng 2) ─────────────────────────── */
+/* Đồng tình: bàn tay vẫy + vòng sóng; huỷ: tay rơi nhẹ xuống. */
+@keyframes fs-wave {
+  0% { transform: scale(0.5) rotate(0); }
+  30% { transform: scale(1.45) rotate(-22deg); }
+  50% { transform: scale(1.2) rotate(16deg); }
+  70% { transform: scale(1.1) rotate(-10deg); }
+  100% { transform: scale(1) rotate(0); }
+}
+@keyframes fs-drop {
+  0% { transform: translateY(-3px) scale(1.1); }
+  60% { transform: translateY(3px) scale(0.85); }
+  100% { transform: translateY(0) scale(1); }
+}
+@keyframes fs-ripple {
+  from { transform: scale(0.6); opacity: 0.8; }
+  to { transform: scale(2.6); opacity: 0; }
+}
+@keyframes fs-spin-once {
+  0% { transform: rotate(0) scale(0.6); }
+  60% { transform: rotate(380deg) scale(1.3); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+@keyframes fs-bookmark-drop {
+  0% { transform: translateY(-14px) scaleY(1.3); opacity: 0; }
+  55% { transform: translateY(2px) scaleY(0.8); opacity: 1; }
+  80% { transform: translateY(-2px) scaleY(1.08); }
+  100% { transform: translateY(0) scaleY(1); }
+}
+.fs-wave { transform-origin: 50% 85%; animation: fs-wave 620ms var(--fs-ease-standard) both; }
+.fs-drop { animation: fs-drop 320ms var(--fs-ease-standard) both; }
+.fs-spin-once { animation: fs-spin-once 620ms var(--fs-ease-emphasized) both; }
+.fs-bookmark-drop { transform-origin: top; animation: fs-bookmark-drop 520ms var(--fs-ease-standard) both; }
+.fs-ripple {
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid var(--fs-ink-strong);
+  pointer-events: none;
+  animation: fs-ripple 560ms var(--fs-ease-emphasized) forwards;
+}
+
+/* ── Chuyên viên, vòng 2: thẻ nghiêng 3D theo con trỏ, viền sáng theo con trỏ, tia quét khi vào trang ── */
+html[data-surface="ops"] main .zen-card {
+  transition: transform 380ms var(--fs-ease-emphasized), box-shadow 380ms var(--fs-ease-emphasized);
+}
+/* Chỉ nghiêng khi rê chuột: transform thường trực sẽ biến thẻ thành khung chứa cho phần tử fixed bên trong. */
+html[data-surface="ops"] main .zen-card:hover {
+  transform: perspective(900px) rotateX(var(--ry, 0deg)) rotateY(var(--rx, 0deg));
+  box-shadow: 0 18px 40px -24px color-mix(in srgb, var(--fs-ink-strong) 55%, transparent);
+}
+html[data-surface="ops"] main .zen-card::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(220px circle at var(--mx, -999px) var(--my, -999px), var(--fs-ink-strong), transparent 70%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 260ms var(--fs-ease-standard);
+}
+html[data-surface="ops"] main .zen-card:hover::before { opacity: 1; }
+@keyframes fs-ops-scan {
+  0% { transform: translateY(0); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translateY(100vh); opacity: 0; }
+}
+.fs-ops-scanline {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  height: 2px;
+  z-index: 60;
+  pointer-events: none;
+  background: var(--fs-ink-strong);
+  box-shadow: 0 0 24px 4px var(--fs-ink-strong), 0 0 80px 10px color-mix(in srgb, var(--fs-ink-strong) 30%, transparent);
+  animation: fs-ops-scan 760ms var(--fs-ease-emphasized) forwards;
+}
+.fs-scramble { font-variant-numeric: tabular-nums; }

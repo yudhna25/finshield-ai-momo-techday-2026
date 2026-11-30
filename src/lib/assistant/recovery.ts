@@ -264,7 +264,7 @@ export function buildRecoveryPlan(answers: RecoveryAnswers): RecoveryStep[] {
   };
 
   const keepEvidenceParts = [
-    'Chụp và lưu toàn bộ ảnh biên lai chuyển tiền, tin nhắn trò chuyện, số điện thoại gọi đến, lịch sử cuộc gọi, đường link giả và số tài khoản đã nhận tiền — tuyệt đối không xóa đoạn chat.',
+    'Chụp và lưu toàn bộ ảnh biên lai chuyển tiền, tin nhắn trò chuyện, số điện thoại gọi đến, lịch sử cuộc gọi, đường link giả và số tài khoản đã nhận tiền, tuyệt đối không xóa đoạn chat.',
   ];
   if (hasIdPhoto) {
     keepEvidenceParts.push(
@@ -288,7 +288,7 @@ export function buildRecoveryPlan(answers: RecoveryAnswers): RecoveryStep[] {
 
   const bewareRecoveryScamStep: RecoveryStep = {
     id: 'BEWARE_RECOVERY_SCAM',
-    title: 'Cảnh giác “dịch vụ lấy lại tiền” — tránh bị lừa lần hai',
+    title: 'Cảnh giác “dịch vụ lấy lại tiền”, tránh bị lừa lần hai',
     detail:
       'Cơ quan công an và ngân hàng không nhận thu hồi tiền qua mạng xã hội và không thu phí mở hồ sơ qua chuyển khoản. Tuyệt đối tránh mọi lời mời “chuyên gia thu hồi tiền treo” hoặc người tự xưng công an, luật sư đòi phí trước.',
   };

@@ -38,13 +38,13 @@ export function ReportToOpsButton({ verdict }: { verdict: RiskVerdict }) {
       <p className="flex items-start gap-2.5 leading-relaxed text-[var(--fs-ink-base)]">
         <RadioTower className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-ink-muted)]" aria-hidden="true" />
         <span>
-          Cảnh báo này đã được gửi ẩn danh để bảo vệ người khác (số điện thoại, CCCD và số tài khoản đã được che).
+          Đã gửi ẩn danh. Thông tin cá nhân đã được che.
         </span>
       </p>
 
       <details className="group mt-2.5">
         <summary className="cursor-pointer select-none text-xs font-semibold text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]">
-          Xem nội dung đã gửi (đã che thông tin cá nhân)
+          Xem nội dung đã gửi
         </summary>
         <p className="mt-2 whitespace-pre-wrap break-words rounded-xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-3 font-mono text-[11.5px] leading-relaxed text-[var(--fs-ink-base)]">
           {verdict.piiRedactedPreview || '(không có nội dung chữ)'}

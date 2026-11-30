@@ -23,7 +23,7 @@ export const SCAM_TYPOLOGY_LABELS_VI: Record<ScamTypology, string> = {
   AUTHORITY_IMPERSONATION: 'Giả danh Công an / VNeID / Cơ quan chức năng',
   INVESTMENT_TASK_SCAM: 'Việc nhẹ lương cao / Đầu tư tài chính ảo',
   FAKE_RECEIPT: 'Bill chuyển khoản / Biên lai ví giả mạo',
-  PHISHING_QR_URL: 'Quishing — Mã QR / Đường link giả thương hiệu',
+  PHISHING_QR_URL: 'Quishing: Mã QR / Đường link giả thương hiệu',
   URGENCY_IMPERSONATION: 'Giả danh Shipper / Tổng đài / Người quen hối chuyển gấp',
   MONEY_MULE_RING: 'Chùm tài khoản Mule / Chiếm đoạt tài khoản',
   CHARITY_SCAM: 'Lừa đảo quyên góp / từ thiện',

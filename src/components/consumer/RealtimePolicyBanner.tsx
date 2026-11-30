@@ -54,7 +54,7 @@ export function RealtimePolicyBanner({ status, rules }: RealtimePolicyBannerProp
         <p className="min-w-0 flex-1 text-[13.5px] leading-snug text-[var(--fs-ink-strong)]">
           <span className="font-semibold">Vừa có quy tắc chặn lừa đảo mới:</span>{' '}
           <span>{announced.name}</span>{' '}
-          <span className="font-semibold text-[var(--fs-safe-ink)]">— có hiệu lực ngay</span>
+          <span className="font-semibold text-[var(--fs-safe-ink)]">· có hiệu lực ngay</span>
         </p>
         <button
           type="button"

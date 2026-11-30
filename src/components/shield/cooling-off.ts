@@ -28,8 +28,8 @@ export function shouldOfferCoolingOff(
 
 /** 2 câu hỏi mặc định trong spec, dùng khi AI không trả về câu hỏi riêng. */
 export const DEFAULT_COOLING_OFF_QUESTIONS: [string, string] = [
-  'Có ai đang gọi điện giục bạn làm ngay hoặc dọa mất tiền, phạt nguội không?',
-  'Bạn đã tự mở ứng dụng ngân hàng hoặc ứng dụng chính thức để kiểm tra lại chưa?',
+  'Có ai đang gọi giục bạn chuyển gấp không?',
+  'Bạn đã tự mở app ngân hàng để kiểm tra chưa?',
 ];
 
 export function getCoolingOffQuestions(verdict: Pick<RiskVerdict, 'coolingOffQuestions'>): [string, string] {

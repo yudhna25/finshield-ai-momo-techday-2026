@@ -1,12 +1,33 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { prefersReducedMotion } from './motion';
 
+const GLYPHS = '01<>/|=+*#%ABCDEFXYZ';
+
+/** Chữ tiêu đề "giải mã" từ ký tự ngẫu nhiên về chữ thật (kiểu terminal). Chỉ đụng nút không có phần tử con. */
+function scramble(el: HTMLElement) {
+  const text = el.textContent ?? '';
+  if (!text.trim() || el.children.length > 0 || el.dataset.scrambled === '1') return;
+  el.dataset.scrambled = '1';
+  const start = performance.now();
+  let written = text;
+  const tick = (now: number) => {
+    // React vừa đổi chữ (dữ liệu mới): dừng ngay, giữ chữ của React.
+    if (el.textContent !== written) return;
+    const p = Math.min(1, (now - start) / 620);
+    const shown = Math.floor(text.length * p);
+    written = p < 1 ? text.slice(0, shown) + text.slice(shown).replace(/\S/g, () => GLYPHS[Math.floor(Math.random() * GLYPHS.length)]) : text;
+    el.textContent = written;
+    if (p < 1) requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
 /**
- * Hiệu ứng chế độ Chuyên viên (redesign 30/11): (a) quầng sáng theo con trỏ trên thẻ, (d) số đếm tăng dần.
- * Chỉ gắn khi đang ở /ops; tắt khi "giảm chuyển động".
+ * Hiệu ứng chế độ Chuyên viên: quầng sáng + viền sáng theo con trỏ, thẻ nghiêng 3D nhẹ,
+ * tia quét khi vào trang, tiêu đề giải mã, số đếm tăng dần. Chỉ gắn ở /ops; tắt khi "giảm chuyển động".
  */
 export function SpecialistFx() {
   const pathname = usePathname();
@@ -18,14 +39,23 @@ export function SpecialistFx() {
       const r = card.getBoundingClientRect();
       card.style.setProperty('--mx', `${e.clientX - r.left}px`);
       card.style.setProperty('--my', `${e.clientY - r.top}px`);
+      // Thẻ quá cao (bảng dài) không nghiêng: nghiêng cả mảng lớn gây chóng mặt.
+      if (r.height > 480 || prefersReducedMotion()) return;
+      card.style.setProperty('--rx', `${(((e.clientX - r.left) / r.width) - 0.5) * 5}deg`);
+      card.style.setProperty('--ry', `${(0.5 - ((e.clientY - r.top) / r.height)) * 5}deg`);
     };
     document.addEventListener('pointermove', onMove, { passive: true });
     return () => document.removeEventListener('pointermove', onMove);
   }, []);
 
+  const [scan, setScan] = useState(0);
   useEffect(() => {
     if (prefersReducedMotion()) return;
+    setScan((n) => n + 1);
     const timers: number[] = [];
+    timers.push(window.setTimeout(() => {
+      document.querySelectorAll<HTMLElement>('main h1, main h2').forEach((el, i) => { if (i < 6) scramble(el); });
+    }, 120));
     // Đợi dữ liệu trang hiện ra rồi mới đếm.
     timers.push(window.setTimeout(() => {
       document.querySelectorAll<HTMLElement>('main .fs-num').forEach((el) => {
@@ -51,5 +81,5 @@ export function SpecialistFx() {
     return () => timers.forEach((t) => window.clearTimeout(t));
   }, [pathname]);
 
-  return null;
+  return scan > 0 ? <span key={scan} className="fs-ops-scanline" aria-hidden="true" /> : null;
 }

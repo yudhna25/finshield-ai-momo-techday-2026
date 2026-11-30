@@ -440,7 +440,7 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
                   Thoát phiên
                 </button>
               </>
-            ) : null /* Chưa đăng nhập: chỉ một nút chính — nút gửi trong cổng xác thực bên dưới. */}
+            ) : null /* Chưa đăng nhập: chỉ một nút chính, nút gửi trong cổng xác thực bên dưới. */}
 
             {viewState === 'workspace' && section === 'thong-ke' && (
               <button
@@ -487,7 +487,7 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
             <div>
               <h2 className="fs-display text-[clamp(36px,4.6vw,68px)] text-[var(--fs-ink-strong)]">Phòng điều tra Fraud Ops.</h2>
               <p className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-[var(--fs-ink-muted)]">
-                Hàng đợi cảnh báo, 3 AI agent điều tra và quyền ký duyệt luật — chỉ mở với phiên chuyên viên do server cấp.
+                Hàng đợi cảnh báo, 3 AI agent điều tra và quyền ký duyệt luật, chỉ mở với phiên chuyên viên do server cấp.
               </p>
               <ul className="mt-6 space-y-3 text-[15.5px] text-[var(--fs-ink-base)]">
                 {[
@@ -598,7 +598,7 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
                 </div>
                 <ZenMetricCard
                   label="Eval Recall (Critical)"
-                  value={latestEval ? Math.round(latestEval.recallCritical * 100) : '—'}
+                  value={latestEval ? Math.round(latestEval.recallCritical * 100) : '-'}
                   unit={latestEval ? '%' : undefined}
                   accent="info"
                   icon={<Target className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -606,7 +606,7 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
                 />
                 <ZenMetricCard
                   label="Chặn nhầm (FPR)"
-                  value={latestEval ? (latestEval.fprLegit * 100).toFixed(1) : '—'}
+                  value={latestEval ? (latestEval.fprLegit * 100).toFixed(1) : '-'}
                   unit={latestEval ? '%' : undefined}
                   delta="≤5% target"
                   accent="safe"
@@ -615,7 +615,7 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
                 />
                 <ZenMetricCard
                   label="Độ trễ tầng nhanh"
-                  value={latestEval ? latestEval.p95FastMs : '—'}
+                  value={latestEval ? latestEval.p95FastMs : '-'}
                   unit={latestEval ? 'ms' : undefined}
                   delta="p95 L1"
                   accent="warn"
@@ -633,7 +633,7 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
                         : latestEval.avgCostVnd < 1
                           ? '< 1'
                           : `~${Math.round(latestEval.avgCostVnd).toLocaleString('vi-VN')}`
-                      : '—'
+                      : '-'
                   }
                   unit={latestEval ? 'đ' : undefined}
                   delta="DeepSeek"

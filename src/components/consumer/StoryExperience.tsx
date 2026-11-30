@@ -207,11 +207,11 @@ export function StoryExperience() {
     <main ref={rootRef} className="mx-auto w-full max-w-[1360px] px-4 pb-24 sm:px-6 lg:px-10">
       <section className="max-w-[1000px] py-12 sm:py-16 lg:py-24">
         <h1 className="fs-display text-[clamp(40px,5.4vw,80px)] text-[var(--fs-ink-strong)]">
-          Không chỉ cảnh báo, mà chỉ rõ lý do — ngay trước khi bạn bấm chuyển tiền.
+          Không chỉ cảnh báo, mà chỉ rõ lý do, ngay trước khi bạn bấm chuyển tiền.
         </h1>
         <p className="mt-6 max-w-[60ch] text-[clamp(17px,1.35vw,20px)] leading-relaxed text-[var(--fs-ink-muted)]">
           Năm phần ngắn, khoảng {STORY_TOTAL_READ_SECONDS} giây đọc: vì sao FinShield luôn chỉ ra bằng chứng, để người thân
-          cùng xem, và để chuyên viên chống lừa đảo — chứ không phải máy — quyết định chặn.
+          cùng xem, và để chuyên viên chống lừa đảo, chứ không phải máy, quyết định chặn.
         </p>
         <div className="mt-8 flex flex-wrap gap-2.5">
           <a href={`#${CHAPTERS[0].id}`} className="pressable zen-focus inline-flex min-h-[52px] items-center gap-2.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-6 text-[16px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]">

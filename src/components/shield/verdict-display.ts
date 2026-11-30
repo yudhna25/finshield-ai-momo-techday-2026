@@ -1,8 +1,8 @@
 import type { ForensicsSignal, RiskVerdict, ScanChannel } from '@/shared/types';
 
-export const POLICY_FAST_BLOCK_LABEL = 'Chặn ngay bằng luật phòng vệ — 0đ, không cần gọi AI';
+export const POLICY_FAST_BLOCK_LABEL = 'Chặn ngay bằng luật phòng vệ, 0đ, không cần gọi AI';
 export const RECEIPT_CHECK_PRIMARY_ACTION_VI =
-  'Không hoàn tiền — mở app ngân hàng kiểm tra biến động số dư';
+  'Không hoàn tiền, mở app ngân hàng kiểm tra biến động số dư';
 
 /**
  * Định dạng chi phí AI theo đồng nguyên (VNĐ) để tránh hiểu nhầm số thập phân

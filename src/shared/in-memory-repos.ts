@@ -142,7 +142,7 @@ function buildSeedPatterns(): ScamPatternRecord[] {
     {
       id: 'pat-04',
       typology: 'PHISHING_QR_URL',
-      title: 'Quishing — Mã QR dán đè hoặc link hoàn tiền giả mạo thương hiệu',
+      title: 'Quishing: Mã QR dán đè hoặc link hoàn tiền giả mạo thương hiệu',
       patternText: 'quét mã qr nhận hoàn tiền quà tặng ưu đãi m0mo bcavneid link đăng nhập ngân hàng nhập mã otp',
       sourceNote: 'Tổng hợp hình thái Quishing & Phishing 2025–2026',
     },
@@ -397,6 +397,15 @@ function createInMemoryCommunityRepo(appendAudit: (entry: AuditLogEntry) => void
       postReports.set(deviceHash, { ipHash, kind, createdAt: new Date().toISOString() });
       reports.set(postId, postReports);
       const updated = { ...post, reportCount: post.reportCount + 1 };
+      posts.set(postId, updated);
+      return updated;
+    },
+    async removeReport(postId, deviceHash) {
+      const post = requirePublicPost(postId);
+      const postReports = reports.get(postId);
+      if (postReports?.get(deviceHash)?.kind !== 'AGREE') return post;
+      postReports.delete(deviceHash);
+      const updated = { ...post, reportCount: Math.max(0, post.reportCount - 1) };
       posts.set(postId, updated);
       return updated;
     },

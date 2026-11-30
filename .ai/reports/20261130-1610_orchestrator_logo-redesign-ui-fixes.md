@@ -102,3 +102,19 @@ Bỏ `round7/two/`. Lần 1 (`tb-explore.png`): nắp trên dày dạng nêm là
 - **`navigator.vibrate` bị chặn trước khi người dùng chạm:** `haptic()` kiểm `navigator.userActivation.hasBeenActive`.
 - **Icon Đồng tình thành "nắm đấm":** icon `Hand` (lucide) vẽ bằng nét, tô đặc lấp khe ngón. Bỏ `fill`; đã đồng tình = nét đậm 2.6 trong vòng tròn sáng nhẹ.
 - Lưu ý: dev local đang nối Supabase thật — các lượt Đồng tình bấm khi xem thử (bài …002) đã được ghi thật.
+
+## 19. Vòng góp ý sau review UI (Team Lead: huỷ đồng tình, đăng lại, bỏ em dash, Navbar táo bạo, hiệu ứng mạnh hơn)
+- **Huỷ đồng tình:** migration `supabase/migrations/005_community_unagree.sql` (hàm `community_remove_report`, chỉ xoá dòng `kind='AGREE'` của máy, số đếm không âm, idempotent). **Đã apply lên Supabase `finshield-ai`** (Team Lead chọn "Apply ngay"); kiểm quyền: service_role DELETE/EXECUTE có, anon không. API `DELETE /api/community/posts/[id]/report`, repo Supabase + in-memory `removeReport`, client `unreportPost`, test handler mới.
+- **Đăng lại:** cùng một lượt với Đồng tình (mỗi máy tối đa 1 lượt/bài). Chưa có lượt thì cộng 1, bài hiện "Bạn đã đăng lại"; bấm lại thì huỷ và trừ. Trạng thái nhớ trên máy (`finshield.reactions.v1`). Logic gom vào `src/components/community/post-reaction.ts`; FeedList và trang `/bai/[id]` bỏ phần đồng tình riêng.
+- **Em dash:** bỏ khỏi mọi nội dung trong `src/` (93 dòng; giữ trong regex nhận dạng số tài khoản). Tiêu đề trang dùng " | ".
+- **Tab Kiểm tra gọn:** bỏ khối 4 bước, bảng kết quả thử nghiệm, 3 thẻ giới thiệu (đã có ở /story, /trust); rút câu chữ ô nhập, tình huống mẫu, khoá 30 phút, bước phân tích, kết quả bill/QR, phanh 15 giây.
+- **Navbar "Nếp lật":** ô trắng góc cắt chéo như logo; đổi tab ô lật 3D theo hướng đi, góc gập lại khi tới, vệt mờ ở chỗ cũ; ô chạy ngay khi chạm. Nút Quét QR viền cùng dáng, bấm thì góc bật lên. Chuyên viên: tia quét trên mép thanh + vệt sáng lướt ô.
+- **Hiệu ứng mạnh hơn:** nhấn nút lún sâu hơn và nảy lò xo; toast bật lên có nhoè; đồng tình vẫy tay + vòng sóng, đăng lại xoay, lưu rơi xuống; vào trang mới hiện lên có nhoè. Chuyên viên: thẻ nghiêng 3D theo con trỏ + viền sáng theo con trỏ, tia quét khi vào trang, nội dung mở từ trên xuống, tiêu đề giải mã kiểu terminal, chuyển chế độ "bóc" từ góc trên phải.
+- **Kiểm chứng:** typecheck, 89 file / 1094 test, `npm run build` PASS. Trình duyệt (dev, Supabase thật): đồng tình → huỷ → đăng lại → huỷ chạy đúng số (409 khi máy đã có lượt cũ được xử lý), ô Navbar lật/gập/vệt mờ, hiệu ứng Chuyên viên có mặt. Pane bị ẩn nên chưa có ảnh chụp chuyển động; chưa thử điện thoại thật. Lượt đồng tình thử nghiệm cũ trên bài mẫu `ad048000…0001` đã được huỷ (1242 → 1241).
+- **Chưa commit / chưa deploy.** Production vẫn chạy code cũ; hàm SQL mới không ảnh hưởng code cũ.
+
+## 20. Navbar vòng 3 (Team Lead: "ấn tượng, độc đáo hơn"; Nếp lật chỉ cho 4 tab, Camera QR hiệu ứng riêng)
+- **4 tab, Nếp lật:** ô trắng tách thành tờ giấy 2 mặt (mặt sau xám, góc cắt ngược), bay vòng cung sang tab mới và lật trọn 360°, có nếp uốn tối lướt qua và bóng đổ chạy dưới; icon trên đường bay lật domino theo thứ tự; icon rời đi co lại; tới nơi ô nảy (bẹp rồi bật) và góc gập xuống. Chạm lại tab đang mở: góc gập rung và cuộn về đầu trang.
+- **Camera QR (`NavCameraButton.tsx`):** nút tròn nổi khỏi thanh, viền cách nền, 4 góc ngắm "dò nét" liên tục, tia quét lướt trong nút. Bấm: góc ngắm khoá vào, màn trập 6 lá trong nút đóng rồi mở, chớp sáng; màn trập khổng lồ phủ màn hình từ vị trí nút, **giữ đóng tới khi khung quét đã hiện** rồi xoay mở để lộ khung quét. AppShell tải sẵn khung quét sau 2,5 giây.
+- **Kiểm chứng:** typecheck, 89 file / 1094 test, build PASS. Trình duyệt (script, pane bị ẩn nên không có ảnh chuyển động): tờ giấy chạy từ tab 1 sang tab 5, 2 icon domino, ô đáp đúng tâm tab; nút camera nhô 6px trên mép thanh; màn trập mở ngay sau khi khung quét hiện, gỡ sau ~0,6 giây; không lỗi console. Chưa thử điện thoại thật.
+

@@ -309,10 +309,10 @@ export function PolicyApprovalPanel({
                 onChange={(e) => setEffect(e.target.value as PolicyEffect)}
                 className="mt-1 min-h-[48px] w-full rounded-lg border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-2.5 font-mono text-xs text-[var(--fs-ink-strong)] outline-none focus:border-[var(--fs-border-active)]"
               >
-                <option value="BLOCK">BLOCK — Chặn ngay</option>
-                <option value="REQUIRE_GUARDIAN">REQUIRE_GUARDIAN — Bắt buộc Người thân duyệt</option>
-                <option value="COOLING_OFF">COOLING_OFF — Phanh nhận thức 15s</option>
-                <option value="WARN">WARN — Cảnh báo nổi bật</option>
+                <option value="BLOCK">BLOCK: Chặn ngay</option>
+                <option value="REQUIRE_GUARDIAN">REQUIRE_GUARDIAN: Bắt buộc Người thân duyệt</option>
+                <option value="COOLING_OFF">COOLING_OFF: Phanh nhận thức 15s</option>
+                <option value="WARN">WARN: Cảnh báo nổi bật</option>
               </select>
             </div>
 

@@ -5,6 +5,7 @@ import {
   handleFeed,
   handleGetPost,
   handleListComments,
+  handleRemoveReport,
   handleReport,
   recoverStagedCommunityPosts,
 } from '@/app/api/community/_lib/handlers';
@@ -88,6 +89,22 @@ describe('community API', () => {
     expect((await agree()).status).toBe(200);
     expect((await agree()).status).toBe(409);
     expect((await deps.repos.community.getPost(post.id))?.reportCount).toBe(1);
+  });
+
+  it('lets a device undo its agree, then agree again; undo is idempotent', async () => {
+    const deps = makeDeps();
+    const post = await createPost(deps);
+    const request = postRequest({});
+    const agree = () => handleReport(post.id, { deviceId: viewer, kind: 'AGREE' }, deps, request);
+    const undo = () => handleRemoveReport(post.id, { deviceId: viewer }, deps, request);
+    await agree();
+    const undone = await undo();
+    expect(undone.status).toBe(200);
+    expect(await undone.json()).toEqual({ reportCount: 0 });
+    expect(await (await undo()).json()).toEqual({ reportCount: 0 });
+    expect((await agree()).status).toBe(200);
+    expect((await deps.repos.community.getPost(post.id))?.reportCount).toBe(1);
+    expect((await handleRemoveReport(post.id, {}, deps, request)).status).toBe(400);
   });
 
   it("a 'SAME_CALL' quick reply counts as an agree once", async () => {

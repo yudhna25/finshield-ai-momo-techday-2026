@@ -83,7 +83,7 @@ describe('T-030 UI: AI giải thích (VISION_AI) & Policy fast-block label', () 
     expect(isPolicyFastBlocked(makeVerdict([overrideSig], 'deepseek-flash'))).toBe(false);
     expect(isPolicyFastBlocked(makeVerdict([], 'deterministic'))).toBe(false);
     expect(isPolicyFastBlocked(null)).toBe(false);
-    expect(POLICY_FAST_BLOCK_LABEL).toBe('Chặn ngay bằng luật phòng vệ — 0đ, không cần gọi AI');
+    expect(POLICY_FAST_BLOCK_LABEL).toBe('Chặn ngay bằng luật phòng vệ, 0đ, không cần gọi AI');
   });
 
   it('wires AI giải thích block into VerdictHeroCard and policy fast-block label into AnalysisStreamCard', () => {
@@ -112,7 +112,7 @@ describe('T-032: AI cost rounding, RECEIPT_CHECK UX, Cooling-Off trigger, and /o
     expect(isReceiptCheckVerdict({ riskLevel: 'HIGH', typology: 'URGENCY_IMPERSONATION' }, 'RECEIPT_CHECK')).toBe(true);
     expect(isReceiptCheckVerdict({ riskLevel: 'SAFE', typology: 'LEGITIMATE' }, 'RECEIPT_CHECK')).toBe(false);
     expect(isReceiptCheckVerdict({ riskLevel: 'CRITICAL', typology: 'URGENCY_IMPERSONATION' }, 'TRANSFER')).toBe(false);
-    expect(RECEIPT_CHECK_PRIMARY_ACTION_VI).toBe('Không hoàn tiền — mở app ngân hàng kiểm tra biến động số dư');
+    expect(RECEIPT_CHECK_PRIMARY_ACTION_VI).toBe('Không hoàn tiền, mở app ngân hàng kiểm tra biến động số dư');
   });
 
   it('names specific fallback agents on /ops instead of claiming DeepSeek API is unconfigured', () => {
