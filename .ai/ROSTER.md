@@ -57,3 +57,7 @@
 | 17 | `2026-11-29 12:20` | `Independent Reviewer` | GPT Astra 6.2 | **GPT Sol 6.2 xhigh ONLY** | Team Lead yêu cầu dừng Astra, chỉ dùng Sol 6.2 cho reviewer. Đã dừng subagent Astra và dispatch reviewer Sol 6.2 mới. Implementer giữ Sol 6.1 xhigh. | **ACTIVE** | SDD progress.md |
 
 | 18 | `2026-11-29 17:06` | `Lead Developer / reviewer` | Codex agents paused at12:32 (quota until16:29) | Sol6.1 implementers + Sol6.2 reviewer | Team Lead yêu cầu tiếp tục sau khi qua mốc reset. Resume đúng session T12/T9fix1 và reviewer T14B; T14Bfix1 nhận lại agent gốc. | **ACTIVE** | SDD progress.md |
+
+| 19 | 2026-11-29 23:25 | Task14B escalation round4 | Sol6.1 implementer / Sol6.2 reviewer | Fresh Sol6.2 implementer; fresh Sol6.1 reviewer | Sau 3 vòng sửa còn 2 Important, áp dụng fresh model mạnh hơn; giữ reviewer khác model viết diff và không dùng Astra. Chỉ đảo model cho vòng sửa Task14B này. | CLOSED (30/11 11:39 rr4 PASS) | SDD progress.md |
+
+| 20 | 2026-11-30 11:37 | Workflow / Orchestrator | Các agent CLI song song | Codex native; từng lượt có Team Lead duyệt | Team Lead yêu cầu native, làm từng phần rồi báo cáo và chỉ tiếp tục sau OK. Lượt1 resume native Sol6.1 re-review Task14B fix4 do Sol6.2 viết; không dùng Astra hoặc gọi agent qua CLI. | ACTIVE | SDD progress.md |
