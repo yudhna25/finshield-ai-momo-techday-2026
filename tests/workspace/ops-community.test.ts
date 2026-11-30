@@ -33,6 +33,56 @@ beforeEach(() => {
 afterEach(() => { vi.unstubAllEnvs(); vi.useRealTimers(); });
 
 describe('Ops community review', () => {
+  const lookup = (id: string, authenticated = true) => {
+    const base = request(undefined, authenticated);
+    return GET(new Request(`${base.url}?postId=${encodeURIComponent(id)}`, base));
+  };
+
+  it('finds an ordinary verified post by ID without replacing or crowding the pending queue', async () => {
+    const verified = await repos.community.createPost({ ...input, status: 'VERIFIED' });
+    const pending = await repos.community.createPost({ ...input, status: 'PENDING_REVIEW' });
+    const response = await lookup(verified.id);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    expect(await response.json()).toMatchObject({ post: { id: verified.id, status: 'VERIFIED' } });
+    const queue = await (await GET(request(undefined, true))).json();
+    const queuedIds = queue.posts.map((p: { id: string }) => p.id);
+    expect(queuedIds).toContain(pending.id);
+    expect(queuedIds).not.toContain(verified.id);
+    expect(await repos.audit.listRecent()).toEqual([]);
+  });
+
+  it('requires an ops session before looking up any post', async () => {
+    const post = await repos.community.createPost({ ...input, status: 'PENDING_REVIEW' });
+    const getPost = vi.spyOn(repos.community, 'getPost');
+    expect((await lookup(post.id, false)).status).toBe(401);
+    expect(getPost).not.toHaveBeenCalled();
+  });
+
+  it.each(['PENDING_REVIEW', 'HIDDEN', 'REJECTED'] as const)('shows the current %s state only to an authenticated reviewer', async (status) => {
+    const post = await repos.community.createPost({ ...input, status });
+    const response = await lookup(post.id);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ post: { id: post.id, status } });
+  });
+
+  it('returns 404 for an unknown lookup instead of an unrelated queue', async () => {
+    expect((await lookup('missing-post')).status).toBe(404);
+  });
+
+  it('rejects empty, oversized and path-like lookup identifiers before repository access', async () => {
+    const getPost = vi.spyOn(repos.community, 'getPost');
+    for (const value of ['', 'a'.repeat(129), '../private', 'https://other.example/bai/id']) {
+      expect((await lookup(value)).status).toBe(400);
+    }
+    expect(getPost).not.toHaveBeenCalled();
+  });
+
+  it('returns a retryable error when the lookup repository fails', async () => {
+    vi.spyOn(repos.community, 'getPost').mockRejectedValue(new Error('database unavailable'));
+    expect((await lookup('community-seed-1')).status).toBe(503);
+  });
+
   it('returns 401 without an ops session', async () => {
     const post = await repos.community.createPost({ ...input, status: 'PENDING_REVIEW' });
     expect((await GET(request())).status).toBe(401);

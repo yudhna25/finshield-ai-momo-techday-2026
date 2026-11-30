@@ -519,7 +519,7 @@ html.fs-easy-read[data-theme="dark"] {
 }
 
 .fs-easy-read main button:not([role="tab"]):not([data-fs-overlay]):not(.react-flow__controls-button) {
-  min-height: 46px;
+  min-height: 48px;
 }
 
 .fs-easy-read .zen-card {

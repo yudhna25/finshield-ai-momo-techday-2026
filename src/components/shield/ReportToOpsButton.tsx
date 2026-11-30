@@ -34,7 +34,7 @@ export function ReportToOpsButton({ verdict }: { verdict: RiskVerdict }) {
   };
 
   return (
-    <div className="rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-5 text-[14px]">
+    <div className="rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-5 text-base">
       <p className="flex items-start gap-2.5 leading-relaxed text-[var(--fs-ink-base)]">
         <RadioTower className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-ink-muted)]" aria-hidden="true" />
         <span>
@@ -71,7 +71,7 @@ export function ReportToOpsButton({ verdict }: { verdict: RiskVerdict }) {
             type="button"
             onClick={() => void report()}
             disabled={state === 'sending'}
-            className="pressable zen-focus inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-4 py-2 text-xs font-semibold text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-1)] hover:border-[var(--fs-border-strong)] disabled:opacity-55"
+            className="pressable zen-focus inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-4 py-2 text-base font-semibold text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-1)] hover:border-[var(--fs-border-strong)] disabled:opacity-55"
           >
             {state === 'sending' ? (
               <LoaderCircle className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />

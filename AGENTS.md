@@ -22,13 +22,15 @@
 
 | Agent | Model & Effort | Primary Role | Current Active Role | Status | Rotates Across Leadership Roles? |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Claude** | `Opus 5.5` (`medium–xhigh`) | Orchestrator | *(Paused)* | PAUSED (Out of Usage) | Yes (rotates with Codex & Antigravity) |
-| **Codex** | `GPT Sol 6.1` (`xhigh`; `codex exec -m gpt-6.1-sol`) | Lead Engineer | **Acting Orchestrator + Lead Engineer + Acting Lead Developer** | **ACTIVE** (qua mốc hồi `11:04 29/11`) | Yes (rotates with Claude & Antigravity) |
+| **Claude** | `Opus 5.5` (`medium–xhigh`) | Orchestrator | **Orchestrator** | **ACTIVE** (nhận lại `30/11 14:45`, ROSTER #22) | Yes (rotates with Codex & Antigravity) |
+| **Codex** | `GPT Sol 6.1` (`xhigh`; `codex exec -m gpt-6.1-sol`) | Lead Engineer | **Lead Engineer + Acting Lead Developer** | **ACTIVE** (qua mốc hồi `11:04 29/11`) | Yes (rotates with Claude & Antigravity) |
 | **Kimi** | `Kimi K3` (`high`; `kimi -m kimi-code/k3 -p`) | Reserve (failover) | *(Paused)* | PAUSED (quota tháng khi review) | Yes (any role) |
 | **Antigravity** | `Gemini 4 Carbon (High)` / `Gemini 4 Neon` | Lead Developer | Lead Developer + Independent Reviewer | PAUSED (agy hết credit) | Yes (rotates with Claude & Codex) |
 | **Gemini 4 Hydrogen** | `Gemini 4 Hydrogen` (`xhigh`) | Code Worker & Researcher | Code Worker & Researcher | STANDBY | **NO — Strictly stays Code Worker & Researcher** |
 
-> **ACTIVE OVERRIDE NOTICE (2026-11-29 12:06 — ROSTER #15):**
+> **30/11 14:45 — ROSTER #22:** Claude (Opus 5.5) nhận lại **Orchestrator** từ Codex. Codex giữ Lead Engineer + Acting Lead Developer, đang giữ lock nhánh `codex/ui-qa-fixes-20261130` (sửa QA-U1/U2/M1/M2).
+>
+> **(Lịch sử) ACTIVE OVERRIDE NOTICE (2026-11-29 12:06 — ROSTER #15):**
 > Team Lead giao **Codex (GPT Sol 6.1, xhigh)** tiếp nhận **Acting Orchestrator**, kiêm Lead Engineer và Acting Lead Developer. Antigravity tạm nghỉ do agy hết credit; Kimi hết quota tháng; Team Lead cho phép **GPT Sol 6.2 xhigh** review độc lập code triển khai bởi **GPT Sol 6.1 xhigh** (ROSTER #17). Không dùng GPT Astra. Reviewer không triển khai task mình review. Chi tiết tại `.ai/ROSTER.md` và SDD `progress.md`.
 
 ### Quy tắc phân vai cốt lõi

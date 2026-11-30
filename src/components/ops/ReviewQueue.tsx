@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReviewList } from '@/app/api/ops/community/_lib/handlers';
-import type { RejectReason } from '@/shared/types';
+import type { CommunityPost, RejectReason } from '@/shared/types';
 
 const REASONS: Record<RejectReason, string> = {
   NO_EVIDENCE: 'Thiếu bằng chứng', PERSONAL_DATA: 'Lộ thông tin cá nhân',
@@ -26,6 +26,9 @@ export function ReviewQueue() {
   const [notice, setNotice] = useState('');
   const [reasons, setReasons] = useState<Record<string, RejectReason | ''>>({});
   const actionAbort = useRef<AbortController | null>(null);
+  const [lookupId, setLookupId] = useState('');
+  const [found, setFound] = useState<CommunityPost | null>(null);
+  const [lookupMessage, setLookupMessage] = useState('');
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -42,6 +45,20 @@ export function ReviewQueue() {
       if (!signal?.aborted) setLoading(false);
     }
   }, []);
+
+  const lookup = async (id: string, signal?: AbortSignal) => {
+    setLookupMessage('Đang tìm bài…');
+    try {
+      const response = await fetch(`/api/ops/community?postId=${encodeURIComponent(id)}`, { cache: 'no-store', signal });
+      if (response.status === 401) { window.location.reload(); return; }
+      const result = await response.json();
+      if (signal?.aborted) return;
+      setFound(response.ok ? result.post : null);
+      setLookupMessage(response.ok ? '' : result.message ?? 'Chưa tìm được bài. Vui lòng thử lại.');
+    } catch {
+      if (!signal?.aborted) { setFound(null); setLookupMessage('Mất kết nối. Vui lòng thử lại.'); }
+    }
+  };
 
   useEffect(() => {
     const controller = new AbortController();
@@ -66,6 +83,7 @@ export function ReviewQueue() {
       if (!response.ok) throw new Error(result.message ?? 'Chưa hoàn tất thao tác. Hãy tải lại để kiểm tra.');
       setNotice('Đã lưu quyết định và ghi nhật ký kiểm toán.');
       await load(controller.signal);
+      if (target === 'post' && found?.id === id) await lookup(id, controller.signal);
     } catch (err) {
       if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Mất kết nối. Hãy tải lại để kiểm tra.');
     } finally {
@@ -100,6 +118,21 @@ export function ReviewQueue() {
     );
   };
 
+  const postCard = (post: CommunityPost, burst?: ReviewList['bursts'][number]) => (
+    <article key={post.id} className="zen-card min-w-0 break-words p-5">
+      <div className="mb-3 flex flex-wrap gap-2 text-sm font-semibold">
+        <span className="rounded-md bg-[var(--fs-surface-elevated)] px-2 py-1">{STATUS[post.status]}</span>
+        {post.isSeed && <span className="rounded-md border border-[var(--fs-warn-border)] px-2 py-1 text-[var(--fs-warn-ink)]">Bài mẫu</span>}
+      </div>
+      <h3 className="fs-heading text-xl">{post.title}</h3>
+      <p className="mt-3 whitespace-pre-wrap leading-relaxed">{post.body}</p>
+      <p className="mt-3 text-[var(--fs-ink-muted)]"><span className="fs-num">{post.reportCount}</span> báo cáo · {new Date(post.createdAt).toLocaleString('vi-VN')}</p>
+      {post.aiFlags.length > 0 && <p className="mt-3 text-[var(--fs-ink-muted)]">Cờ kiểm duyệt: {post.aiFlags.join(', ')}</p>}
+      {burst && <p className="mt-3"><span className="inline-block rounded-md bg-[var(--fs-warn-soft)] px-3 py-2 text-[var(--fs-warn-ink)]">Báo cáo bất thường: {burst.reports} lượt từ {burst.distinctIps} IP trong 2 giờ. Cần kiểm tra thêm.</span></p>}
+      {post.status !== 'HIDDEN' && post.status !== 'REJECTED' && controls(post.id, 'post', post.status === 'PENDING_REVIEW', post.status === 'VERIFIED')}
+    </article>
+  );
+
   return (
     <div className="mx-auto max-w-4xl space-y-8 text-base">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -109,25 +142,29 @@ export function ReviewQueue() {
       </div>
       {error && <p role="alert" className="zen-card p-4">{error}</p>}
       <p role="status" aria-live="polite" className="text-[var(--fs-ink-muted)]">{loading ? 'Đang tải hàng đợi…' : notice}</p>
+      <section aria-labelledby="review-lookup" className="space-y-4">
+        <h2 id="review-lookup" className="fs-heading text-2xl">Tìm lại bài đã xử lý</h2>
+        <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
+          event.preventDefault();
+          // Accept a pasted /bai/<id> link as well as a bare ID.
+          const id = lookupId.trim().match(/\/bai\/([^/?#]+)/)?.[1] ?? lookupId.trim();
+          if (id) void lookup(id);
+        }}>
+          <label htmlFor="review-lookup-id" className="grid min-w-0 flex-1 gap-2">
+            Mã bài hoặc link bài
+            <input id="review-lookup-id" value={lookupId} onChange={(event) => setLookupId(event.target.value)} autoComplete="off"
+              className="zen-focus min-h-12 w-full rounded-[var(--fs-radius-input)] border border-[var(--fs-border-strong)] bg-[var(--fs-surface-subtle)] px-3 text-base" />
+          </label>
+          <button type="submit" className={control} disabled={busy !== null || !lookupId.trim()}>Tìm bài</button>
+        </form>
+        <p role="status" aria-live="polite" className="text-[var(--fs-ink-muted)]">{lookupMessage}</p>
+        {found && postCard(found, data?.bursts.find((item) => item.postId === found.id))}
+      </section>
       {data && <>
         <section aria-labelledby="review-posts" className="space-y-4">
           <h2 id="review-posts" className="fs-heading text-2xl">Bài cần xem <span className="fs-num text-base">({data.posts.length})</span></h2>
           {data.posts.length === 0 && <p className="zen-card p-5 text-[var(--fs-ink-muted)]">Không có bài cần xem.</p>}
-          {data.posts.map((post) => {
-            const burst = data.bursts.find((item) => item.postId === post.id);
-            return <article key={post.id} className="zen-card min-w-0 break-words p-5">
-              <div className="mb-3 flex flex-wrap gap-2 text-sm font-semibold">
-                <span className="rounded-md bg-[var(--fs-surface-elevated)] px-2 py-1">{STATUS[post.status]}</span>
-                {post.isSeed && <span className="rounded-md border border-[var(--fs-warn-border)] px-2 py-1 text-[var(--fs-warn-ink)]">Bài mẫu</span>}
-              </div>
-              <h3 className="fs-heading text-xl">{post.title}</h3>
-              <p className="mt-3 whitespace-pre-wrap leading-relaxed">{post.body}</p>
-              <p className="mt-3 text-[var(--fs-ink-muted)]"><span className="fs-num">{post.reportCount}</span> báo cáo · {new Date(post.createdAt).toLocaleString('vi-VN')}</p>
-              {post.aiFlags.length > 0 && <p className="mt-3 text-[var(--fs-ink-muted)]">Cờ kiểm duyệt: {post.aiFlags.join(', ')}</p>}
-              {burst && <p className="mt-3"><span className="inline-block rounded-md bg-[var(--fs-warn-soft)] px-3 py-2 text-[var(--fs-warn-ink)]">Báo cáo bất thường: {burst.reports} lượt từ {burst.distinctIps} IP trong 2 giờ. Cần kiểm tra thêm.</span></p>}
-              {controls(post.id, 'post', post.status === 'PENDING_REVIEW', post.status === 'VERIFIED')}
-            </article>;
-          })}
+          {data.posts.map((post) => postCard(post, data.bursts.find((item) => item.postId === post.id)))}
         </section>
         <section aria-labelledby="review-comments" className="space-y-4">
           <h2 id="review-comments" className="fs-heading text-2xl">Bình luận <span className="fs-num text-base">({data.comments.length})</span></h2>

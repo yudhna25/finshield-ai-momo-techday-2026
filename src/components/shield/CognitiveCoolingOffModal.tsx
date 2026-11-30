@@ -45,7 +45,7 @@ export function CoolingOffStatus({
   }
 
   const ghost =
-    'pressable zen-focus inline-flex min-h-[52px] items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] bg-[var(--fs-canvas)] px-4 text-center text-[15px] font-semibold leading-tight text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface)]';
+    'pressable zen-focus inline-flex min-h-[52px] items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] bg-[var(--fs-canvas)] px-4 text-center text-base font-semibold leading-tight text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface)]';
 
   return (
     <div
@@ -84,7 +84,7 @@ export function CoolingOffStatus({
           <button
             type="button"
             onClick={onOpen}
-            className="pressable zen-focus col-span-2 min-h-[44px] px-3 text-[14.5px] font-medium text-[var(--fs-ink-muted)] underline decoration-[var(--fs-border-strong)] underline-offset-4 hover:text-[var(--fs-ink-strong)] sm:ml-auto"
+            className="pressable zen-focus col-span-2 min-h-[44px] px-3 text-base font-medium text-[var(--fs-ink-muted)] underline decoration-[var(--fs-border-strong)] underline-offset-4 hover:text-[var(--fs-ink-strong)] sm:ml-auto"
           >
             Tiếp tục chuyển
           </button>
