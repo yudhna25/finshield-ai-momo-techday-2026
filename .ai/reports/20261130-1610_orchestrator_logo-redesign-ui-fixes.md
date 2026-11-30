@@ -130,3 +130,19 @@ Bỏ `round7/two/`. Lần 1 (`tb-explore.png`): nắp trên dày dạng nêm là
   - P2: camera chỉ dò nét 2 nhịp rồi đứng yên, nổi ít hơn, không đè nhãn; post actions ≥44×44; tab/nút `/developers` 44px; 106 chỗ chữ 10–12px → 13px rem (sơ đồ ops 12px); màu ngoài hệ ở ops/soi bill → token rủi ro/xám; h2 ẩn cho bảng tin; tiêu đề trang `/toi`; mono chỉ cho số; "khoá" thống nhất; cổng ops bỏ thuật ngữ kỹ thuật; hiệu ứng vào trang không chạy ở lần tải đầu và bỏ blur (LCP); shimmer + vệt sáng navbar chạy bằng transform; reduced-motion reset animation-delay và cuộn `/kiem-tra` không smooth.
 - **Kiểm chứng:** typecheck, 90 file / 1097 test (thêm `tests/shared/review-step3.test.ts`), build PASS; trình duyệt 390×844 (dev): flow lần đầu Có → `/kiem-tra`, nhãn navbar trong ô, góc ngắm không đè nhãn, Dễ đọc không cắt "Quét QR". Ảnh: `deliverables/review-step3/`.
 
+## 22. Commit, push, deploy và kiểm bản production (01/12, Team Lead giao trước khi đi ngủ)
+- **Commit/push:** `2b6d72f` (sửa bước 3) và `f68a7b3` (2 lỗi nhỏ tìm thấy khi kiểm production) fast-forward vào `main`, push `origin/main` + nhánh `claude/brand-logo-ui-fixes-20261130`. Bản auto-deploy từ Git vẫn bị Vercel BLOCKED như trước, nên tạo deployment production bằng Vercel `create_deployment` từ `main`.
+- **Production hiện tại:** **`dpl_52fULJ2zzuRzg3LZueSDaySbLkvV`** @ `f68a7b3`, READY, alias `finshield-ai-phi.vercel.app`. Bản trước trong phiên: `dpl_8Fg3FZXPxQvgrmr1Jb7GtA2GqHrW` @ `2b6d72f`. Rollback an toàn: `dpl_9tWZx9cM5ZdiA57S4aChVzs8snse` @ `f2d55eb`.
+- **Kiểm bản production (`dpl_8Fg3…`, 390×844 và 1366×900):**
+  - `/api/health` ok (supabase, 4 luật, không cảnh báo); 13 trang trả 200 kèm tiêu đề đúng (có `/toi` mới).
+  - Flow lần đầu: hỏi nhóm → "Bạn đang cần giúp gấp?"; Không → bảng tin 12 bài; Có → `/kiem-tra`. Hộp thoại focus vào chính nó.
+  - Bảng tin: "Bài mẫu, số liệu mô phỏng", navbar 5 nhãn, không tràn ngang; đồng tình → huỷ → đăng lại → huỷ: 743→744→743→744→743, POST/DELETE đều 200, nút ≥44×44.
+  - Kiểm tra mẫu "Giả tổng đài" (AI thật, 100/100 "Dừng lại."): điện thoại hiện lý do trước bàn soi, 3 lý do + "Xem thêm 2 lý do", thanh đáy chỉ Dừng/Tiếp tục, câu báo chuyên viên mới; bấm Dừng → "Làm tiếp" + `tel:113` + "Tôi lỡ chuyển rồi" → `/tu-ve`.
+  - Navbar: tờ giấy lật bay sang "Tôi", 2 icon domino, ô đáp đúng tâm; camera: màn trập mở ngay sau khi khung quét hiện rồi tự gỡ.
+  - `/ops`: cổng không còn thuật ngữ kỹ thuật, tia quét + laser, `/api/ops/alerts` 401 khi chưa đăng nhập.
+  - Máy tính nền sáng: bảng tin, thanh bên, Dễ đọc ổn.
+  - Hiệu năng (4x CPU, Fast 4G): LCP `/story` 1,57s (trước 2,12s), `/` 1,88s (bảng tin tải từ Supabase), CLS ≤ 0,03.
+  - Vercel runtime errors 1 giờ: không có. Console: chỉ 2 cảnh báo CSS preload của Next.
+  - Tìm thấy và sửa ngay (`f68a7b3`): nút "Dừng chuyển · cúp máy" xuống 2 dòng ở 390px; avatar "Có gì mới?" mất nền ở nền sáng.
+- **Giới hạn:** sau khoảng 40 phút kiểm tự động, Vercel bật Security Checkpoint (403) cho IP máy này (không có bất thường cấp project, tường lửa mặc định). Fetch từ phía Vercel vẫn 200, nên người dùng khác không bị ảnh hưởng. Vì vậy bản `dpl_52fUL…` (chỉ đổi 2 class CSS) mới được kiểm bằng build + test ở máy và trạng thái READY, chưa xem lại bằng trình duyệt. Mỗi lần chạy mẫu tạo 1 cảnh báo demo trong hàng đợi ops (2 lần trong phiên kiểm). Chưa thử điện thoại thật.
+
