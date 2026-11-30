@@ -89,9 +89,9 @@ export function AlertQueuePanel({
               Hàng đợi Cảnh báo
             </h2>
           </div>
-          <div className="mt-1.5 flex items-center gap-2 text-[11px] text-[var(--fs-ink-muted)]">
+          <div className="mt-1.5 flex items-center gap-2 text-[0.8125rem] text-[var(--fs-ink-muted)]">
             <span
-              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium ${
+              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[0.8125rem] font-medium ${
                 realtimeConnected
                   ? 'border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]'
                   : 'border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] text-[var(--fs-info-ink)]'
@@ -152,7 +152,7 @@ export function AlertQueuePanel({
               key={key}
               type="button"
               onClick={() => setFilter(key)}
-              className={`pressable zen-focus rounded-lg px-2.5 py-1 text-[11px] font-medium ${
+              className={`pressable zen-focus rounded-lg px-2.5 py-1 text-[0.8125rem] font-medium ${
                 filter === key
                   ? 'bg-[var(--fs-neutral-solid)] text-[var(--fs-on-neutral)]'
                   : 'bg-[var(--fs-surface-subtle)] text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft-hover)] hover:text-[var(--fs-ink-strong)]'
@@ -196,33 +196,33 @@ export function AlertQueuePanel({
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
-                      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 font-mono text-[10.5px] font-semibold tabular-nums ${sev.badge}`}
+                      className={`inline-flex items-center rounded-md border px-1.5 py-0.5 font-mono text-[0.8125rem] font-semibold tabular-nums ${sev.badge}`}
                     >
                       {alert.riskScore}/100
                     </span>
 
                     {alert.userReported && (
-                      <span className="inline-flex items-center gap-1 rounded-md border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--fs-brand-ink)]">
+                      <span className="inline-flex items-center gap-1 rounded-md border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] px-1.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--fs-brand-ink)]">
                         <Flag className="h-2.5 w-2.5 text-[var(--fs-brand)]" aria-hidden="true" />
                         Ưu tiên
                       </span>
                     )}
 
                     {alert.source === 'BATCH_IMPORT' && (
-                      <span className="rounded-md border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--fs-info-ink)]">
+                      <span className="rounded-md border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] px-1.5 py-0.5 font-mono text-[0.8125rem] text-[var(--fs-info-ink)]">
                         CSV $0
                       </span>
                     )}
 
                     {alert.source === 'SIMULATED_DRILL' && (
-                      <span className="inline-flex items-center gap-0.5 rounded-md border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--fs-warn-ink)]">
+                      <span className="inline-flex items-center gap-0.5 rounded-md border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] px-1.5 py-0.5 font-mono text-[0.8125rem] text-[var(--fs-warn-ink)]">
                         <Sparkles className="h-2.5 w-2.5" aria-hidden="true" />
                         DRILL
                       </span>
                     )}
                   </div>
 
-                  <span className="shrink-0 font-mono text-[10px] tabular-nums text-[var(--fs-ink-subtle)]">
+                  <span className="shrink-0 font-mono text-[0.8125rem] tabular-nums text-[var(--fs-ink-subtle)]">
                     {formatRelativeTime(alert.createdAt)}
                   </span>
                 </div>
@@ -231,7 +231,7 @@ export function AlertQueuePanel({
                   {alert.piiRedactedPreview || SCAM_TYPOLOGY_LABELS_VI[alert.typology]}
                 </p>
 
-                <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] tabular-nums text-[var(--fs-ink-muted)]">
+                <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[0.8125rem] tabular-nums text-[var(--fs-ink-muted)]">
                   {alert.maskedAccount && (
                     <span className="font-medium text-[var(--fs-danger-ink)]">STK {alert.maskedAccount}</span>
                   )}
@@ -246,7 +246,7 @@ export function AlertQueuePanel({
                     </span>
                   )}
                   <span
-                    className={`ml-auto rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${
+                    className={`ml-auto rounded-md px-1.5 py-0.5 text-[0.8125rem] font-semibold ${
                       alert.status === 'CONTAINED'
                         ? 'bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]'
                         : alert.status === 'INVESTIGATING'

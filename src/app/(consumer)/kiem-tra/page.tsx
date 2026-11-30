@@ -38,6 +38,7 @@ import { useActivePolicies } from '@/components/shield/useActivePolicies';
 import { RealtimePolicyBanner } from '@/components/consumer/RealtimePolicyBanner';
 import { ShieldPulseHero } from '@/components/consumer/ShieldPulseHero';
 import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
+import { prefersReducedMotion } from '@/components/shared/motion';
 import { recordInterest } from '@/components/community/device-profile';
 import { buildCommunityDraft } from '@/components/community/draft-from-verdict';
 import { COMPOSER_PREFILL_KEY } from '@/components/community/community-copy';
@@ -162,7 +163,7 @@ function ConsumerShieldCheckInner() {
 
   useEffect(() => {
     if (analysis.status === 'running' || analysis.status === 'done') {
-      resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      resultRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
     }
   }, [analysis.status]);
 
@@ -192,17 +193,9 @@ function ConsumerShieldCheckInner() {
     }
   };
 
-  /** Cuộn tới một khối hành động trong cột phải và đặt focus vào nút đầu tiên của nó. */
-  const focusSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    window.setTimeout(() => el.querySelector<HTMLElement>('button, a[href], input')?.focus({ preventScroll: true }), 450);
-  };
-
   const continueSafely = () => {
     startOver();
-    requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' })));
+    requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })));
   };
 
   // Phanh nhận thức 15s (ADR-007 §3): không tự mở khi verdict về; chỉ bật khi người dùng bấm "Tiếp tục chuyển".
@@ -514,20 +507,12 @@ function ConsumerShieldCheckInner() {
                     setCoolingOff((c) => (c ? { ...c, open: false, outcome: 'stopped' } : c));
                     recordConsumerDecision('STOPPED');
                   }}
-                  onAskGuardian={
-                    verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD ? () => focusSection('fs-guardian') : undefined
-                  }
-                  onReportOps={
-                    verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD ? () => focusSection('fs-report-ops') : undefined
-                  }
                 />
               )}
 
-              <section aria-label="Kiểm tra nội dung khác" className="mt-14 grid gap-6 border-t border-[var(--fs-border-pale)] pt-8 lg:grid-cols-12">
-                <div className="lg:col-span-5">{composer(true)}</div>
-                <div className="lg:col-span-7">
-                  <QuickSampleStrip onSelectPreset={(p) => void runPreset(p)} disabled={isRunning || loadingPreset} compact />
-                </div>
+              <section aria-label="Kiểm tra nội dung khác" className="mx-auto mt-14 max-w-[720px] border-t border-[var(--fs-border-pale)] pt-8">
+                <h2 className="mb-4 text-[1.1875rem] font-bold text-[var(--fs-ink-strong)]">Kiểm tra nội dung khác</h2>
+                {composer(true)}
               </section>
             </div>
           )}

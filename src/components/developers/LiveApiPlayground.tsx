@@ -186,14 +186,14 @@ export function LiveApiPlayground({
               type="button"
               aria-pressed={activePreset === preset.id}
               onClick={() => handleSelectPreset(preset.id, preset.payloadJson)}
-              className={`pressable zen-focus inline-flex min-h-9 items-center gap-2 rounded-full border px-3.5 py-1.5 text-[13.5px] font-medium ${
+              className={`pressable zen-focus inline-flex min-h-[44px] items-center gap-2 rounded-full border px-3.5 py-1.5 text-[0.875rem] font-medium ${
                 activePreset === preset.id
                   ? 'border-[var(--fs-brand)] text-[var(--fs-ink-strong)]'
                   : 'border-[var(--fs-border-pale)] text-[var(--fs-ink-muted)] hover:border-[var(--fs-border-subtle)] hover:text-[var(--fs-ink-strong)]'
               }`}
             >
               <span>{preset.label}</span>
-              <span className="font-mono text-[11.5px] font-semibold text-[var(--fs-ink-muted)]">{preset.badge}</span>
+              <span className="font-mono text-[0.8125rem] font-semibold text-[var(--fs-ink-muted)]">{preset.badge}</span>
             </button>
           ))}
         </div>
@@ -247,11 +247,11 @@ export function LiveApiPlayground({
         {/* Right Pane: Dual-Tab Live Response Inspector */}
         <div className="flex flex-col space-y-2.5 lg:col-span-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-0.5 text-[11px]">
+            <div className="inline-flex rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-0.5 text-[0.8125rem]">
               <button
                 type="button"
                 onClick={() => setResponseTab('json')}
-                className={`pressable inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1 font-medium ${
+                className={`pressable zen-focus inline-flex min-h-[44px] items-center gap-1 rounded-[8px] px-3 font-medium ${
                   responseTab === 'json'
                     ? 'bg-[var(--fs-neutral-solid)] text-[var(--fs-on-neutral)]'
                     : 'text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]'
@@ -263,7 +263,7 @@ export function LiveApiPlayground({
               <button
                 type="button"
                 onClick={() => setResponseTab('partner_ui')}
-                className={`pressable inline-flex items-center gap-1 rounded-[8px] px-2.5 py-1 font-medium ${
+                className={`pressable zen-focus inline-flex min-h-[44px] items-center gap-1 rounded-[8px] px-3 font-medium ${
                   responseTab === 'partner_ui'
                     ? 'bg-[var(--fs-neutral-solid)] text-[var(--fs-on-neutral)]'
                     : 'text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]'
@@ -275,7 +275,7 @@ export function LiveApiPlayground({
             </div>
 
             {response && (
-              <div className="flex items-center gap-1.5 font-mono text-[11.5px] tabular-nums">
+              <div className="flex items-center gap-1.5 font-mono text-[0.8125rem] tabular-nums">
                 <span
                   className={`rounded-md px-2 py-0.5 font-semibold ${
                     response.httpStatus >= 200 && response.httpStatus < 300
@@ -317,14 +317,14 @@ export function LiveApiPlayground({
           ) : (
             <div className="flex flex-1 flex-col space-y-2.5">
               {response.httpStatus === 404 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] px-3 py-2 text-[11.5px] text-[var(--fs-warn-ink)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] px-3 py-2 text-[0.8125rem] text-[var(--fs-warn-ink)]">
                   <span>
                     Route <code className="font-mono">/api/v1/shield/check</code> (Lane 1) chưa ghép vào nhánh này.
                   </span>
                   <button
                     type="button"
                     onClick={handleContractPreview}
-                    className="pressable rounded-lg border border-[var(--fs-warn-border)] bg-[var(--fs-surface)] px-2.5 py-1 font-semibold text-[var(--fs-ink-strong)]"
+                    className="pressable zen-focus min-h-[44px] rounded-lg border border-[var(--fs-warn-border)] bg-[var(--fs-surface)] px-3 font-semibold text-[var(--fs-ink-strong)]"
                   >
                     Xem mẫu Contract Response
                   </button>
@@ -332,7 +332,7 @@ export function LiveApiPlayground({
               )}
 
               {response.isPreviewFallback && (
-                <div className="rounded-lg border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] px-3 py-1.5 text-[11px] text-[var(--fs-info-ink)]">
+                <div className="rounded-lg border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] px-3 py-1.5 text-[0.8125rem] text-[var(--fs-info-ink)]">
                   Đang hiển thị mẫu dữ liệu chuẩn <code className="font-mono">ApiCheckResponse</code> (tự chạy thật 100%
                   sau khi merge Lane 1).
                 </div>
@@ -374,7 +374,7 @@ function PartnerUiPreview({
   return (
     <div className="animate-zen-fade-up flex flex-1 flex-col justify-between rounded-[var(--fs-radius-input)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] p-4">
       <div>
-        <div className="flex items-center justify-between gap-2 border-b border-[var(--fs-border-pale)] pb-2.5 text-[11px]">
+        <div className="flex items-center justify-between gap-2 border-b border-[var(--fs-border-pale)] pb-2.5 text-[0.8125rem]">
           <span className="font-semibold text-[var(--fs-ink-strong)]">
             Partner Pre-OTP Interstitial Preview
           </span>
@@ -385,7 +385,7 @@ function PartnerUiPreview({
           <RiskRadialGauge score={verdict.riskScore} riskLevel={verdict.riskLevel} size="sm" />
           <div className="min-w-0 flex-1">
             <span
-              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+              className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[0.8125rem] font-semibold ${
                 safe
                   ? 'bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]'
                   : 'bg-[var(--fs-danger-soft)] text-[var(--fs-danger-ink)]'
@@ -399,14 +399,14 @@ function PartnerUiPreview({
                 {SCAM_TYPOLOGY_LABELS_VI[verdict.typology]}
               </p>
             )}
-            <p className="mt-0.5 font-mono text-[11px] text-[var(--fs-brand-ink)]">
+            <p className="mt-0.5 font-mono text-[0.8125rem] text-[var(--fs-brand-ink)]">
               action: {verdict.recommendedAction}
             </p>
           </div>
         </div>
 
         {Array.isArray(verdict.matchedPolicyIds) && verdict.matchedPolicyIds.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] px-3 py-2 text-[11px] text-[var(--fs-brand-ink)]">
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl border border-[var(--fs-brand-border)] bg-[var(--fs-brand-soft)] px-3 py-2 text-[0.8125rem] text-[var(--fs-brand-ink)]">
             <Shield className="h-3.5 w-3.5 shrink-0 text-[var(--fs-brand)]" aria-hidden="true" />
             <span>Matched Ops Policies:</span>
             <code className="font-mono font-semibold">{verdict.matchedPolicyIds.join(', ')}</code>
@@ -418,17 +418,17 @@ function PartnerUiPreview({
             {verdict.signals.slice(0, 3).map((sig) => (
               <li
                 key={sig.id}
-                className="rounded-lg border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] px-3 py-2 text-[11.5px]"
+                className="rounded-lg border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] px-3 py-2 text-[0.8125rem]"
               >
                 <span className="font-semibold text-[var(--fs-ink-strong)]">{sig.title}</span>
-                <p className="mt-0.5 text-[11px] text-[var(--fs-ink-muted)]">{sig.evidence}</p>
+                <p className="mt-0.5 text-[0.8125rem] text-[var(--fs-ink-muted)]">{sig.evidence}</p>
               </li>
             ))}
           </ul>
         )}
       </div>
 
-      <p className="mt-3 border-t border-[var(--fs-border-pale)] pt-2.5 text-[11px] text-[var(--fs-ink-muted)]">
+      <p className="mt-3 border-t border-[var(--fs-border-pale)] pt-2.5 text-[0.8125rem] text-[var(--fs-ink-muted)]">
         Ví điện tử / ngân hàng đối tác chỉ cần đọc <code className="font-mono">recommendedAction</code> để kích hoạt
         Phanh 15s hoặc chặn OTP tức thì.
       </p>

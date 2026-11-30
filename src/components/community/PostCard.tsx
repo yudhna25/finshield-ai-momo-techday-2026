@@ -101,7 +101,7 @@ export function PostCard({ post, interactive = true, ownPending = false, detail 
     } catch { /* người dùng huỷ chia sẻ */ }
   };
 
-  const action = 'pressable zen-focus group relative inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-2.5 text-[0.9375rem] text-[var(--fs-ink-base)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]';
+  const action = 'pressable zen-focus group relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full px-2.5 text-[0.9375rem] text-[var(--fs-ink-base)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]';
 
   return (
     <article
@@ -132,7 +132,7 @@ export function PostCard({ post, interactive = true, ownPending = false, detail 
           )}
         </div>
         <p className="text-[0.8125rem] text-[var(--fs-ink-subtle)]">
-          {post.isSeed && <>{SEED_LABEL} · </>}
+          {post.isSeed && <>{SEED_LABEL}, số liệu mô phỏng · </>}
           {typologyLabel}
           {!publicPost && <> · {STATUS_LABEL[post.status]}</>}
           {post.status === 'UNVERIFIED' && <> · {STATUS_LABEL.UNVERIFIED}</>}

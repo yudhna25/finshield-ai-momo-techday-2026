@@ -97,9 +97,9 @@ export function NavPanel({ variant, mode, pathname, onNavigate, onOpenQr }: NavP
   const rail = variant === 'rail';
   const tabs = tabsForMode(mode);
   const square =
-    'pressable zen-focus flex h-14 flex-col items-center justify-center gap-0.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-subtle)] text-[12px] font-semibold text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)]';
+    'pressable zen-focus flex h-14 flex-col items-center justify-center gap-0.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-subtle)] text-[0.8125rem] font-semibold text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)]';
   const row =
-    'pressable zen-focus flex min-h-[52px] items-center justify-between gap-3 px-4 text-[15px] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-neutral-soft)]';
+    'pressable zen-focus flex min-h-[52px] items-center justify-between gap-3 px-4 text-[0.9375rem] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-neutral-soft)]';
 
   return (
     <div className="flex h-full flex-col gap-4">
@@ -109,7 +109,7 @@ export function NavPanel({ variant, mode, pathname, onNavigate, onOpenQr }: NavP
         </Link>
       ) : (
         <div className="flex items-center justify-between gap-2 px-1">
-          <h2 className="fs-heading text-[26px] text-[var(--fs-ink-strong)]">{isUser ? 'Bảng tin' : 'Chuyên viên'}</h2>
+          <h2 className="fs-heading text-[1.625rem] text-[var(--fs-ink-strong)]">{isUser ? 'Bảng tin' : 'Chuyên viên'}</h2>
           {isUser && (
             <Link href="/?soan-canh-bao=1" onClick={onNavigate} aria-label="Đăng cảnh báo mới" className="pressable zen-focus flex h-11 w-11 items-center justify-center rounded-full border border-[var(--fs-border-strong)] text-[var(--fs-ink-strong)]">
               <Plus className="h-5 w-5" aria-hidden="true" />
@@ -123,7 +123,7 @@ export function NavPanel({ variant, mode, pathname, onNavigate, onOpenQr }: NavP
           {tabs.map((tab) => {
             const Icon = ICON_MAP[tab.icon];
             const active = isTabActive(pathname, tab);
-            const cls = `pressable zen-focus group flex min-h-[48px] items-center gap-3.5 rounded-[var(--fs-radius-control)] px-3 text-[15px] ${
+            const cls = `pressable zen-focus group flex min-h-[48px] items-center gap-3.5 rounded-[var(--fs-radius-control)] px-3 text-[0.9375rem] ${
               active ? 'font-bold text-[var(--fs-ink-strong)]' : 'font-medium text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]'
             }`;
             const icon = <Icon className={`h-[22px] w-[22px] shrink-0 transition-transform group-hover:scale-110 ${active ? 'fs-pop' : ''}`} strokeWidth={active ? 2.5 : 2} aria-hidden={true} />;
@@ -140,7 +140,7 @@ export function NavPanel({ variant, mode, pathname, onNavigate, onOpenQr }: NavP
             );
           })}
           {isUser && (
-            <Link href="/?soan-canh-bao=1" className="pressable zen-focus mt-2 flex min-h-[48px] items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-4 text-[15px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]">
+            <Link href="/?soan-canh-bao=1" className="pressable zen-focus mt-2 flex min-h-[48px] items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-4 text-[0.9375rem] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]">
               <Plus className="h-5 w-5" aria-hidden="true" />
               Đăng cảnh báo
             </Link>
@@ -149,8 +149,8 @@ export function NavPanel({ variant, mode, pathname, onNavigate, onOpenQr }: NavP
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => { haptic(8); toggleEasyRead(); }} aria-pressed={easyRead} className={`${square} ${easyRead ? 'border-[var(--fs-border-active)] bg-[var(--fs-neutral-soft)] text-[var(--fs-ink-strong)]' : ''}`}>
-          <span className="text-[17px] font-bold leading-none" aria-hidden="true">Aa</span>
+        <button type="button" onClick={() => { haptic(8); toggleEasyRead(); }} aria-pressed={easyRead} className={`${square} ${easyRead ? 'border-transparent bg-[var(--fs-ink-strong)] text-[var(--fs-canvas)] hover:text-[var(--fs-canvas)]' : ''}`}>
+          <span className="text-[1.0625rem] font-bold leading-none" aria-hidden="true">Aa</span>
           <span>{easyRead ? 'Đang dễ đọc' : 'Dễ đọc'}</span>
         </button>
         <button type="button" onClick={revealTheme} disabled={!config.allowThemeToggle} aria-label={theme === 'dark' ? 'Chuyển sang nền sáng' : 'Chuyển sang nền tối'} className={square}>
@@ -159,7 +159,7 @@ export function NavPanel({ variant, mode, pathname, onNavigate, onOpenQr }: NavP
         </button>
       </div>
 
-      {(isUser || !rail) && (
+      {((isUser && (!rail || pathname === '/')) || (!isUser && !rail)) && (
         <div className="overflow-hidden rounded-[var(--fs-radius-card)] border border-[var(--fs-border-subtle)] divide-y divide-[var(--fs-border-pale)]">
           {isUser
             ? FEED_FILTERS.map((f) => {

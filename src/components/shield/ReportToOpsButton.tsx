@@ -1,14 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
-import Link from 'next/link';
-import { ArrowUpRight, Check, Flag, LoaderCircle, RadioTower } from 'lucide-react';
+
+import { Check, Flag, LoaderCircle, RadioTower } from 'lucide-react';
 import type { RiskVerdict } from '@/shared/types';
 
 type ReportState = 'idle' | 'sending' | 'done' | 'error';
 
 /**
- * Minh bạch PII-Redacted Auto-Signal + Nút Báo cáo ưu tiên 1 chạm + Cầu nối tinh tế sang /ops.
+ * Minh bạch tín hiệu tự gửi (đã che thông tin cá nhân) + nút báo chuyên viên 1 chạm; không dẫn người dùng sang /ops.
  */
 export function ReportToOpsButton({ verdict }: { verdict: RiskVerdict }) {
   const [state, setState] = useState<ReportState>('idle');
@@ -38,15 +38,15 @@ export function ReportToOpsButton({ verdict }: { verdict: RiskVerdict }) {
       <p className="flex items-start gap-2.5 leading-relaxed text-[var(--fs-ink-base)]">
         <RadioTower className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-ink-muted)]" aria-hidden="true" />
         <span>
-          Đã gửi ẩn danh. Thông tin cá nhân đã được che.
+          FinShield đã tự gửi tín hiệu ẩn danh (đã che số điện thoại, tài khoản). Muốn chuyên viên xem kỹ vụ này thì bấm nút dưới.
         </span>
       </p>
 
       <details className="group mt-2.5">
-        <summary className="cursor-pointer select-none text-xs font-semibold text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]">
+        <summary className="cursor-pointer select-none min-h-[44px] py-2 text-[0.875rem] font-semibold text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]">
           Xem nội dung đã gửi
         </summary>
-        <p className="mt-2 whitespace-pre-wrap break-words rounded-xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-3 font-mono text-[11.5px] leading-relaxed text-[var(--fs-ink-base)]">
+        <p className="mt-2 whitespace-pre-wrap break-words rounded-xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-3 font-mono text-[0.8125rem] leading-relaxed text-[var(--fs-ink-base)]">
           {verdict.piiRedactedPreview || '(không có nội dung chữ)'}
         </p>
       </details>
@@ -58,13 +58,6 @@ export function ReportToOpsButton({ verdict }: { verdict: RiskVerdict }) {
               <Check className="h-4 w-4 text-[var(--fs-safe)]" aria-hidden="true" />
               Đã báo cho chuyên viên chống lừa đảo.
             </p>
-            <Link
-              href="/ops"
-              className="pressable zen-focus inline-flex items-center gap-1 rounded-full border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--fs-ink-strong)] hover:border-[var(--fs-border-strong)]"
-            >
-              Xem trang chuyên viên
-              <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fs-brand)]" aria-hidden="true" />
-            </Link>
           </div>
         ) : (
           <button
@@ -82,7 +75,7 @@ export function ReportToOpsButton({ verdict }: { verdict: RiskVerdict }) {
           </button>
         )}
         {error && (
-          <p role="alert" className="text-xs font-medium text-[var(--fs-danger-ink)]">
+          <p role="alert" className="text-[0.875rem] font-medium text-[var(--fs-danger-ink)]">
             {error}
           </p>
         )}

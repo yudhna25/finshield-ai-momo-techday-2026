@@ -66,7 +66,7 @@ export function CodeSnippetsTabs({ payloadJson }: CodeSnippetsTabsProps) {
                 type="button"
                 onClick={() => setTab(id)}
                 aria-pressed={tab === id}
-                className={`pressable zen-focus rounded-[8px] px-3 py-1.5 font-mono text-[12.5px] font-semibold ${
+                className={`pressable zen-focus min-h-[44px] rounded-[8px] px-3 font-mono text-[0.8125rem] font-semibold ${
                   tab === id
                     ? 'bg-[var(--fs-neutral-solid)] text-[var(--fs-on-neutral)]'
                     : 'text-[var(--fs-ink-muted)] hover:text-[var(--fs-ink-strong)]'
@@ -80,7 +80,7 @@ export function CodeSnippetsTabs({ payloadJson }: CodeSnippetsTabsProps) {
           <button
             type="button"
             onClick={handleCopy}
-            className="pressable zen-focus inline-flex h-9 items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] px-3 text-[13px] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-neutral-soft-hover)]"
+            className="pressable zen-focus inline-flex min-h-[44px] items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] px-3 text-[13px] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-neutral-soft-hover)]"
           >
             {copied ? (
               <>

@@ -75,13 +75,13 @@ export function AnalysisStreamCard({ status, stages, verdict, error, onRetry }: 
         </div>
 
         {policyFastBlocked ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--fs-safe-ink)]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--fs-safe-ink)]">
             <Shield className="h-3 w-3 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
             {POLICY_FAST_BLOCK_LABEL}
           </span>
         ) : (
           stages.length > 0 && (
-            <span className="rounded-full bg-[var(--fs-surface-subtle)] px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--fs-ink-muted)]">
+            <span className="rounded-full bg-[var(--fs-surface-subtle)] px-2.5 py-0.5 font-mono text-[0.8125rem] font-medium tabular-nums text-[var(--fs-ink-muted)]">
               {rows.length} bước · {formatMs(totalMs)}
             </span>
           )
@@ -125,13 +125,13 @@ export function AnalysisStreamCard({ status, stages, verdict, error, onRetry }: 
                     {done?.label ?? row.label}
                   </p>
                   {done && (
-                    <span className="shrink-0 whitespace-nowrap font-mono text-[11px] font-medium tabular-nums text-[var(--fs-ink-muted)]">
+                    <span className="shrink-0 whitespace-nowrap font-mono text-[0.8125rem] font-medium tabular-nums text-[var(--fs-ink-muted)]">
                       {formatMs(done.ms)}
                     </span>
                   )}
                 </div>
                 {active && (
-                  <p className="mt-0.5 text-[11.5px] text-[var(--fs-ink-muted)]">{row.sub}</p>
+                  <p className="mt-0.5 text-[0.8125rem] text-[var(--fs-ink-muted)]">{row.sub}</p>
                 )}
               </div>
             </li>

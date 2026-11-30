@@ -117,19 +117,19 @@ export function buildEntityGraphEdges(graph: EntityGraphPayload): Edge[] {
       animated: isMoneyFlow,
       label: amountText,
       style: {
-        stroke: isMoneyFlow ? '#FB6743' : '#FFC759',
+        stroke: isMoneyFlow ? '#ff5a5a' : '#ffb23f',
         strokeWidth: isMoneyFlow ? 2 : 1.5,
       },
       labelStyle: {
         fill: '#F5F5F5',
-        fontSize: 10.5,
+        fontSize: 12,
         fontWeight: 600,
         fontFamily: 'var(--font-mono), monospace',
       },
       labelBgStyle: {
         fill: '#191919',
         fillOpacity: 0.94,
-        stroke: isMoneyFlow ? 'rgba(251, 103, 67, 0.45)' : 'rgba(255, 199, 89, 0.4)',
+        stroke: isMoneyFlow ? 'rgba(255, 90, 90, 0.45)' : 'rgba(255, 178, 63, 0.4)',
         strokeWidth: 1,
       },
       labelBgPadding: [8, 4] as [number, number],

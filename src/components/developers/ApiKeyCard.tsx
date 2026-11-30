@@ -39,7 +39,7 @@ export function ApiKeyCard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 id="fs-key-h" className="fs-measure">
-            Khoá sandbox
+            Khoá dùng thử (demo)
           </h2>
           {/* Hiển thị bản đã che; nút sao chép lấy khoá đầy đủ để chạy thử ngay. */}
           <code className="mt-2 block break-all font-mono text-[15px] font-semibold text-[var(--fs-ink-strong)]">
@@ -49,7 +49,7 @@ export function ApiKeyCard({
         <button
           type="button"
           onClick={handleCopy}
-          className="pressable zen-focus inline-flex h-10 shrink-0 items-center gap-2 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-3.5 text-[13.5px] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-neutral-soft)]"
+          className="pressable zen-focus inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-3.5 text-[0.875rem] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-neutral-soft)]"
         >
           {copied ? (
             <>

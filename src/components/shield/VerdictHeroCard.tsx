@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { animate } from 'animejs';
 import { Info, Lock, QrCode, ShieldCheck } from 'lucide-react';
@@ -145,6 +145,31 @@ function EvidenceRow({ signal }: { signal: ForensicsSignal }) {
   );
 }
 
+/** Tối đa 3 lý do hiện sẵn; phần còn lại mở bằng một nút để màn kết quả không ngợp. */
+function EvidenceList({ signals }: { signals: ForensicsSignal[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? signals : signals.slice(0, 3);
+  return (
+    <>
+      <ul>
+        {shown.map((signal) => (
+          <EvidenceRow key={signal.id} signal={signal} />
+        ))}
+      </ul>
+      {signals.length > 3 && (
+        <button
+          type="button"
+          onClick={() => setAll((v) => !v)}
+          aria-expanded={all}
+          className="pressable zen-focus mb-2 inline-flex min-h-[48px] items-center text-base font-semibold text-[var(--fs-ink-strong)] underline decoration-[var(--fs-border-strong)] underline-offset-4"
+        >
+          {all ? 'Thu gọn' : `Xem thêm ${signals.length - 3} lý do`}
+        </button>
+      )}
+    </>
+  );
+}
+
 interface VerdictHeroCardProps {
   verdict: RiskVerdict;
   channel?: ScanChannel;
@@ -206,12 +231,13 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
       </header>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div data-reveal className="space-y-4 lg:col-span-7">
+        {/* Điện thoại: lý do và hành động trước, bàn soi + chuỗi thao túng xuống sau (review 01/12: "cho thấy vì sao" trước). */}
+        <div data-reveal className="order-2 space-y-4 lg:order-none lg:col-span-7">
           {stage}
           <ScamKillChainBar verdict={verdict} />
         </div>
 
-        <div data-reveal className="space-y-4 lg:col-span-5">
+        <div data-reveal className="order-1 space-y-4 lg:order-none lg:col-span-5">
           {visionSignals.length > 0 && (
             <div className="zen-card p-5">
               <p className="flex items-center gap-2.5 text-base font-bold text-[var(--fs-ink-strong)]">
@@ -252,8 +278,8 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
               </div>
               <p className="mt-2 break-words text-base leading-relaxed text-[var(--fs-ink-base)]">{plainEvidence(communitySignal.evidence)}</p>
               <p className="mt-2.5 inline-flex items-start gap-1.5 text-base text-[var(--fs-ink-muted)]">
-                <Lock className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
-                Trí tuệ cộng đồng · báo cáo ẩn danh
+                <Lock className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--fs-ink-muted)]" aria-hidden="true" />
+                Từ báo cáo ẩn danh của cộng đồng
               </p>
             </div>
           )}
@@ -283,11 +309,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
               <h3 className="pb-2 text-base font-bold text-[var(--fs-ink-strong)]">
                 {safe ? 'Những gì đã kiểm tra' : `Lý do cảnh báo (${evidenceSignals.length})`}
               </h3>
-              <ul>
-                {evidenceSignals.map((signal) => (
-                  <EvidenceRow key={signal.id} signal={signal} />
-                ))}
-              </ul>
+              <EvidenceList signals={evidenceSignals} />
             </div>
           )}
 
@@ -335,7 +357,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
               className="pressable zen-focus inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
             >
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-              Tiếp tục an tâm · Kiểm tra giao dịch khác
+              Kiểm tra giao dịch khác
             </button>
           )}
 

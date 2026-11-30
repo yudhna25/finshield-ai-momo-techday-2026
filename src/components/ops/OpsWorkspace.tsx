@@ -391,16 +391,6 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const alertSpark = useMemo(() => {
-    const base = Math.max(3, alerts.length);
-    return [Math.max(1, base - 4), Math.max(2, base - 3), Math.max(2, base - 1), base - 1, base];
-  }, [alerts.length]);
-
-  const policySpark = useMemo(
-    () => [3, 4, 4, Math.max(4, activePoliciesCount - 1), Math.max(4, activePoliciesCount)],
-    [activePoliciesCount],
-  );
-
   const criticalCount = alerts.filter((a) => a.riskLevel === 'CRITICAL').length;
   const stopRateCard = useMemo(() => formatStopRateCard(stopRate), [stopRate]);
   const viewState = resolveOpsViewState(sessionChecked, analystName);
@@ -419,7 +409,7 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
                 {title}
               </h1>
               <p className="text-xs text-[var(--fs-ink-muted)]">
-                Vòng lặp khép kín Human-in-the-Loop · Phiên ký số HttpOnly xác thực phía server
+                AI đề xuất, chuyên viên duyệt · Phiên đăng nhập do máy chủ xác thực
               </p>
             </div>
           </div>
@@ -427,7 +417,7 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
           <div className="flex flex-wrap items-center gap-2">
             {analystName ? (
               <>
-                <span className="inline-flex h-8 items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3 font-mono text-[11.5px] font-semibold text-[var(--fs-safe-ink)]">
+                <span className="inline-flex h-8 items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3 font-mono text-[0.8125rem] font-semibold text-[var(--fs-safe-ink)]">
                   <CheckCircle2 className="h-3.5 w-3.5 text-[var(--fs-safe)]" aria-hidden="true" />
                   {analystName} · {sessionMode === 'VERIFIED' ? 'Verified' : 'Demo Signed'}
                 </span>
@@ -486,12 +476,12 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
           <section className="grid items-center gap-10 py-10 lg:grid-cols-[1.1fr_1fr] lg:py-16">
             <div>
               <h2 className="fs-display text-[clamp(36px,4.6vw,68px)] text-[var(--fs-ink-strong)]">Phòng điều tra Fraud Ops.</h2>
-              <p className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-[var(--fs-ink-muted)]">
-                Hàng đợi cảnh báo, 3 AI agent điều tra và quyền ký duyệt luật, chỉ mở với phiên chuyên viên do server cấp.
+              <p className="mt-5 max-w-[52ch] text-[1.0625rem] leading-relaxed text-[var(--fs-ink-muted)]">
+                Hàng đợi cảnh báo, 3 trợ lý AI điều tra và quyền duyệt luật. Chỉ dành cho chuyên viên có mã truy cập.
               </p>
-              <ul className="mt-6 space-y-3 text-[15.5px] text-[var(--fs-ink-base)]">
+              <ul className="mt-6 space-y-3 text-[0.9375rem] text-[var(--fs-ink-base)]">
                 {[
-                  <>Phiên ký số lưu trong <code className="fs-num text-[var(--fs-info-ink)]">HttpOnly HMAC Cookie</code>, xác thực phía server.</>,
+                  'Phiên đăng nhập lưu trong cookie bảo mật, máy chủ kiểm tra mỗi lần dùng.',
                   'AI chỉ soạn bản nháp luật; con người là người duy nhất được ký duyệt.',
                   'Mọi thao tác đọc hàng đợi, tải lô CSV, chạy agent đều ghi nhật ký kiểm toán.',
                 ].map((line, k) => (
@@ -554,7 +544,7 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
             {children}
             {section === 'thong-ke' && (
             <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-[11px] text-[var(--fs-ink-muted)]">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-[0.8125rem] text-[var(--fs-ink-muted)]">
                 <span>
                   Nguồn chỉ số Benchmark:{' '}
                   <strong className="font-mono font-medium text-[var(--fs-ink-strong)]">
@@ -562,7 +552,7 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
                   </strong>
                 </span>
                 {latestEval?.runName.toLowerCase().includes('pre-run') && (
-                  <span className="rounded-md border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--fs-warn-ink)]">
+                  <span className="rounded-md border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] px-2 py-0.5 font-mono text-[0.8125rem] font-medium text-[var(--fs-warn-ink)]">
                     SEED PRE-RUN (Chưa phải số đo cuối)
                   </span>
                 )}
@@ -575,7 +565,6 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
                   delta={`${criticalCount} critical`}
                   accent="danger"
                   icon={<ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />}
-                  sparkline={alertSpark}
                 />
                 <ZenMetricCard
                   label="Luật đang hiệu lực"
@@ -583,7 +572,6 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
                   delta="Realtime"
                   accent="safe"
                   icon={<Shield className="h-3.5 w-3.5" aria-hidden="true" />}
-                  sparkline={policySpark}
                 />
                 <div className="col-span-2 flex sm:col-span-1 [&>*]:w-full">
                   <ZenMetricCard
@@ -639,7 +627,6 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
                   delta="DeepSeek"
                   accent="brand"
                   icon={<Coins className="h-3.5 w-3.5" aria-hidden="true" />}
-                  sparkline={latestEval ? [32, 29, 27, 25, latestEval.avgCostVnd] : undefined}
                 />
               </div>
             </div>

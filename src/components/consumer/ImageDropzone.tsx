@@ -146,7 +146,7 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
               <p className="text-[13px] font-semibold text-[var(--fs-ink-strong)]">
                 {highlight ? 'Thả ảnh mới để thay thế' : 'Đã thêm ảnh'}
               </p>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--fs-safe-soft)] px-2 py-0.5 text-[12px] font-medium text-[var(--fs-safe-ink)]">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--fs-safe-soft)] px-2 py-0.5 text-[0.8125rem] font-medium text-[var(--fs-safe-ink)]">
                 <ShieldCheck className="h-3 w-3" aria-hidden="true" />
                 {meta.wasReencoded
                   ? `${formatBytes(meta.originalBytes)} → ${formatBytes(image.sentBytes)}`
@@ -154,7 +154,7 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
               </span>
             </div>
             {image.decodedQrPayload ? (
-              <p className="mt-1 flex items-center gap-1 text-[11.5px] text-[var(--fs-info-ink)]">
+              <p className="mt-1 flex items-center gap-1 text-[0.8125rem] text-[var(--fs-info-ink)]">
                 <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="truncate font-mono">{image.decodedQrPayload.slice(0, 96)}</span>
               </p>

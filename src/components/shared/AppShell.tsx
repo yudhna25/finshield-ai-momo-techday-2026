@@ -127,16 +127,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   // Đổi trang: hiện lại thanh trên; nội dung hiện lên (Chuyên viên: mở từ trên xuống như được quét).
   // Chạy bằng Web Animations, không gắn key, để layout /ops (OpsWorkspace) không bị dựng lại.
   const pageRef = useRef<HTMLDivElement>(null);
+  const firstPaintRef = useRef(true);
   useEffect(() => {
     setBarHidden(false);
+    // Lần tải đầu không chạy: nội dung chính phải hiện ngay (đo 01/12: hiệu ứng này đẩy LCP /story lên 2,1s).
+    if (firstPaintRef.current) { firstPaintRef.current = false; return; }
     const el = pageRef.current;
     if (!el || prefersReducedMotion() || typeof el.animate !== 'function') return;
     const ops = pathname?.startsWith('/ops');
+    // Chỉ opacity/transform (chạy trên GPU); bỏ blur vì nặng trên máy yếu.
     const anim = el.animate(
       ops
         ? [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }]
-        : [{ opacity: 0, transform: 'translateY(14px)', filter: 'blur(6px)' }, { opacity: 1, transform: 'none', filter: 'none' }],
-      { duration: ops ? 720 : 480, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+        : [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+      { duration: ops ? 720 : 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
     );
     return () => anim.cancel();
   }, [pathname]);
@@ -219,7 +223,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </Suspense>
 
         <div
-          className="min-h-dvh min-w-0 pb-[calc(76px+env(safe-area-inset-bottom))] pt-[calc(56px+env(safe-area-inset-top))] lg:pb-0 lg:pl-[264px] lg:pt-0"
+          className="min-h-dvh min-w-0 pb-[calc(76px+env(safe-area-inset-bottom))] [.fs-easy-read_&]:pb-[calc(88px+env(safe-area-inset-bottom))] pt-[calc(56px+env(safe-area-inset-top))] lg:pb-0 lg:pl-[264px] lg:pt-0"
           style={locked ? { transform: `translateY(-${scrollYRef.current}px)` } : undefined}
         >
           <div ref={pageRef}>{children}</div>

@@ -54,7 +54,7 @@ describe('A1 UI: Privacy-preserving community cluster highlight', () => {
     const src = readFileSync(join(process.cwd(), 'src/components/shield/VerdictHeroCard.tsx'), 'utf8');
     expect(src).toContain('getCommunityClusterSignal');
     expect(src).toContain('extractCommunityClusterCount');
-    expect(src).toContain('Trí tuệ cộng đồng');
+    expect(src).toContain('báo cáo ẩn danh của cộng đồng');
   });
 });
 

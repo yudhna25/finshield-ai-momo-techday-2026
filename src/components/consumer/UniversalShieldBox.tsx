@@ -68,7 +68,7 @@ export function UniversalShieldBox({
         }`}
       >
         <span className="min-w-0">
-          <span className="flex items-center gap-2 text-[14px] font-semibold leading-snug text-[var(--fs-ink-strong)]">
+          <span className="flex items-center gap-2 text-[0.9375rem] font-semibold leading-snug text-[var(--fs-ink-strong)]">
             <PhoneCall
               className={`h-4 w-4 shrink-0 ${values.isOnSuspiciousCall ? 'text-[var(--fs-danger)]' : 'text-[var(--fs-warn-ink)]'}`}
               aria-hidden="true"
@@ -76,7 +76,7 @@ export function UniversalShieldBox({
             Bạn đang nghe điện thoại hoặc chia sẻ màn hình với người lạ?
           </span>
           <span
-            className={`mt-0.5 block text-[13px] leading-snug ${
+            className={`mt-0.5 block text-[0.875rem] leading-snug ${
               values.isOnSuspiciousCall ? 'font-medium text-[var(--fs-danger-ink)]' : 'text-[var(--fs-ink-muted)]'
             }`}
           >
@@ -86,7 +86,8 @@ export function UniversalShieldBox({
           </span>
         </span>
 
-        <span className="relative inline-flex shrink-0 items-center">
+        <span className="flex shrink-0 flex-col items-center gap-1">
+        <span className="relative inline-flex items-center">
           <input
             id={`${ids}-call`}
             type="checkbox"
@@ -95,7 +96,11 @@ export function UniversalShieldBox({
             className="peer sr-only"
           />
           <span className="h-7 w-12 rounded-full border border-[var(--fs-border-strong)] bg-[var(--fs-surface-subtle)] transition-colors peer-checked:border-[var(--fs-danger)] peer-checked:bg-[var(--fs-danger)] peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--fs-brand)] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--fs-canvas)]" />
-          <span className="pointer-events-none absolute left-1 h-5 w-5 rounded-full bg-[var(--fs-ink-base)] transition-transform peer-checked:translate-x-5 peer-checked:bg-white" />
+          <span className="pointer-events-none absolute left-1 h-5 w-5 rounded-full bg-[var(--fs-ink-subtle)] transition-transform peer-checked:translate-x-5 peer-checked:bg-white" />
+        </span>
+        <span aria-hidden="true" className={`text-[0.8125rem] font-semibold ${values.isOnSuspiciousCall ? 'text-[var(--fs-danger-ink)]' : 'text-[var(--fs-ink-muted)]'}`}>
+          {values.isOnSuspiciousCall ? 'Đang bật' : 'Đang tắt'}
+        </span>
         </span>
       </label>
 

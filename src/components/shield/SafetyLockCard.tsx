@@ -98,7 +98,7 @@ export function SafetyLockCard({ verdict, isOnSuspiciousCall, lock, onActivated 
           <Lock className="h-4 w-4 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
           Khoá chuyển tiền 30 phút
         </p>
-        <span className="rounded-md border border-[var(--fs-warn-border)] px-2 py-0.5 font-mono text-[11.5px] font-semibold uppercase tracking-[0.08em] text-[var(--fs-warn-ink)]">
+        <span className="rounded-md border border-[var(--fs-warn-border)] px-2 py-0.5 font-mono text-[0.8125rem] font-semibold uppercase tracking-[0.08em] text-[var(--fs-warn-ink)]">
           Mô phỏng
         </span>
       </div>
@@ -120,7 +120,7 @@ export function SafetyLockCard({ verdict, isOnSuspiciousCall, lock, onActivated 
                   style={{ width: `${lock.progressPercent}%` }}
                 />
               </div>
-              <p className="mt-1 text-right font-mono text-[11px] text-[var(--fs-ink-muted)]">
+              <p className="mt-1 text-right font-mono text-[0.8125rem] text-[var(--fs-ink-muted)]">
                 Đã lưu trên máy
               </p>
             </div>
@@ -136,7 +136,7 @@ export function SafetyLockCard({ verdict, isOnSuspiciousCall, lock, onActivated 
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--fs-danger-border)] pt-2.5">
-            <p className="text-[11.5px] font-medium text-[var(--fs-danger-ink)]">{SAFETY_LOCK_DISCLOSURE_VI}.</p>
+            <p className="text-[0.8125rem] font-medium text-[var(--fs-danger-ink)]">{SAFETY_LOCK_DISCLOSURE_VI}.</p>
             <button
               type="button"
               onClick={lock.releaseDemoLock}
@@ -168,7 +168,7 @@ export function SafetyLockCard({ verdict, isOnSuspiciousCall, lock, onActivated 
             Khoá chuyển tiền 30 phút
           </button>
 
-          <p className="flex items-center gap-1.5 text-[11.5px] text-[var(--fs-ink-muted)]">
+          <p className="flex items-center gap-1.5 text-[0.8125rem] text-[var(--fs-ink-muted)]">
             <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
             <span>{SAFETY_LOCK_DISCLOSURE_VI}.</span>
           </p>
@@ -198,7 +198,7 @@ export function ActiveSafetyLockBanner({ lock }: { lock: ReturnType<typeof useSa
             Đang bật Khoá an toàn 30 phút · Còn{' '}
             <span className="font-mono tabular-nums text-[var(--fs-danger)]">{lock.countdownText}</span>
           </p>
-          <p className="mt-0.5 text-[11.5px] text-[var(--fs-danger-ink)]">
+          <p className="mt-0.5 text-[0.8125rem] text-[var(--fs-danger-ink)]">
             {SAFETY_LOCK_DISCLOSURE_VI}. Hãy gọi người thân hoặc tổng đài chính thức ngân hàng để kiểm chứng.
           </p>
         </div>

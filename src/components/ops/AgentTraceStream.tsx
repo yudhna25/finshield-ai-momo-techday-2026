@@ -85,7 +85,7 @@ export function AgentTraceStream({
             <h2 className="text-[13.5px] font-semibold tracking-[-0.015em] text-[var(--fs-ink-strong)]">
               Chuỗi Điều tra 3 AI Agents
             </h2>
-            <p className="text-[11px] text-[var(--fs-ink-muted)]">
+            <p className="text-[0.8125rem] text-[var(--fs-ink-muted)]">
               {selectedAlert
                 ? `Hồ sơ ${selectedAlert.id} · Điểm rủi ro ${selectedAlert.riskScore}/100`
                 : 'Chọn 1 cảnh báo bên trái để kích hoạt điều tra'}
@@ -127,9 +127,9 @@ export function AgentTraceStream({
           <p className="mt-2.5 text-[13px] font-semibold text-[var(--fs-ink-strong)]">
             Sẵn sàng chạy chuỗi Forensics → Mule Graph → Policy Drafter
           </p>
-          <p className="mt-1 max-w-md text-[11.5px] text-[var(--fs-ink-muted)]">
+          <p className="mt-1 max-w-md text-[0.8125rem] text-[var(--fs-ink-muted)]">
             3 AI Agents chỉ được quyền tạo bản nháp{' '}
-            <code className="rounded bg-[var(--fs-warn-soft)] px-1.5 py-0.5 font-mono text-[10.5px] text-[var(--fs-warn-ink)]">
+            <code className="rounded bg-[var(--fs-warn-soft)] px-1.5 py-0.5 font-mono text-[0.8125rem] text-[var(--fs-warn-ink)]">
               DRAFT_BY_AI
             </code>{' '}
             và dừng lại chờ chuyên viên con người phê duyệt.
@@ -155,18 +155,18 @@ export function AgentTraceStream({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
                     <span
-                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 font-mono text-[11px] font-semibold ${meta.pillClass}`}
+                      className={`inline-flex items-center gap-1.5 rounded-lg border px-2 py-0.5 font-mono text-[0.8125rem] font-semibold ${meta.pillClass}`}
                     >
                       <span>{meta.order}</span>
                       <span>{meta.label}</span>
                     </span>
-                    <span className="text-[11px] text-[var(--fs-ink-muted)]">{meta.role}</span>
+                    <span className="text-[0.8125rem] text-[var(--fs-ink-muted)]">{meta.role}</span>
                   </div>
 
-                  <div className="flex items-center gap-2 font-mono text-[10.5px] tabular-nums">
+                  <div className="flex items-center gap-2 font-mono text-[0.8125rem] tabular-nums">
                     <span className="text-[var(--fs-ink-muted)]">{step.durationMs}ms</span>
                     <span
-                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.8125rem] font-semibold ${
                         step.status === 'RUNNING'
                           ? 'bg-[var(--fs-brand-soft)] text-[var(--fs-brand-ink)]'
                           : step.status === 'FALLBACK'
@@ -198,7 +198,7 @@ export function AgentTraceStream({
                     {step.toolCalls.map((tool) => (
                       <code
                         key={tool}
-                        className="rounded-md border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] px-1.5 py-0.5 font-mono text-[10px] text-[var(--fs-info-ink)]"
+                        className="rounded-md border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] px-1.5 py-0.5 font-mono text-[0.8125rem] text-[var(--fs-info-ink)]"
                       >
                         {tool}()
                       </code>
@@ -217,7 +217,7 @@ export function AgentTraceStream({
           )}
 
           {investigation && (
-            <li className="space-y-1.5 rounded-[14px] border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3.5 py-2.5 text-[11.5px]">
+            <li className="space-y-1.5 rounded-[14px] border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3.5 py-2.5 text-[0.8125rem]">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="h-4 w-4 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
@@ -225,7 +225,7 @@ export function AgentTraceStream({
                     {investigation.campaignTitle}
                   </span>
                 </div>
-                <div className="flex items-center gap-2.5 font-mono text-[10.5px] tabular-nums text-[var(--fs-ink-muted)]">
+                <div className="flex items-center gap-2.5 font-mono text-[0.8125rem] tabular-nums text-[var(--fs-ink-muted)]">
                   <span className="inline-flex items-center gap-1">
                     <GitBranch className="h-3 w-3 text-[var(--fs-info)]" aria-hidden="true" />
                     {investigation.caseId}
@@ -235,7 +235,7 @@ export function AgentTraceStream({
                 </div>
               </div>
               {investigation.telemetry.fallbackUsed && (
-                <div className="font-mono text-[10.5px] text-[var(--fs-warn-ink)]">
+                <div className="font-mono text-[0.8125rem] text-[var(--fs-warn-ink)]">
                   {formatOpsFallbackNotice(investigation.traces.length > 0 ? investigation.traces : traces)}
                 </div>
               )}

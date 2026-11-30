@@ -79,7 +79,7 @@ export function ZenMetricCard({
             {icon}
           </span>
         )}
-        <span className="text-[11.5px] font-medium leading-tight text-[var(--fs-ink-muted)]">{label}</span>
+        <span className="text-[0.8125rem] font-medium leading-tight text-[var(--fs-ink-muted)]">{label}</span>
       </div>
 
       <div className="mt-2.5 flex items-end justify-between gap-2">
@@ -88,10 +88,10 @@ export function ZenMetricCard({
             <span className="font-mono text-[22px] font-semibold leading-none tracking-[-0.03em] tabular-nums text-[var(--fs-ink-strong)]">
               {value}
             </span>
-            {unit && <span className="font-mono text-[11px] font-medium text-[var(--fs-ink-muted)]">{unit}</span>}
+            {unit && <span className="font-mono text-[0.8125rem] font-medium text-[var(--fs-ink-muted)]">{unit}</span>}
           </div>
           {delta && (
-            <span className="mt-1.5 inline-block rounded-full bg-[var(--fs-neutral-soft)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--fs-ink-muted)]">
+            <span className="mt-1.5 inline-block rounded-full bg-[var(--fs-neutral-soft)] px-2 py-0.5 font-mono text-[0.8125rem] font-medium text-[var(--fs-ink-muted)]">
               {delta}
             </span>
           )}
@@ -182,7 +182,7 @@ export function RiskRadialGauge({ score, riskLevel, size = 'md' }: RiskRadialGau
         >
           {clamped}
         </span>
-        <span className="mt-0.5 font-mono text-[10px] font-medium text-[var(--fs-ink-muted)]">/100</span>
+        <span className="mt-0.5 font-mono text-[0.8125rem] font-medium text-[var(--fs-ink-muted)]">/100</span>
       </div>
     </div>
   );
@@ -235,7 +235,7 @@ export function JsonHighlight({ code, className = '' }: { code: string; classNam
 
   return (
     <pre
-      className={`overflow-auto font-mono text-[12px] leading-[1.65] text-[var(--fs-ink-base)] ${className}`}
+      className={`overflow-auto font-mono text-[0.8125rem] leading-[1.65] text-[var(--fs-ink-base)] ${className}`}
     >
       <code>{parts}</code>
     </pre>

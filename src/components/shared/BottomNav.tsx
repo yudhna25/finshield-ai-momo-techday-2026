@@ -22,7 +22,7 @@ type Move = { n: number; from: number; to: number; dir: 1 | -1 };
  *   bóng đổ chạy theo dưới; các icon nằm trên đường bay lật lần lượt như domino; tới nơi ô nảy và góc gập xuống.
  * - Chạm lại tab đang mở: góc gập rung lên và cuộn về đầu trang.
  * Nút Quét QR có hiệu ứng riêng (NavCameraButton). Chuyên viên: thêm tia quét trên mép thanh + vệt sáng lướt ô.
- * Vùng bấm ≥ 48px, chừa safe-area-inset-bottom; chữ chỉ hiện khi bật Dễ đọc.
+ * Vùng bấm ≥ 48px, chừa safe-area-inset-bottom; luôn có nhãn chữ dưới icon (review 01/12).
  */
 export function BottomNav({ mode, pathname, onOpenQr }: BottomNavProps) {
   const tabs = tabsForMode(mode);
@@ -43,7 +43,7 @@ export function BottomNav({ mode, pathname, onOpenQr }: BottomNavProps) {
     setMove((m) => ({ n: m.n + 1, from, to: activeIndex, dir: activeIndex > from ? 1 : -1 }));
   }, [activeIndex]);
 
-  const label = 'hidden whitespace-nowrap text-[11px] font-semibold leading-none [.fs-easy-read_&]:block';
+  const label = 'whitespace-nowrap text-[0.8125rem] font-semibold leading-none';
   const specialist = mode === 'specialist';
   const slot = (i: number) => ({ transform: `translateX(${i * 100}%)` });
   const moved = move.n > 0;
@@ -58,7 +58,7 @@ export function BottomNav({ mode, pathname, onOpenQr }: BottomNavProps) {
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
       className="fs-navbar fixed inset-x-0 bottom-0 z-40 border-t border-[var(--fs-border-pale)] bg-[var(--fs-canvas)] lg:hidden"
     >
-      <div className="relative mx-auto grid h-[60px] max-w-[640px] grid-cols-5 items-center px-2 [.fs-easy-read_&]:h-[68px]">
+      <div className="relative mx-auto grid h-[64px] max-w-[640px] grid-cols-5 items-center px-2 [.fs-easy-read_&]:h-[76px]">
         {/* Lớp giấy: nằm dưới icon, không nhận chạm. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-2 right-2">
           {moved && (

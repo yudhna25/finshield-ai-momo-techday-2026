@@ -1,7 +1,9 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, ShieldAlert } from 'lucide-react';
+import Link from 'next/link';
+import { CheckCircle2, Phone, ShieldAlert } from 'lucide-react';
+import { getContacts } from '@/lib/official-data';
 import type { RiskVerdict } from '@/shared/types';
 import {
   COOLING_OFF_SECONDS,
@@ -18,73 +20,77 @@ interface CognitiveCoolingOffModalProps {
   onClose: (outcome: CoolingOffOutcome) => void;
 }
 
+/** Số 113 lấy từ danh bạ chính thức có nguồn (data/official-contacts.json), không gõ tay. */
+const POLICE = getContacts('POLICE')[0];
+
 /**
- * Thanh hành động dính đáy màn kết quả (ADR-009): Dừng chuyển là nút chính; Phanh 15 giây CHỈ bật khi người dùng bấm
- * "Tiếp tục chuyển" (ADR-007 §3) và không che bằng chứng; nút Dừng ghi Stop Rate (ADR-008 A3).
+ * Thanh hành động dính đáy màn kết quả (ADR-009): chỉ 2 lựa chọn, Dừng chuyển là nút chính; Phanh 15 giây CHỈ bật khi
+ * người dùng bấm "Tiếp tục chuyển" (ADR-007 §3) và không che bằng chứng; nút Dừng ghi Stop Rate (ADR-008 A3).
+ * Nhờ người thân và báo chuyên viên nằm ngay trong phần kết quả, không lặp lại ở đây (review 01/12).
+ * Đã dừng: hiện việc nên làm tiếp (gọi 113, tổng đài ngân hàng, lỡ chuyển rồi thì sang Tự vệ).
  */
 export function CoolingOffStatus({
   outcome,
   onOpen,
   onStop,
-  onAskGuardian,
-  onReportOps,
 }: {
   outcome?: CoolingOffOutcome;
   onOpen: () => void;
   onStop?: () => void;
-  onAskGuardian?: () => void;
-  onReportOps?: () => void;
 }) {
   if (outcome === 'stopped') {
+    const step = 'pressable zen-focus inline-flex min-h-[52px] items-center justify-center gap-2 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-4 text-base font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)]';
     return (
-      <div className="mt-8 flex items-start gap-2.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-safe-border)] bg-[var(--fs-surface)] p-4 text-[15px] font-medium text-[var(--fs-ink-strong)]">
-        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
-        <span>Bạn đã dừng lại. Chưa chuyển thì kẻ gian không lấy được tiền.</span>
+      <div role="status" className="fs-rise mt-8 rounded-[var(--fs-radius-card)] border border-[var(--fs-safe-border)] bg-[var(--fs-surface)] p-5">
+        <p className="flex items-start gap-2.5 text-base font-semibold text-[var(--fs-ink-strong)]">
+          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
+          <span>Bạn đã dừng lại. Chưa chuyển thì kẻ gian không lấy được tiền.</span>
+        </p>
+        <p className="mt-4 text-base font-semibold text-[var(--fs-ink-strong)]">Làm tiếp:</p>
+        <ol className="mt-1 list-decimal space-y-1 pl-5 text-base leading-relaxed text-[var(--fs-ink-base)]">
+          <li>Cúp máy. Không đọc mã OTP cho ai.</li>
+          <li>Tự gọi tổng đài in sau thẻ ngân hàng của bạn để hỏi lại.</li>
+        </ol>
+        <div className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          {POLICE?.phone && (
+            <a href={`tel:${POLICE.phone.replace(/\s/g, '')}`} className={step}>
+              <Phone className="h-4 w-4" aria-hidden="true" />
+              Gọi công an {POLICE.phone}
+            </a>
+          )}
+          <Link href="/tu-ve" className={step}>Tôi lỡ chuyển rồi</Link>
+        </div>
       </div>
     );
   }
-
-  const ghost =
-    'pressable zen-focus inline-flex min-h-[52px] items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] bg-[var(--fs-canvas)] px-4 text-center text-base font-semibold leading-tight text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface)]';
 
   return (
     <div
       role="region"
       aria-label="Hành động sau khi xem bằng chứng"
-      className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-20 -mx-4 mt-8 bg-[linear-gradient(0deg,var(--fs-canvas)_72%,transparent)] px-4 pb-4 pt-7 sm:-mx-6 sm:px-6 lg:bottom-0 lg:-mx-10 lg:px-10"
+      className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-20 [.fs-easy-read_&]:bottom-[calc(88px+env(safe-area-inset-bottom))] -mx-4 mt-8 bg-[linear-gradient(0deg,var(--fs-canvas)_72%,transparent)] px-4 pb-4 pt-7 sm:-mx-6 sm:px-6 lg:bottom-0 lg:-mx-10 lg:px-10"
     >
       {outcome === 'continued' && (
-        <p className="mb-3 text-[14px] leading-snug text-[var(--fs-ink-base)]">
-          Bạn đã tự kiểm tra qua Phanh 15 giây. Nếu vẫn chuyển, hãy đối chiếu kỹ tên người nhận trong app ngân hàng trước khi
-          xác nhận.
+        <p className="mb-3 text-base leading-snug text-[var(--fs-ink-base)]">
+          Nếu vẫn chuyển, hãy xem kỹ tên người nhận trong app ngân hàng trước khi bấm xác nhận.
         </p>
       )}
-      <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
+      <div className="flex flex-wrap items-center gap-2.5">
         {onStop && (
           <button
             type="button"
             onClick={onStop}
-            className="pressable zen-focus col-span-2 inline-flex min-h-[56px] items-center justify-center gap-2.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-6 text-[16px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] sm:col-span-1"
+            className="pressable zen-focus inline-flex min-h-[56px] flex-1 items-center justify-center gap-2.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-6 text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] sm:flex-none"
           >
             <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--fs-on-brand)]" aria-hidden="true" />
             Dừng chuyển · cúp máy
-          </button>
-        )}
-        {onAskGuardian && (
-          <button type="button" onClick={onAskGuardian} className={ghost}>
-            Nhờ người thân xem giúp
-          </button>
-        )}
-        {onReportOps && (
-          <button type="button" onClick={onReportOps} className={ghost}>
-            Báo cáo lừa đảo
           </button>
         )}
         {outcome !== 'continued' && (
           <button
             type="button"
             onClick={onOpen}
-            className="pressable zen-focus col-span-2 min-h-[44px] px-3 text-base font-medium text-[var(--fs-ink-muted)] underline decoration-[var(--fs-border-strong)] underline-offset-4 hover:text-[var(--fs-ink-strong)] sm:ml-auto"
+            className="pressable zen-focus min-h-[48px] px-3 text-base font-medium text-[var(--fs-ink-muted)] underline decoration-[var(--fs-border-strong)] underline-offset-4 hover:text-[var(--fs-ink-strong)] sm:ml-auto"
           >
             Tiếp tục chuyển
           </button>
@@ -155,14 +161,14 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
           <h2 id="cooling-off-title" className="fs-heading text-[clamp(22px,2.4vw,26px)] text-[var(--fs-ink-strong)]">
             Hít thở chậm trước khi chuyển tiền
           </h2>
-          <p className="mt-2 text-[14.5px] leading-relaxed text-[var(--fs-ink-muted)]">
-            Kẻ gian luôn tạo áp lực gấp gáp để bạn không kịp kiểm chứng. Trả lời thật 2 câu dưới đây.
+          <p className="mt-2 text-base leading-relaxed text-[var(--fs-ink-muted)]">
+            Kẻ gian hay giục để bạn không kịp nghĩ. Trả lời thật 2 câu dưới đây.
           </p>
         </div>
 
         <p role="timer" aria-live="off" className="fs-num font-bold leading-[0.9] text-[var(--fs-uv-ink)]">
-          <span className="text-[72px] lg:text-[112px]">{left}</span>
-          <span className="ml-2 text-[18px] font-medium text-[var(--fs-ink-muted)]">{done ? 'xong' : 'giây'}</span>
+          <span className="text-[4.5rem] lg:text-[7rem]">{left}</span>
+          <span className="ml-2 text-[1.125rem] font-medium text-[var(--fs-ink-muted)]">{done ? 'xong' : 'giây'}</span>
         </p>
 
         <ol className="space-y-2.5">
@@ -179,7 +185,7 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
                       : 'border-[var(--fs-border-pale)]'
                 } bg-[var(--fs-surface-subtle)]`}
               >
-                <p className="text-[15px] font-medium leading-relaxed text-[var(--fs-ink-strong)]">
+                <p className="text-base font-medium leading-relaxed text-[var(--fs-ink-strong)]">
                   <span className="fs-num mr-2 text-[var(--fs-ink-muted)]">{i + 1}.</span>
                   {question}
                 </p>
@@ -188,7 +194,7 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
                     type="button"
                     onClick={() => setAnswers((prev) => ({ ...prev, [i]: 'yes' }))}
                     aria-pressed={val === 'yes'}
-                    className={`pressable zen-focus min-h-[40px] rounded-full px-4 text-[14px] font-semibold ${
+                    className={`pressable zen-focus min-h-[48px] rounded-full px-5 text-base font-semibold ${
                       val === 'yes'
                         ? 'bg-[var(--fs-danger)] text-[var(--fs-on-danger)]'
                         : 'border border-[var(--fs-border-strong)] text-[var(--fs-ink-base)] hover:border-[var(--fs-danger-border)]'
@@ -200,7 +206,7 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
                     type="button"
                     onClick={() => setAnswers((prev) => ({ ...prev, [i]: 'no' }))}
                     aria-pressed={val === 'no'}
-                    className={`pressable zen-focus min-h-[40px] rounded-full px-4 text-[14px] font-semibold ${
+                    className={`pressable zen-focus min-h-[48px] rounded-full px-5 text-base font-semibold ${
                       val === 'no'
                         ? 'bg-[var(--fs-safe)] text-[var(--fs-on-safe)]'
                         : 'border border-[var(--fs-border-strong)] text-[var(--fs-ink-base)] hover:border-[var(--fs-safe-border)]'
@@ -217,13 +223,12 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
         {hasRedFlagAnswer && (
           <div
             role="status"
-            className="animate-zen-fade-up flex items-start gap-2.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-danger-border)] p-4 text-[14px] leading-relaxed text-[var(--fs-ink-strong)]"
+            className="animate-zen-fade-up flex items-start gap-2.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-danger-border)] p-4 text-base leading-relaxed text-[var(--fs-ink-strong)]"
           >
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-danger)]" aria-hidden="true" />
             <span>
-              <strong className="text-[var(--fs-danger-ink)]">Dấu hiệu thao túng tâm lý rõ rệt.</strong> Đây là kịch bản lừa
-              đảo rất phổ biến. Bạn hoàn toàn có quyền cúp máy ngay và gọi lại cho người thân hoặc tổng đài chính thức bạn tự
-              tra.
+              <strong className="text-[var(--fs-danger-ink)]">Đây là chiêu thao túng quen thuộc.</strong> Cúp máy ngay, rồi tự
+              gọi người thân hoặc tổng đài ngân hàng.
             </span>
           </div>
         )}
@@ -233,7 +238,7 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
             type="button"
             autoFocus
             onClick={() => onClose('stopped')}
-            className="pressable zen-focus inline-flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 text-[16px] font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
+            className="pressable zen-focus inline-flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
           >
             <span className="h-2.5 w-2.5 rounded-[2px] bg-[var(--fs-on-brand)]" aria-hidden="true" />
             Dừng chuyển
@@ -242,7 +247,7 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
             type="button"
             disabled={!done}
             onClick={() => onClose('continued')}
-            className="pressable zen-focus min-h-[48px] w-full rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-5 text-[14.5px] font-medium text-[var(--fs-ink-base)] hover:bg-[var(--fs-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-45"
+            className="pressable zen-focus min-h-[48px] w-full rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-5 text-base font-medium text-[var(--fs-ink-base)] hover:bg-[var(--fs-surface-subtle)] disabled:cursor-not-allowed disabled:opacity-45"
           >
             {done ? 'Tôi đã tự kiểm tra kỹ, vẫn muốn chuyển' : `Tôi vẫn muốn chuyển · mở sau ${left} giây`}
           </button>
@@ -250,7 +255,7 @@ export function CognitiveCoolingOffModal({ verdict, open, onClose }: CognitiveCo
             <button
               type="button"
               onClick={() => onClose('skipped')}
-              className="pressable zen-focus mx-auto min-h-[40px] px-3 text-[13px] font-medium text-[var(--fs-ink-muted)] underline-offset-4 hover:text-[var(--fs-ink-strong)] hover:underline"
+              className="pressable zen-focus mx-auto min-h-[48px] px-3 text-[0.875rem] font-medium text-[var(--fs-ink-muted)] underline-offset-4 hover:text-[var(--fs-ink-strong)] hover:underline"
             >
               Bỏ qua đếm ngược
             </button>

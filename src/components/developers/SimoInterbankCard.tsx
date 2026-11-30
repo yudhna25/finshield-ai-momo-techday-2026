@@ -69,7 +69,7 @@ export function SimoInterbankCard() {
           </h3>
           <div className="mt-2.5 overflow-x-auto rounded-xl border border-[var(--fs-border-pale)]">
             <table className="w-full min-w-[460px] text-left text-xs">
-              <thead className="border-b border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] font-mono text-[11.5px] uppercase tracking-[0.04em] text-[var(--fs-ink-muted)]">
+              <thead className="border-b border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] font-mono text-[0.8125rem] uppercase tracking-[0.04em] text-[var(--fs-ink-muted)]">
                 <tr>
                   <th className="px-3 py-2.5">Nguồn API v1</th>
                   <th className="px-3 py-2.5">Trường đề xuất</th>
@@ -79,15 +79,15 @@ export function SimoInterbankCard() {
               <tbody className="divide-y divide-[var(--fs-border-pale)] text-[var(--fs-ink-base)]">
                 {SIMO_FIELD_MAPPINGS.map((row) => (
                   <tr key={row.apiField}>
-                    <td className="px-3 py-2.5 align-top font-mono text-[11.5px] font-semibold text-[var(--fs-info-ink)]">
+                    <td className="px-3 py-2.5 align-top font-mono text-[0.8125rem] font-semibold text-[var(--fs-info-ink)]">
                       {row.apiField}
                     </td>
                     <td className="px-3 py-2.5 align-top">
-                      <code className="font-mono text-[11px] text-[var(--fs-ink-strong)]">{row.proposedSimoField}</code>
-                      <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--fs-ink-muted)]">{row.purposeVi}</p>
+                      <code className="font-mono text-[0.8125rem] text-[var(--fs-ink-strong)]">{row.proposedSimoField}</code>
+                      <p className="mt-1 text-[0.8125rem] leading-relaxed text-[var(--fs-ink-muted)]">{row.purposeVi}</p>
                     </td>
                     <td className="px-3 py-2.5 align-top">
-                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[var(--fs-safe-ink)]">
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-2 py-0.5 font-mono text-[0.8125rem] font-semibold text-[var(--fs-safe-ink)]">
                         <Lock className="h-2.5 w-2.5" aria-hidden="true" />
                         {row.privacyRule}
                       </span>
@@ -98,7 +98,7 @@ export function SimoInterbankCard() {
             </table>
           </div>
 
-          <div className="mt-3 flex items-start gap-2 text-[12px] text-[var(--fs-ink-muted)]">
+          <div className="mt-3 flex items-start gap-2 text-[0.8125rem] text-[var(--fs-ink-muted)]">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
             <span>
               Mọi thực thể chia sẻ chỉ truyền mã băm HMAC cùng hậu tố che 4 số cuối (<code className="font-mono">••••8821</code>)
@@ -116,7 +116,7 @@ export function SimoInterbankCard() {
             <button
               type="button"
               onClick={() => void handleCopy()}
-              className="pressable zen-focus inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-2.5 py-1 text-[11.5px] font-medium text-[var(--fs-ink-strong)] hover:border-[var(--fs-border-subtle)]"
+              className="pressable zen-focus inline-flex min-h-[44px] items-center gap-1.5 rounded-lg border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-2.5 py-1 text-[0.8125rem] font-medium text-[var(--fs-ink-strong)] hover:border-[var(--fs-border-subtle)]"
             >
               {copied ? (
                 <>
@@ -131,7 +131,7 @@ export function SimoInterbankCard() {
               )}
             </button>
           </div>
-          <pre className="mt-2.5 max-h-[340px] flex-1 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3.5 font-mono text-[11.5px] leading-relaxed text-[var(--fs-ink-base)]">
+          <pre className="mt-2.5 max-h-[340px] flex-1 overflow-auto whitespace-pre-wrap break-words rounded-xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3.5 font-mono text-[0.8125rem] leading-relaxed text-[var(--fs-ink-base)]">
             <code>{exampleJson}</code>
           </pre>
         </div>

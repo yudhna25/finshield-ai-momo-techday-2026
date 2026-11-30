@@ -363,8 +363,8 @@ export function RecoveryPlan({ initialAnswers, compact = false, onDraftToCommuni
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="fs-heading text-[1.25rem] text-[var(--fs-ink-strong)]">Việc cần làm ngay</h3>
           <div className="flex items-center gap-3">
-            <span className="font-mono text-base font-semibold tabular-nums text-[var(--fs-ink-muted)]">
-              {completedCount}/{steps.length} đã xong
+            <span className="text-base font-semibold text-[var(--fs-ink-muted)]">
+              <span className="font-mono tabular-nums">{completedCount}/{steps.length}</span> đã xong
             </span>
             {completedCount > 0 && (
               <button

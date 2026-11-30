@@ -1,7 +1,7 @@
 'use client';
 
 import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { RefreshCw, UserRound } from 'lucide-react';
 import { OnboardingGroupSheet } from '@/components/community/OnboardingGroupSheet';
@@ -22,6 +22,7 @@ const MIN_REFRESH_MS = 900; // đủ để thấy logo quét sáng
 
 function CommunityHome() {
   const searchParams = useSearchParams();
+  const router = useRouter();
   const filter = readFeedFilter(searchParams.get('bang-tin'));
   const { setLogoState } = useAppShell();
   const [askGroup, setAskGroup] = useState(false);
@@ -148,10 +149,12 @@ function CommunityHome() {
     <main className="mx-auto w-full max-w-[640px] lg:border-x lg:border-[var(--fs-border-pale)]">
       <OnboardingGroupSheet
         open={askGroup}
-        onPick={(group) => {
+        onPick={(group, urgent) => {
           setGroup(group);
           setAskGroup(false);
-          void loadFeed();
+          // Đang cần giúp gấp: vào thẳng Kiểm tra thay vì bảng tin (flow Team Lead chốt 01/12).
+          if (urgent) router.push('/kiem-tra');
+          else void loadFeed();
         }}
       />
       <PostComposerSheet
@@ -209,7 +212,8 @@ function CommunityHome() {
         <span className="pressable hidden rounded-full border border-[var(--fs-border-strong)] px-4 py-1.5 text-base font-bold text-[var(--fs-ink-strong)] transition-transform group-hover:scale-105 sm:inline-flex">Đăng</span>
       </button>
 
-      <section aria-label="Cảnh báo từ cộng đồng">
+      <section aria-labelledby="feed-heading">
+        <h2 id="feed-heading" className="sr-only">Cảnh báo từ cộng đồng</h2>
         <FeedList key={feedKey} posts={visible} loading={loading} error={error} onCompose={compose} onRetry={() => void loadFeed()} />
       </section>
 

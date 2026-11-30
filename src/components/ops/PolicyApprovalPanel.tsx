@@ -73,7 +73,7 @@ export function PolicyApprovalPanel({
             <h2 className="text-[13.5px] font-semibold tracking-[-0.015em] text-[var(--fs-ink-strong)]">
               Cổng Duyệt Luật HITL
             </h2>
-            <p className="text-[11px] text-[var(--fs-ink-muted)]">Con người giữ quyền ký duyệt cuối</p>
+            <p className="text-[0.8125rem] text-[var(--fs-ink-muted)]">Con người giữ quyền ký duyệt cuối</p>
           </div>
         </div>
 
@@ -84,7 +84,7 @@ export function PolicyApprovalPanel({
           <p className="mt-3 text-[13px] font-semibold text-[var(--fs-ink-strong)]">
             Chưa có bản nháp chính sách nào chờ duyệt
           </p>
-          <p className="mt-1 max-w-[230px] text-[11.5px] leading-relaxed text-[var(--fs-ink-muted)]">
+          <p className="mt-1 max-w-[230px] text-[0.8125rem] leading-relaxed text-[var(--fs-ink-muted)]">
             Chạy &ldquo;Điều tra bằng 3 AI Agents&rdquo; để Policy Drafter soạn luật phòng vệ xác định.
           </p>
         </div>
@@ -176,7 +176,7 @@ export function PolicyApprovalPanel({
         <button
           type="button"
           onClick={() => setShowRawJson((v) => !v)}
-          className="pressable zen-focus inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-2 font-mono text-[10.5px] font-medium text-[var(--fs-ink-base)] hover:border-[var(--fs-border-subtle)] hover:text-[var(--fs-ink-strong)]"
+          className="pressable zen-focus inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-2 font-mono text-[0.8125rem] font-medium text-[var(--fs-ink-base)] hover:border-[var(--fs-border-subtle)] hover:text-[var(--fs-ink-strong)]"
         >
           <Code2 className="h-3 w-3 text-[var(--fs-info)]" aria-hidden="true" />
           {showRawJson ? 'Dạng đọc' : 'JSON AST'}
@@ -186,22 +186,22 @@ export function PolicyApprovalPanel({
       {/* Governance Status Banner */}
       {activePolicy ? (
         <div className="animate-zen-pop mt-3 rounded-xl border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] p-3">
-          <div className="flex items-center gap-2 text-[11.5px] font-semibold text-[var(--fs-safe-ink)]">
+          <div className="flex items-center gap-2 text-[0.8125rem] font-semibold text-[var(--fs-safe-ink)]">
             <Radio className="h-3.5 w-3.5 shrink-0 animate-pulse text-[var(--fs-safe)] motion-reduce:animate-none" aria-hidden="true" />
             ĐÃ PHÁT TRỰC TUYẾN TỚI / &amp; API V1
           </div>
-          <p className="mt-1 text-[11px] text-[var(--fs-safe-ink)]/90">
+          <p className="mt-1 text-[0.8125rem] text-[var(--fs-safe-ink)]/90">
             Ký duyệt: <strong className="font-mono">{activePolicy.approvedByHuman}</strong> ·{' '}
             <span className="font-mono tabular-nums">{formatCountdown(activePolicy.expiresAt)}</span>
           </p>
         </div>
       ) : (
         <div className="mt-3 rounded-xl border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] p-3">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.04em] text-[var(--fs-warn-ink)]">
+          <div className="flex items-center gap-1.5 text-[0.8125rem] font-semibold uppercase tracking-[0.04em] text-[var(--fs-warn-ink)]">
             <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
             CHỜ CON NGƯỜI PHÊ DUYỆT
           </div>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--fs-warn-ink)]/90">
+          <p className="mt-1 text-[0.8125rem] leading-relaxed text-[var(--fs-warn-ink)]/90">
             AI không có quyền tự phát hành luật. Luật thử nghiệm tự hết hạn sau{' '}
             <strong className="font-mono">6 giờ</strong>.
           </p>
@@ -212,10 +212,10 @@ export function PolicyApprovalPanel({
       <div className="mt-3.5 space-y-3">
         <div>
           <div className="flex items-center justify-between gap-2">
-            <code className="rounded-md border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[var(--fs-info-ink)]">
+            <code className="rounded-md border border-[var(--fs-info-border)] bg-[var(--fs-info-soft)] px-2 py-0.5 font-mono text-[0.8125rem] font-semibold text-[var(--fs-info-ink)]">
               {draftPolicy.code}
             </code>
-            <span className="inline-flex items-center gap-1 font-mono text-[10px] text-[var(--fs-ink-muted)]">
+            <span className="inline-flex items-center gap-1 font-mono text-[0.8125rem] text-[var(--fs-ink-muted)]">
               <Clock className="h-3 w-3" aria-hidden="true" />
               TTL 6h
             </span>
@@ -223,7 +223,7 @@ export function PolicyApprovalPanel({
           <h3 className="mt-2 text-[13px] font-semibold leading-snug text-[var(--fs-ink-strong)]">
             {draftPolicy.name}
           </h3>
-          <p className="mt-1 text-[11.5px] leading-relaxed text-[var(--fs-ink-muted)]">
+          <p className="mt-1 text-[0.8125rem] leading-relaxed text-[var(--fs-ink-muted)]">
             {draftPolicy.description}
           </p>
         </div>
@@ -231,13 +231,13 @@ export function PolicyApprovalPanel({
         {/* Impact Forecast (Honest Provenance) */}
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-2.5">
-            <div className="text-[10.5px] text-[var(--fs-ink-muted)]">Dự kiến chặn thêm</div>
+            <div className="text-[0.8125rem] text-[var(--fs-ink-muted)]">Dự kiến chặn thêm</div>
             <div className="mt-0.5 font-mono text-[13.5px] font-semibold tabular-nums text-[var(--fs-safe)]">
               {hasEvalImpact ? `+${caughtScams} ca` : 'Chưa đo Eval'}
             </div>
           </div>
           <div className="rounded-xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-2.5">
-            <div className="text-[10.5px] text-[var(--fs-ink-muted)]">Chặn nhầm ước tính</div>
+            <div className="text-[0.8125rem] text-[var(--fs-ink-muted)]">Chặn nhầm ước tính</div>
             <div className="mt-0.5 font-mono text-[13.5px] font-semibold tabular-nums text-[var(--fs-info)]">
               {hasEvalImpact ? `${falsePositives}%` : 'Chưa đo Eval'}
             </div>
@@ -247,11 +247,11 @@ export function PolicyApprovalPanel({
         {/* Deterministic AST Preview */}
         {showRawJson ? (
           <div className="max-h-56 overflow-auto rounded-xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3">
-            <JsonHighlight code={JSON.stringify(activePolicy ?? draftPolicy, null, 2)} className="text-[10.5px]" />
+            <JsonHighlight code={JSON.stringify(activePolicy ?? draftPolicy, null, 2)} className="text-[0.8125rem]" />
           </div>
         ) : (
-          <div className="space-y-2 rounded-xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3 text-[11.5px]">
-            <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.06em] text-[var(--fs-ink-muted)]">
+          <div className="space-y-2 rounded-xl border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3 text-[0.8125rem]">
+            <div className="font-mono text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-[var(--fs-ink-muted)]">
               Điều kiện khớp (Deterministic AST)
             </div>
 
@@ -275,7 +275,7 @@ export function PolicyApprovalPanel({
 
             {draftPolicy.conditions.keywords && (
               <div>
-                <span className="text-[var(--fs-ink-muted)]">Từ khóa: </span>
+                <span className="text-[var(--fs-ink-muted)]">Từ khoá: </span>
                 <span className="font-mono text-[var(--fs-info-ink)]">
                   {draftPolicy.conditions.keywords.join(', ')}
                 </span>
@@ -299,7 +299,7 @@ export function PolicyApprovalPanel({
             <div>
               <label
                 htmlFor="ops-policy-effect"
-                className="block text-[11px] font-medium text-[var(--fs-ink-muted)]"
+                className="block text-[0.8125rem] font-medium text-[var(--fs-ink-muted)]"
               >
                 Hành động áp dụng (Chuyên viên có thể điều chỉnh)
               </label>
@@ -319,7 +319,7 @@ export function PolicyApprovalPanel({
             <div>
               <label
                 htmlFor="ops-policy-min-vnd"
-                className="block text-[11px] font-medium text-[var(--fs-ink-muted)]"
+                className="block text-[0.8125rem] font-medium text-[var(--fs-ink-muted)]"
               >
                 Ngưỡng tiền tối thiểu VNĐ (để trống = áp dụng mọi GD)
               </label>
@@ -358,21 +358,21 @@ export function PolicyApprovalPanel({
           </button>
         ) : (
           <div className="space-y-2">
-            <div className="rounded-xl border border-[var(--fs-safe-border)] bg-[var(--fs-surface-subtle)] px-3 py-2 text-center font-mono text-[10.5px] text-[var(--fs-safe-ink)]">
+            <div className="rounded-xl border border-[var(--fs-safe-border)] bg-[var(--fs-surface-subtle)] px-3 py-2 text-center font-mono text-[0.8125rem] text-[var(--fs-safe-ink)]">
               Đã ghi dấu vết approved_by_human vào audit_logs
             </div>
             {/* Contextual Closed-Loop Bridges */}
             <div className="grid grid-cols-1 gap-1.5">
               <Link
                 href="/kiem-tra"
-                className="pressable zen-focus inline-flex h-8 items-center justify-between rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3 text-[11.5px] font-semibold text-[var(--fs-ink-strong)] hover:border-[var(--fs-border-strong)]"
+                className="pressable zen-focus inline-flex h-8 items-center justify-between rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3 text-[0.8125rem] font-semibold text-[var(--fs-ink-strong)] hover:border-[var(--fs-border-strong)]"
               >
                 <span>Kiểm chứng luật tại Consumer (/kiem-tra)</span>
                 <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fs-brand)]" aria-hidden="true" />
               </Link>
               <Link
                 href="/developers"
-                className="pressable zen-focus inline-flex h-8 items-center justify-between rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3 text-[11.5px] font-semibold text-[var(--fs-ink-strong)] hover:border-[var(--fs-border-strong)]"
+                className="pressable zen-focus inline-flex h-8 items-center justify-between rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] px-3 text-[0.8125rem] font-semibold text-[var(--fs-ink-strong)] hover:border-[var(--fs-border-strong)]"
               >
                 <span>Test luật qua Public API v1</span>
                 <ArrowUpRight className="h-3.5 w-3.5 text-[var(--fs-safe)]" aria-hidden="true" />
