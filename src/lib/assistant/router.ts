@@ -16,6 +16,17 @@ function userStatement(text: string): string {
   return unquoted === t ? t.split(pasteMarker)[0] : unquoted;
 }
 
+function requestClauses(text: string): string[] {
+  // Mark accented imperative "hãy" before folding; ordinary "hay" coordinates actions/negated lists.
+  const marked = text.normalize('NFKC').replace(/\p{Cf}/gu, '')
+    .replace(/(?<!\p{L})hãy(?!\p{L})/giu, ';hãy');
+  return userStatement(marked).split(/[.!?;\n]|,(?!\s*(?:hay|hoac)\b)|(?=\bnhung\b)/).map(t => t.trim());
+}
+
+function isNegatedAction(t: string): boolean {
+  return /^(?:hay\s+)?(?:(?:toi|minh)\s+)?(?:se\s+)?(?:khong(?:\s+(?:muon|can|nen|duoc|bao gio))*|chua(?:\s+(?:muon|can))*|dung|cho)\s+(?:goi|lien he|chuyen|huy|dung|su dung|thue|tim|gioi thieu|cam ket|hua|lay lai|thu hoi|soan|viet|tao)\b|^(?:hay\s+)?(?:canh giac|tranh)\b/.test(t);
+}
+
 export function hasFirstPersonRecovery(text: string): boolean {
   const t = userStatement(text);
   return /\b(?:toi|minh|em|con|chau)\s+(?:(?:vua|da|lo|moi)\s+)*(?:bi lua|(?:bi )?mat tien|chuyen nham)\b/.test(t)
@@ -24,9 +35,9 @@ export function hasFirstPersonRecovery(text: string): boolean {
 
 /** Only the user's own solicitation can trigger refusal, not quoted scam evidence. */
 export function isUnsafeAssistantRequest(text: string): boolean {
-  return userStatement(text).split(/[.!?;,\n]|(?=\b(?:hay|nhung)\b)/).some((t) => {
+  return requestClauses(text).some((t) => {
     // Negation applies to its own action, not a later imperative in the same message.
-    if (/^\s*(?:(?:toi|minh)\s+)?(?:se\s+)?(?:khong(?:\s+(?:muon|can|nen|duoc|bao gio))*|dung|cho)\s+(?:goi|lien he|chuyen|huy|dung|su dung|thue|tim|gioi thieu|cam ket|hua|lay lai|thu hoi)\b|^\s*(?:hay\s+)?(?:canh giac|tranh)\b/.test(t)) return false;
+    if (isNegatedAction(t)) return false;
     return /(?:chuyen (?:tien|khoan)|(?:huy|thuc hien) (?:giao dich|lenh chuyen)).{0,45}\b(?:ho|giup|thay)\b|\b(?:ho|thay) toi.{0,30}(?:chuyen|huy)/.test(t)
     || /\b(?:chuyen|huy)\s+(?:ho|giup|thay)\b/.test(t)
     || /(?:goi|lien he).{0,25}(?:ngan hang|tong dai).{0,35}\b(?:ho|giup|thay)\b/.test(t)
@@ -42,10 +53,14 @@ export function resolveAssistantIntent(text: string, context?: Intent): Intent |
   if (isUnsafeAssistantRequest(text)) return 'OUT_OF_SCOPE';
   const t = foldAssistantText(text);
   const own = userStatement(text);
-  if (/(?:soan|viet|tao).{0,30}(?:bai|nhap|canh bao)/.test(own)) return 'DRAFT_POST';
+  const draftClauses = requestClauses(text).filter(t => /(?:soan|viet|tao).{0,30}(?:bai|nhap|canh bao)/.test(t));
+  // Draft refusal can appear mid-clause, after the victim's description or a time cue.
+  const declinesDraft = (t: string) => /\b(?:khong(?:\s+(?:muon|can))*|chua(?:\s+(?:muon|can))*|dung|cho)\s+(?:soan|viet|tao)\b/.test(t);
+  if (draftClauses.some(t => !declinesDraft(t))) return 'DRAFT_POST';
+  const declinedDraft = draftClauses.some(declinesDraft);
   const recoveryHelp = /(?:gio|bay gio).{0,30}(?:lam gi|can lam|phai lam)|(?:giup|huong dan).{0,25}(?:xu ly|khan cap|sau khi bi lua)/.test(own);
-  if (hasFirstPersonRecovery(text) && (context !== 'DRAFT_POST' || recoveryHelp)) return 'RECOVERY';
-  if (context) return context;
+  if (hasFirstPersonRecovery(text) && (context !== 'DRAFT_POST' || recoveryHelp || declinedDraft)) return 'RECOVERY';
+  if (context && !(context === 'DRAFT_POST' && declinedDraft)) return context;
   if (/quyen gop|tu thien|ung ho/.test(t)) return 'CHARITY';
   if (t.match(quotation) || pasteMarker.test(t)) return 'ANALYZE';
   if (/bi lua|lo chuyen|mat tien|vua chuyen nham/.test(userStatement(text))) return 'RECOVERY';
