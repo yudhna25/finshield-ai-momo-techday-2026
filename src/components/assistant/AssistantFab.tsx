@@ -19,6 +19,7 @@ export default function AssistantFab({ disabled = false, onDraftToCommunity }: {
   const [ready, setReady] = useState(false);
   const [nudgeState, setNudgeState] = useState(session);
   const [bubble, setBubble] = useState<number | null>(null);
+  const [retry, setRetry] = useState(0);
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -49,12 +50,13 @@ export default function AssistantFab({ disabled = false, onDraftToCommunity }: {
     const schedule = nudgeSchedule({ reducedMotion, ...nudgeState });
     if (!schedule) return;
     const timer = window.setTimeout(() => {
-      if (document.visibilityState !== 'visible' || document.querySelector('[aria-modal="true"]')) return;
+      // Hidden tab or another dialog: wait another round instead of stalling the schedule for good.
+      if (document.visibilityState !== 'visible' || document.querySelector('[aria-modal="true"]')) { setRetry((n) => n + 1); return; }
       setBubble(schedule.index);
       save({ ...nudgeState, shownCount: nudgeState.shownCount + 1 });
     }, schedule.delayMs);
     return () => window.clearTimeout(timer);
-  }, [ready, disabled, open, reducedMotion, nudgeState, bubble]);
+  }, [ready, disabled, open, reducedMotion, nudgeState, bubble, retry]);
 
   useEffect(() => {
     if (bubble === null) return;

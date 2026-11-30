@@ -66,14 +66,17 @@ export default function PostDetailPage() {
     setPost({ ...post, reportCount: post.reportCount + 1 });
     thread.run(() => reportPost(post.id))
       .then((reportCount) => {
-        if (thread.isCurrent(id) && reportCount !== undefined) setPost((current) => current ? { ...current, reportCount } : current);
+        // Counts only grow: a late response must not roll back a fresher reload (R2-3).
+        if (thread.isCurrent(id) && reportCount !== undefined) setPost((current) => current ? { ...current, reportCount: Math.max(current.reportCount, reportCount) } : current);
       })
       .catch((err: unknown) => {
         if (!thread.isCurrent(id)) return;
+        // Undo only our optimistic +1; keep a count a fresher reload already replaced it with.
+        const undo = (current: typeof post | null) => current && current.reportCount === previousCount + 1 ? { ...current, reportCount: previousCount } : current;
         if (err instanceof DuplicateReportError) {
-          setPost((current) => current ? { ...current, reportCount: previousCount } : current);
+          setPost(undo);
         } else {
-          setPost((current) => current ? { ...current, reportCount: previousCount } : current);
+          setPost(undo);
           setAgreed(false);
           setAgreeError('Chưa ghi nhận được lượt đồng tình. Vui lòng thử lại.');
           agreeRef.current = false;

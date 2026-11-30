@@ -86,7 +86,7 @@ function NudgeList({ nudges, guardianName }: { nudges: GuardianNudge[]; guardian
       </p>
       <ul className="mt-1.5 space-y-1">
         {[...nudges].reverse().map((n, i) => (
-          <li key={`${n.sentAt}-${i}`} className={`text-[13.5px] ${i === 0 ? 'font-semibold' : 'opacity-90'}`}>
+          <li key={`${n.sentAt}-${i}`} className={`text-base ${i === 0 ? 'font-semibold' : 'opacity-90'}`}>
             {nudgeTextForSender(n.code, guardianName)}{' '}
             <span className="text-xs font-normal opacity-75">· {describeAgo(n.sentAt, now)}</span>
           </li>
@@ -250,11 +250,11 @@ function GuardianStatusBlock({
         role="alert"
         className="animate-zen-pop rounded-2xl border-2 border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)] p-4 text-[var(--fs-danger-ink)]"
       >
-        <p className="flex items-start gap-2.5 text-[15.5px] font-semibold">
+        <p className="flex items-start gap-2.5 text-base font-semibold">
           <OctagonX className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-danger)]" aria-hidden="true" />
           {answer.guardianName} khuyên bạn DỪNG GIAO DỊCH NGAY!
         </p>
-        <p className="mt-1 text-[13.5px] leading-relaxed">
+        <p className="mt-1 text-base leading-relaxed">
           Đừng chuyển tiền. Hãy gọi lại ngay cho {answer.guardianName} để nói chuyện trực tiếp.
         </p>
       </div>
@@ -270,7 +270,7 @@ function GuardianStatusBlock({
           <PhoneCall className="mt-0.5 h-5 w-5 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
           {answer.guardianName} báo đã gọi nói chuyện với bạn.
         </p>
-        <p className="mt-1 text-[13px] leading-relaxed">
+        <p className="mt-1 text-base leading-relaxed">
           Cảnh báo của FinShield vẫn giữ nguyên. Chỉ chuyển tiền khi chính bạn đã tự kiểm tra trong ứng dụng ngân hàng
           và không còn ai đang giục bạn.
         </p>
@@ -456,7 +456,7 @@ function LinkPanel({ link, wait }: { link: CreatedLink; wait: ReturnType<typeof 
   return (
     <div className="mt-4 space-y-4">
       <div className="rounded-2xl border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] p-4">
-        <p className="flex items-center gap-2 text-[14.5px] font-semibold text-[var(--fs-safe-ink)]">
+        <p className="flex items-center gap-2 text-base font-semibold text-[var(--fs-safe-ink)]">
           <PhoneCall className="h-4 w-4 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
           Bước 1: Gọi cho {link.guardianName} &amp; đọc mã đối chiếu
         </p>
@@ -472,7 +472,7 @@ function LinkPanel({ link, wait }: { link: CreatedLink; wait: ReturnType<typeof 
       </div>
 
       <div>
-        <p className="text-[13px] font-semibold text-[var(--fs-ink-strong)]">
+        <p className="text-base font-semibold text-[var(--fs-ink-strong)]">
           Bước 2: Quét QR hoặc gửi link cho {link.guardianName}
         </p>
         <div className="mt-2.5 flex flex-col items-center gap-3 sm:flex-row sm:items-start">

@@ -135,7 +135,7 @@ export function UniversalShieldBox({
         rows={3}
         maxLength={8000}
         placeholder={charity ? 'Dán lời kêu gọi quyên góp hoặc mã QR. Bạn cũng có thể chọn ảnh bài đăng hay nhập tài khoản bên dưới.' : 'Dán tin nhắn, đường link hoặc mã QR nghi ngờ. Ví dụ: "Anh vừa đăng ký nhầm gói hội viên 4 triệu/tháng, chuyển 15 triệu vào tài khoản xác minh để hủy..."'}
-        className="min-h-[112px] w-full resize-y rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3.5 text-[15px] leading-relaxed text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-input)] outline-none transition placeholder:text-[var(--fs-ink-subtle)] focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)] focus:ring-4 focus:ring-[var(--fs-neutral-soft)]"
+        className="min-h-[112px] w-full resize-y rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3.5 text-base leading-relaxed text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-input)] outline-none transition placeholder:text-[var(--fs-ink-subtle)] focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)] focus:ring-4 focus:ring-[var(--fs-neutral-soft)]"
       />
       </div>
 
@@ -146,7 +146,7 @@ export function UniversalShieldBox({
         type="button"
         onClick={() => setShowTransfer((v) => !v)}
         aria-expanded={showTransfer}
-        className="pressable zen-focus flex w-full items-center justify-between gap-3 rounded-xl px-2 py-1.5 text-left text-[13.5px] font-medium text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]"
+        className="pressable zen-focus flex w-full items-center justify-between gap-3 rounded-xl px-2 py-1.5 text-left text-base font-medium text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]"
       >
         <span>Sắp chuyển tiền? Thêm số tiền &amp; người nhận (không bắt buộc)</span>
         <ChevronDown
@@ -217,12 +217,12 @@ export function UniversalShieldBox({
 }
 
 const inputClass =
-  'min-h-[42px] w-full rounded-[11px] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3 py-2 text-[13.5px] text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-input)] outline-none transition placeholder:text-[var(--fs-ink-subtle)] focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)] focus:ring-3 focus:ring-[var(--fs-neutral-soft)]';
+  'min-h-[48px] w-full rounded-[11px] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-3 py-2 text-base text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-input)] outline-none transition placeholder:text-[var(--fs-ink-subtle)] focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)] focus:ring-3 focus:ring-[var(--fs-neutral-soft)]';
 
 function Field({ id, label, children }: { id: string; label: string; children: React.ReactNode }) {
   return (
     <div>
-      <label htmlFor={id} className="mb-1 block text-[11.5px] font-medium text-[var(--fs-ink-muted)]">
+      <label htmlFor={id} className="mb-1 block text-sm font-medium text-[var(--fs-ink-muted)]">
         {label}
       </label>
       {children}
