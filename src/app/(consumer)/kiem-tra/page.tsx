@@ -295,7 +295,7 @@ function ConsumerShieldCheckInner() {
   };
 
   const composer = (compact: boolean) => (
-    <div className="space-y-4">
+    <div className="space-y-3 sm:space-y-4">
       <div role="group" aria-label="Chế độ kiểm tra" className="flex flex-wrap gap-2">
         {[false, true].map(isCharity => (
           <button key={String(isCharity)} type="button" aria-pressed={charityMode === isCharity}
@@ -332,7 +332,7 @@ function ConsumerShieldCheckInner() {
   );
 
   return (
-    <main className="mx-auto w-full max-w-[1360px] px-4 pb-24 pt-6 sm:px-6 lg:px-10">
+    <main className="mx-auto w-full max-w-[1360px] px-4 pb-32 pt-2.5 sm:px-6 sm:pb-24 sm:pt-6 lg:px-10">
       <RealtimePolicyBanner status={policies.status} rules={policyRules} />
       {!(verdict && shouldOfferSafetyLock(verdict, Boolean(analysis.lastRequest?.isOnSuspiciousCall))) && (
         <ActiveSafetyLockBanner lock={safetyLock} />
@@ -341,15 +341,15 @@ function ConsumerShieldCheckInner() {
       {!isActiveStage ? (
         <>
           {/* Màn chờ: bàn nhập + bàn soi mẫu */}
-          <section className="mx-auto grid max-w-[720px] grid-cols-1 gap-6 pb-10 pt-4 lg:pt-8">
+          <section className="mx-auto grid max-w-[720px] grid-cols-1 gap-6 pb-10 pt-1 sm:pt-4 lg:pt-8">
             <div>
-              <h1 className="fs-display fs-rise text-[clamp(34px,5vw,60px)] text-[var(--fs-ink-strong)]">
+              <h1 className="fs-display fs-rise text-[clamp(28px,5vw,60px)] text-[var(--fs-ink-strong)]">
                 Kiểm tra trước <span className="text-[var(--fs-ink-muted)]">khi chuyển tiền.</span>
               </h1>
-              <p className="fs-rise mt-4 max-w-[46ch] text-[clamp(17px,1.35vw,20px)] leading-relaxed text-[var(--fs-ink-muted)]" style={{ animationDelay: '60ms' }}>
+              <p className="fs-rise mt-2 max-w-[46ch] text-[clamp(16px,1.35vw,20px)] leading-relaxed text-[var(--fs-ink-muted)] sm:mt-4" style={{ animationDelay: '60ms' }}>
                 Dán tin nhắn, link hoặc ảnh. FinShield chỉ ra chỗ đáng ngờ.
               </p>
-              <div className="fs-rise mt-7" style={{ animationDelay: '120ms' }}>{composer(false)}</div>
+              <div className="fs-rise mt-3 sm:mt-7" style={{ animationDelay: '120ms' }}>{composer(false)}</div>
               <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                 <ShieldPulseHero isRunning={false} riskLevel={null} isOnSuspiciousCall={form.isOnSuspiciousCall} compact />
                 <p className="text-[15px] text-[var(--fs-ink-muted)]">

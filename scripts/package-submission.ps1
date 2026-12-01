@@ -52,6 +52,9 @@ $excludedDirNames = @(
   ".turbo",
   ".superpowers",
   ".worktrees",
+  ".ai",
+  ".impeccable",
+  "design-system",
   ".venv",
   "venv",
   "__pycache__",
@@ -73,10 +76,15 @@ function Test-ShouldExclude {
     }
   }
 
-  # Exclude submission-zip directory contents and raw video binaries
+  # Exclude submission-zip directory contents, raw video binaries, and rejected/third-party brand moodboard assets
   if ($RelativeUnixPath -like "deliverables/submission-zip/*") { return $true }
   if ($RelativeUnixPath -like "deliverables/demo-video/*.mp4") { return $true }
   if ($RelativeUnixPath -like "deliverables/demo-video/*.mov") { return $true }
+  if ($RelativeUnixPath -like "deliverables/brand/logo/moodboard/*") { return $true }
+  if ($RelativeUnixPath -like "deliverables/brand/logo/concepts/*") { return $true }
+  if ($RelativeUnixPath -like "deliverables/review-step3/*") { return $true }
+  if ($RelativeUnixPath -like "deliverables/product-guide/*.html") { return $true }
+  if ($RelativeUnixPath -like "deliverables/product-guide/*.pdf") { return $true }
 
   # Strict .env exclusion (keep .env.example only)
   if ($FileName -ieq ".env") { return $true }
@@ -147,7 +155,7 @@ try {
     $entryName = [System.IO.Path]::GetFileName($entryPath)
     $entryExt = [System.IO.Path]::GetExtension($entryName).ToLowerInvariant()
 
-    if ($entryPath -match "(^|/)(\.git|node_modules|\.next|\.vercel|\.superpowers|\.worktrees)(/|$)") {
+    if ($entryPath -match "(^|/)(\.git|node_modules|\.next|\.vercel|\.superpowers|\.worktrees|\.ai|\.impeccable|design-system)(/|$)") {
       $violations.Add("FORBIDDEN_PATH: $entryPath")
     }
     if (($entryName -ieq ".env") -or ($entryName -like ".env.*" -and $entryName -ine ".env.example")) {

@@ -112,7 +112,7 @@ export function PostComposerSheet({ open, onClose, prefill, onCreated, sourceVer
     setImageBusy(true);
     setError(null);
     try {
-      const next = await Promise.all(picked.map(toJpegDataUrl));
+      const next = await Promise.all(picked.map((file) => toJpegDataUrl(file)));
       setImages((prev) => [...prev, ...next].slice(0, COMMUNITY_IMAGES_MAX));
     } catch {
       setError('Không đọc được ảnh này. Hãy thử ảnh JPG, PNG hoặc WebP khác.');

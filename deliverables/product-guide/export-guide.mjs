@@ -12,11 +12,13 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const base = join(here, 'FinShield_AI_Huong_Dan_Su_Dung');
-const link = process.argv[2] ?? '{{LINK_LIVE}}';
+const link = process.argv[2] ?? process.env.FINSHIELD_LIVE_URL ?? 'https://finshield-ai-phi.vercel.app';
+const passcode = process.argv[3] ?? process.env.OPS_DEMO_PASSCODE ?? '{{OPS_PASSCODE}}';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const inline = (s) =>
   esc(s)
+    .replace(/`(https?:\/\/[^`]+)`/g, '<a href="$1">$1</a>')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>');
@@ -55,7 +57,9 @@ function toHtml(md) {
   return out.join('\n');
 }
 
-const md = readFileSync(`${base}.md`, 'utf8').replaceAll('{{LINK_LIVE}}', link);
+const md = readFileSync(`${base}.md`, 'utf8')
+  .replaceAll('{{LINK_LIVE}}', link)
+  .replaceAll('{{OPS_PASSCODE}}', passcode);
 const html = `<!doctype html>
 <html lang="vi"><head><meta charset="utf-8"><title>FinShield AI — Hướng dẫn sử dụng</title>
 <style>
@@ -71,6 +75,7 @@ const html = `<!doctype html>
   th { background: #eeefeb; }
   td:first-child { white-space: nowrap; font-weight: 600; }
   code { font-family: Consolas, monospace; font-size: 9pt; background: #f1f5f9; padding: 0 2pt; border-radius: 2pt; }
+  a { color: #0f172a; font-weight: 600; text-decoration: underline; }
   em { color: #64748b; }
 </style></head><body>
 ${toHtml(md)}

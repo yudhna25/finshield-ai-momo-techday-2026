@@ -37,4 +37,13 @@ describe('Bước 3 (review 01/12): flow lần đầu và màn kết quả', () 
     expect(brake).not.toMatch(/text-\[1[3-6](\.5)?px\]/);
     expect(brake).toContain('min-h-[48px] rounded-full');
   });
+
+  it('prevents Array.map index bug in PostComposerSheet image compression and black-on-black active Easy-Read button', () => {
+    const composer = read('src/components/community/PostComposerSheet.tsx');
+    expect(composer).not.toContain('picked.map(toJpegDataUrl)');
+    expect(composer).toContain('picked.map((file) => toJpegDataUrl(file))');
+    const navPanel = read('src/components/shared/NavPanel.tsx');
+    expect(navPanel).toContain("easyRead ? 'border-transparent bg-[var(--fs-ink-strong)] text-[var(--fs-canvas)]");
+    expect(navPanel).not.toContain('${square} ${easyRead');
+  });
 });

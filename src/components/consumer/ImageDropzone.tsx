@@ -185,7 +185,7 @@ export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
         type="button"
         disabled={disabled || processing}
         onClick={() => inputRef.current?.click()}
-        className={`pressable zen-focus flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-[var(--fs-radius-input)] border border-dashed px-4 py-3 text-[13.5px] font-medium transition-colors disabled:opacity-55 ${
+        className={`pressable zen-focus flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-[var(--fs-radius-input)] border border-dashed px-4 py-2 text-[13.5px] font-medium transition-colors disabled:opacity-55 sm:min-h-[52px] sm:py-3 ${
           highlight
             ? 'border-[var(--fs-brand)] bg-[var(--fs-brand-soft)] text-[var(--fs-brand-ink)]'
             : 'border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)]/60 text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:bg-[var(--fs-surface-subtle)]'

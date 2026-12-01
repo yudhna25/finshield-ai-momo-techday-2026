@@ -61,7 +61,7 @@ export function UniversalShieldBox({
       {/* A2 (Revolut / BioCatch): hỏi tín hiệu mạnh nhất TRƯỚC ô nhập — một hàng công tắc, viền hổ phách 1px. */}
       <label
         htmlFor={`${ids}-call`}
-        className={`flex cursor-pointer items-center justify-between gap-4 rounded-[var(--fs-radius-control)] border bg-[var(--fs-surface)] px-4 py-3 transition-colors ${
+        className={`flex cursor-pointer items-center justify-between gap-4 rounded-[var(--fs-radius-control)] border bg-[var(--fs-surface)] px-4 py-2.5 sm:py-3 transition-colors ${
           values.isOnSuspiciousCall
             ? 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)]'
             : 'border-[var(--fs-warn-border)] hover:border-[var(--fs-warn)]'
@@ -147,7 +147,7 @@ export function UniversalShieldBox({
         rows={3}
         maxLength={8000}
         placeholder={charity ? 'Dán lời kêu gọi quyên góp hoặc mã QR. Bạn cũng có thể chọn ảnh bài đăng hay nhập tài khoản bên dưới.' : 'Dán tin nhắn, đường link hoặc mã QR nghi ngờ. Ví dụ: "Anh vừa đăng ký nhầm gói hội viên 4 triệu/tháng, chuyển 15 triệu vào tài khoản xác minh để hủy..."'}
-        className="min-h-[112px] w-full resize-y rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-3.5 text-base leading-relaxed text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-input)] outline-none transition placeholder:text-[var(--fs-ink-subtle)] focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)] focus:ring-4 focus:ring-[var(--fs-neutral-soft)]"
+        className="min-h-[76px] w-full resize-y rounded-[var(--fs-radius-input)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] p-2.5 text-base leading-relaxed text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-input)] outline-none transition placeholder:text-[var(--fs-ink-subtle)] focus:border-[var(--fs-border-active)] focus:bg-[var(--fs-surface)] focus:ring-4 focus:ring-[var(--fs-neutral-soft)] sm:min-h-[112px] sm:p-3.5"
       />
       </div>
 

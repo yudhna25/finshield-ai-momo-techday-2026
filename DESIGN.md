@@ -205,6 +205,11 @@ Quiet at rest, decisive when pressed.
 ### Post Card (signature)
 Threads-style row: 40px avatar (filled white "F" for seed posts), bold author, ✓ verified badge, relative time, a subtle meta line, title, body, optional hairline box for masked account/domain. The action row is Đồng tình (hand, toggles, count) · Bình luận · Đăng lại (counts as the same single agree; shows "Bạn đã đăng lại") · Chia sẻ · Lưu. Each action has its own micro-animation: wave + ripple + burst, sheet spin, send/check, bookmark drop.
 
+### Comment thread
+Rounded bubble per comment with a 36px avatar disc (28px for replies) coloured from the author's pseudonym, so one person reads the same colour across a thread. Replies sit one level deep behind a 2px hairline rail. Under each bubble: reaction pills (emoji + count, the viewer's own reactions use the strong border), a smile-plus button and Trả lời.
+- **Reactions:** the picker springs up from the button and its six emoji pop in one after another; hovering an emoji lifts and enlarges it with its label. Choosing one floats a large copy of the emoji up out of the bubble, pops the pill, bursts particles and flips the count; double-tapping a bubble sends ❤️. Light haptic tick on Android.
+- **Reply:** the composer opens under the thread with "Trả lời Ẩn danh #XXXX"; Ctrl/⌘+Enter sends, Escape cancels; the new reply flashes once when it lands. While the AI check runs the button reads "AI đang kiểm tra…".
+
 ### Navigation (signature)
 - **Bottom bar:** docked, canvas-coloured, icon-only (labels appear in Dễ đọc). The active tab sits on a white tile with the folded corner. Changing tab lifts a two-sided sheet that arcs to the new tab while turning 360°, icons on the way flip like dominoes, the tile lands with a squash and its flap folds down. Re-tapping the active tab flutters the flap and scrolls to top.
 - **Camera (centre):** a raised 50px white disc ringed by the canvas, with four viewfinder brackets that breathe. Tapping locks the brackets, blinks a six-blade shutter inside the disc, flashes, then a full-screen shutter grows from the button and opens only once the scanner sheet is ready.

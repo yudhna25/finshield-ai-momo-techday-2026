@@ -96,8 +96,10 @@ export function NavPanel({ variant, mode, pathname, onNavigate, onOpenQr }: NavP
   const isUser = mode === 'user';
   const rail = variant === 'rail';
   const tabs = tabsForMode(mode);
-  const square =
-    'pressable zen-focus flex h-14 flex-col items-center justify-center gap-0.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-subtle)] text-[0.8125rem] font-semibold text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)]';
+  const squareBase =
+    'pressable zen-focus flex h-14 flex-col items-center justify-center gap-0.5 rounded-[var(--fs-radius-card)] border text-[0.8125rem] font-semibold';
+  const squareIdle =
+    'border-[var(--fs-border-subtle)] text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)]';
   const row =
     'pressable zen-focus flex min-h-[52px] items-center justify-between gap-3 px-4 text-[0.9375rem] font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-neutral-soft)]';
 
@@ -149,11 +151,11 @@ export function NavPanel({ variant, mode, pathname, onNavigate, onOpenQr }: NavP
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <button type="button" onClick={() => { haptic(8); toggleEasyRead(); }} aria-pressed={easyRead} className={`${square} ${easyRead ? 'border-transparent bg-[var(--fs-ink-strong)] text-[var(--fs-canvas)] hover:text-[var(--fs-canvas)]' : ''}`}>
+        <button type="button" onClick={() => { haptic(8); toggleEasyRead(); }} aria-pressed={easyRead} className={`${squareBase} ${easyRead ? 'border-transparent bg-[var(--fs-ink-strong)] text-[var(--fs-canvas)] hover:text-[var(--fs-canvas)]' : squareIdle}`}>
           <span className="text-[1.0625rem] font-bold leading-none" aria-hidden="true">Aa</span>
           <span>{easyRead ? 'Đang dễ đọc' : 'Dễ đọc'}</span>
         </button>
-        <button type="button" onClick={revealTheme} disabled={!config.allowThemeToggle} aria-label={theme === 'dark' ? 'Chuyển sang nền sáng' : 'Chuyển sang nền tối'} className={square}>
+        <button type="button" onClick={revealTheme} disabled={!config.allowThemeToggle} aria-label={theme === 'dark' ? 'Chuyển sang nền sáng' : 'Chuyển sang nền tối'} className={`${squareBase} ${squareIdle}`}>
           {theme === 'dark' ? <Sun className="h-5 w-5" aria-hidden="true" /> : <Moon className="h-5 w-5" aria-hidden="true" />}
           <span>{theme === 'dark' ? 'Nền sáng' : 'Nền tối'}</span>
         </button>

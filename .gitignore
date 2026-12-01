@@ -55,3 +55,5 @@ temp/
 deliverables/submission-zip/*.zip
 deliverables/demo-video/*.mp4
 deliverables/demo-video/*.mov
+deliverables/product-guide/*.html
+deliverables/product-guide/*.pdf

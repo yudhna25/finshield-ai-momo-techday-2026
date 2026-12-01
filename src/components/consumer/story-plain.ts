@@ -16,7 +16,7 @@ export interface PlainStoryChapter {
 }
 
 const PHASE_CHAIN = (['lure', 'isolation', 'urgency', 'takeover'] as const).map((k) => PLAIN_PHASE[k].label).join(' → ');
-const EVAL_SOURCE = 'Thử nghiệm ngày 27/11/2026 trên 43 tình huống mới';
+const EVAL_SOURCE = 'Thử nghiệm ngày 01/12/2026 trên 43 tình huống mới';
 
 export const STORY_PLAIN: Record<string, PlainStoryChapter> = {
   'van-de': {
@@ -139,10 +139,10 @@ export const STORY_PLAIN: Record<string, PlainStoryChapter> = {
     toc: 'Kết quả & minh bạch',
     title: 'Thử trên những tình huống hoàn toàn mới, nói rõ cả điều chưa làm được, và dễ gắn vào ứng dụng khác.',
     summary:
-      'Mọi con số được đo trên 43 tình huống mô phỏng mới (chưa từng dùng để chỉnh hệ thống), với mô hình AI thật, ngày 27/11/2026, chi tiết đầy đủ ở Trang minh bạch.',
+      'Mọi con số được đo trên 43 tình huống mô phỏng mới (chưa từng dùng để chỉnh hệ thống), với mô hình AI thật, ngày 01/12/2026, chi tiết đầy đủ ở Trang minh bạch.',
     points: [
       'Đo bằng hành động thật: theo dõi bao nhiêu người đã dừng lại sau khi thấy cảnh báo, ngay trên trang Chuyên viên.',
-      'Chi phí thấp: trung bình khoảng 11 đồng mỗi lần kiểm tra; 0 đồng với giao dịch bình thường hoặc ca bị quy tắc có sẵn chặn ngay.',
+      'Chi phí thấp: trung bình khoảng 14 đồng mỗi lần kiểm tra; 0 đồng với giao dịch bình thường hoặc ca bị quy tắc có sẵn chặn ngay.',
       'Dễ mở rộng: ngân hàng, ví điện tử có thể gắn FinShield vào ứng dụng của họ để nhận kết quả kiểm tra; đã có mẫu đề xuất để các ngân hàng chia sẻ cảnh báo cho nhau (chưa kết nối thật).',
     ],
     metrics: [
@@ -157,12 +157,12 @@ export const STORY_PLAIN: Record<string, PlainStoryChapter> = {
         source: EVAL_SOURCE,
       },
       {
-        value: '15/20 · 75%',
+        value: '19/20 · 95%',
         label: 'Ca nguy hiểm phát hiện đúng mức; 6/6 bản nháp quy tắc do trợ lý AI soạn đều hợp lệ',
         source: EVAL_SOURCE,
       },
       {
-        value: '~11 đ / lần',
+        value: '~14 đ / lần',
         label: 'Chi phí AI trung bình cho mỗi lần kiểm tra',
         source: EVAL_SOURCE,
       },

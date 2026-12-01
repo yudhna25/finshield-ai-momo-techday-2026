@@ -64,8 +64,10 @@ export async function analyzeShieldInput(req: AnalyzeRequest,
       return overlaps.size >= 2 || layer.normalizedDomains.some(domain => p.patternText.toLowerCase().includes(domain));
     });
     stage('THREAT_KB', 'Tra cứu mẫu lừa đảo', kbStart);
-    const hasContentToAssess = (req.channel === 'CHAT_CHECK' || req.channel === 'RECEIPT_CHECK' || req.channel === 'CHARITY_CHECK')
-      && ((req.text?.trim().length ?? 0) >= 20 || (req.amountVnd ?? 0) >= 500_000);
+    const hasContentToAssess =
+      ((req.channel === 'CHAT_CHECK' || req.channel === 'RECEIPT_CHECK' || req.channel === 'CHARITY_CHECK')
+        && ((req.text?.trim().length ?? 0) >= 20 || (req.amountVnd ?? 0) >= 500_000))
+      || (req.channel === 'TRANSFER' && (req.amountVnd ?? 0) >= 500_000 && (req.text?.trim().length ?? 0) >= 20);
     const needsModel = hasContentToAssess || req.imageBase64 || req.url || req.qrPayload || layer.normalizedDomains.length
       || layer.riskScore >= 15 || layer.cueScore || matched.length || patterns.length;
     // Benchmarks can disable the model explicitly while measuring its routing eligibility.

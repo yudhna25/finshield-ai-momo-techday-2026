@@ -57,6 +57,7 @@ describe('Consumer Shield Agent Orchestrator (Review Focus #3 & #4)', () => {
   it.each([
     { channel: 'CHAT_CHECK', text: ' 12345678901234567890 ' },
     { channel: 'RECEIPT_CHECK', text: 'Bill', amountVnd: 500_000 },
+    { channel: 'TRANSFER', text: 'Tôi không rút được tiền trong app, bên tư vấn bảo nộp phí.', amountVnd: 500_000 },
   ] as const)('opens the model gate for $channel at the content or amount boundary', async req => {
     const deepseekCall = vi.fn().mockRejectedValue(new Error('offline'));
     const verdict = await analyzeShieldInput(req, { repos: createInMemoryRepos(), hmacSecret: 'test', deepseekCall });

@@ -28,6 +28,6 @@ describe('/story lời thường (story-plain.ts)', () => {
 
   it('keeps the published evaluation numbers unchanged', () => {
     const last = plainChapter(STORY_CHAPTERS[4]).metrics.map((m) => m.value).join(' ');
-    for (const n of ['6/6', '0/17', '15/20', '~11']) expect(last).toContain(n);
+    for (const n of ['6/6', '0/17', '19/20', '~14']) expect(last).toContain(n);
   });
 });

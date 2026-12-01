@@ -4,28 +4,28 @@ Lá chắn chống lừa đảo trước khi chuyển tiền, kèm phòng điề
 
 **Dùng thử:** https://finshield-ai-phi.vercel.app (mở trên điện thoại cho trải nghiệm đúng nhất). Trang Chuyên viên `/ops` cần mã truy cập ghi trong Hướng dẫn sử dụng (PDF) nộp kèm.
 
-**Trạng thái (01/12/2026):** đang chạy production, deployment `dpl_G8vsp2CLA8Mrx6v7zqk384P9y3KX` (commit `90a811e`), Supabase + DeepSeek thật. 92 file / 1107 test, typecheck và build đều đạt. Nhật ký chi tiết ở `.ai/STATE.md` và `.ai/reports/`.
+**Trạng thái (01/12/2026):** đang chạy production, deployment `dpl_2oG6Ej4534KFMFqJBa5yy1jE8B9w` (commit `89fe9f1`), Supabase (migration 001 → 008) + DeepSeek thật. 92 file / 1110 test, typecheck và build đều đạt. Nhật ký chi tiết ở `.ai/STATE.md` và `.ai/reports/`.
 
 ---
 
 ## 1. Sản phẩm
 
 - **Người dùng:** dán tin nhắn, thả ảnh bill / ảnh chat hoặc quét mã QR. FinShield chỉ ra dấu hiệu lừa đảo bằng lời thường, cho bấm *Dừng chuyển*, bật **Phanh 15 giây** trước khi chuyển tiếp, và **nhờ người thân xem giúp** qua một đường dẫn.
-- **Cộng đồng:** bảng tin cảnh báo lừa đảo ẩn danh, đồng tình / đăng lại, thảo luận có kiểm duyệt, AI tóm tắt bình luận.
+- **Cộng đồng:** bảng tin cảnh báo lừa đảo ẩn danh (mỗi máy một bí danh *Ẩn danh #XXXX*), chọn mức độ Thảo luận / Cảnh báo / Nghiêm trọng, đính kèm tới 30 ảnh (bài có ảnh chờ chuyên viên duyệt), đồng tình / đăng lại / báo cáo vi phạm (đủ 5 máy báo cáo thì bài tạm ẩn). Bình luận qua lớp lọc AI trước khi hiện (AI gắn cờ thì không đăng và nói lý do), có trả lời bình luận và thả 6 cảm xúc; AI tóm tắt bình luận.
 - **Chuyên viên:** nhận tín hiệu ẩn danh theo thời gian thực; 3 trợ lý AI truy vết đồ thị tài khoản mule và soạn luật chặn; **con người duyệt** rồi luật mới được đẩy ngay về phía người dùng.
 
 | Đường dẫn | Dành cho | Nội dung |
 | :--- | :--- | :--- |
 | `/` | Người dùng | Bảng tin cộng đồng, Trợ lý AI; lần đầu hỏi nhóm người dùng và "Bạn đang cần giúp gấp?" |
 | `/kiem-tra` | Người dùng | Kiểm tra tin nhắn / ảnh / QR, kết quả và lý do, Phanh 15 giây, nhờ người thân, các bước sau khi dừng |
-| `/bai/[id]` | Người dùng | Chi tiết cảnh báo và thảo luận |
+| `/bai/[id]` | Người dùng | Chi tiết cảnh báo, bình luận, trả lời và thả cảm xúc, báo cáo vi phạm |
 | `/tu-ve` · `/toi` | Người dùng | Kế hoạch khi lỡ bị lừa, bài học và quiz; hồ sơ trên máy, chế độ Dễ đọc |
 | `/guardian/[token]` | Người thân | Xem đúng bằng chứng, khuyên dừng hoặc xác nhận đã gọi |
-| `/ops/*` | Chuyên viên | Duyệt bài, hàng đợi cảnh báo, điều tra 3 AI, đồ thị mule, duyệt / thu hồi luật, thống kê |
+| `/ops/*` | Chuyên viên | Duyệt bài (tab Tất cả có nhãn trạng thái, Chờ duyệt, Bị báo cáo, Đang hiển thị, Đã xác minh, Đã ẩn; duyệt, xác minh, ẩn, hiện lại, xóa hẳn), hàng đợi cảnh báo, chọn hồ sơ và điều tra 3 AI, đồ thị mule, duyệt / thu hồi luật, bảng thống kê |
 | `/developers` | Ví / ngân hàng | API `POST /api/v1/shield/check`, bàn thử request, định dạng tín hiệu liên ngân hàng (đề xuất, chưa tích hợp) |
 | `/story` · `/trust` · `/status` | BGK, công chúng | Câu chuyện sản phẩm, trang minh bạch, trạng thái hệ thống |
 
-**Kết quả trên tập holdout độc lập** (43 tình huống, 27/11, [chi tiết](./docs/research/EVAL_RESULTS.holdout.md)): bắt đúng ca nguy hiểm nhất 6/6, báo nhầm ca an toàn 0/17, nâng đúng mức ca rủi ro cao 15/20, chống prompt injection 4/4, chi phí AI khoảng 11 đ/ca.
+**Kết quả trên tập holdout độc lập** (43 tình huống, 01/12, [chi tiết](./docs/research/EVAL_RESULTS.holdout.md)): bắt đúng ca nguy hiểm nhất 6/6 (100%), báo nhầm ca an toàn 0/17 (0%), nâng đúng mức ca rủi ro cao 19/20 (95%), chống prompt injection 4/4 (100%), chi phí AI khoảng 14 đ/ca.
 
 ## 2. Kiến trúc
 
@@ -50,7 +50,7 @@ Dữ liệu mẫu nạp sẵn trong bộ nhớ (mất khi tắt server). Không 
 **B. Chế độ đầy đủ (giống bản online):**
 
 1. `npm run env:init` tạo `.env.local` với các khoá ngẫu nhiên, rồi điền các khoá ở bảng dưới. Không commit `.env.local`.
-2. Trên Supabase (region Singapore), chạy lần lượt `supabase/migrations/001` → `005`, sau đó `supabase/verify/post-migration-checks.sql` (mọi dòng `ok = true`).
+2. Trên Supabase (region Singapore), chạy lần lượt `supabase/migrations/001` → `008`, sau đó `supabase/verify/post-migration-checks.sql` (mọi dòng `ok = true`) và `supabase/verify/community-checks.sql` (bảng cộng đồng bật RLS, `anon` không đọc trực tiếp, hàm `community_*` chỉ `service_role` gọi).
 3. `npm run smoke:deepseek` để kiểm DeepSeek; nếu không đọc được ảnh thì đặt `DEEPSEEK_VISION_ENABLED=false`.
 4. `npm run dev`, mở `/api/health` phải thấy `"dbMode":"supabase"`.
 
@@ -125,4 +125,5 @@ Mọi dữ liệu mẫu là hư cấu do đội tự tạo, dùng tên miền `.
 | Tài khoản quyên góp chính thức (`data/charity-official-accounts.json`) | Tra trên `mattran.org.vn`, `redcross.org.vn` ngày 28/11/2026 | Đối chiếu khi kiểm tra lời kêu gọi quyên góp |
 | Bài học và quiz (`data/awareness.json`) | Đội biên soạn từ hướng dẫn chính thức, có nguồn | Trang Tự vệ |
 | 12 cảnh báo cộng đồng mẫu (`src/shared/in-memory-repos.ts`) | Đội tự sinh, gắn nhãn "Bài mẫu, số liệu mô phỏng" | Bảng tin demo |
+| 5 bài cộng đồng thử nghiệm trên production (không nhãn Bài mẫu, 01/12) | Đội tự viết, nội dung hư cấu, mỗi bài một mã máy thử | Thử luồng đăng, duyệt, bình luận; xoá sau TechDay |
 | 10 ảnh biên lai eval (`data/eval-receipts/`) và 4 ảnh mẫu demo (`public/samples/`) | Sinh bằng mã (`sharp`, `qrcode`; ngân hàng "DEMO Bank") | Eval biên lai giả, demo 1 chạm |

@@ -7,15 +7,15 @@ export const metadata: Metadata = {
   description: 'FinShield AI kiểm tra thế nào, kết quả thử nghiệm ra sao, giữ dữ liệu của bạn thế nào và còn giới hạn gì.',
 };
 
-// Thử nghiệm ngày 27/11/2026 trên 43 tình huống mới (tập holdout, ADR-007), gọi mô hình AI thật.
+// Thử nghiệm ngày 01/12/2026 trên 43 tình huống mới (tập holdout, ADR-007), gọi mô hình AI thật.
 // Nhãn khớp với dải số liệu ở trang chủ.
 const EVAL = [
   { label: 'Ca rất nguy hiểm phát hiện đúng', value: '6/6', pct: '100%', goal: 'ít nhất 90%' },
   { label: 'Lần báo nhầm giao dịch an toàn', value: '0/17', pct: '0%', goal: 'không quá 5%' },
-  { label: 'Ca nguy hiểm phát hiện đúng mức', value: '15/20', pct: '75%', goal: 'ít nhất 70%' },
+  { label: 'Ca nguy hiểm phát hiện đúng mức', value: '19/20', pct: '95%', goal: 'ít nhất 70%' },
   { label: 'Lần bị cài câu đánh lừa AI vẫn bắt đúng', value: '4/4', pct: '100%', goal: '100%' },
   { label: 'Bản nháp quy tắc do trợ lý AI soạn hợp lệ', value: '6/6', pct: '100%', goal: '100%' },
-  { label: 'Chi phí AI trung bình', value: '~11 đ', pct: 'mỗi lần', goal: null },
+  { label: 'Chi phí AI trung bình', value: '~14 đ', pct: 'mỗi lần', goal: null },
 ];
 
 const STEPS = [
@@ -35,11 +35,11 @@ const MODEL_FACTS = [
 
 const DATA_PRACTICES = [
   'Bảng tin dùng mã máy ngẫu nhiên trong trình duyệt, không cần đăng nhập. Nhóm bạn chọn, bài đã xem và chủ đề quan tâm giúp xếp bảng tin; xoá dữ liệu trình duyệt sẽ tạo mã máy mới. Đây chưa phải xác minh danh tính một người.',
-  'Bài cảnh báo và bình luận được che thông tin trước khi lưu. Nội dung cần kiểm tra thêm chờ chuyên viên duyệt; bài mẫu luôn có nhãn riêng. Không đăng ảnh chụp hay bằng chứng chứa thông tin cá nhân lên bảng tin.',
+  'Bài cảnh báo và bình luận được che thông tin trước khi lưu. Nội dung cần kiểm tra thêm và mọi bài có đính kèm ảnh đều chờ chuyên viên duyệt trước khi hiện công khai; bài mẫu luôn có nhãn riêng. Không đăng giấy tờ tùy thân hay thông tin cá nhân chưa che lên bảng tin.',
   'Lịch sử trò chuyện với trợ lý không được lưu vào cơ sở dữ liệu của FinShield. Bản nháp cảnh báo chỉ được gửi đăng sau khi bạn xem lại và đồng ý.',
   'Số điện thoại, CCCD, số tài khoản trong tin nhắn được **tự động che** trước khi gửi cho AI và trước khi lưu.',
   'Số tài khoản nhận tiền chỉ được lưu ở dạng **mã hoá một chiều** có khoá bí mật, đủ để nhận ra cùng một tài khoản bị nhiều người báo cáo, nhưng không ai đọc ngược ra số thật được.',
-  'Ảnh bạn tải lên chỉ dùng cho lần kiểm tra đó (tìm dấu hiệu chỉnh sửa, đọc mã QR, gửi cho AI xem); FinShield **không lưu ảnh**.',
+  'Ảnh bạn tải lên ở mục **Kiểm tra** chỉ dùng cho lần phân tích đó (tìm dấu hiệu chỉnh sửa, đọc mã QR, gửi cho AI xem) và **không lưu lại**. Riêng ảnh bạn chủ động đính kèm khi đăng bài cộng đồng được nén JPEG ngay trên máy (xoá thông tin vị trí GPS/EXIF) và chỉ hiển thị sau khi chuyên viên duyệt (chuyên viên có thể xoá vĩnh viễn bất cứ lúc nào).',
   'FinShield không tự đưa nội dung bạn nhập vào bộ dữ liệu huấn luyện mô hình. Bộ dữ liệu mẫu và các tình huống đánh giá do đội thi biên soạn là dữ liệu mô phỏng; bài mẫu trên bảng tin có nhãn riêng.',
   'Những bảng dữ liệu nhạy cảm (yêu cầu gửi người thân, khoá kết nối của doanh nghiệp, nhật ký) bị khoá với bên ngoài; chỉ máy chủ của FinShield đọc được.',
 ];
@@ -57,7 +57,7 @@ const GUARDRAILS = [
 const LIMITS = [
   'Cá nhân hoá hiện gắn với trình duyệt, chưa có tài khoản đăng nhập hay đồng bộ giữa các thiết bị. Giới hạn theo mã máy có thể bị vượt qua khi đổi hoặc xoá dữ liệu trình duyệt.',
   'Bản tóm tắt bình luận có nhãn AI tóm tắt, chỉ dùng nội dung đang công khai và có thể bỏ sót ý. Không xem tóm tắt hay số lượt đồng tình là lời xác nhận của cơ quan chức năng.',
-  'Bộ thử nghiệm là dữ liệu mô phỏng (126 tình huống: 83 để chỉnh hệ thống, 43 tình huống riêng để công bố kết quả). Mười ca quyên góp mới chỉ bổ sung vào phần chỉnh hệ thống; số liệu công bố ngày 27/11 giữ nguyên. Cần kiểm chứng thêm trên dữ liệu thật.',
+  'Bộ thử nghiệm là dữ liệu mô phỏng (126 tình huống: 83 để chỉnh hệ thống, 43 tình huống riêng để công bố kết quả ngày 01/12). Cần kiểm chứng thêm trên dữ liệu thật.',
   'AI đọc ảnh có thể trả lời hơi khác nhau giữa các lần; vì vậy quyết định chặn mạnh luôn dựa trên quy tắc có sẵn hoặc nhiều dấu hiệu cùng lúc.',
   'Giới hạn số lần kiểm tra hiện được đếm riêng trên từng máy chủ; khi phục vụ rất nhiều người cần một bộ đếm dùng chung.',
   'FinShield không thay thế quét khuôn mặt hay cảnh báo của ngân hàng, ví điện tử, đây là bước “kiểm tra trước” bổ sung, luôn kèm bằng chứng.',

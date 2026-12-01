@@ -162,32 +162,32 @@ export const STORY_CHAPTERS: readonly StoryChapter[] = [
     title: 'Đo trên tập holdout độc lập, công khai giới hạn và sẵn sàng tích hợp qua một REST Call.',
     readSeconds: 15,
     summary:
-      'Mọi con số hiệu năng được đo trên 43 tình huống holdout tổng hợp tách biệt (chưa từng dùng để tinh chỉnh), chạy mô hình DeepSeek-V4.1-Flash thật ngày 27/11/2026, cùng cam kết minh bạch đầy đủ tại Trust Center.',
+      'Mọi con số hiệu năng được đo trên 43 tình huống holdout tổng hợp tách biệt (chưa từng dùng để tinh chỉnh), chạy mô hình DeepSeek-V4.1-Flash thật ngày 01/12/2026, cùng cam kết minh bạch đầy đủ tại Trust Center.',
     points: [
       'Đo tác động hướng hành vi: theo dõi trực tiếp Tỉ lệ dừng lại sau cảnh báo (Stop Rate) trên cổng Ops để đánh giá hiệu quả bảo vệ người dùng.',
-      'Chi phí vận hành thực tế: ~11 đồng/ca trung bình trên tập holdout, 0 đồng với giao dịch sạch hoặc ca bị chặn ngay tại tầng luật xác định.',
+      'Chi phí vận hành thực tế: ~14 đồng/ca trung bình trên tập holdout, 0 đồng với giao dịch sạch hoặc ca bị chặn ngay tại tầng luật xác định.',
       'Khả năng mở rộng: Public API POST /api/v1/shield/check trả tín hiệu cấu trúc, kèm định dạng đề xuất chia sẻ cảnh báo liên ngân hàng (SIMO-ready, chưa tích hợp trực tiếp).',
     ],
     metrics: [
       {
         value: '6/6 · 100%',
         label: 'Recall nhóm CRITICAL & 4/4 (100%) chống Prompt Injection',
-        source: 'Live Holdout Eval, 27/11/2026 (43 ca tổng hợp)',
+        source: 'Live Holdout Eval, 01/12/2026 (43 ca tổng hợp)',
       },
       {
         value: '0/17 · 0%',
         label: 'Tỉ lệ báo nhầm trên giao dịch an toàn (FPR, mục tiêu ≤ 5%)',
-        source: 'Live Holdout Eval, 27/11/2026',
+        source: 'Live Holdout Eval, 01/12/2026',
       },
       {
-        value: '15/20 · 75%',
+        value: '19/20 · 95%',
         label: 'Nhóm HIGH được nâng đúng mức & 6/6 bản nháp luật Ops hợp lệ',
-        source: 'Live Holdout Eval, 27/11/2026',
+        source: 'Live Holdout Eval, 01/12/2026',
       },
       {
-        value: '~11 đ / ca',
+        value: '~14 đ / ca',
         label: 'Chi phí AI ước tính trung bình mỗi lượt kiểm tra trên tập holdout',
-        source: 'Live Holdout Eval, 27/11/2026',
+        source: 'Live Holdout Eval, 01/12/2026',
       },
     ],
     tone: 'neutral',

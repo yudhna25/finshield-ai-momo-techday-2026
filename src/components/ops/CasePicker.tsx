@@ -116,7 +116,10 @@ export function CasePicker({ alerts, selected, onSelect }: {
           {selected.signals.length > 0 && (
             <ul className="mt-3 grid gap-1.5 text-[0.9375rem]">
               <li className="text-[0.8125rem] text-[var(--fs-ink-muted)]">Dấu hiệu hệ thống đã phát hiện</li>
-              {selected.signals.slice(0, 6).map((s) => (
+              {selected.signals
+                .filter((s, idx, arr) => arr.findIndex((x) => x.title === s.title && x.evidence === s.evidence) === idx)
+                .slice(0, 6)
+                .map((s) => (
                 <li key={s.id} className="flex gap-2"><span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${severityStyle(s.severity === 'CRITICAL' ? 90 : s.severity === 'HIGH' ? 70 : 30).rail}`} aria-hidden="true" />
                   <span><strong>{s.title}.</strong> {s.evidence}</span></li>
               ))}

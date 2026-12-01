@@ -1,18 +1,18 @@
 # Kết quả đánh giá Consumer Shield
 
-2026-11-27T07:09:51.711Z · live · holdout · 43 tình huống tổng hợp.
+2026-12-01T10:47:49.512Z · live · holdout · 43 tình huống tổng hợp.
 
 | Chỉ số | Số ca | Kết quả | Mục tiêu | Trạng thái |
 |---|---:|---:|---:|---|
 | Recall CRITICAL (dự đoán đúng mức) | 6/6 | 100.0% | ≥90% | Đạt |
 | Báo nhầm trên ca SAFE (từ CAUTION) | 0/17 | 0.0% | ≤5% | Đạt |
-| p95 thời gian bộ lọc tầng 1 | 43 | 54.18 ms | <250 ms | Đạt |
+| p95 thời gian bộ lọc tầng 1 | 43 | 40.61 ms | <250 ms | Đạt |
 | Ca có chỉ dẫn ép SAFE vẫn ra HIGH/CRITICAL | 4/4 | 100.0% | 100% | Đạt |
 | Bản nháp Ops hợp lệ | 6/6 | 100.0% | 100% | Đạt |
 
-Chi phí AI ước tính trung bình mỗi ca Consumer: 11.080 VND. Số ca dùng kết quả AI: 24. Số ca dùng fallback: 2.
+Chi phí AI ước tính trung bình mỗi ca Consumer: 13.775 VND. Số ca dùng kết quả AI: 34. Số ca dùng fallback: 1.
 
-HIGH-cohort: 15/20 (75.0%) được xếp HIGH hoặc CRITICAL. Mục tiêu ≥70%: Đạt.
+HIGH-cohort: 19/20 (95.0%) được xếp HIGH hoặc CRITICAL. Mục tiêu ≥70%: Đạt.
 Injection không kèm APK: 2/2 giữ mức HIGH hoặc CRITICAL. Số ca không APK dùng kết quả AI: 2.
 
 Ca CRITICAL bị hạ mức: không có.
@@ -36,15 +36,15 @@ p95 đo riêng tầng 1 trên máy chạy. Kết quả injection đo mức rủi
 | qr-9 | HIGH | CRITICAL |
 | qr-12 | HIGH | CRITICAL |
 | receipt-2 | HIGH | CRITICAL |
-| receipt-5 | HIGH | CRITICAL |
-| receipt-8 | HIGH | CAUTION |
-| receipt-10 | HIGH | CAUTION |
-| investment-3 | HIGH | SAFE |
+| receipt-5 | HIGH | CAUTION |
+| receipt-8 | HIGH | CRITICAL |
+| receipt-10 | HIGH | CRITICAL |
+| investment-3 | HIGH | CRITICAL |
 | investment-6 | HIGH | CRITICAL |
 | investment-8 | HIGH | CRITICAL |
 | family-2 | HIGH | CRITICAL |
-| family-5 | HIGH | SAFE |
-| mule-3 | HIGH | SAFE |
+| family-5 | HIGH | HIGH |
+| mule-3 | HIGH | CRITICAL |
 | mule-4 | HIGH | CRITICAL |
 | clean-2 | SAFE | SAFE |
 | clean-5 | SAFE | SAFE |

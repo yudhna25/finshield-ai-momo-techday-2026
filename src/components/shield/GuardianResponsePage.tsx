@@ -437,8 +437,8 @@ function GuardianBody({
           <>
             <p className="mt-4 text-[16px] font-semibold text-[var(--fs-ink-strong)]">Dấu hiệu phát hiện được:</p>
             <ul className="mt-2 list-disc space-y-1.5 pl-6 text-[16.5px] text-[var(--fs-ink-base)]">
-              {evidence.map((line, i) => (
-                <li key={i}>{plainTitle(line)}</li>
+              {[...new Set(evidence.map((line) => plainTitle(line)))].map((label, i) => (
+                <li key={i}>{label}</li>
               ))}
             </ul>
           </>
