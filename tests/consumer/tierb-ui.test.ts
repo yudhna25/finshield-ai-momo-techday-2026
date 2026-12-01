@@ -167,7 +167,7 @@ describe('B5: Simulated 30-minute Safety Lock (CRITICAL + active call)', () => {
   });
 
   it('displays the required simulation disclosure and wires into Consumer page', () => {
-    expect(SAFETY_LOCK_DISCLOSURE_VI).toBe('Mô phỏng — trong ứng dụng thật sẽ khoá ở tầng ví');
+    expect(SAFETY_LOCK_DISCLOSURE_VI).toBe('Mô phỏng: trong ứng dụng thật sẽ khoá ở tầng ví');
     const cardSrc = readFileSync(join(process.cwd(), 'src/components/shield/SafetyLockCard.tsx'), 'utf8');
     const consumerSrc = readFileSync(join(process.cwd(), 'src/app/(consumer)/kiem-tra/page.tsx'), 'utf8');
     expect(cardSrc).toContain('Khoá chuyển tiền 30 phút');

@@ -24,11 +24,13 @@ import type {
   AuditLogEntry,
   CommunityPost,
   EvalRunSummary,
+  FlagReason,
   GuardianApprovalRequest,
   OpsInvestigationResult,
   PolicyEffect,
   PolicyRuleAST,
   PostComment,
+  PostStatus,
   PostSummary,
   QuickReplyCode,
   ScamAlertRecord,
@@ -142,7 +144,7 @@ function buildSeedPatterns(): ScamPatternRecord[] {
     {
       id: 'pat-04',
       typology: 'PHISHING_QR_URL',
-      title: 'Quishing — Mã QR dán đè hoặc link hoàn tiền giả mạo thương hiệu',
+      title: 'Quishing: Mã QR dán đè hoặc link hoàn tiền giả mạo thương hiệu',
       patternText: 'quét mã qr nhận hoàn tiền quà tặng ưu đãi m0mo bcavneid link đăng nhập ngân hàng nhập mã otp',
       sourceNote: 'Tổng hợp hình thái Quishing & Phishing 2025–2026',
     },
@@ -327,6 +329,8 @@ function createInMemoryCommunityRepo(appendAudit: (entry: AuditLogEntry) => void
   const reports = new Map<string, Map<string, { ipHash: string; kind: 'AGREE' | QuickReplyCode; createdAt: string }>>();
   const comments = new Map<string, PostComment>();
   const summaries = new Map<string, PostSummary>();
+  const flags = new Map<string, Map<string, FlagReason>>();
+  const images = new Map<string, string[]>();
 
   function requirePost(id: string): CommunityPost {
     const post = posts.get(id);
@@ -345,8 +349,9 @@ function createInMemoryCommunityRepo(appendAudit: (entry: AuditLogEntry) => void
   return {
     async createPost(input) {
       const post: CommunityPost = {
+        severity: 'WARNING', imageCount: 0,
         ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString(),
-        isSeed: false, reportCount: 0, commentCount: 0,
+        isSeed: false, reportCount: 0, commentCount: 0, flagCount: 0,
       };
       posts.set(post.id, post);
       return post;
@@ -397,6 +402,15 @@ function createInMemoryCommunityRepo(appendAudit: (entry: AuditLogEntry) => void
       postReports.set(deviceHash, { ipHash, kind, createdAt: new Date().toISOString() });
       reports.set(postId, postReports);
       const updated = { ...post, reportCount: post.reportCount + 1 };
+      posts.set(postId, updated);
+      return updated;
+    },
+    async removeReport(postId, deviceHash) {
+      const post = requirePublicPost(postId);
+      const postReports = reports.get(postId);
+      if (postReports?.get(deviceHash)?.kind !== 'AGREE') return post;
+      postReports.delete(deviceHash);
+      const updated = { ...post, reportCount: Math.max(0, post.reportCount - 1) };
       posts.set(postId, updated);
       return updated;
     },
@@ -517,22 +531,32 @@ function createInMemoryCommunityRepo(appendAudit: (entry: AuditLogEntry) => void
       if ((action === 'REJECT' && !reason) || (target === 'comment' && action === 'VERIFY')) {
         throw new Error('Invalid community moderation action.');
       }
+      if (target === 'comment' && (action === 'DISMISS' || action === 'RESTORE')) {
+        throw new Error('Invalid community moderation action.');
+      }
       const content = target === 'post' ? posts.get(id) : comments.get(id);
       if (!content) return { outcome: 'not_found' };
       const allowed = action === 'APPROVE' ? content.status === 'PENDING_REVIEW'
+        : action === 'RESTORE' ? (content.status === 'HIDDEN' || content.status === 'REJECTED')
+          && (content as CommunityPost).reviewedAt !== undefined
         : action === 'VERIFY' ? content.status === 'PENDING_REVIEW' || content.status === 'UNVERIFIED'
+        : action === 'DISMISS' ? (content.status === 'UNVERIFIED' || content.status === 'VERIFIED')
+          && ((content as CommunityPost).flagCount ?? 0) > 0
         : content.status === 'PENDING_REVIEW' || content.status === 'UNVERIFIED'
           || content.status === 'VERIFIED' || content.status === 'VISIBLE';
       if (!allowed) return { outcome: 'conflict' };
+      const clearsFlags = target === 'post' && action !== 'REJECT' && action !== 'HIDE';
 
       // Stage everything before touching the store. The synchronous audit append may throw;
       // no public state, counter or summary changes are then committed. No await splits this
       // in-process transaction, so another moderation request cannot interleave with it.
       const updated = target === 'post' ? {
         ...content as CommunityPost,
-        status: ({ APPROVE: 'UNVERIFIED', VERIFY: 'VERIFIED', REJECT: 'REJECTED', HIDE: 'HIDDEN' } as const)[action],
+        status: action === 'DISMISS' ? content.status as PostStatus
+          : ({ APPROVE: 'UNVERIFIED', RESTORE: 'UNVERIFIED', VERIFY: 'VERIFIED', REJECT: 'REJECTED', HIDE: 'HIDDEN' } as const)[action],
         rejectReason: action === 'REJECT' ? reason : undefined,
         reviewedAt: new Date().toISOString(),
+        ...(clearsFlags ? { flagCount: 0 } : {}),
       } : {
         ...content as PostComment,
         status: action === 'APPROVE' ? 'VISIBLE' as const : 'HIDDEN' as const,
@@ -548,8 +572,40 @@ function createInMemoryCommunityRepo(appendAudit: (entry: AuditLogEntry) => void
         posts.set(parent.id, { ...parent, commentCount: parent.commentCount + delta });
         if (comment.status === 'VISIBLE' && updated.status !== 'VISIBLE') summaries.delete(parent.id);
         comments.set(id, updated as PostComment);
-      } else posts.set(id, updated as CommunityPost);
+      } else {
+        posts.set(id, updated as CommunityPost);
+        if (clearsFlags) flags.delete(id);
+      }
       return { outcome: 'updated', content: updated };
+    },
+    async listForOps(limit) {
+      return [...posts.values()]
+        .filter((post) => post.status !== 'HIDDEN' || post.reviewedAt !== undefined)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
+        .slice(0, limit);
+    },
+    async addFlag(postId, deviceHash, _ipHash, reason, threshold) {
+      const post = requirePublicPost(postId);
+      const postFlags = flags.get(postId) ?? new Map<string, FlagReason>();
+      if (postFlags.has(deviceHash)) throw new DuplicateReportError('Device already flagged this post.');
+      postFlags.set(deviceHash, reason);
+      flags.set(postId, postFlags);
+      const flagCount = (post.flagCount ?? 0) + 1;
+      const updated: CommunityPost = { ...post, flagCount, status: flagCount === threshold ? 'PENDING_REVIEW' : post.status };
+      if (flagCount === threshold) {
+        appendAudit({ actor: 'CONSUMER', action: 'COMMUNITY_AUTO_HOLD', targetId: postId, metadata: { flagCount } });
+      }
+      posts.set(postId, updated);
+      return updated;
+    },
+    async listFlagReasons(postIds) {
+      return postIds.flatMap((postId) => [...(flags.get(postId)?.values() ?? [])].map((reason) => ({ postId, reason })));
+    },
+    async saveImages(postId, dataUrls) {
+      if (dataUrls.length) images.set(postId, [...dataUrls]);
+    },
+    async getImage(postId, position) {
+      return images.get(postId)?.[position] ?? null;
     },
     async listReportBursts(sinceIso, limit) {
       const since = Date.parse(sinceIso);

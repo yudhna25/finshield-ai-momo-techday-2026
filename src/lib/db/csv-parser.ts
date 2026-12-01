@@ -260,7 +260,7 @@ function parseBooleanCell(raw: string, rowNumber: number): boolean {
 
 export function parseAlertsCsv(csvText: string): ParsedCsvRow[] {
   if (!csvText || !csvText.replace(/^\uFEFF/, '').trim()) {
-    throw new CsvValidationError('File CSV rỗng — cần ít nhất 1 dòng tiêu đề và 1 dòng dữ liệu.');
+    throw new CsvValidationError('File CSV rỗng, cần ít nhất 1 dòng tiêu đề và 1 dòng dữ liệu.');
   }
 
   if (Buffer.byteLength(csvText, 'utf8') > MAX_CSV_BYTES) {

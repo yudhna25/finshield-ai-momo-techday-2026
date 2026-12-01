@@ -9,7 +9,10 @@ import { createSummaryService } from '@/lib/community/summary-service';
 import { getServerRepos, resolveRuntimeHmacSecret } from '@/lib/db';
 import type { ServerAlertsRepo } from '@/lib/db/alerts-repo';
 import { createIpRateLimiter, rateLimitMessageVi } from '@/lib/security/rate-limit';
-import { COMMENT_MAX, COMMUNITY_BODY_MAX, COMMUNITY_TITLE_MAX, FEED_WINDOW_DAYS } from '@/shared/constants';
+import { requireOpsSession } from '@/lib/db/ops-session';
+import {
+  COMMENT_MAX, COMMUNITY_BODY_MAX, COMMUNITY_FLAG_HOLD_THRESHOLD, COMMUNITY_IMAGES_MAX, COMMUNITY_TITLE_MAX, FEED_WINDOW_DAYS,
+} from '@/shared/constants';
 import {
   CommentRateLimitError,
   DuplicateReportError,
@@ -20,6 +23,7 @@ import {
   CommunityCommentSchema,
   CommunityDeviceIdSchema,
   CommunityFeedSchema,
+  CommunityFlagSchema,
   CommunityPostSchema,
   CommunityReportSchema,
 } from '@/shared/schemas';
@@ -50,7 +54,9 @@ export type PublicCommunityPost = Pick<
   | 'isSeed'
   | 'createdAt'
   | 'reviewedAt'
-> & { fromCheck?: boolean };
+  | 'severity'
+  | 'imageCount'
+> & { fromCheck?: boolean; authorTag: string };
 
 export type PublicPostComment = Pick<
   PostComment,
@@ -124,6 +130,10 @@ function publicPost(post: CommunityPost): PublicCommunityPost {
     reportCount: post.reportCount,
     commentCount: post.commentCount,
     isSeed: post.isSeed,
+    // Stable pseudonym per device: 4 hex chars of the author's HMAC hash, never the hash itself.
+    authorTag: post.authorDeviceHash.slice(0, 4).toUpperCase(),
+    severity: post.severity ?? 'WARNING',
+    imageCount: post.imageCount ?? 0,
     createdAt: post.createdAt,
     ...(post.reviewedAt !== undefined ? { reviewedAt: post.reviewedAt } : {}),
   };
@@ -161,18 +171,24 @@ export async function handleFeed(body: unknown, deps: CommunityDeps) {
 export async function handleCreatePost(body: unknown, deps: CommunityDeps) {
   const parsed = CommunityPostSchema.safeParse(body);
   if (!parsed.success) return invalid();
-  const { deviceId, typology, sourceVerdictId } = parsed.data;
+  const { deviceId, typology, sourceVerdictId, severity, images = [] } = parsed.data;
+  if (!images.every(isJpegDataUrl)) return invalid();
   const authorDeviceHash = hashDeviceId(deviceId, deps.hmacSecret);
   const moderated = await moderatePost(parsed.data, deps);
+  // Text in screenshots cannot be masked yet, so every post with images waits for an analyst.
+  const aiFlags = images.length ? [...moderated.aiFlags, 'HAS_IMAGES'] : moderated.aiFlags;
+  const status = aiFlags.length ? 'PENDING_REVIEW' : 'UNVERIFIED';
   // Stage as HIDDEN (reviewedAt unset) so readers never observe a post before its Ops alert exists.
   const draft = await deps.repos.community.createPost({
-    ...moderated, status: 'HIDDEN', typology, sourceVerdictId, authorDeviceHash,
+    ...moderated, aiFlags, status: 'HIDDEN', typology, sourceVerdictId, authorDeviceHash,
+    severity, imageCount: images.length,
     title: moderated.title.slice(0, COMMUNITY_TITLE_MAX),
     body: moderated.body.slice(0, COMMUNITY_BODY_MAX),
   });
   try {
+    await deps.repos.community.saveImages(draft.id, images);
     await deps.repos.alerts.upsertAlert({
-      verdictId: draft.id, typology, riskLevel: 'CAUTION', riskScore: 25, signals: [],
+      verdictId: draft.id, typology, ...SEVERITY_RISK[severity], signals: [],
       source: 'USER_REPORT', userReported: true, deviceHash: authorDeviceHash,
       maskedAccount: draft.maskedAccount, recipientAccountHash: draft.maskedAccount ? draft.clusterKey : undefined,
       domainNormalized: draft.domainNormalized, piiRedactedPreview: draft.body,
@@ -183,7 +199,7 @@ export async function handleCreatePost(body: unknown, deps: CommunityDeps) {
     return json({ error: 'Chưa lưu được cảnh báo. Vui lòng thử lại.' }, 503);
   }
   try {
-    const published = await deps.repos.community.publishPost(draft.id, moderated.status);
+    const published = await deps.repos.community.publishPost(draft.id, status);
     if (published) return json({ post: publicPost(published) }, 201);
   } catch {
     // Fall through to the re-read: a transient error can still follow a committed publish.
@@ -196,6 +212,49 @@ export async function handleCreatePost(body: unknown, deps: CommunityDeps) {
     return json({ post: publicPost(current) }, 201);
   }
   return json({ error: 'Chưa hoàn tất đăng bài. Vui lòng thử lại.' }, 503);
+}
+
+const SEVERITY_RISK = {
+  DISCUSSION: { riskLevel: 'SAFE', riskScore: 10 },
+  WARNING: { riskLevel: 'CAUTION', riskScore: 25 },
+  SERIOUS: { riskLevel: 'HIGH', riskScore: 60 },
+} as const;
+
+const JPEG_PREFIX = 'data:image/jpeg;base64,';
+function isJpegDataUrl(value: string): boolean {
+  const head = Buffer.from(value.slice(JPEG_PREFIX.length, JPEG_PREFIX.length + 8), 'base64');
+  return value.startsWith(JPEG_PREFIX) && head[0] === 0xff && head[1] === 0xd8 && head[2] === 0xff;
+}
+
+export async function handleFlag(postId: string, body: unknown, deps: CommunityDeps, request: Request) {
+  const parsed = CommunityFlagSchema.safeParse(body);
+  if (!parsed.success) return invalid();
+  const limited = limitCommunityRequest('report', request, deps.now?.().getTime());
+  if (limited) return limited;
+  const { deviceId, reason } = parsed.data;
+  try {
+    const post = await deps.repos.community.addFlag(
+      postId, hashDeviceId(deviceId, deps.hmacSecret), hashCommunityRequestIp(request, deps.hmacSecret),
+      reason, COMMUNITY_FLAG_HOLD_THRESHOLD,
+    );
+    return json({ held: post.status === 'PENDING_REVIEW' });
+  } catch (error) {
+    if (error instanceof PostNotPublicError) return notFound();
+    if (error instanceof DuplicateReportError) return json({ error: 'Bạn đã báo cáo bài này rồi.' }, 409);
+    throw error;
+  }
+}
+
+/** Public posts serve their images to anyone; other statuses only to a signed-in analyst. */
+export async function handleGetImage(postId: string, position: string, request: Request, deps: CommunityDeps) {
+  if (!/^\d{1,2}$/.test(position) || Number(position) >= COMMUNITY_IMAGES_MAX) return notFound();
+  const post = await deps.repos.community.getPost(postId);
+  if (!post || (!isPublic(post) && 'errorResponse' in requireOpsSession(request))) return notFound();
+  const dataUrl = await deps.repos.community.getImage(postId, Number(position));
+  if (!dataUrl) return notFound();
+  return new Response(Buffer.from(dataUrl.slice(JPEG_PREFIX.length), 'base64'), {
+    headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=300', 'X-Content-Type-Options': 'nosniff' },
+  });
 }
 
 export async function recoverStagedCommunityPosts(
@@ -256,6 +315,21 @@ export async function handleReport(postId: string, body: unknown, deps: Communit
   } catch (error) {
     if (error instanceof PostNotPublicError) return notFound();
     if (error instanceof DuplicateReportError) return json({ error: 'Bạn đã báo cáo bài này.' }, 409);
+    throw error;
+  }
+}
+
+export async function handleRemoveReport(postId: string, body: unknown, deps: CommunityDeps, request: Request) {
+  const parsed = CommunityReportSchema.pick({ deviceId: true }).safeParse(body);
+  if (!parsed.success) return invalid();
+  const limited = limitCommunityRequest('report', request, deps.now?.().getTime());
+  if (limited) return limited;
+  if (!isPublic(await deps.repos.community.getPost(postId))) return notFound();
+  try {
+    const post = await deps.repos.community.removeReport(postId, hashDeviceId(parsed.data.deviceId, deps.hmacSecret));
+    return json({ reportCount: post.reportCount });
+  } catch (error) {
+    if (error instanceof PostNotPublicError) return notFound();
     throw error;
   }
 }

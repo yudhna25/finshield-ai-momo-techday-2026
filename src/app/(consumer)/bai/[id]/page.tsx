@@ -1,16 +1,16 @@
 'use client';
 
+import { haptic } from '@/components/shared/motion';
+import { toast } from '@/components/shared/Toaster';
 import React, { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import {
-  DuplicateReportError,
   addComment,
   fetchComments,
   fetchPost,
   fetchPostSummary,
-  reportPost,
 } from '@/components/community/community-client';
 import {
   AGREE_LABEL,
@@ -34,56 +34,19 @@ export default function PostDetailPage() {
   const { post, comments, summary, loading, notFound, loadError, commentLoadError } = useSyncExternalStore(
     thread.subscribe, thread.getSnapshot, thread.getSnapshot,
   );
-  const setPost = thread.updatePost;
-  const [agreeError, setAgreeError] = useState<string | null>(null);
-  const [agreed, setAgreed] = useState(false);
-  const [agreeing, setAgreeing] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [commentError, setCommentError] = useState<string | null>(null);
   const visibleCommentError = commentError ?? commentLoadError;
   const [sendingComment, setSendingComment] = useState(false);
-  const agreeRef = useRef(false);
   const commentRef = useRef(false);
   const reload = useCallback(() => thread.load(postId), [thread, postId]);
 
   useEffect(() => {
-    setAgreed(false);
-    setAgreeing(false); setAgreeError(null); setCommentError(null); setSendingComment(false);
-    agreeRef.current = false;
+    setCommentError(null); setSendingComment(false);
     commentRef.current = false;
     void reload();
     return thread.dispose;
   }, [reload, thread]);
-
-  const agree = () => {
-    if (!post || agreed || agreeRef.current) return;
-    const previousCount = post.reportCount;
-    const id = thread.getVersion();
-    agreeRef.current = true;
-    setAgreeError(null);
-    setAgreed(true);
-    setAgreeing(true);
-    setPost({ ...post, reportCount: post.reportCount + 1 });
-    thread.run(() => reportPost(post.id))
-      .then((reportCount) => {
-        // Counts only grow: a late response must not roll back a fresher reload (R2-3).
-        if (thread.isCurrent(id) && reportCount !== undefined) setPost((current) => current ? { ...current, reportCount: Math.max(current.reportCount, reportCount) } : current);
-      })
-      .catch((err: unknown) => {
-        if (!thread.isCurrent(id)) return;
-        // Undo only our optimistic +1; keep a count a fresher reload already replaced it with.
-        const undo = (current: typeof post | null) => current && current.reportCount === previousCount + 1 ? { ...current, reportCount: previousCount } : current;
-        if (err instanceof DuplicateReportError) {
-          setPost(undo);
-        } else {
-          setPost(undo);
-          setAgreed(false);
-          setAgreeError('Chưa ghi nhận được lượt đồng tình. Vui lòng thử lại.');
-          agreeRef.current = false;
-        }
-      })
-      .finally(() => { if (thread.isActive()) setAgreeing(false); });
-  };
 
   const sendComment = async () => {
     const text = commentText.trim();
@@ -96,6 +59,8 @@ export default function PostDetailPage() {
       await thread.run(() => addComment(postId, { body: text }));
       if (!thread.isCurrent(id)) return;
       setCommentText((current) => current.trim() === text ? '' : current);
+      haptic(12);
+      toast('Đã gửi bình luận');
       await reload();
     } catch (err) {
       if (thread.isCurrent(id)) setCommentError(err instanceof Error ? err.message : 'Chưa gửi được bình luận. Vui lòng thử lại.');
@@ -153,12 +118,8 @@ export default function PostDetailPage() {
         <PostCard
           post={post}
           detail
-          agreed={agreed}
-          agreeing={agreeing}
-          onAgree={publicPost ? agree : undefined}
           ownPending={ownPending}
         />
-        {agreeError && <p role="alert" className="mt-2 text-base text-[var(--fs-ink-base)]">{agreeError}</p>}
       </div>
 
       <AISummarySlot summary={summary} />
@@ -166,10 +127,7 @@ export default function PostDetailPage() {
       {publicPost && <section aria-label="Trả lời nhanh" className="mt-5">
         <h2 className="fs-heading text-[1.0625rem] text-[var(--fs-ink-strong)]">Trả lời nhanh</h2>
         <div className="mt-2">
-          <QuickReplies key={post.id} postId={post.id} onUnavailable={thread.invalidate} onError={thread.clearSummary} onSent={(code) => {
-            if (code !== 'THANKS') { setAgreed(true); agreeRef.current = true; }
-            void reload();
-          }} />
+          <QuickReplies key={post.id} postId={post.id} onUnavailable={thread.invalidate} onError={thread.clearSummary} onSent={() => { void reload(); }} />
         </div>
       </section>}
 

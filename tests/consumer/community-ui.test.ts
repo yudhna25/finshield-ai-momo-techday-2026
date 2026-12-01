@@ -94,7 +94,7 @@ describe('PostCard', () => {
   it('shows the complete body and a page heading in detail mode', () => {
     const body = 'Một lời cảnh báo. '.repeat(45) + 'Chi tiết cuối bài cần được đọc.';
     const html = renderToStaticMarkup(React.createElement(PostCard, {
-      post: seedPost({ body }), agreed: false, detail: true,
+      post: seedPost({ body }), detail: true,
     }));
     expect(html).toContain('Chi tiết cuối bài cần được đọc.');
     expect(html).toContain('<h1');
@@ -102,13 +102,13 @@ describe('PostCard', () => {
 
   it('explains why the author’s post was rejected', () => {
     const html = renderToStaticMarkup(React.createElement(PostCard, {
-      post: seedPost({ status: 'REJECTED', rejectReason: 'NO_EVIDENCE' }), agreed: false,
+      post: seedPost({ status: 'REJECTED', rejectReason: 'NO_EVIDENCE' }),
     }));
     expect(html).toContain(REJECT_REASON_LABEL.NO_EVIDENCE);
   });
   it('renders the seed label when the post is a seed sample', () => {
     const html = renderToStaticMarkup(
-      React.createElement(PostCard, { post: seedPost(), agreed: false, onAgree: noop }),
+      React.createElement(PostCard, { post: seedPost() }),
     );
     expect(html).toContain(SEED_LABEL);
   });
@@ -117,8 +117,6 @@ describe('PostCard', () => {
     const html = renderToStaticMarkup(
       React.createElement(PostCard, {
         post: seedPost({ isSeed: false, status: 'VERIFIED' }),
-        agreed: false,
-        onAgree: noop,
       }),
     );
     expect(html).not.toContain(SEED_LABEL);

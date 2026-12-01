@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { animate } from 'animejs';
 import { Info, Lock, QrCode, ShieldCheck } from 'lucide-react';
@@ -45,9 +45,9 @@ const LEVEL_CHIP: Record<RiskLevel, string> = {
 };
 
 const ACTION_LABEL_VI: Record<RiskVerdict['recommendedAction'], string> = {
-  PROCEED: 'Có thể tiếp tục, vẫn luôn đối chiếu kỹ tên người nhận',
-  COOLING_OFF_15S: 'Dừng lại 15 giây và tự kiểm chứng trước khi chuyển',
-  REQUIRE_GUARDIAN_COSIGN: 'Gọi hỏi ý kiến người thân trước khi chuyển tiền',
+  PROCEED: 'Có thể tiếp tục. Nhớ xem kỹ tên người nhận',
+  COOLING_OFF_15S: 'Dừng 15 giây, kiểm tra lại rồi hãy chuyển',
+  REQUIRE_GUARDIAN_COSIGN: 'Gọi hỏi người thân trước khi chuyển',
   BLOCK_RECOMMENDED: 'Tuyệt đối KHÔNG chuyển tiền',
 };
 
@@ -61,8 +61,8 @@ const LAYER_TAG: Record<ForensicsSignal['layer'], { tag: string; name: string }>
 
 /** Thang chồng khối cùng dải màu với bàn soi (tối/sáng). */
 const STACK_RAMP = {
-  dark: [[0, '#3b2f9e'], [20, '#7b5cff'], [40, '#c6ff3d'], [70, '#e6ff8c'], [85, '#ff4040']],
-  light: [[0, '#b9aef3'], [20, '#7b67e8'], [40, '#7fb800'], [70, '#a6d400'], [85, '#d11f1f']],
+  dark: [[0, '#2e2e2e'], [20, '#6b6b6b'], [40, '#bdbdbd'], [70, '#f5f5f5'], [85, '#ff4040']],
+  light: [[0, '#cfcfcf'], [20, '#9a9a9a'], [40, '#5c5c5c'], [70, '#262626'], [85, '#d11f1f']],
 } as const;
 
 function formatVnd(amount: number) {
@@ -146,6 +146,31 @@ function EvidenceRow({ signal }: { signal: ForensicsSignal }) {
   );
 }
 
+/** Tối đa 3 lý do hiện sẵn; phần còn lại mở bằng một nút để màn kết quả không ngợp. */
+function EvidenceList({ signals }: { signals: ForensicsSignal[] }) {
+  const [all, setAll] = useState(false);
+  const shown = all ? signals : signals.slice(0, 3);
+  return (
+    <>
+      <ul>
+        {shown.map((signal) => (
+          <EvidenceRow key={signal.id} signal={signal} />
+        ))}
+      </ul>
+      {signals.length > 3 && (
+        <button
+          type="button"
+          onClick={() => setAll((v) => !v)}
+          aria-expanded={all}
+          className="pressable zen-focus mb-2 inline-flex min-h-[48px] items-center text-base font-semibold text-[var(--fs-ink-strong)] underline decoration-[var(--fs-border-strong)] underline-offset-4"
+        >
+          {all ? 'Thu gọn' : `Xem thêm ${signals.length - 3} lý do`}
+        </button>
+      )}
+    </>
+  );
+}
+
 interface VerdictHeroCardProps {
   verdict: RiskVerdict;
   channel?: ScanChannel;
@@ -208,12 +233,13 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
       </header>
 
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
-        <div data-reveal className="space-y-4 lg:col-span-7">
+        {/* Điện thoại: lý do và hành động trước, bàn soi + chuỗi thao túng xuống sau (review 01/12: "cho thấy vì sao" trước). */}
+        <div data-reveal className="order-2 space-y-4 lg:order-none lg:col-span-7">
           {stage}
           <ScamKillChainBar verdict={verdict} />
         </div>
 
-        <div data-reveal className="space-y-4 lg:col-span-5">
+        <div data-reveal className="order-1 space-y-4 lg:order-none lg:col-span-5">
           {visionSignals.length > 0 && (
             <div className="zen-card p-5">
               <p className="flex items-center gap-2.5 text-base font-bold text-[var(--fs-ink-strong)]">
@@ -254,8 +280,8 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
               </div>
               <p className="mt-2 break-words text-base leading-relaxed text-[var(--fs-ink-base)]">{plainEvidence(communitySignal.evidence)}</p>
               <p className="mt-2.5 inline-flex items-start gap-1.5 text-base text-[var(--fs-ink-muted)]">
-                <Lock className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
-                Trí tuệ cộng đồng · báo cáo ẩn danh, số tài khoản được giữ kín
+                <Lock className="mt-1 h-3.5 w-3.5 shrink-0 text-[var(--fs-ink-muted)]" aria-hidden="true" />
+                Từ báo cáo ẩn danh của cộng đồng
               </p>
             </div>
           )}
@@ -264,8 +290,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
             <p className="flex items-start gap-2.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface)] p-4 text-base leading-relaxed text-[var(--fs-ink-base)]">
               <Info className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-info)]" aria-hidden="true" />
               <span>
-                Ảnh chụp biên lai không bao giờ đủ để xác nhận tiền đã vào tài khoản. Cách chắc chắn duy nhất là mở trực tiếp
-                ứng dụng ngân hàng/ví của bạn để kiểm tra biến động số dư thật.
+                Ảnh bill không chứng minh được tiền đã về. Hãy mở app ngân hàng xem số dư.
               </span>
             </p>
           )}
@@ -286,11 +311,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
               <h3 className="pb-2 text-base font-bold text-[var(--fs-ink-strong)]">
                 {safe ? 'Những gì đã kiểm tra' : `Lý do cảnh báo (${evidenceSignals.length})`}
               </h3>
-              <ul>
-                {evidenceSignals.map((signal) => (
-                  <EvidenceRow key={signal.id} signal={signal} />
-                ))}
-              </ul>
+              <EvidenceList signals={evidenceSignals} />
             </div>
           )}
 
@@ -298,7 +319,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
             <div className="zen-card p-5 text-base">
               <p className="flex items-center gap-2 font-bold text-[var(--fs-ink-strong)]">
                 <QrCode className="h-4 w-4 text-[var(--fs-info)]" aria-hidden="true" />
-                Thông tin đọc được từ mã QR chuyển khoản
+                Thông tin trong mã QR
               </p>
               <dl className="mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 break-words text-[var(--fs-ink-base)]">
                 {verdict.decodedQr.bankName && (
@@ -344,7 +365,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
                 className="pressable zen-focus inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 py-3 text-base font-bold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)]"
               >
                 <ShieldCheck className="h-5 w-5" aria-hidden="true" />
-                Đã hiểu · Kiểm tra nội dung khác
+                Kiểm tra giao dịch khác
               </button>
             </div>
           )}
@@ -356,7 +377,7 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
               <span>Kiểm tra xong trong {plainDuration(verdict.telemetry.totalMs)}</span>
             )}
             {verdict.telemetry.fallbackUsed && (
-              <span className="text-[var(--fs-warn-ink)]">AI tạm thời không phản hồi — kết quả từ kiểm tra cơ bản</span>
+              <span className="text-[var(--fs-warn-ink)]">AI tạm thời không phản hồi, kết quả từ kiểm tra cơ bản</span>
             )}
             {isSimulated && (
               <span className="font-semibold text-[var(--fs-warn-ink)]">Dữ liệu mô phỏng (chưa nối AI thật)</span>

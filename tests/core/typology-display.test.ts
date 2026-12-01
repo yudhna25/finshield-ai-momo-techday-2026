@@ -46,6 +46,6 @@ describe('typology display (Tier B2 marketplace)', () => {
   it('uses the marketplace label in the guardian summary', () => {
     const summary = buildRiskSummary({ riskScore: 95, riskLevel: 'CRITICAL', typology: 'URGENCY_IMPERSONATION',
       signals: marketplace.signals });
-    expect(summary.split('\n')[0]).toBe(`95/100 — Rất nguy hiểm · ${MARKETPLACE_TYPOLOGY_LABEL_VI}`);
+    expect(summary.split('\n')[0]).toBe(`95/100 · Rất nguy hiểm · ${MARKETPLACE_TYPOLOGY_LABEL_VI}`);
   });
 });

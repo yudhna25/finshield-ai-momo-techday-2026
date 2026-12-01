@@ -103,16 +103,16 @@ export default function StatusPage() {
                 : 'Hệ thống đang gặp sự cố hoặc cấu hình chưa đầy đủ'}
           </p>
           <span className="fs-num text-[13px] text-[var(--fs-ink-muted)]">
-            {health?.timestamp ? `kiểm tra lúc ${new Date(health.timestamp).toLocaleTimeString('vi-VN')}` : '—'}
+            {health?.timestamp ? `kiểm tra lúc ${new Date(health.timestamp).toLocaleTimeString('vi-VN')}` : '-'}
           </span>
         </div>
 
         <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-border-pale)] sm:grid-cols-4">
           {[
-            ['Cơ sở dữ liệu', health?.dbMode ?? '—'],
-            ['Luật đang hiệu lực', health?.activePoliciesCount ?? '—'],
-            ['Độ trễ kiểm tra', latencyMs !== null ? `${latencyMs} ms` : '—'],
-            ['Cảnh báo cấu hình', health ? (health.warnings?.length ?? 0) : '—'],
+            ['Cơ sở dữ liệu', health?.dbMode ?? '-'],
+            ['Luật đang hiệu lực', health?.activePoliciesCount ?? '-'],
+            ['Độ trễ kiểm tra', latencyMs !== null ? `${latencyMs} ms` : '-'],
+            ['Cảnh báo cấu hình', health ? (health.warnings?.length ?? 0) : '-'],
           ].map(([label, value]) => (
             <div key={String(label)} className="bg-[var(--fs-canvas)] px-4 py-3.5">
               <dt className="text-[12.5px] text-[var(--fs-ink-muted)]">{label}</dt>

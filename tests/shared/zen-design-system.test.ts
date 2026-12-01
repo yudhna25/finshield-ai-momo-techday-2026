@@ -10,7 +10,7 @@ describe('ADR-006 World-Class ZEN Kaiz Design System Contracts', () => {
     const consumer = resolveSurfaceConfig('/');
     expect(consumer).toEqual({
       role: 'consumer',
-      defaultTheme: 'light',
+      defaultTheme: 'dark',
       radius: 'rounded',
       density: 'comfortable',
       allowThemeToggle: true,
@@ -89,12 +89,13 @@ describe('ADR-006 World-Class ZEN Kaiz Design System Contracts', () => {
     expect(bannerSrc).not.toContain('🛡️');
   });
 
-  it('defines the ADR-009 porcelain-light / carbon-dark tokens, lime brand, .pressable and reduced-motion guard in globals.css', () => {
+  it('defines the black/white redesign tokens (white light, soft-black user, pure-black specialist), .pressable and reduced-motion guard', () => {
     const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
-    expect(css).toContain('--fs-canvas: #f3f4f1');
-    expect(css).toContain('--fs-canvas: #0a0a0b');
-    expect(css).toContain('--fs-surface: #141416');
-    expect(css).toContain('--fs-brand: #c6ff3d');
+    expect(css).toContain('--fs-canvas: #ffffff');
+    expect(css).toContain('--fs-canvas: #0a0a0a');
+    expect(css).toContain('--fs-canvas: #000000');
+    expect(css).toContain('--fs-brand: #ffffff');
+    expect(css).not.toContain('#c6ff3d');
     expect(css).toContain('.fs-stage');
     expect(css).toContain('.pressable');
     expect(css).toContain('prefers-reduced-motion: reduce');

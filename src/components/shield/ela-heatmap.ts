@@ -119,22 +119,22 @@ export function elaIntensityToVisual(intensity: number): {
   const clamped = Math.max(0, Math.min(1, Number.isFinite(intensity) ? intensity : 0));
   if (clamped >= 0.68) {
     return {
-      fill: `rgba(251, 103, 67, ${(0.42 + clamped * 0.34).toFixed(2)})`,
+      fill: `rgba(255, 90, 90, ${(0.42 + clamped * 0.34).toFixed(2)})`,
       stroke: 'rgba(255, 196, 181, 0.72)',
       tier: 'hot',
     };
   }
   if (clamped >= 0.42) {
     return {
-      fill: `rgba(255, 199, 89, ${(0.28 + clamped * 0.3).toFixed(2)})`,
+      fill: `rgba(255, 178, 63, ${(0.28 + clamped * 0.3).toFixed(2)})`,
       stroke: 'rgba(255, 223, 158, 0.44)',
       tier: 'high',
     };
   }
   if (clamped >= 0.18) {
     return {
-      fill: `rgba(73, 155, 255, ${(0.12 + clamped * 0.28).toFixed(2)})`,
-      stroke: 'rgba(194, 223, 255, 0.22)',
+      fill: `rgba(245, 245, 245, ${(0.12 + clamped * 0.28).toFixed(2)})`,
+      stroke: 'rgba(245, 245, 245, 0.22)',
       tier: 'mid',
     };
   }

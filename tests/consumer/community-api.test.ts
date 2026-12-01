@@ -3,8 +3,11 @@ import {
   handleAddComment,
   handleCreatePost,
   handleFeed,
+  handleFlag,
+  handleGetImage,
   handleGetPost,
   handleListComments,
+  handleRemoveReport,
   handleReport,
   recoverStagedCommunityPosts,
 } from '@/app/api/community/_lib/handlers';
@@ -90,6 +93,22 @@ describe('community API', () => {
     expect((await deps.repos.community.getPost(post.id))?.reportCount).toBe(1);
   });
 
+  it('lets a device undo its agree, then agree again; undo is idempotent', async () => {
+    const deps = makeDeps();
+    const post = await createPost(deps);
+    const request = postRequest({});
+    const agree = () => handleReport(post.id, { deviceId: viewer, kind: 'AGREE' }, deps, request);
+    const undo = () => handleRemoveReport(post.id, { deviceId: viewer }, deps, request);
+    await agree();
+    const undone = await undo();
+    expect(undone.status).toBe(200);
+    expect(await undone.json()).toEqual({ reportCount: 0 });
+    expect(await (await undo()).json()).toEqual({ reportCount: 0 });
+    expect((await agree()).status).toBe(200);
+    expect((await deps.repos.community.getPost(post.id))?.reportCount).toBe(1);
+    expect((await handleRemoveReport(post.id, {}, deps, request)).status).toBe(400);
+  });
+
   it("a 'SAME_CALL' quick reply counts as an agree once", async () => {
     const deps = makeDeps();
     const post = await createPost(deps);
@@ -111,10 +130,65 @@ describe('community API', () => {
     expect(posts.every((item: object) => !Object.hasOwn(item, 'authorDeviceHash'))).toBe(true);
   });
 
+  it('holds a post for review on the 5th distinct flag; analysts dismiss or restore', async () => {
+    const deps = makeDeps();
+    const post = await createPost(deps);
+    const flag = (device: string) => handleFlag(post.id, { deviceId: device, reason: 'SPAM' }, deps, postRequest({}, `203.0.113.${device.length}`));
+    for (let i = 1; i <= 4; i += 1) expect(await (await flag(`synthetic-flagger-${i}`)).json()).toEqual({ held: false });
+    expect((await flag('synthetic-flagger-1')).status).toBe(409);
+    expect(await (await flag('synthetic-flagger-5')).json()).toEqual({ held: true });
+    expect(await deps.repos.community.getPost(post.id)).toMatchObject({ status: 'PENDING_REVIEW', flagCount: 5 });
+    expect((await flag('synthetic-flagger-6')).status).toBe(404);
+    expect((await deps.repos.community.listFlagReasons([post.id]))).toHaveLength(5);
+
+    const moderate = (action: 'APPROVE' | 'HIDE' | 'RESTORE' | 'DISMISS') =>
+      deps.repos.community.moderateWithAudit({ id: post.id, target: 'post', action });
+    expect((await moderate('APPROVE')).outcome).toBe('updated');
+    expect(await deps.repos.community.getPost(post.id)).toMatchObject({ status: 'UNVERIFIED', flagCount: 0 });
+    expect(await deps.repos.community.listFlagReasons([post.id])).toEqual([]);
+    expect((await moderate('DISMISS')).outcome).toBe('conflict');
+    await flag('synthetic-flagger-7');
+    expect((await moderate('DISMISS')).outcome).toBe('updated');
+    expect((await moderate('APPROVE')).outcome).toBe('conflict');
+    expect((await moderate('HIDE')).outcome).toBe('updated');
+    expect((await moderate('APPROVE')).outcome).toBe('conflict');
+    expect((await moderate('RESTORE')).outcome).toBe('updated');
+    expect((await deps.repos.community.getPost(post.id))?.status).toBe('UNVERIFIED');
+  });
+
+  it('sends posts with images to review, stores severity, and serves images only once public', async () => {
+    const deps = makeDeps();
+    const jpeg = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]).toString('base64')}`;
+    const png = `data:image/jpeg;base64,${Buffer.from([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]).toString('base64')}`;
+    expect((await handleCreatePost({ ...input, images: [png] }, deps)).status).toBe(400);
+    const response = await handleCreatePost({ ...input, severity: 'SERIOUS', images: [jpeg] }, deps);
+    const { post } = await response.json();
+    expect(post).toMatchObject({ status: 'PENDING_REVIEW', severity: 'SERIOUS', imageCount: 1, aiFlags: ['HAS_IMAGES'] });
+    const image = () => handleGetImage(post.id, '0', new Request('https://finshield.example/x'), deps);
+    expect((await image()).status).toBe(404);
+    await deps.repos.community.moderateWithAudit({ id: post.id, target: 'post', action: 'APPROVE' });
+    const served = await image();
+    expect(served.headers.get('content-type')).toBe('image/jpeg');
+    expect([...new Uint8Array(await served.arrayBuffer())].slice(0, 3)).toEqual([0xff, 0xd8, 0xff]);
+    expect((await handleGetImage(post.id, '3', new Request('https://finshield.example/x'), deps)).status).toBe(404);
+    const discussion = (await (await handleCreatePost({ ...input, severity: 'DISCUSSION' }, deps)).json()).post;
+    expect(discussion).toMatchObject({ status: 'UNVERIFIED', severity: 'DISCUSSION', imageCount: 0 });
+  });
+
+  it('gives each device a stable 4-char author tag', async () => {
+    const deps = makeDeps();
+    const first = await createPost(deps);
+    const second = await createPost(deps);
+    const other = (await (await handleCreatePost({ ...input, deviceId: 'synthetic-author-b' }, deps)).json()).post;
+    expect(first.authorTag).toMatch(/^[0-9A-F]{4}$/);
+    expect(second.authorTag).toBe(first.authorTag);
+    expect(other.authorTag).not.toBe(first.authorTag);
+  });
+
   it('limits the feed to 20 and ignores seen IDs after the first 200', async () => {
     const deps = makeDeps();
     const base = await createPost(deps);
-    const candidates = Array.from({ length: 22 }, (_, index) => ({ ...base, id: `candidate-${index}` }));
+    const candidates = Array.from({ length: 22 }, (_, index) => ({ ...base, authorDeviceHash: 'ab12', id: `candidate-${index}` }));
     const list = vi.spyOn(deps.repos.community, 'listCandidates').mockResolvedValue(candidates);
     const now = new Date('2026-11-30T00:00:00Z');
     const seen = [...Array.from({ length: 200 }, (_, index) => `unknown-${index}`), 'candidate-0'];

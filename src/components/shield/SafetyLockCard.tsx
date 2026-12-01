@@ -96,9 +96,9 @@ export function SafetyLockCard({ verdict, isOnSuspiciousCall, lock, onActivated 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="fs-heading flex items-center gap-2 text-[17px] text-[var(--fs-ink-strong)]">
           <Lock className="h-4 w-4 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
-          Khoá an toàn khẩn cấp 30 phút
+          Khoá chuyển tiền 30 phút
         </p>
-        <span className="rounded-md border border-[var(--fs-warn-border)] px-2 py-0.5 font-mono text-[11.5px] font-semibold uppercase tracking-[0.08em] text-[var(--fs-warn-ink)]">
+        <span className="rounded-md border border-[var(--fs-warn-border)] px-2 py-0.5 font-mono text-[0.8125rem] font-semibold uppercase tracking-[0.08em] text-[var(--fs-warn-ink)]">
           Mô phỏng
         </span>
       </div>
@@ -120,33 +120,23 @@ export function SafetyLockCard({ verdict, isOnSuspiciousCall, lock, onActivated 
                   style={{ width: `${lock.progressPercent}%` }}
                 />
               </div>
-              <p className="mt-1 text-right font-mono text-[11px] text-[var(--fs-ink-muted)]">
-                Đã lưu trạng thái cục bộ
+              <p className="mt-1 text-right font-mono text-[0.8125rem] text-[var(--fs-ink-muted)]">
+                Đã lưu trên máy
               </p>
             </div>
           </div>
 
           <div className="space-y-1.5 text-[13px] leading-relaxed text-[var(--fs-ink-strong)]">
-            <p className="font-semibold text-[var(--fs-danger-ink)]">3 bước cần làm ngay trong lúc tạm khoá:</p>
+            <p className="font-semibold text-[var(--fs-danger-ink)]">Làm ngay:</p>
             <ol className="list-decimal space-y-1 pl-5 text-[var(--fs-ink-base)]">
-              <li>
-                <strong className="text-[var(--fs-ink-strong)]">Cúp máy ngay</strong> cuộc gọi đang diễn ra — không đọc
-                OTP và không cài bất kỳ ứng dụng nào.
-              </li>
-              <li>
-                <strong className="text-[var(--fs-ink-strong)]">Gọi trực tiếp người thân</strong> hoặc{' '}
-                <strong className="text-[var(--fs-ink-strong)]">tổng đài chính thức in mặt sau thẻ / trong app ngân hàng</strong>{' '}
-                để kiểm chứng lại thông tin.
-              </li>
-              <li>
-                <strong className="text-[var(--fs-ink-strong)]">Giữ khoảng nghỉ 30 phút</strong> để bình tĩnh trước khi
-                thực hiện lại giao dịch.
-              </li>
+              <li><strong className="text-[var(--fs-ink-strong)]">Cúp máy ngay</strong>. Không đọc OTP, không cài app lạ.</li>
+              <li><strong className="text-[var(--fs-ink-strong)]">Gọi người thân</strong> hoặc tổng đài in sau thẻ ngân hàng.</li>
+              <li>Đợi hết 30 phút rồi mới tính tiếp.</li>
             </ol>
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--fs-danger-border)] pt-2.5">
-            <p className="text-[11.5px] font-medium text-[var(--fs-danger-ink)]">{SAFETY_LOCK_DISCLOSURE_VI}.</p>
+            <p className="text-[0.8125rem] font-medium text-[var(--fs-danger-ink)]">{SAFETY_LOCK_DISCLOSURE_VI}.</p>
             <button
               type="button"
               onClick={lock.releaseDemoLock}
@@ -162,9 +152,7 @@ export function SafetyLockCard({ verdict, isOnSuspiciousCall, lock, onActivated 
           <p className="flex items-start gap-2 text-[13.5px] leading-relaxed text-[var(--fs-ink-base)]">
             <PhoneOff className="mt-0.5 h-4 w-4 shrink-0 text-[var(--fs-danger)]" aria-hidden="true" />
             <span>
-              Phát hiện rủi ro <strong className="text-[var(--fs-danger-ink)]">NGUY HIỂM</strong> ngay trong lúc bạn
-              đang nghe cuộc gọi lạ. Kích hoạt tạm khoá 30 phút để cắt áp lực gấp gáp và có thời gian gọi kiểm chứng với
-              người thân hoặc ngân hàng.
+              Rất nguy hiểm, mà bạn đang nghe máy người lạ. Khoá 30 phút để có thời gian gọi người thân.
             </span>
           </p>
 
@@ -180,7 +168,7 @@ export function SafetyLockCard({ verdict, isOnSuspiciousCall, lock, onActivated 
             Khoá chuyển tiền 30 phút
           </button>
 
-          <p className="flex items-center gap-1.5 text-[11.5px] text-[var(--fs-ink-muted)]">
+          <p className="flex items-center gap-1.5 text-[0.8125rem] text-[var(--fs-ink-muted)]">
             <ShieldAlert className="h-3.5 w-3.5 shrink-0 text-[var(--fs-warn)]" aria-hidden="true" />
             <span>{SAFETY_LOCK_DISCLOSURE_VI}.</span>
           </p>
@@ -210,7 +198,7 @@ export function ActiveSafetyLockBanner({ lock }: { lock: ReturnType<typeof useSa
             Đang bật Khoá an toàn 30 phút · Còn{' '}
             <span className="font-mono tabular-nums text-[var(--fs-danger)]">{lock.countdownText}</span>
           </p>
-          <p className="mt-0.5 text-[11.5px] text-[var(--fs-danger-ink)]">
+          <p className="mt-0.5 text-[0.8125rem] text-[var(--fs-danger-ink)]">
             {SAFETY_LOCK_DISCLOSURE_VI}. Hãy gọi người thân hoặc tổng đài chính thức ngân hàng để kiểm chứng.
           </p>
         </div>

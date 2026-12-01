@@ -1,226 +1,134 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-29T05:25:33.410Z",
+  "generatedAt": "2026-12-01T03:00:00.000Z",
   "title": "Design System: FinShield AI",
   "extensions": {
     "colorMeta": {
-      "carbon": { "role": "neutral", "displayName": "Carbon Bench", "canonical": "#0a0a0b", "tonalRamp": ["oklch(15% 0.003 110)", "oklch(26% 0.003 110)", "oklch(38% 0.004 110)", "oklch(50% 0.004 110)", "oklch(62% 0.004 110)", "oklch(74% 0.004 110)", "oklch(86% 0.004 110)", "oklch(95% 0.003 110)"] },
-      "carbon-alt": { "role": "neutral", "displayName": "Carbon Alt", "canonical": "#0e0e10" },
-      "charcoal-surface": { "role": "neutral", "displayName": "Charcoal Surface", "canonical": "#141416" },
-      "charcoal-subtle": { "role": "neutral", "displayName": "Charcoal Well", "canonical": "#101012" },
-      "charcoal-elevated": { "role": "neutral", "displayName": "Charcoal Elevated", "canonical": "#1c1c1f" },
-      "stage-core": { "role": "neutral", "displayName": "Stage Core (violet-tinted)", "canonical": "#15131f" },
-      "bone-ink": { "role": "neutral", "displayName": "Bone Ink", "canonical": "#f2f3ee", "tonalRamp": ["oklch(15% 0.004 110)", "oklch(26% 0.005 110)", "oklch(38% 0.006 110)", "oklch(50% 0.007 110)", "oklch(62% 0.008 110)", "oklch(74% 0.008 110)", "oklch(86% 0.007 110)", "oklch(96% 0.006 110)"] },
-      "bone-ink-base": { "role": "neutral", "displayName": "Bone Ink 86%" },
-      "bone-ink-muted": { "role": "neutral", "displayName": "Bone Ink 64%" },
-      "bone-ink-subtle": { "role": "neutral", "displayName": "Bone Ink 52%" },
-      "border-pale": { "role": "neutral", "displayName": "Hairline Pale" },
-      "border-subtle": { "role": "neutral", "displayName": "Hairline" },
-      "border-strong": { "role": "neutral", "displayName": "Hairline Strong / Ruler Tick" },
-      "lime-glow": { "role": "primary", "displayName": "Acid Lime Fluorescence", "canonical": "#c6ff3d", "tonalRamp": ["oklch(15% 0.04 125)", "oklch(26% 0.08 125)", "oklch(38% 0.12 125)", "oklch(50% 0.15 125)", "oklch(62% 0.18 125)", "oklch(74% 0.2 125)", "oklch(86% 0.21 125)", "oklch(95% 0.11 125)"] },
-      "lime-glow-hover": { "role": "primary", "displayName": "Lime Hover (dark)" },
-      "lime-ink": { "role": "primary", "displayName": "Lime Ink" },
-      "on-lime": { "role": "primary", "displayName": "Carbon on Lime" },
-      "olive-ink": { "role": "primary", "displayName": "Olive Ink (light bench lime text)", "canonical": "#3f6b00" },
-      "uv-beam": { "role": "secondary", "displayName": "UV Beam Violet", "canonical": "#7b5cff", "tonalRamp": ["oklch(15% 0.06 285)", "oklch(26% 0.12 285)", "oklch(38% 0.18 285)", "oklch(50% 0.23 285)", "oklch(60% 0.24 285)", "oklch(72% 0.17 285)", "oklch(84% 0.1 285)", "oklch(95% 0.03 285)"] },
-      "uv-ink": { "role": "secondary", "displayName": "UV Ink (measured values, countdown)" },
-      "uv-soft": { "role": "secondary", "displayName": "UV Wash" },
-      "uv-focus": { "role": "secondary", "displayName": "UV Focus Outline" },
-      "uv-beam-light": { "role": "secondary", "displayName": "UV Beam (light bench)", "canonical": "#5b3fe0" },
-      "ice-safe": { "role": "tertiary", "displayName": "Ice Safe", "canonical": "#9be7ff", "tonalRamp": ["oklch(15% 0.03 215)", "oklch(26% 0.05 215)", "oklch(38% 0.07 215)", "oklch(50% 0.09 215)", "oklch(62% 0.1 215)", "oklch(74% 0.1 215)", "oklch(88% 0.09 215)", "oklch(96% 0.03 215)"] },
-      "ice-safe-ink": { "role": "tertiary", "displayName": "Ice Ink" },
-      "ice-safe-soft": { "role": "tertiary", "displayName": "Ice Chip Fill" },
-      "ice-safe-border": { "role": "tertiary", "displayName": "Ice Outline" },
-      "ice-safe-light": { "role": "tertiary", "displayName": "Ice Safe (light bench)", "canonical": "#0a6e8f" },
-      "amber-warn": { "role": "tertiary", "displayName": "Amber Caution", "canonical": "#ffb23f", "tonalRamp": ["oklch(15% 0.03 70)", "oklch(26% 0.06 70)", "oklch(38% 0.09 70)", "oklch(50% 0.12 70)", "oklch(62% 0.14 70)", "oklch(74% 0.15 70)", "oklch(84% 0.13 70)", "oklch(95% 0.05 70)"] },
-      "amber-warn-ink": { "role": "tertiary", "displayName": "Amber Ink" },
-      "amber-warn-soft": { "role": "tertiary", "displayName": "Amber Chip Fill" },
-      "amber-warn-border": { "role": "tertiary", "displayName": "Amber Outline" },
-      "amber-warn-light": { "role": "tertiary", "displayName": "Amber (light bench text)", "canonical": "#9a5a00" },
-      "red-danger": { "role": "tertiary", "displayName": "Red Danger", "canonical": "#ff5a5a", "tonalRamp": ["oklch(15% 0.05 25)", "oklch(26% 0.09 25)", "oklch(38% 0.13 25)", "oklch(50% 0.17 25)", "oklch(60% 0.2 25)", "oklch(70% 0.17 25)", "oklch(82% 0.1 25)", "oklch(95% 0.03 25)"] },
-      "red-danger-ink": { "role": "tertiary", "displayName": "Red Ink" },
-      "red-danger-soft": { "role": "tertiary", "displayName": "Red Chip Fill" },
-      "red-danger-border": { "role": "tertiary", "displayName": "Red Outline" },
-      "red-danger-light": { "role": "tertiary", "displayName": "Red Danger (light bench)", "canonical": "#c81e1e" },
-      "porcelain": { "role": "neutral", "displayName": "Porcelain Bench (light canvas, /guardian)", "canonical": "#f3f4f1" },
-      "porcelain-surface": { "role": "neutral", "displayName": "Porcelain Surface", "canonical": "#ffffff" },
-      "porcelain-subtle": { "role": "neutral", "displayName": "Porcelain Well", "canonical": "#eeefeb" }
+      "ink-black": { "role": "neutral", "displayName": "Ink Black", "canonical": "#0a0a0a", "tonalRamp": ["#000000", "#0a0a0a", "#141414", "#1c1c1c", "#262626", "#404040", "#737373", "#a3a3a3"] },
+      "pure-black": { "role": "neutral", "displayName": "Pure Black (specialist)", "canonical": "#000000", "tonalRamp": ["#000000", "#050505", "#0a0a0a", "#121212", "#1c1c1c", "#2e2e2e", "#525252", "#8a8a8a"] },
+      "paper-white": { "role": "primary", "displayName": "Paper White", "canonical": "#f5f5f5", "tonalRamp": ["#262626", "#525252", "#a3a3a3", "#d4d4d4", "#e5e5e5", "#f5f5f5", "#fafafa", "#ffffff"] },
+      "safe-ice": { "role": "tertiary", "displayName": "Safe Ice", "canonical": "#9be7ff", "tonalRamp": ["#04141a", "#07546d", "#0a6e8f", "#3aa9cc", "#6fd0ef", "#9be7ff", "#c9f3ff", "#eafaff"] },
+      "caution-amber": { "role": "tertiary", "displayName": "Caution Amber", "canonical": "#ffb23f", "tonalRamp": ["#2a1700", "#7a4700", "#9a5a00", "#e08a00", "#ffb23f", "#ffc66f", "#ffd69a", "#fff1dc"] },
+      "danger-red": { "role": "tertiary", "displayName": "Danger Red", "canonical": "#ff5a5a", "tonalRamp": ["#160404", "#9e1414", "#c81e1e", "#e83a3a", "#ff5a5a", "#ff7474", "#ffa8a8", "#ffe3e3"] }
     },
     "typographyMeta": {
-      "display": { "displayName": "Display (Tektur)", "purpose": "Hero line and page H1s." },
-      "display-verdict": { "displayName": "Verdict Word", "purpose": "The verdict sentence, coloured by risk level." },
-      "headline": { "displayName": "Headline", "purpose": "Home section statements." },
-      "title": { "displayName": "Title (Tektur 650)", "purpose": "Section heads, sheet titles, layer names." },
-      "title-sm": { "displayName": "Title Small", "purpose": "Aside panel heads and card heads." },
-      "lead": { "displayName": "Lead", "purpose": "Paragraph under a display line, max 52ch." },
-      "body": { "displayName": "Body", "purpose": "Vietnamese explanations and evidence, max 46-62ch." },
-      "body-strong": { "displayName": "Body Strong", "purpose": "Evidence titles and ledger row titles." },
-      "button": { "displayName": "Button", "purpose": "Primary and ghost labels (16-17px)." },
-      "label": { "displayName": "Chip Label", "purpose": "Risk chips." },
-      "measure": { "displayName": "Measure Caption (mono uppercase)", "purpose": "Names a reading or labels the stage HUD; never a kicker above a heading." },
-      "data": { "displayName": "Data (mono)", "purpose": "Latency, cost, STK, layer tags." },
-      "numeral": { "displayName": "Score Numeral", "purpose": "Risk score /100." },
-      "countdown": { "displayName": "Brake Countdown", "purpose": "15-second brake countdown in UV ink (72px mobile, 112px lg)." }
+      "display": { "displayName": "Display", "purpose": "One per page, the page's promise." },
+      "headline": { "displayName": "Headline", "purpose": "Sheet titles and section heads." },
+      "title": { "displayName": "Title", "purpose": "Post titles, card heads, author names." },
+      "body": { "displayName": "Body", "purpose": "Post bodies and explanations." },
+      "label": { "displayName": "Label", "purpose": "Meta lines, timestamps, typology." },
+      "mono": { "displayName": "Mono", "purpose": "Counts, amounts, account numbers, countdowns, code." }
     },
     "shadows": [
-      { "name": "float-low", "value": "0 6px 16px -8px rgba(0,0,0,0.6)", "purpose": "Small floating notices (dark). Light: 0 4px 12px -6px rgba(10,10,11,0.12)." },
-      { "name": "float-mid", "value": "0 16px 40px -18px rgba(0,0,0,0.7)", "purpose": "Defined token (--fs-shadow-2); rarely used." },
-      { "name": "float-high", "value": "0 32px 80px -28px rgba(0,0,0,0.85)", "purpose": "Brake sheet, tour popover, guardian nudge: layers above the page plane." },
-      { "name": "input-inset", "value": "inset 0 1px 3px rgba(0,0,0,0.4)", "purpose": "Composer and field wells." },
-      { "name": "uv-laser-glow", "value": "canvas shadowBlur 16px, shadowColor #7b5cff (light #5b3fe0), lineWidth 2", "purpose": "The scanning beam in the relief stage; the only glow in the system." }
+      { "name": "float-low", "value": "0 6px 16px -8px rgba(0,0,0,0.6)", "purpose": "Toasts and small popovers." },
+      { "name": "float-high", "value": "0 32px 80px -28px rgba(0,0,0,0.85)", "purpose": "Sheets and dialogs." },
+      { "name": "nav-lift", "value": "0 10px 24px -12px color-mix(in srgb, var(--fs-ink-strong) 80%, transparent)", "purpose": "Active nav tile." }
     ],
     "motion": [
-      { "name": "instant", "value": "120ms", "purpose": "Press feedback (translateY 1px, scale 0.99)." },
-      { "name": "fast", "value": "200ms", "purpose": "Colour/border transitions, theme change." },
-      { "name": "base", "value": "300ms", "purpose": "Press release, fade-up." },
-      { "name": "slow", "value": "450ms", "purpose": "Pop-in of floating layers." },
-      { "name": "ease-standard", "value": "cubic-bezier(0.2, 0, 0, 1)", "purpose": "Default state transitions." },
-      { "name": "ease-exit", "value": "cubic-bezier(0.4, 0, 1, 1)", "purpose": "Exits." },
-      { "name": "ease-emphasized", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Press release, fade-up, pop." },
-      { "name": "ease-spring", "value": "cubic-bezier(0.34, 1.4, 0.64, 1)", "purpose": "Defined token; reserved." },
-      { "name": "verdict-reveal", "value": "gsap.from [data-reveal] opacity 0, y 18, 0.7s expo.out, stagger 0.08", "purpose": "Verdict header and columns reveal in sequence." },
-      { "name": "score-count", "value": "anime.js 1100ms outExpo", "purpose": "Risk score counts up; stack cells fill with 35ms stagger over 400ms." },
-      { "name": "uv-sweep", "value": "SAFE 3400ms, CAUTION 2600ms, HIGH 2100ms, CRITICAL 1800ms", "purpose": "Relief sweep pace carries the risk meaning." },
-      { "name": "brake-cool", "value": "15000ms", "purpose": "Relief cools while the brake sheet is open; warms back on close." },
-      { "name": "reduced-motion", "value": "prefers-reduced-motion: reduce", "purpose": "Static, already-lifted relief frame; no reveal, no count-up, transitions ~0." }
+      { "name": "ease-standard", "value": "cubic-bezier(0.2, 0, 0, 1)", "purpose": "State transitions." },
+      { "name": "ease-emphasized", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Entrances and reveals." },
+      { "name": "ease-spring", "value": "cubic-bezier(0.34, 1.4, 0.64, 1)", "purpose": "Press release, pops, sheets." },
+      { "name": "nav-page-turn", "value": "640ms", "purpose": "Bottom-bar sheet travel and 360 degree turn." },
+      { "name": "camera-shutter", "value": "about 1.2s", "purpose": "Viewfinder lock, shutter blink, full-screen iris that opens when the scanner is ready." }
     ],
     "breakpoints": [
       { "name": "sm", "value": "640px" },
       { "name": "md", "value": "768px" },
-      { "name": "lg", "value": "1024px" },
-      { "name": "xl", "value": "1280px" }
-    ],
-    "modes": [
-      { "name": "theme-dark", "value": "html[data-theme=dark]", "purpose": "Default carbon bench." },
-      { "name": "theme-light", "value": "[data-theme=light]", "purpose": "Porcelain bench; forced on /guardian/* before first paint." },
-      { "name": "easy-read", "value": "html.fs-easy-read", "purpose": "114% root size, AAA ink, 46-48px controls, 1.5px card borders, 3px focus outline." },
-      { "name": "radius-standard", "value": "[data-radius=standard]", "purpose": "Tighter corners: card 12, card-sm 10, control/input 8, modal 16." }
+      { "name": "lg", "value": "1024px" }
     ]
   },
   "components": [
     {
-      "name": "Primary Button (lime)",
+      "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The one lime action per screen, led by a 10px carbon voxel square.",
-      "html": "<button class=\"ds-btn-primary\"><span class=\"ds-k\"></span>Soi nổi khối</button>",
-      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; width: 100%; padding: 12px 24px; border: none; border-radius: var(--fs-radius-control, 12px); background: var(--fs-brand, #c6ff3d); color: var(--fs-on-brand, #0a0a0b); font: 700 17px/1 var(--font-sans, 'Be Vietnam Pro', sans-serif); cursor: pointer; transition: transform 300ms cubic-bezier(0.16,1,0.3,1), background-color 200ms cubic-bezier(0.2,0,0,1); } .ds-btn-primary .ds-k { width: 10px; height: 10px; border-radius: 2px; background: var(--fs-on-brand, #0a0a0b); } .ds-btn-primary:hover { background: var(--fs-brand-hover, #d6ff6e); } .ds-btn-primary:focus-visible { outline: 2px solid var(--fs-info, #a898ff); outline-offset: 3px; } .ds-btn-primary:active { transform: translateY(1px) scale(0.99); transition-duration: 120ms; } .ds-btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }"
+      "description": "Inverse of the canvas; one per screen.",
+      "html": "<button class=\"ds-btn-primary\">Kiểm tra ngay</button>",
+      "css": ".ds-btn-primary{background:var(--fs-brand,#f5f5f5);color:var(--fs-on-brand,#000);border:0;border-radius:12px;min-height:52px;padding:0 20px;font:700 16px/1 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer;transition:transform 300ms cubic-bezier(0.34,1.4,0.64,1),background-color 200ms}.ds-btn-primary:hover{background:var(--fs-brand-hover,#e5e5e5)}.ds-btn-primary:focus-visible{outline:2px solid var(--fs-focus-ring,rgba(255,255,255,.55));outline-offset:3px}.ds-btn-primary:active{transform:translateY(1px) scale(0.92);transition-duration:120ms}"
     },
     {
       "name": "Ghost Button",
       "kind": "button",
       "refersTo": "button-ghost",
-      "description": "Human-in-the-loop actions beside the lime primary.",
+      "description": "Secondary actions.",
       "html": "<button class=\"ds-btn-ghost\">Nhờ người thân xem giúp</button>",
-      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 16px; border: 1px solid var(--fs-border-strong, rgba(242,243,238,0.24)); border-radius: var(--fs-radius-control, 12px); background: var(--fs-canvas, #0a0a0b); color: var(--fs-ink-strong, #f2f3ee); font: 600 15px/1.2 var(--font-sans, 'Be Vietnam Pro', sans-serif); cursor: pointer; transition: background-color 200ms cubic-bezier(0.2,0,0,1), transform 300ms cubic-bezier(0.16,1,0.3,1); } .ds-btn-ghost:hover { background: var(--fs-surface, #141416); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--fs-info, #a898ff); outline-offset: 3px; } .ds-btn-ghost:active { transform: translateY(1px) scale(0.99); }"
+      "css": ".ds-btn-ghost{background:var(--fs-canvas,#0a0a0a);color:var(--fs-ink-strong,#f5f5f5);border:1px solid var(--fs-border-strong,rgba(255,255,255,.24));border-radius:12px;min-height:48px;padding:0 18px;font:600 16px/1 'Be Vietnam Pro',system-ui,sans-serif;cursor:pointer;transition:transform 300ms cubic-bezier(0.34,1.4,0.64,1),background-color 200ms}.ds-btn-ghost:hover{background:var(--fs-neutral-soft,rgba(255,255,255,.06))}.ds-btn-ghost:focus-visible{outline:2px solid var(--fs-focus-ring,rgba(255,255,255,.55));outline-offset:3px}.ds-btn-ghost:active{transform:scale(0.92)}"
     },
     {
-      "name": "Text Action",
-      "kind": "button",
-      "refersTo": "button-text",
-      "description": "Least-prominent choice; 'Tiếp tục chuyển' is the only trigger of the 15s brake.",
-      "html": "<button class=\"ds-btn-text\">Tiếp tục chuyển</button>",
-      "css": ".ds-btn-text { min-height: 44px; padding: 0 12px; border: none; background: transparent; color: var(--fs-ink-muted, rgba(242,243,238,0.64)); font: 500 14.5px/1.2 var(--font-sans, 'Be Vietnam Pro', sans-serif); text-decoration: underline; text-decoration-color: var(--fs-border-strong, rgba(242,243,238,0.24)); text-underline-offset: 4px; cursor: pointer; transition: color 200ms cubic-bezier(0.2,0,0,1); } .ds-btn-text:hover { color: var(--fs-ink-strong, #f2f3ee); } .ds-btn-text:focus-visible { outline: 2px solid var(--fs-info, #a898ff); outline-offset: 3px; }"
-    },
-    {
-      "name": "Composer Input",
-      "kind": "input",
-      "refersTo": "input-composer",
-      "description": "Paste well for messages, links or VietQR strings.",
-      "html": "<textarea class=\"ds-composer\" rows=\"3\" placeholder=\"Dán tin nhắn, link hoặc mã VietQR nghi ngờ…\"></textarea>",
-      "css": ".ds-composer { min-height: 112px; width: 100%; padding: 14px; resize: vertical; border: 1px solid var(--fs-border-pale, rgba(242,243,238,0.08)); border-radius: var(--fs-radius-input, 12px); background: var(--fs-surface-subtle, #101012); color: var(--fs-ink-strong, #f2f3ee); box-shadow: var(--fs-shadow-input, inset 0 1px 3px rgba(0,0,0,0.4)); font: 400 15px/1.625 var(--font-sans, 'Be Vietnam Pro', sans-serif); outline: none; transition: border-color 200ms, background-color 200ms, box-shadow 200ms; } .ds-composer::placeholder { color: var(--fs-ink-subtle, rgba(242,243,238,0.52)); } .ds-composer:hover { border-color: var(--fs-border-subtle, rgba(242,243,238,0.13)); } .ds-composer:focus-visible, .ds-composer:focus { border-color: var(--fs-border-active, #f2f3ee); background: var(--fs-surface, #141416); box-shadow: 0 0 0 4px var(--fs-neutral-soft, rgba(242,243,238,0.06)); }"
-    },
-    {
-      "name": "Suspicious Call Switch Row",
+      "name": "Post Actions",
       "kind": "custom",
-      "refersTo": "call-switch-row",
-      "description": "Strongest signal asked first: amber outline at rest, red when switched on.",
-      "html": "<label class=\"ds-call\"><input type=\"checkbox\" class=\"ds-call-input\"><span class=\"ds-call-text\"><b>Bạn đang nghe điện thoại hoặc chia sẻ màn hình với người lạ?</b><small>Tín hiệu quan trọng nhất khi bị thao túng qua điện thoại.</small></span><span class=\"ds-call-track\"></span></label>",
-      "css": ".ds-call { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 16px; border: 1px solid var(--fs-warn-border, rgba(255,178,63,0.36)); border-radius: var(--fs-radius-control, 12px); background: var(--fs-surface, #141416); cursor: pointer; transition: border-color 200ms, background-color 200ms; } .ds-call:hover { border-color: var(--fs-warn, #ffb23f); } .ds-call-input { position: absolute; opacity: 0; width: 1px; height: 1px; } .ds-call-text b { display: block; font: 600 14px/1.35 var(--font-sans, 'Be Vietnam Pro', sans-serif); color: var(--fs-ink-strong, #f2f3ee); } .ds-call-text small { display: block; margin-top: 2px; font: 400 13px/1.35 var(--font-sans, 'Be Vietnam Pro', sans-serif); color: var(--fs-ink-muted, rgba(242,243,238,0.64)); } .ds-call-track { position: relative; flex: none; width: 48px; height: 28px; border-radius: 9999px; border: 1px solid var(--fs-border-strong, rgba(242,243,238,0.24)); background: var(--fs-surface-subtle, #101012); transition: background-color 200ms, border-color 200ms; } .ds-call-track::after { content: ''; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 9999px; background: var(--fs-ink-base, rgba(242,243,238,0.86)); transition: transform 200ms; } .ds-call:has(.ds-call-input:checked) { border-color: var(--fs-danger-border, rgba(255,64,64,0.42)); background: var(--fs-danger-soft, rgba(255,64,64,0.14)); } .ds-call-input:checked ~ .ds-call-track { background: var(--fs-danger, #ff5a5a); border-color: var(--fs-danger, #ff5a5a); } .ds-call-input:checked ~ .ds-call-track::after { transform: translateX(20px); background: #fff; } .ds-call-input:focus-visible ~ .ds-call-track { outline: 2px solid var(--fs-brand, #c6ff3d); outline-offset: 2px; }"
+      "refersTo": "post-action",
+      "description": "Threads-style action row: agree, comment, repost.",
+      "html": "<div class=\"ds-actions\"><button class=\"ds-act ds-act-on\" aria-pressed=\"true\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.6\"><path d=\"M18 11V6a2 2 0 0 0-4 0v5M14 10V4a2 2 0 0 0-4 0v6M10 10.5V6a2 2 0 0 0-4 0v8a8 8 0 0 0 16 0v-2a2 2 0 0 0-4 0\"/></svg><span>1242</span></button><button class=\"ds-act\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M7.9 20A9 9 0 1 0 4 16.1L2 22Z\"/></svg><span>0</span></button><button class=\"ds-act\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"m2 9 3-3 3 3M13 18H7a2 2 0 0 1-2-2V6M22 15l-3 3-3-3M11 6h6a2 2 0 0 1 2 2v10\"/></svg></button></div>",
+      "css": ".ds-actions{display:flex;gap:4px}.ds-act{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:0;border-radius:9999px;background:transparent;color:var(--fs-ink-base,rgba(245,245,245,.86));font:500 14px/1 'JetBrains Mono',monospace;cursor:pointer;transition:background-color 200ms,transform 300ms cubic-bezier(0.34,1.4,0.64,1)}.ds-act:hover{background:var(--fs-neutral-soft,rgba(255,255,255,.06));color:var(--fs-ink-strong,#f5f5f5)}.ds-act:active{transform:scale(0.92)}.ds-act:focus-visible{outline:2px solid var(--fs-focus-ring,rgba(255,255,255,.55))}.ds-act-on{color:var(--fs-ink-strong,#f5f5f5);font-weight:700}"
     },
     {
-      "name": "Risk Chips and Simulated Tag",
+      "name": "Nav Tile (Nếp lật)",
+      "kind": "nav",
+      "refersTo": "nav-tile",
+      "description": "Active bottom-bar tab on a white tile with the folded top-right corner.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-tile\"><i></i><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\"><path d=\"M3 10 12 3l9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1Z\"/></svg></span><span class=\"ds-off\"><svg width=\"24\" height=\"24\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><circle cx=\"11\" cy=\"11\" r=\"6\"/><path d=\"m20 20-4.3-4.3\"/></svg></span></nav>",
+      "css": ".ds-nav{display:flex;gap:28px;align-items:center;padding:8px 16px;background:var(--fs-canvas,#0a0a0a);border-top:1px solid var(--fs-border-pale,rgba(255,255,255,.08))}.ds-tile{position:relative;display:grid;place-items:center;width:54px;height:44px;border-radius:13px;background:var(--fs-ink-strong,#f5f5f5);color:var(--fs-canvas,#0a0a0a);-webkit-mask:linear-gradient(225deg,transparent 10px,#000 10.5px);mask:linear-gradient(225deg,transparent 10px,#000 10.5px)}.ds-tile i{position:absolute;top:0;right:0;width:14.5px;height:14.5px;background:color-mix(in srgb,var(--fs-ink-strong,#f5f5f5) 50%,var(--fs-canvas,#0a0a0a));clip-path:polygon(0 0,100% 100%,0 100%)}.ds-off{color:var(--fs-ink-strong,#f5f5f5);opacity:.55;display:grid;place-items:center;min-width:48px;min-height:48px}"
+    },
+    {
+      "name": "Camera Button",
+      "kind": "button",
+      "refersTo": "nav-camera",
+      "description": "Raised QR camera disc.",
+      "html": "<button class=\"ds-cam\" aria-label=\"Quét QR\"><span class=\"ds-cam-disc\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><path d=\"M14 14h3v3M21 21h-4M21 14v3\"/></svg></span></button>",
+      "css": ".ds-cam{position:relative;display:grid;place-items:center;width:62px;height:62px;border:0;background:transparent;cursor:pointer}.ds-cam-disc{display:grid;place-items:center;width:50px;height:50px;border-radius:9999px;background:var(--fs-ink-strong,#f5f5f5);color:var(--fs-canvas,#0a0a0a);box-shadow:0 0 0 5px var(--fs-canvas,#0a0a0a);transition:transform 320ms cubic-bezier(0.34,1.4,0.64,1)}.ds-cam:hover .ds-cam-disc{transform:scale(1.06)}.ds-cam:active .ds-cam-disc{transform:scale(0.86)}.ds-cam:focus-visible{outline:2px solid var(--fs-focus-ring,rgba(255,255,255,.55))}"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Composer and form fields.",
+      "html": "<textarea class=\"ds-input\" rows=\"3\" placeholder=\"Dán tin nhắn hoặc link\"></textarea>",
+      "css": ".ds-input{width:100%;min-height:48px;padding:12px;border:1px solid var(--fs-border-strong,rgba(255,255,255,.24));border-radius:12px;background:var(--fs-surface,#141414);color:var(--fs-ink-strong,#f5f5f5);font:400 16px/1.5 'Be Vietnam Pro',system-ui,sans-serif;transition:border-color 200ms,box-shadow 300ms cubic-bezier(0.16,1,0.3,1)}.ds-input:focus{outline:none;border-color:var(--fs-border-active,#f5f5f5);box-shadow:0 0 0 4px var(--fs-neutral-soft-hover,rgba(255,255,255,.1))}"
+    },
+    {
+      "name": "Risk Chip",
       "kind": "chip",
       "refersTo": "chip-risk-danger",
-      "description": "Where risk colour lives: soft fill + risk ink chips; mono outline tags for honesty labels.",
-      "html": "<span class=\"ds-chip ds-chip-danger\">Nguy hiểm</span> <span class=\"ds-chip ds-chip-warn\">Cảnh giác</span> <span class=\"ds-chip ds-chip-safe\">An toàn</span> <span class=\"ds-tag\">Mô phỏng</span>",
-      "css": ".ds-chip { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border-radius: 9999px; font: 700 13px/1 var(--font-sans, 'Be Vietnam Pro', sans-serif); white-space: nowrap; } .ds-chip-danger { background: var(--fs-danger-soft, rgba(255,64,64,0.14)); color: var(--fs-danger-ink, #ffa8a8); } .ds-chip-warn { background: var(--fs-warn-soft, rgba(255,178,63,0.13)); color: var(--fs-warn-ink, #ffd69a); } .ds-chip-safe { background: var(--fs-safe-soft, rgba(155,231,255,0.12)); color: var(--fs-safe-ink, #c9f3ff); } .ds-tag { display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid var(--fs-warn-border, rgba(255,178,63,0.36)); border-radius: 6px; color: var(--fs-warn-ink, #ffd69a); font: 600 11.5px/1.2 var(--font-mono, 'JetBrains Mono', monospace); letter-spacing: 0.08em; text-transform: uppercase; }"
-    },
-    {
-      "name": "Navigation Bar",
-      "kind": "nav",
-      "refersTo": "nav-bar",
-      "description": "Mobile labelled bottom bar with central QR and desktop rail; user light, specialist dark.",
-      "html": "<nav aria-label=\"Điều hướng người dùng\"><a href=\"/\">Trang chủ</a><a href=\"/kiem-tra\">Kiểm tra</a><button>Quét QR</button><a href=\"/tu-ve\">Tự vệ</a><a href=\"/toi\">Tôi</a></nav>",
-      "css": "nav{display:flex;gap:8px;padding:12px;background:var(--fs-surface,#fff);color:var(--fs-ink,#0a0a0b)}nav a,nav button{display:flex;align-items:center;justify-content:center;min-height:48px;min-width:48px;font:16px sans-serif;color:inherit}nav button{border:2px solid #c6ff3d;border-radius:50%;background:#0a0a0b;color:#fff}"
-    },
-    {
-      "name": "Aside Panel with Evidence Rows",
-      "kind": "card",
-      "refersTo": "card-aside",
-      "description": "Neutral surface + pale hairline; Tektur head; L-tag, evidence, mono latency per row.",
-      "html": "<div class=\"ds-aside\"><h3 class=\"ds-aside-h\">Bằng chứng theo tầng (2)</h3><ul class=\"ds-rows\"><li><span class=\"ds-l\">L1</span><div><b>Cụm từ thao túng: “xác minh để hủy”</b><p>Kịch bản giả nhân viên tổng đài đòi chuyển tiền.</p></div><span class=\"ds-ms\">1 ms</span></li><li><span class=\"ds-l\">L3</span><div><b>Số tiền trên bill bị sửa</b><p>ELA cao bất thường ở vùng số tiền.</p></div><span class=\"ds-ms\">820 ms</span></li></ul></div>",
-      "css": ".ds-aside { padding: 16px 20px 8px; border: 1px solid var(--fs-border-pale, rgba(242,243,238,0.08)); border-radius: var(--fs-radius-card, 16px); background: var(--fs-surface, #141416); transition: border-color 200ms, background-color 200ms; } .ds-aside:hover { border-color: var(--fs-border-strong, rgba(242,243,238,0.24)); background: var(--fs-surface-elevated, #1c1c1f); } .ds-aside-h { margin: 0 0 8px; font: 650 17px/1.12 var(--font-display, 'Tektur', sans-serif); font-stretch: 94%; letter-spacing: -0.012em; color: var(--fs-ink-strong, #f2f3ee); } .ds-rows { list-style: none; margin: 0; padding: 0; } .ds-rows li { display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; padding: 14px 0; border-top: 1px solid var(--fs-border-pale, rgba(242,243,238,0.08)); } .ds-l { display: flex; align-items: center; justify-content: center; height: 28px; border: 1px solid var(--fs-border-subtle, rgba(242,243,238,0.13)); border-radius: 6px; background: var(--fs-surface-elevated, #1c1c1f); color: var(--fs-ink-base, rgba(242,243,238,0.86)); font: 700 12px/1 var(--font-mono, 'JetBrains Mono', monospace); } .ds-rows b { display: block; font: 600 15.5px/1.375 var(--font-sans, 'Be Vietnam Pro', sans-serif); color: var(--fs-ink-strong, #f2f3ee); } .ds-rows p { margin: 4px 0 0; font: 400 14.5px/1.625 var(--font-sans, 'Be Vietnam Pro', sans-serif); color: var(--fs-ink-muted, rgba(242,243,238,0.64)); } .ds-ms { padding-top: 2px; font: 400 12px/1.2 var(--font-mono, 'JetBrains Mono', monospace); font-variant-numeric: tabular-nums; color: var(--fs-ink-muted, rgba(242,243,238,0.64)); white-space: nowrap; }"
-    },
-    {
-      "name": "15-Second Brake Sheet",
-      "kind": "custom",
-      "refersTo": "brake-sheet",
-      "description": "Right sheet 460px on lg (bottom sheet on mobile); Tektur title, UV mono countdown, lime stop.",
-      "html": "<div class=\"ds-brake\"><h2 class=\"ds-brake-h\">Hít thở chậm trước khi chuyển tiền</h2><p class=\"ds-brake-p\">Kẻ gian luôn tạo áp lực gấp gáp để bạn không kịp kiểm chứng.</p><p class=\"ds-count\">12<span>giây</span></p><button class=\"ds-brake-stop\"><span class=\"ds-k\"></span>Dừng chuyển</button><button class=\"ds-brake-go\" disabled>Tôi vẫn muốn chuyển · mở sau 12 giây</button></div>",
-      "css": ".ds-brake { display: flex; flex-direction: column; gap: 20px; width: 460px; max-width: 100%; padding: 28px; border: 1px solid var(--fs-border-strong, rgba(242,243,238,0.24)); border-right: 0; border-radius: 20px 0 0 20px; background: var(--fs-surface, #141416); color: var(--fs-ink-strong, #f2f3ee); box-shadow: var(--fs-shadow-4, 0 32px 80px -28px rgba(0,0,0,0.85)); } .ds-brake-h { margin: 0; font: 650 26px/1.12 var(--font-display, 'Tektur', sans-serif); font-stretch: 94%; letter-spacing: -0.012em; } .ds-brake-p { margin: -12px 0 0; font: 400 14.5px/1.625 var(--font-sans, 'Be Vietnam Pro', sans-serif); color: var(--fs-ink-muted, rgba(242,243,238,0.64)); } .ds-count { margin: 0; font: 700 112px/0.9 var(--font-mono, 'JetBrains Mono', monospace); font-variant-numeric: tabular-nums; color: var(--fs-uv-ink, #b3a5ff); } .ds-count span { margin-left: 8px; font-size: 18px; font-weight: 500; color: var(--fs-ink-muted, rgba(242,243,238,0.64)); } .ds-brake-stop { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 56px; border: none; border-radius: 12px; background: var(--fs-brand, #c6ff3d); color: var(--fs-on-brand, #0a0a0b); font: 700 16px/1 var(--font-sans, 'Be Vietnam Pro', sans-serif); cursor: pointer; } .ds-brake-stop .ds-k { width: 10px; height: 10px; border-radius: 2px; background: currentColor; } .ds-brake-stop:hover { background: var(--fs-brand-hover, #d6ff6e); } .ds-brake-stop:focus-visible, .ds-brake-go:focus-visible { outline: 2px solid var(--fs-info, #a898ff); outline-offset: 3px; } .ds-brake-go { min-height: 48px; border: 1px solid var(--fs-border-strong, rgba(242,243,238,0.24)); border-radius: 12px; background: transparent; color: var(--fs-ink-base, rgba(242,243,238,0.86)); font: 500 14.5px/1.2 var(--font-sans, 'Be Vietnam Pro', sans-serif); cursor: pointer; } .ds-brake-go:hover:not(:disabled) { background: var(--fs-surface-subtle, #101012); } .ds-brake-go:disabled { opacity: 0.45; cursor: not-allowed; }"
-    },
-    {
-      "name": "Relief Stage Frame",
-      "kind": "custom",
-      "refersTo": "relief-stage",
-      "description": "The bench: radial violet-to-carbon glow, corner brackets, mono HUD and a ruler with real ticks (canvas relief omitted).",
-      "html": "<div class=\"ds-stage\"><span class=\"ds-hud\">Bàn soi · bill mẫu 8,5 triệu</span><span class=\"ds-c tl\"></span><span class=\"ds-c tr\"></span><span class=\"ds-c bl\"></span><span class=\"ds-c br\"></span><div class=\"ds-ruler\"><span>0</span><span>L1 &lt; 1 ms</span><span>Vision AI</span><span>Luật</span></div></div>",
-      "css": ".ds-stage { position: relative; height: 280px; overflow: hidden; border: 1px solid var(--fs-border-pale, rgba(242,243,238,0.08)); border-radius: var(--fs-radius-card, 16px); background: radial-gradient(ellipse 70% 60% at 50% 35%, #15131f 0%, var(--fs-canvas, #0a0a0b) 72%); } .ds-hud { position: absolute; left: 20px; top: 20px; font: 500 12px/1.2 var(--font-mono, 'JetBrains Mono', monospace); letter-spacing: 0.12em; text-transform: uppercase; color: var(--fs-ink-muted, rgba(242,243,238,0.64)); } .ds-c { position: absolute; width: 18px; height: 18px; border: 0 solid var(--fs-border-strong, rgba(242,243,238,0.24)); } .ds-c.tl { left: 12px; top: 12px; border-left-width: 1px; border-top-width: 1px; } .ds-c.tr { right: 12px; top: 12px; border-right-width: 1px; border-top-width: 1px; } .ds-c.bl { left: 12px; bottom: 12px; border-left-width: 1px; border-bottom-width: 1px; } .ds-c.br { right: 12px; bottom: 12px; border-right-width: 1px; border-bottom-width: 1px; } .ds-ruler { position: absolute; left: 0; right: 0; bottom: 0; height: 34px; padding: 8px 20px 0; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--fs-border-pale, rgba(242,243,238,0.08)); font: 500 12px var(--font-mono, 'JetBrains Mono', monospace); color: var(--fs-ink-muted, rgba(242,243,238,0.64)); background: repeating-linear-gradient(90deg, var(--fs-border-strong, rgba(242,243,238,0.24)) 0 1px, transparent 1px 12px) top / 100% 6px no-repeat; }"
+      "description": "The only coloured element: risk level.",
+      "html": "<span class=\"ds-chip\">Nguy hiểm</span>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;min-height:28px;padding:0 12px;border-radius:9999px;background:var(--fs-danger-soft,rgba(255,64,64,.14));color:var(--fs-danger-ink,#ffa8a8);font:700 13px/1 'Be Vietnam Pro',system-ui,sans-serif}"
     }
   ],
   "narrative": {
-    "northStar": "The UV Evidence Bench",
-    "overview": "Every screen is a forensic bench in a dark room. Evidence (a pasted message, a bill photo, a VietQR string) lies flat on carbon; a violet UV beam sweeps across it, and whatever has been tampered with fluoresces acid lime and rises into isometric voxel columns. The taller the column, the more dangerous the signal. The interface does not ask the user to trust a score: it shows where the evidence lifted, which of the four layers found it, and how long each took.\n\nThe surface is dense with instruments rather than decoration: a ruler with real tick marks under the bench, corner brackets on the stage, mono measurements beside every claim, 1px lines instead of shadows. Tektur's chamfered instrument letterforms carry headings and the verdict word; Be Vietnam Pro carries everything a person must read in Vietnamese; JetBrains Mono appears only where something was measured. Lime is spent once per screen, on the action that protects money. Risk colour (ice, amber, red) lives on chips, tags and the verdict word, never on whole panels.\n\nUser mode defaults to the light porcelain bench; specialist mode defaults dark (ADR-010). Both themes mirror every token, and `/guardian/*` always renders light so a relative opening a link sees a calm, high-contrast page. An Easy-read mode raises size and contrast globally. The build rejects the industry defaults the direction named: single-column SaaS form, split navy/cobalt hero, glowing-shield hero art, black-box scores, glass blur and gradient text.",
+    "northStar": "Tờ giấy lật (The Folded Page)",
+    "overview": "FinShield AI looks like a page printed in black ink: white type on near-black by default, a white sheet on light. Colour is withheld from everything except risk, so when red, amber or ice appears it means something about money. The brand mark \"Nếp lật\" is a sheet with its top-right corner folded down, and that one gesture is the whole motion language: tabs turn over like pages, the mode switch peels the screen from that corner, the logo's flap folds while content loads. Nothing glows for decoration and nothing is tinted for mood.\n\nThe layout follows Threads: a single 640px reading column for the feed, hairline separators instead of boxed cards, a docked black bottom bar, a drawer that pushes the whole app aside. Calm at rest, emphatic on touch.\n\nSpecialist mode is the same system turned towards work: pure black canvas, a faint dot grid with grain, cards whose borders draw themselves in and follow the cursor, headings that decode like a terminal, a scan line on each page change. Guardian links stay on the white sheet with high contrast for older readers.",
     "keyCharacteristics": [
-      "Carbon bench, bone ink, violet UV beam, acid-lime fluorescence; risk hues kept separate from brand hues.",
-      "Isometric voxel relief (2D canvas, anime.js) as the signature illustration; static pre-lifted frame under reduced motion.",
-      "Instrument detailing: ruler ticks, stage corner brackets, mono measurements with units (ms, đ, /100).",
-      "Flat surfaces separated by 1px hairlines; shadows only on floating layers.",
-      "One lime primary per screen; human-in-the-loop actions as ghost buttons beside it.",
-      "Three typefaces with strict jobs, all with the Vietnamese subset."
+      "Black and white only; colour is reserved for the three risk levels.",
+      "One reading column, hairlines over boxes, generous touch targets (48px).",
+      "The fold is the signature: logo flap, nav page-turn, mode-switch peel.",
+      "Flat at rest, strong feedback on touch (press, spring, haptic, named micro-animation).",
+      "Specialist mode = pure black, terminal details, cursor-aware cards."
     ],
     "rules": [
-      {"name":"Mobile community reading","body":"User mode light, specialist dark; labelled bottom navigation with central QR action, desktop rail, floating assistant only on home. New consumer copy at least 16px, actions at least 48px, focus traps and reduced motion.","section":"typography"},
-      { "name": "The One Lime Rule", "body": "A screen has exactly one lime-filled action. Every other action is a ghost button or a text action. If a second lime fill appears, one of them is wrong.", "section": "colors" },
-      { "name": "The Risk Lives On Labels Rule", "body": "Risk colour goes on chips, tags, the verdict word, icons and the call-switch row's state. Aside panels stay neutral (`charcoal-surface` with a `border-pale` hairline). The only coloured outline on a panel is amber on the 30-minute lock card, because that card is itself a caution device.", "section": "colors" },
-      { "name": "The Lime Is Not Safe Rule", "body": "Lime means \"action / exposed evidence\", never \"safe\". Safe is ice blue. Don't put a SAFE verdict in lime.", "section": "colors" },
-      { "name": "The Measured-Only Mono Rule", "body": "JetBrains Mono is for code, data and measurements (ms, đ, /100, STK, countdowns, layer tags). It is never used for a heading or a sentence.", "section": "typography" },
-      { "name": "The Tektur Heads Everything Rule", "body": "Every heading, including sheet titles and aside panel heads, is set in Tektur. Bold Be Vietnam Pro is for emphasis inside a paragraph, not for heads.", "section": "typography" },
-      { "name": "The Caption Belongs To A Reading Rule", "body": "A mono caption may sit above a number or inside the stage HUD because it names the measurement. It is never a kicker or eyebrow above a heading.", "section": "typography" },
-      { "name": "The Flat Bench Rule", "body": "Anything in the page plane (cards, panels, ledger rows, stage) has no drop shadow. Shadows are reserved for layers that float above the page.", "section": "elevation" }
+      { "name": "The Colour Means Money Rule", "body": "Only risk is coloured. If a red, amber or ice element is not telling the user something about the safety of a transfer, it is wrong.", "section": "colors" },
+      { "name": "The Inverse Primary Rule", "body": "The primary action is the inverse of the canvas (white on black, black on white). There is one filled primary per screen; everything else is a ghost, a hairline or text.", "section": "colors" },
+      { "name": "The Readable Floor Rule", "body": "Consumer text is at least 15px (13px only for meta lines) and is set in rem so Dễ đọc (114% root) grows it; never shrink a label to fit a 375px row, wrap it.", "section": "typography" },
+      { "name": "The Mono Measures Rule", "body": "Mono is for numbers with a unit, codes and account numbers, never for a heading or a sentence.", "section": "typography" },
+      { "name": "The Flat Page Rule", "body": "Anything in the page plane (feed rows, cards, panels) has no drop shadow. Only layers that leave the page cast one.", "section": "elevation" }
     ],
     "dos": [
-      "**Do** keep exactly one lime-filled action per screen; make every other action a ghost (1px `border-strong`, carbon fill) or a text action.",
-      "**Do** put risk colour only on chips, tags, the verdict word, icons and the call-switch state; aside panels use `charcoal-surface` with a 1px `border-pale` hairline.",
-      "**Do** set every heading in Tektur (Display 700 / Title 650), including sheet titles and aside panel heads.",
-      "**Do** use JetBrains Mono only for code, data and measurements, always with a unit (ms, đ, /100, giây).",
-      "**Do** open the 15-second brake only from \"Tiếp tục chuyển\": a 460px right sheet on `lg`, a bottom sheet on mobile, never covering the evidence, with the relief cooling for 15s and a big UV-ink mono countdown.",
-      "**Do** label anything not live as such: \"Mô phỏng\" on the 30-minute lock (CRITICAL plus suspicious call only), \"Minh hoạ · hư cấu\" on sample evidence, SIMO as \"định dạng đề xuất, chưa tích hợp\".",
-      "**Do** take every published figure from the live holdout and attach the date.",
-      "**Do** render `/guardian/*` on the light porcelain bench, set before first paint.",
-      "**Do** honour Easy-read (114% root size, AAA ink, 46–48px controls, 1.5px borders) and prefers-reduced-motion (a static, already-lifted relief frame, no reveal stagger, no count-up).",
-      "**Do** use the 3×3 voxel mark with Tektur \"FinShield AI\" as the only brand signature."
+      "Do keep colour for risk only; everything else is ink and paper.",
+      "Do make the primary action the inverse of the canvas and keep one per screen.",
+      "Do give every tap a named response (press, spring, haptic, micro-animation) and keep animations under ~650ms except deliberate sequences (nav page-turn, camera shutter).",
+      "Do write consumer text in plain Vietnamese, short sentences, no em dashes; route detector strings through `src/components/shared/plain-copy.ts`.",
+      "Do keep 48px touch targets below `lg` and wrap labels at 375px instead of shrinking them.",
+      "Do render `/guardian/*` on the light sheet, set before first paint.",
+      "Do honour Dễ đọc (114% root, 1.5px borders, visible nav labels) and `prefers-reduced-motion` (static states, no flips, the camera opens the scanner directly).",
+      "Do label anything not live: \"Mô phỏng\" on the 30-minute lock, \"Bài mẫu\" on seed posts, SIMO as \"định dạng đề xuất, chưa tích hợp\"."
     ],
     "donts": [
-      "**Don't** place a kicker or eyebrow above a heading; the only small mono caption allowed names a reading or sits in the stage HUD.",
-      "**Don't** fill or outline an aside panel in a risk colour, or add a drop shadow to anything in the page plane.",
-      "**Don't** use lime to mean safe; safe is ice.",
-      "**Don't** set headings in bold Be Vietnam Pro or in mono.",
-      "**Don't** show invented telemetry (a \"s/nhịp\" figure, sparklines, made-up percentages) on the Shield Pulse or anywhere else.",
-      "**Don't** use MoMo branding, a glowing-shield hero, a split navy/cobalt hero, glass blur or gradient text.",
-      "**Don't** make action buttons pill-shaped; pills are for chips, answer toggles and the switch track.",
-      "**Don't** auto-open the brake when a verdict arrives, or let it cover the evidence."
+      "Don't reintroduce lime, violet \"UV\" tints, Tektur or any decorative accent colour.",
+      "Don't add drop shadows to anything in the page plane, or glass blur and gradient text for decoration.",
+      "Don't make primary action buttons pill-shaped.",
+      "Don't auto-open the brake when a verdict arrives, or let it cover the evidence.",
+      "Don't use MoMo branding or claim integrations that do not exist.",
+      "Don't invent telemetry or figures; published numbers come only from the dated live holdout."
     ]
   }
 }

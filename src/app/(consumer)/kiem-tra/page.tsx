@@ -39,6 +39,7 @@ import { useActivePolicies } from '@/components/shield/useActivePolicies';
 import { RealtimePolicyBanner } from '@/components/consumer/RealtimePolicyBanner';
 import { ShieldPulseHero } from '@/components/consumer/ShieldPulseHero';
 import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
+import { prefersReducedMotion } from '@/components/shared/motion';
 import { recordInterest } from '@/components/community/device-profile';
 import { buildCommunityDraft } from '@/components/community/draft-from-verdict';
 import { COMPOSER_PREFILL_KEY } from '@/components/community/community-copy';
@@ -88,22 +89,6 @@ function recordLocalCheck(entry: LocalCheckRecord) {
 function preloadResultUi() {
   void Promise.all([loadVerdictHero(), loadStreamCard(), loadForensics(), loadCoolingOff(), loadGuardian(), loadReportOps()]);
 }
-
-/* Bốn tầng soi — số đo lấy từ đánh giá đã công bố (Trang minh bạch /trust · holdout 27/11). */
-const LAYERS = [
-  { tag: '1', name: 'Kiểm tra nhanh', body: 'Đọc mã QR, đường link và những câu dọa dẫm, thúc giục quen thuộc. Giao dịch bình thường xong ngay ở bước này.', measure: 'dưới 1 giây · miễn phí' },
-  { tag: '2', name: 'So với vụ lừa đã biết', body: 'So tài khoản nhận tiền và trang web với các báo cáo lừa đảo của cộng đồng.', measure: 'số tài khoản được giữ kín' },
-  { tag: '3', name: 'AI đọc ảnh và tin nhắn', body: 'Chỉ dùng khi cần: đọc ảnh đoạn chat, ảnh bill và giải thích bằng tiếng Việt dễ hiểu.', measure: 'khoảng 11đ mỗi lần' },
-  { tag: '4', name: 'Quy tắc của chuyên gia', body: 'Chuyên viên chống lừa đảo duyệt quy tắc chặn mới; quy tắc có hiệu lực ngay cho mọi người.', measure: 'có người duyệt' },
-] as const;
-
-const HOLDOUT = [
-  { value: '6/6', label: 'Ca rất nguy hiểm phát hiện đúng', lime: true },
-  { value: '0/17', label: 'Lần báo nhầm giao dịch an toàn' },
-  { value: '15/20', label: 'Ca nguy hiểm phát hiện đúng mức' },
-  { value: '4/4', label: 'Lần bị cài câu đánh lừa AI vẫn bắt đúng' },
-  { value: '~11đ', label: 'Chi phí AI mỗi lần kiểm tra' },
-] as const;
 
 function ConsumerShieldCheckInner() {
   const pathname = usePathname() || '/kiem-tra';
@@ -179,7 +164,7 @@ function ConsumerShieldCheckInner() {
 
   useEffect(() => {
     if (analysis.status === 'running' || analysis.status === 'done') {
-      resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      resultRef.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
     }
   }, [analysis.status]);
 
@@ -209,17 +194,9 @@ function ConsumerShieldCheckInner() {
     }
   };
 
-  /** Cuộn tới một khối hành động trong cột phải và đặt focus vào nút đầu tiên của nó. */
-  const focusSection = (id: string) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    window.setTimeout(() => el.querySelector<HTMLElement>('button, a[href], input')?.focus({ preventScroll: true }), 450);
-  };
-
   const continueSafely = () => {
     startOver();
-    requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' })));
+    requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })));
   };
 
   // Phanh nhận thức 15s (ADR-007 §3): không tự mở khi verdict về; chỉ bật khi người dùng bấm "Tiếp tục chuyển".
@@ -364,118 +341,28 @@ function ConsumerShieldCheckInner() {
       {!isActiveStage ? (
         <>
           {/* Màn chờ: bàn nhập + bàn soi mẫu */}
-          <section className="grid grid-cols-1 items-stretch gap-6 pb-10 pt-4 lg:grid-cols-12 lg:gap-10 lg:pt-8">
-            <div className="lg:col-span-5">
-              <h1 className="fs-display text-[clamp(42px,5.6vw,84px)] text-[var(--fs-ink-strong)]">
-                Chỗ bị sửa sẽ <span className="text-[var(--fs-brand-ink)]">tự nổi lên.</span>
+          <section className="mx-auto grid max-w-[720px] grid-cols-1 gap-6 pb-10 pt-4 lg:pt-8">
+            <div>
+              <h1 className="fs-display fs-rise text-[clamp(34px,5vw,60px)] text-[var(--fs-ink-strong)]">
+                Kiểm tra trước <span className="text-[var(--fs-ink-muted)]">khi chuyển tiền.</span>
               </h1>
-              <p className="mt-5 max-w-[52ch] text-[clamp(17px,1.35vw,20px)] leading-relaxed text-[var(--fs-ink-muted)]">
-                Trước khi chuyển tiền, hãy dán tin nhắn, đường link hoặc ảnh (bill, đoạn chat, mã QR) vào đây. FinShield chỉ
-                ra chỗ đáng ngờ — cột càng cao càng nguy hiểm.
+              <p className="fs-rise mt-4 max-w-[46ch] text-[clamp(17px,1.35vw,20px)] leading-relaxed text-[var(--fs-ink-muted)]" style={{ animationDelay: '60ms' }}>
+                Dán tin nhắn, link hoặc ảnh. FinShield chỉ ra chỗ đáng ngờ.
               </p>
-              <div className="mt-7">{composer(false)}</div>
-              <p className="mt-4 text-[15px] text-[var(--fs-ink-muted)]">
-                Vì sao nên kiểm tra trước khi chuyển?{' '}
-                <Link href="/story" className="font-semibold text-[var(--fs-brand-ink)] underline underline-offset-4">
-                  Đọc câu chuyện 80 giây →
-                </Link>
-              </p>
-            </div>
-            <div className="relative h-[400px] sm:h-[440px] lg:col-span-7 lg:h-[min(680px,calc(100dvh-140px))] lg:self-start">
-              <ReliefStage
-                loop
-                labelTop={64}
-                className="absolute inset-0"
-                ariaLabel="Ảnh minh hoạ: bill mẫu 8,5 triệu (không có thật), chỗ số tiền bị sửa nổi lên thành cột"
-              />
-              <div className="pointer-events-none absolute inset-x-5 top-5 flex items-start justify-between gap-3 whitespace-nowrap">
-                <span className="fs-measure">
-                  <span className="sm:hidden">Ví dụ</span>
-                  <span className="hidden sm:inline">Ví dụ · bill 8,5 triệu</span>
-                </span>
-                <span className="fs-measure rounded-md border border-[var(--fs-warn-border)] px-2.5 py-1 text-[var(--fs-warn-ink)]">
-                  <span className="sm:hidden">Ảnh minh hoạ</span>
-                  <span className="hidden sm:inline">Ảnh minh hoạ · không có thật</span>
-                </span>
-              </div>
-              <div className="absolute bottom-12 left-5 right-5 sm:right-auto">
+              <div className="fs-rise mt-7" style={{ animationDelay: '120ms' }}>{composer(false)}</div>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
                 <ShieldPulseHero isRunning={false} riskLevel={null} isOnSuspiciousCall={form.isOnSuspiciousCall} compact />
-              </div>
-              <div className="fs-ruler pointer-events-none" aria-hidden="true">
-                <span>Kiểm tra nhanh</span>
-                <span className="hidden sm:inline">Vụ lừa đã biết</span>
-                <span>AI đọc ảnh</span>
-                <span>Quy tắc chặn</span>
+                <p className="text-[15px] text-[var(--fs-ink-muted)]">
+                  <Link href="/story" className="font-semibold text-[var(--fs-ink-strong)] underline underline-offset-4">
+                    Vì sao nên kiểm tra?
+                  </Link>
+                </p>
               </div>
             </div>
           </section>
 
           <QuickSampleStrip onSelectPreset={(p) => void runPreset(p)} disabled={isRunning || loadingPreset} />
 
-          <section aria-labelledby="layers-h" className="pt-20">
-            <h2 id="layers-h" className="fs-display max-w-[24ch] text-[clamp(30px,3.4vw,50px)] text-[var(--fs-ink-strong)]">
-              Kiểm tra qua 4 bước, bước nào cũng nói rõ lý do.
-            </h2>
-            <ol className="relative mt-10 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0">
-              <span className="absolute left-0 right-0 top-[11px] hidden h-px bg-[var(--fs-border-strong)] lg:block" aria-hidden="true" />
-              {LAYERS.map((l) => (
-                <li key={l.tag} className="relative lg:pr-6">
-                  <span className="fs-num relative z-[1] grid h-[23px] w-[23px] place-items-center rounded-md bg-[var(--fs-brand)] text-[11px] font-bold text-[var(--fs-on-brand)]">
-                    {l.tag}
-                  </span>
-                  <h3 className="fs-heading mt-4 text-[21px] text-[var(--fs-ink-strong)]">{l.name}</h3>
-                  <p className="mt-2 max-w-[32ch] text-[15px] leading-relaxed text-[var(--fs-ink-muted)]">{l.body}</p>
-                  <p className="fs-num mt-3 text-[14px] font-semibold text-[var(--fs-uv-ink)]">{l.measure}</p>
-                </li>
-              ))}
-            </ol>
-          </section>
-
-          <section
-            aria-labelledby="proof-h"
-            className="mt-16 grid gap-8 border-y border-[var(--fs-border-strong)] py-8 lg:grid-cols-[1.1fr_2fr]"
-          >
-            <div>
-              <h2 id="proof-h" className="fs-heading text-[clamp(21px,1.9vw,27px)] text-[var(--fs-ink-strong)]">
-                Kết quả thử nghiệm trên 43 tình huống mới.
-              </h2>
-              <p className="mt-2 text-[14px] text-[var(--fs-ink-muted)]">
-                Thử ngày 27/11/2026 trên các tình huống chưa từng dùng để tinh chỉnh.{' '}
-                <Link href="/trust" className="underline underline-offset-4">Xem Trang minh bạch</Link>
-              </p>
-            </div>
-            <dl className="grid grid-cols-2 gap-y-5 sm:grid-cols-5">
-              {HOLDOUT.map((m) => (
-                <div key={m.label} className="flex flex-col-reverse border-l border-[var(--fs-border-pale)] px-4">
-                  <dt className="mt-1.5 text-[14px] text-[var(--fs-ink-muted)]">{m.label}</dt>
-                  <dd
-                    className={`fs-num text-[clamp(26px,2.4vw,36px)] font-bold leading-tight ${
-                      'lime' in m ? 'text-[var(--fs-brand-ink)]' : 'text-[var(--fs-ink-strong)]'
-                    }`}
-                  >
-                    {m.value}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </section>
-
-          <section
-            aria-label="Con người trong vòng quyết định"
-            className="mt-16 grid overflow-hidden rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-border-pale)] [gap:1px] md:grid-cols-3"
-          >
-            {[
-              { title: 'Phanh 15 giây', body: 'Chỉ bật khi bạn bấm “Tiếp tục chuyển”: 15 giây để bình tĩnh, bằng chứng vẫn hiện ngay bên cạnh.', href: '/story#gia-dinh', cta: 'Xem câu chuyện' },
-              { title: 'Nhờ người thân xem giúp', body: 'Gửi một đường link; người thân thấy đúng bằng chứng và khuyên bạn dừng hoặc xác nhận đã gọi.', href: '/story#gia-dinh', cta: 'Xem cách hoạt động' },
-              { title: 'Chuyên gia duyệt quy tắc', body: 'AI hỗ trợ điều tra các tài khoản đáng ngờ; con người quyết định quy tắc chặn mới.', href: '/ops', cta: 'Xem trang chuyên viên' },
-            ].map((h) => (
-              <Link key={h.title} href={h.href} className="zen-focus grid gap-2.5 bg-[var(--fs-canvas)] p-6 hover:bg-[var(--fs-surface)]">
-                <b className="fs-heading text-[20px] text-[var(--fs-ink-strong)]">{h.title}</b>
-                <span className="text-[15px] leading-relaxed text-[var(--fs-ink-muted)]">{h.body}</span>
-                <span className="text-[15px] font-semibold text-[var(--fs-brand-ink)]">{h.cta} →</span>
-              </Link>
-            ))}
-          </section>
         </>
       ) : (
         <div ref={resultRef} className="scroll-mt-20">
@@ -498,8 +385,20 @@ function ConsumerShieldCheckInner() {
 
           {!verdict ? (
             <div className="grid grid-cols-1 gap-6 pt-6 lg:grid-cols-12">
-              <div className="relative min-h-[320px] lg:col-span-7 lg:min-h-[460px]">
-                <ReliefStage scanning className="absolute inset-0" ariaLabel="Đang kiểm tra qua 4 bước" />
+              <div
+                role="img"
+                aria-label="Đang kiểm tra qua 4 bước"
+                className="relative min-h-[320px] overflow-hidden rounded-[var(--fs-radius-card)] border border-[var(--fs-border-subtle)] p-6 lg:col-span-7 lg:min-h-[460px]"
+              >
+                {/* Tia quét đen trắng thay cho bàn soi voxel (redesign 30/11). */}
+                <div className="grid gap-3" aria-hidden="true">
+                  {[92, 78, 85, 60, 88, 70, 95, 52].map((w, i) => (
+                    <span key={i} className="fs-skeleton h-3 rounded-full" style={{ width: `${w}%`, animationDelay: `${i * 90}ms` }} />
+                  ))}
+                </div>
+                <span aria-hidden="true" className="animate-zen-scan pointer-events-none absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-transparent via-[var(--fs-ink-strong)]/15 to-transparent" />
+                <span aria-hidden="true" className="animate-zen-scan pointer-events-none absolute inset-x-0 top-14 h-px bg-[var(--fs-ink-strong)] opacity-70 shadow-[0_0_18px_var(--fs-ink-strong)]" />
+                <p className="fs-measure absolute bottom-5 left-6">Đang soi qua 4 bước…</p>
               </div>
               <div className="space-y-4 lg:col-span-5">
                 {streamStatus && (
@@ -515,7 +414,7 @@ function ConsumerShieldCheckInner() {
               </div>
             </div>
           ) : (
-            <div className="pt-6">
+            <div className="fs-stagger pt-6">
               {(requestChannel === 'CHARITY_CHECK' || verdict.signals.some(signal => signal.id.startsWith('charity-'))) && (
                 <CharityResult signals={verdict.signals} />
               )}
@@ -626,20 +525,12 @@ function ConsumerShieldCheckInner() {
                     setCoolingOff((c) => (c ? { ...c, open: false, outcome: 'stopped' } : c));
                     recordConsumerDecision('STOPPED');
                   }}
-                  onAskGuardian={
-                    verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD ? () => focusSection('fs-guardian') : undefined
-                  }
-                  onReportOps={
-                    verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD ? () => focusSection('fs-report-ops') : undefined
-                  }
                 />
               )}
 
-              <section aria-label="Kiểm tra nội dung khác" className="mt-14 grid gap-6 border-t border-[var(--fs-border-pale)] pt-8 lg:grid-cols-12">
-                <div className="lg:col-span-5">{composer(true)}</div>
-                <div className="lg:col-span-7">
-                  <QuickSampleStrip onSelectPreset={(p) => void runPreset(p)} disabled={isRunning || loadingPreset} compact />
-                </div>
+              <section aria-label="Kiểm tra nội dung khác" className="mx-auto mt-14 max-w-[720px] border-t border-[var(--fs-border-pale)] pt-8">
+                <h2 className="mb-4 text-[1.1875rem] font-bold text-[var(--fs-ink-strong)]">Kiểm tra nội dung khác</h2>
+                {composer(true)}
               </section>
             </div>
           )}

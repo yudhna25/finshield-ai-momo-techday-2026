@@ -27,13 +27,13 @@ export const STORY_CHAPTERS: readonly StoryChapter[] = [
     id: 'van-de',
     number: '01',
     kicker: 'Chương 1 · Vấn đề cốt lõi',
-    title: 'Sinh trắc học chặn kẻ trộm mật khẩu — nhưng không ngăn được nạn nhân tự chuyển tiền khi bị thao túng.',
+    title: 'Sinh trắc học chặn kẻ trộm mật khẩu, nhưng không ngăn được nạn nhân tự chuyển tiền khi bị thao túng.',
     readSeconds: 15,
     summary:
       'Xác thực sinh trắc học theo Quyết định 2345/QĐ-NHNN giúp giảm mạnh chiếm đoạt tài khoản, nhưng kẻ gian đã chuyển sang tấn công tâm lý: giữ máy điện thoại, tạo hoảng loạn và cô lập để chính nạn nhân tự quét mặt xác nhận giao dịch.',
     points: [
       'Cảnh báo tài khoản nghi vấn là tuyến phòng thủ cần thiết, nhưng vẫn còn khoảng trống lớn ở tầng nội dung: ảnh biên lai bị chỉnh sửa, đoạn chat giả danh, mã QR cài APK hay cuộc gọi đang diễn ra.',
-      'Phần lớn nạn nhân chỉ kể với người thân sau khi tiền đã rời ví, còn hơn một nửa vụ việc không được trình báo — khiến đội phòng chống gian lận bị chậm nhịp trước chiến dịch mới.',
+      'Phần lớn nạn nhân chỉ kể với người thân sau khi tiền đã rời ví, còn hơn một nửa vụ việc không được trình báo, khiến đội phòng chống gian lận bị chậm nhịp trước chiến dịch mới.',
     ],
     metrics: [
       {
@@ -43,7 +43,7 @@ export const STORY_CHAPTERS: readonly StoryChapter[] = [
       },
       {
         value: '~89%',
-        label: 'Nạn nhân có chia sẻ với người thân, bạn bè — nhưng thường sau khi đã mất tiền',
+        label: 'Nạn nhân có chia sẻ với người thân, bạn bè, nhưng thường sau khi đã mất tiền',
         source: 'Báo cáo NCA 2024',
       },
       {
@@ -98,7 +98,7 @@ export const STORY_CHAPTERS: readonly StoryChapter[] = [
     title: 'Đưa người thân từ "hậu kiểm hối tiếc" lên "tiền kiểm hai chìa khoá" trước khi tiền rời ví.',
     readSeconds: 16,
     summary:
-      'Khi nạn nhân đang hoảng loạn trên cuộc gọi lạ, một dòng cảnh báo nhỏ rất dễ bị bỏ qua. FinShield AI thiết kế các lớp phanh lấy con người làm trung tâm — đặc biệt thân thiện với người lớn tuổi.',
+      'Khi nạn nhân đang hoảng loạn trên cuộc gọi lạ, một dòng cảnh báo nhỏ rất dễ bị bỏ qua. FinShield AI thiết kế các lớp phanh lấy con người làm trung tâm, đặc biệt thân thiện với người lớn tuổi.',
     points: [
       'Phanh nhận thức 15 giây: chỉ kích hoạt đúng lúc người dùng bấm "Tiếp tục chuyển" trên giao dịch rủi ro, đưa 2 câu hỏi tỉnh táo phá vỡ áp lực gấp gáp.',
       'Khoá an toàn 30 phút (mô phỏng): khi cảnh báo CRITICAL xảy ra giữa cuộc gọi lạ, một chạm tạo khoảng nghỉ 30 phút kèm hướng dẫn cúp máy và gọi người thân/ngân hàng.',
@@ -127,7 +127,7 @@ export const STORY_CHAPTERS: readonly StoryChapter[] = [
     id: 'ops-agentic',
     number: '04',
     kicker: 'Chương 4 · Vòng lặp Agentic Ops',
-    title: '3 AI Agent điều tra cụm tài khoản mule trong vài giây — Con người giữ quyền ký duyệt duy nhất.',
+    title: '3 AI Agent điều tra cụm tài khoản mule trong vài giây, Con người giữ quyền ký duyệt duy nhất.',
     readSeconds: 16,
     summary:
       'Mỗi cảnh báo từ người dùng được che sạch PII và băm số tài khoản bằng HMAC-SHA256. Đội Fraud Ops nhìn thấy ngay bức tranh cụm chiến dịch và phát hành luật phòng vệ ngược về toàn mạng lưới.',
@@ -162,7 +162,7 @@ export const STORY_CHAPTERS: readonly StoryChapter[] = [
     title: 'Đo trên tập holdout độc lập, công khai giới hạn và sẵn sàng tích hợp qua một REST Call.',
     readSeconds: 15,
     summary:
-      'Mọi con số hiệu năng được đo trên 43 tình huống holdout tổng hợp tách biệt (chưa từng dùng để tinh chỉnh), chạy mô hình DeepSeek-V4.1-Flash thật ngày 27/11/2026 — cùng cam kết minh bạch đầy đủ tại Trust Center.',
+      'Mọi con số hiệu năng được đo trên 43 tình huống holdout tổng hợp tách biệt (chưa từng dùng để tinh chỉnh), chạy mô hình DeepSeek-V4.1-Flash thật ngày 27/11/2026, cùng cam kết minh bạch đầy đủ tại Trust Center.',
     points: [
       'Đo tác động hướng hành vi: theo dõi trực tiếp Tỉ lệ dừng lại sau cảnh báo (Stop Rate) trên cổng Ops để đánh giá hiệu quả bảo vệ người dùng.',
       'Chi phí vận hành thực tế: ~11 đồng/ca trung bình trên tập holdout, 0 đồng với giao dịch sạch hoặc ca bị chặn ngay tại tầng luật xác định.',

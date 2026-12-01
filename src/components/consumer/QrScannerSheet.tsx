@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { Camera, ImagePlus, LoaderCircle, QrCode, RefreshCw, X } from 'lucide-react';
 import { useDialogA11y } from '@/components/ops/useDialogA11y';
+import { haptic } from '@/components/shared/motion';
 import {
   MANUAL_CHECK_PATH,
   QR_FRAME_MAX_DIMENSION,
@@ -68,6 +69,9 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
   const [uploadBusy, setUploadBusy] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [retryNonce, setRetryNonce] = useState(0);
+  /** Bắt được mã: khung khoá vào mã + rung + loé sáng trước khi chuyển trang. */
+  const [locked, setLocked] = useState(false);
+  const lockedRef = useRef(false);
 
   const setVideoNode = useCallback((video: HTMLVideoElement | null) => {
     videoRef.current = video;
@@ -244,8 +248,11 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
         ctx.drawImage(video, 0, 0, fit.width, fit.height);
         const frame = ctx.getImageData(0, 0, fit.width, fit.height);
         const decoded = compressor.decodeQrFromPixels(frame.data, fit.width, fit.height);
-        if (decoded) {
-          navigateWithPayload(decoded);
+        if (decoded && !lockedRef.current) {
+          lockedRef.current = true;
+          setLocked(true);
+          haptic([24, 40, 24]);
+          window.setTimeout(() => navigateWithPayload(decoded), 480);
         }
       } finally {
         inFlight = false;
@@ -379,22 +386,26 @@ export function QrScannerSheet({ open, onClose, returnFocusRef }: QrScannerSheet
               aria-label="Khung hình máy ảnh đang quét mã QR"
             />
 
-            {/* Khung ngắm 4 góc cố định, không nhấp nháy gây rối mắt */}
+            {/* Khung ngắm: "thở" + tia quét khi đang tìm; bắt được mã thì co lại khoá vào mã và loé sáng. */}
             <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-8" aria-hidden="true">
-              <div className="relative h-full w-full max-h-[240px] max-w-[240px]">
-                <span className="absolute left-0 top-0 h-7 w-7 rounded-tl-md border-l-[3px] border-t-[3px] border-[var(--fs-brand)]" />
-                <span className="absolute right-0 top-0 h-7 w-7 rounded-tr-md border-r-[3px] border-t-[3px] border-[var(--fs-brand)]" />
-                <span className="absolute bottom-0 left-0 h-7 w-7 rounded-bl-md border-b-[3px] border-l-[3px] border-[var(--fs-brand)]" />
-                <span className="absolute bottom-0 right-0 h-7 w-7 rounded-br-md border-b-[3px] border-r-[3px] border-[var(--fs-brand)]" />
+              <div
+                className={`relative h-full w-full max-h-[240px] max-w-[240px] transition-transform duration-300 ${locked ? 'scale-[0.82]' : 'animate-[fs-breathe_2.4s_ease-in-out_infinite]'}`}
+              >
+                {['left-0 top-0 rounded-tl-md border-l-[3px] border-t-[3px]', 'right-0 top-0 rounded-tr-md border-r-[3px] border-t-[3px]', 'bottom-0 left-0 rounded-bl-md border-b-[3px] border-l-[3px]', 'bottom-0 right-0 rounded-br-md border-b-[3px] border-r-[3px]'].map((pos) => (
+                  <span key={pos} className={`absolute h-7 w-7 ${pos} ${locked ? 'border-[#4ade80]' : 'border-white'} transition-colors`} />
+                ))}
+                {!locked && <span className="animate-zen-scan absolute inset-x-2 top-0 h-0.5 rounded-full bg-white/80 shadow-[0_0_14px_rgba(255,255,255,0.9)]" />}
               </div>
             </div>
+            {locked && <div className="pointer-events-none absolute inset-0 animate-[fs-flash_480ms_ease-out_both] bg-white" aria-hidden="true" />}
+            {locked && <p role="status" className="sr-only">Đã đọc được mã QR</p>}
 
             {status.kind === 'starting' && (
               <div
                 className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[var(--fs-carbon)]/80 px-4 text-center text-base font-medium text-[var(--fs-ink-inverse)]"
                 aria-live="polite"
               >
-                <LoaderCircle className="h-6 w-6 animate-spin text-[var(--fs-brand)]" aria-hidden="true" />
+                <LoaderCircle className="h-6 w-6 animate-spin text-white" aria-hidden="true" />
                 <span>Đang mở máy ảnh…</span>
               </div>
             )}

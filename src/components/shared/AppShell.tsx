@@ -1,26 +1,38 @@
 'use client';
 
-import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
+import React, { Suspense, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Moon, Sun } from 'lucide-react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Menu, Sparkles } from 'lucide-react';
 import { BottomNav } from './BottomNav';
-import { JudgeTourPopover } from './JudgeTourPopover';
-import { ModeSwitch } from './ModeSwitch';
+import { BrandLogo } from './BrandLogo';
+import { haptic, prefersReducedMotion } from './motion';
+import { NavPanel } from './NavPanel';
 import { SideRail } from './SideRail';
+import { SpecialistFx } from './SpecialistFx';
+import { Toaster } from './Toaster';
 import { modeForPath, shellHiddenFor } from './nav-config';
-import { useFinShieldTheme } from './ThemeProvider';
 
 const QrScannerSheet = dynamic(
   () => import('@/components/consumer/QrScannerSheet').then((m) => m.QrScannerSheet),
   { ssr: false },
 );
 
+/** Sự kiện mở Trợ lý AI từ thanh trên; trang có trợ lý gọi `preventDefault()` để báo đã nhận. */
+export const ASSISTANT_OPEN_EVENT = 'finshield:assistant-open';
+
+export interface LogoState {
+  /** 0..1 — độ kéo để làm mới. */
+  pull: number;
+  loading: boolean;
+}
+
 interface AppShellContextValue {
   openQrScanner: (trigger?: React.SyntheticEvent | HTMLElement | null) => void;
   closeQrScanner: () => void;
   qrScannerOpen: boolean;
+  setLogoState: (state: LogoState) => void;
 }
 
 const AppShellContext = createContext<AppShellContextValue | null>(null);
@@ -32,46 +44,32 @@ export function useAppShell(): AppShellContextValue {
       openQrScanner: () => {},
       closeQrScanner: () => {},
       qrScannerOpen: false,
+      setLogoState: () => {},
     };
   }
   return ctx;
 }
 
-/** Ô voxel 3×3: dấu hiệu nhận diện FinShield (DESIGN.md). */
-const VOXEL_LIT = new Set([1, 3, 4, 7]);
-
-function ShellBrandMark() {
-  return (
-    <span className="inline-flex select-none items-center gap-2">
-      <span className="grid h-[22px] w-[22px] shrink-0 grid-cols-3 grid-rows-3 gap-[2px]" aria-hidden="true">
-        {Array.from({ length: 9 }, (_, i) => (
-          <span
-            key={i}
-            className={`rounded-[1px] ${
-              VOXEL_LIT.has(i) ? 'bg-[var(--fs-brand)]' : 'bg-[var(--fs-border-strong)]'
-            }`}
-          />
-        ))}
-      </span>
-      <span className="font-display text-[17px] font-bold tracking-[-0.015em] text-[var(--fs-ink-strong)]">
-        FinShield
-      </span>
-    </span>
-  );
-}
+const DRAWER_MS = 480;
 
 /**
- * Khung ứng dụng 2 chế độ (ADR-010):
- * - Thanh trên: dấu FinShield + chuyển chế độ Người dùng ↔ Chuyên viên + Dễ đọc + Hướng dẫn + Sáng/Tối.
- * - Di động (< lg): thanh đáy 5 tab cố định với nút Quét QR nổi giữa.
- * - Máy tính (≥ lg): cột điều hướng trái 5 mục; nội dung chính nằm bên phải.
- * - `/guardian/*`: ẩn hoàn toàn khung app, giữ nền sáng tương phản cao cho người thân.
+ * Khung ứng dụng 2 chế độ (redesign 30/11, docs/design/REDESIGN_STEP1_2_SPEC.md — kiểu Threads):
+ * - Điện thoại (< lg): thanh trên ☰ · logo · Trợ lý AI (ẩn khi cuộn xuống); ☰ mở ngăn kéo — cả app trượt phải,
+ *   thu nhỏ, bo góc; thanh đáy 5 tab liền mép.
+ * - Máy tính (≥ lg): thanh bên trái cố định cùng nội dung ngăn kéo.
+ * - `/guardian/*`: ẩn hoàn toàn khung app.
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { theme, config, toggleTheme, easyRead, toggleEasyRead, livePolicyCount } = useFinShieldTheme();
+  const router = useRouter();
   const [qrScannerOpen, setQrScannerOpen] = useState(false);
   const lastQrTriggerRef = useRef<HTMLElement | null>(null);
+  const [logo, setLogo] = useState<LogoState>({ pull: 0, loading: false });
+  const [phase, setPhase] = useState<'closed' | 'locked' | 'open'>('closed');
+  const [barHidden, setBarHidden] = useState(false);
+  const scrollYRef = useRef(0);
+  const closeTimer = useRef<number | undefined>(undefined);
+  const drawerRef = useRef<HTMLDivElement>(null);
 
   const openQrScanner = useCallback((trigger?: React.SyntheticEvent | HTMLElement | null) => {
     const fromArg =
@@ -93,82 +91,163 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     setQrScannerOpen(true);
   }, []);
   const closeQrScanner = useCallback(() => setQrScannerOpen(false), []);
+  const setLogoState = useCallback((state: LogoState) => setLogo(state), []);
 
   const shellValue = useMemo<AppShellContextValue>(
-    () => ({ openQrScanner, closeQrScanner, qrScannerOpen }),
-    [openQrScanner, closeQrScanner, qrScannerOpen],
+    () => ({ openQrScanner, closeQrScanner, qrScannerOpen, setLogoState }),
+    [openQrScanner, closeQrScanner, qrScannerOpen, setLogoState],
   );
+
+  // Ngăn kéo: khoá vị trí cuộn (app thành lớp cố định) rồi mới biến đổi; đóng xong trả lại đúng chỗ cuộn.
+  const openDrawer = useCallback(() => {
+    window.clearTimeout(closeTimer.current);
+    scrollYRef.current = window.scrollY;
+    haptic(8);
+    setPhase('locked');
+    // Hẹn giờ ngắn thay cho rAF: lớp cố định đã được vẽ trước khi bắt đầu biến đổi (rAF không chạy khi tab ở nền).
+    window.setTimeout(() => setPhase('open'), 32);
+  }, []);
+  const closeDrawer = useCallback(() => {
+    setPhase((current) => (current === 'closed' ? current : 'locked'));
+    window.clearTimeout(closeTimer.current);
+    closeTimer.current = window.setTimeout(() => setPhase('closed'), DRAWER_MS);
+  }, []);
+
+  // Trả lại chỗ cuộn trước khi trình duyệt vẽ, không thì trang nháy lên đầu 1 khung hình rồi mới nhảy về (01/12).
+  const wasLockedRef = useRef(false);
+  useLayoutEffect(() => {
+    if (phase === 'closed' && wasLockedRef.current) window.scrollTo(0, scrollYRef.current);
+    wasLockedRef.current = phase !== 'closed';
+  }, [phase]);
+
+  useEffect(() => {
+    if (phase !== 'open') return;
+    drawerRef.current?.querySelector<HTMLElement>('a, button')?.focus({ preventScroll: true });
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeDrawer(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [phase, closeDrawer]);
+
+  // Đổi trang: hiện lại thanh trên; nội dung hiện lên (Chuyên viên: mở từ trên xuống như được quét).
+  // Chạy bằng Web Animations, không gắn key, để layout /ops (OpsWorkspace) không bị dựng lại.
+  const pageRef = useRef<HTMLDivElement>(null);
+  const firstPaintRef = useRef(true);
+  useEffect(() => {
+    setBarHidden(false);
+    // Lần tải đầu không chạy: nội dung chính phải hiện ngay (đo 01/12: hiệu ứng này đẩy LCP /story lên 2,1s).
+    if (firstPaintRef.current) { firstPaintRef.current = false; return; }
+    const el = pageRef.current;
+    if (!el || prefersReducedMotion() || typeof el.animate !== 'function') return;
+    const ops = pathname?.startsWith('/ops');
+    // Chỉ opacity/transform (chạy trên GPU); bỏ blur vì nặng trên máy yếu.
+    const anim = el.animate(
+      ops
+        ? [{ clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)' }]
+        : [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+      { duration: ops ? 720 : 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+    );
+    return () => anim.cancel();
+  }, [pathname]);
+
+  // Thanh trên ẩn khi cuộn xuống, hiện khi cuộn lên (như Threads).
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 6) return;
+      setBarHidden(y > last && y > 64);
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => () => window.clearTimeout(closeTimer.current), []);
+
+  // Tải sẵn khung quét QR khi rảnh: bấm nút Quét QR là khung quét trượt lên ngay, không chờ tải.
+  useEffect(() => {
+    const t = window.setTimeout(() => { void import('@/components/consumer/QrScannerSheet'); }, 2500);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  const openAssistant = () => {
+    haptic(10);
+    const handled = !window.dispatchEvent(new CustomEvent(ASSISTANT_OPEN_EVENT, { cancelable: true }));
+    if (!handled) router.push('/?tro-ly=1');
+  };
 
   if (shellHiddenFor(pathname)) {
     return <AppShellContext.Provider value={shellValue}>{children}</AppShellContext.Provider>;
   }
 
   const mode = modeForPath(pathname);
+  const locked = phase !== 'closed';
+  const iconBtn =
+    'pressable zen-focus flex h-12 w-12 items-center justify-center rounded-full text-[var(--fs-ink-strong)] hover:bg-[var(--fs-neutral-soft)]';
 
   return (
     <AppShellContext.Provider value={shellValue}>
-      <header className="sticky top-0 z-40 border-b border-[var(--fs-border-pale)] bg-[var(--fs-surface)]">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-2 px-3 py-1.5 sm:px-5 md:min-h-[64px] md:flex-nowrap md:gap-3 md:py-1.5 lg:gap-4 lg:px-6 lg:py-0">
-          <div className="flex w-full items-center justify-between gap-2 md:w-auto md:justify-start md:gap-4">
-            <Link
-              href={mode === 'specialist' ? '/ops' : '/'}
-              className="zen-focus inline-flex min-h-[48px] shrink-0 items-center rounded-lg"
-              aria-label="FinShield AI — về trang chủ"
-            >
-              <ShellBrandMark />
-            </Link>
-            <ModeSwitch mode={mode} />
-          </div>
-
-          <div className="flex w-full items-center justify-between gap-2 border-t border-[var(--fs-border-pale)] pt-1.5 md:ml-auto md:w-auto md:justify-end md:border-t-0 md:pt-0">
-            <button
-              type="button"
-              onClick={toggleEasyRead}
-              aria-pressed={easyRead}
-              aria-label={easyRead ? 'Tắt chế độ Dễ đọc' : 'Bật chế độ Dễ đọc (chữ lớn, tương phản cao)'}
-              className={`pressable zen-focus inline-flex min-h-[48px] items-center gap-1.5 rounded-[var(--fs-radius-control)] border px-3 text-[13.5px] font-semibold lg:min-h-[40px] ${
-                easyRead
-                  ? 'border-[var(--fs-brand)] bg-[var(--fs-brand)] text-[var(--fs-on-brand)]'
-                  : 'border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)]'
-              }`}
-            >
-              <span className="font-mono text-[12px]" aria-hidden="true">Aa</span>
-              <span className="whitespace-nowrap">Dễ đọc</span>
-            </button>
-
-            <JudgeTourPopover />
-
-            {config.allowThemeToggle && (
-              <button
-                type="button"
-                onClick={toggleTheme}
-                aria-label={theme === 'dark' ? 'Chuyển sang nền sáng' : 'Chuyển sang nền tối'}
-                className="pressable zen-focus inline-flex min-h-[48px] min-w-[48px] items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:text-[var(--fs-ink-strong)] lg:min-h-[40px] lg:min-w-[40px]"
-              >
-                {theme === 'dark' ? (
-                  <Sun className="h-[18px] w-[18px]" aria-hidden="true" />
-                ) : (
-                  <Moon className="h-[18px] w-[18px]" aria-hidden="true" />
-                )}
-              </button>
-            )}
-          </div>
-        </div>
-      </header>
-
-      <div className="flex min-h-[calc(100dvh-64px)]">
-        <SideRail
-          mode={mode}
-          pathname={pathname}
-          onOpenQr={openQrScanner}
-          livePolicyCount={livePolicyCount}
-        />
-        <div className="min-w-0 flex-1 pb-[calc(88px+env(safe-area-inset-bottom))] lg:pb-0">
-          {children}
-        </div>
+      {/* Ngăn kéo nằm dưới lớp app; lộ ra khi app trượt sang phải. */}
+      <div
+        ref={drawerRef}
+        id="app-drawer"
+        aria-hidden={phase !== 'open'}
+        inert={phase !== 'open' ? true : undefined}
+        // Đóng xong thì ẩn ngay, không mờ dần: lúc đó app đã hết là lớp cố định nên ngăn kéo sẽ hiện đè lên trang (video 01/12).
+        className={`fixed inset-y-0 left-0 z-0 w-[min(82vw,340px)] overflow-y-auto bg-[var(--fs-canvas-alt)] px-4 pb-[calc(20px+env(safe-area-inset-bottom))] pt-[calc(18px+env(safe-area-inset-top))] lg:hidden ${
+          locked ? 'opacity-100 transition-opacity duration-300' : 'pointer-events-none invisible opacity-0'
+        }`}
+      >
+        <Suspense fallback={null}>
+          <NavPanel variant="drawer" mode={mode} pathname={pathname} onNavigate={closeDrawer} onOpenQr={(e) => { closeDrawer(); openQrScanner(e); }} />
+        </Suspense>
       </div>
 
-      <BottomNav mode={mode} pathname={pathname} onOpenQr={openQrScanner} />
+      <div className="fs-app-stage" data-locked={locked ? 'true' : undefined} data-drawer={phase === 'open' ? 'open' : undefined}>
+        <header
+          className={`fixed inset-x-0 top-0 z-40 border-b border-[var(--fs-border-pale)] bg-[var(--fs-canvas)]/90 backdrop-blur-md transition-transform duration-300 lg:hidden ${
+            barHidden && !locked ? '-translate-y-full' : 'translate-y-0'
+          }`}
+          style={{ paddingTop: 'env(safe-area-inset-top)' }}
+        >
+          <div className="mx-auto grid h-14 max-w-[640px] grid-cols-[48px_1fr_48px] items-center px-2">
+            <button type="button" onClick={phase === 'open' ? closeDrawer : openDrawer} aria-label="Mở menu" aria-expanded={phase === 'open'} aria-controls="app-drawer" className={iconBtn}>
+              <Menu className="h-6 w-6" aria-hidden="true" />
+            </button>
+            <Link href={mode === 'specialist' ? '/ops' : '/'} aria-label="FinShield AI, về trang chủ" className="zen-focus mx-auto inline-flex min-h-[44px] items-center rounded-lg">
+              <BrandLogo className="h-[22px] w-auto" pull={logo.pull} loading={logo.loading} />
+            </Link>
+            <button type="button" onClick={openAssistant} aria-label="Mở Trợ lý AI" className={iconBtn}>
+              <Sparkles className="h-[22px] w-[22px]" aria-hidden="true" />
+            </button>
+          </div>
+        </header>
+
+        <Suspense fallback={null}>
+          <SideRail mode={mode} pathname={pathname} onOpenQr={openQrScanner} />
+        </Suspense>
+
+        <div
+          className="min-h-dvh min-w-0 pb-[calc(76px+env(safe-area-inset-bottom))] [.fs-easy-read_&]:pb-[calc(88px+env(safe-area-inset-bottom))] pt-[calc(56px+env(safe-area-inset-top))] lg:pb-0 lg:pl-[264px] lg:pt-0"
+          style={locked ? { transform: `translateY(-${scrollYRef.current}px)` } : undefined}
+        >
+          <div ref={pageRef}>{children}</div>
+        </div>
+
+        <BottomNav mode={mode} pathname={pathname} onOpenQr={openQrScanner} />
+        {mode === 'specialist' && <SpecialistFx />}
+
+        {locked && (
+          <button
+            type="button"
+            aria-label="Đóng menu"
+            onClick={closeDrawer}
+            className={`absolute inset-0 z-[70] bg-black transition-opacity duration-500 ${phase === 'open' ? 'opacity-40' : 'opacity-0'}`}
+          />
+        )}
+      </div>
+
+      <Toaster />
 
       {qrScannerOpen && (
         <QrScannerSheet

@@ -174,11 +174,11 @@ export default function AssistantPanel({ open, onClose, onDraftToCommunity, retu
       </div>
       <div ref={logRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
         <p className="text-base leading-relaxed text-[var(--fs-ink-muted)]">Mình không chuyển tiền hay gọi ngân hàng thay bạn. Hội thoại chỉ giữ trong phiên đang mở, không lưu ở máy chủ.</p>
-        <div className="flex flex-wrap gap-2">{chips.map((c) => <button key={c.intent} type="button" disabled={busy} className={button} onClick={() => void send(c.intent)}>{c.label}</button>)}</div>
+        <div className="flex flex-wrap gap-2">{chips.map((c, i) => <button key={c.intent} type="button" disabled={busy} className={`${button} fs-rise`} style={{ animationDelay: `${120 + i * 60}ms` }} onClick={() => void send(c.intent)}>{c.label}</button>)}</div>
         <div ref={listRef} role="log" aria-label="Hội thoại với trợ lý" aria-live="polite" aria-relevant="additions" className="space-y-4">
-          {messages.map((message, i) => <div key={i} className="break-words rounded-[var(--fs-radius-card)] border border-[var(--fs-border-subtle)] p-4">
-            <p className="mb-2 text-base font-semibold text-[var(--fs-ink-muted)]">{message.role === 'user' ? 'Bạn' : 'Trợ lý'}</p>
-            <p className="whitespace-pre-wrap text-base leading-relaxed">{message.text}</p>
+          {messages.map((message, i) => <div key={i} className={`fs-rise break-words rounded-[var(--fs-radius-card)] p-4 ${message.role === 'user' ? 'ml-auto max-w-[85%] bg-[var(--fs-ink-strong)] text-[var(--fs-canvas)]' : 'border border-[var(--fs-border-subtle)]'}`}>
+            <p className={`mb-2 text-base font-semibold ${message.role === 'user' ? 'opacity-70' : 'text-[var(--fs-ink-muted)]'}`}>{message.role === 'user' ? 'Bạn' : 'Trợ lý'}</p>
+            <p className="whitespace-pre-wrap text-base leading-relaxed">{message.role === 'assistant' && i === messages.length - 1 ? <TypeReveal text={message.text} /> : message.text}</p>
             {message.response && <ResultCard response={message.response} onDraft={approveDraft} />}
             {message.response?.actions?.map((action) => action.label === 'Mở quét QR'
               ? <button key={action.label} type="button" className={`${button} mt-3`} onClick={() => { onClose(); openQrScanner(returnFocusRef.current); }}>Mở quét QR</button>
@@ -186,7 +186,10 @@ export default function AssistantPanel({ open, onClose, onDraftToCommunity, retu
           </div>)}
         </div>
         {activeIntent === 'RECOVERY' && <RecoveryPlan compact onDraftToCommunity={approveDraft} />}
-        {busy && <p role="status" className="text-base">Đang xem câu hỏi của bạn…</p>}
+        {busy && <p role="status" className="fs-rise inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-border-subtle)] px-4 py-3" aria-label="Trợ lý đang trả lời">
+          {[0, 1, 2].map((d) => <span key={d} aria-hidden="true" className="h-2 w-2 rounded-full bg-[var(--fs-ink-strong)] animate-[fs-dot_1s_ease-in-out_infinite]" style={{ animationDelay: `${d * 150}ms` }} />)}
+          <span className="sr-only">Đang xem câu hỏi của bạn…</span>
+        </p>}
         {error && <p role="alert" className="text-base">{error} <Link href="/tu-ve" onClick={onClose} className={`${button} mt-2`}>Mở Tự vệ</Link></p>}
       </div>
       <form onSubmit={(event) => { event.preventDefault(); void send(); }} className="shrink-0 space-y-3 border-t border-[var(--fs-border-subtle)] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
@@ -200,4 +203,17 @@ export default function AssistantPanel({ open, onClose, onDraftToCommunity, retu
       </form>
     </div>
   </div>, document.body);
+}
+
+/** Hiện câu trả lời dần từng chữ (bỏ qua khi "giảm chuyển động"). */
+function TypeReveal({ text }: { text: string }) {
+  const [n, setN] = React.useState(0);
+  React.useEffect(() => {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setN(text.length); return; }
+    setN(0);
+    const step = Math.max(2, Math.ceil(text.length / 90));
+    const id = window.setInterval(() => setN((v) => { const next = v + step; if (next >= text.length) window.clearInterval(id); return Math.min(text.length, next); }), 16);
+    return () => window.clearInterval(id);
+  }, [text]);
+  return <>{text.slice(0, n)}{n < text.length && <span aria-hidden="true" className="fs-caret" />}</>;
 }

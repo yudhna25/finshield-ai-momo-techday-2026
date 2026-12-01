@@ -110,7 +110,7 @@ export function resolveShieldPulse(input: {
         return {
           phase: 'caution',
           labelVi: 'Cảnh giác cuộc gọi lạ đang diễn ra',
-          sublabelVi: 'Tín hiệu rủi ro cao — dán tin nhắn hoặc ảnh để soi ngay',
+          sublabelVi: 'Tín hiệu rủi ro cao, dán tin nhắn hoặc ảnh để soi ngay',
           durationSec: 1.25,
           ringCount: 2,
           accentVar: 'var(--fs-danger)',

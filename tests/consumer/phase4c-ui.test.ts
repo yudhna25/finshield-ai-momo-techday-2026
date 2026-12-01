@@ -54,7 +54,7 @@ describe('A1 UI: Privacy-preserving community cluster highlight', () => {
     const src = readFileSync(join(process.cwd(), 'src/components/shield/VerdictHeroCard.tsx'), 'utf8');
     expect(src).toContain('getCommunityClusterSignal');
     expect(src).toContain('extractCommunityClusterCount');
-    expect(src).toContain('Trí tuệ cộng đồng');
+    expect(src).toContain('báo cáo ẩn danh của cộng đồng');
   });
 });
 
@@ -165,10 +165,10 @@ describe('A3 UI: Consumer decision reporting & Ops Stop Rate KPI', () => {
     const zero = parseStopRateResponse({ decisions: 0, stopped: 0, proceeded: 0, guardian: 0, stopRate: null });
     expect(zero).toEqual({ decisions: 0, stopped: 0, proceeded: 0, guardian: 0, stopRate: null });
     expect(formatStopRateCard(zero)).toEqual({
-      value: '—',
+      value: '-',
       delta: 'Chưa có lượt chọn',
     });
-    expect(formatStopRateCard(null).value).toBe('—');
+    expect(formatStopRateCard(null).value).toBe('-');
 
     const populated = parseStopRateResponse({
       decisions: 8,
@@ -206,7 +206,8 @@ describe('A3 UI: Consumer decision reporting & Ops Stop Rate KPI', () => {
     expect(consumerSrc).toContain("recordConsumerDecision('PROCEEDED')");
     expect(consumerSrc).toContain("recordConsumerDecision('GUARDIAN_REQUESTED')");
     expect(opsSrc).toContain('/api/ops/stop-rate');
-    expect(opsSrc).toContain('Tỉ lệ dừng lại');
+    expect(opsSrc).toContain('stopRate={stopRateCard}');
+    expect(readFileSync(join(process.cwd(), 'src/components/ops/MetricsTable.tsx'), 'utf8')).toContain('Tỉ lệ dừng lại');
   });
 });
 

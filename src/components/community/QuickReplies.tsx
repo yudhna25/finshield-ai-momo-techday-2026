@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { QuickReplyCode } from '@/shared/types';
 import { addComment, CommunityApiError } from './community-client';
+import { haptic } from '@/components/shared/motion';
+import { toast } from '@/components/shared/Toaster';
 import { QUICK_REPLY_LABEL } from './community-copy';
 
 const QUICK_REPLY_ORDER: QuickReplyCode[] = ['SAME_CALL', 'SAME_MESSAGE', 'ALMOST_LOST', 'LOST_MONEY', 'THANKS'];
@@ -41,6 +43,8 @@ export function QuickReplies({ postId, onSent, onUnavailable, onError, disabled 
     try {
       await addComment(postId, { quickReply: code });
       if (id !== revision.current) return;
+      haptic(12);
+      toast('Đã gửi phản hồi');
       onSent?.(code);
     } catch (err) {
       if (id !== revision.current) return;

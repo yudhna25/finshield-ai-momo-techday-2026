@@ -20,22 +20,22 @@ const STAGE_ORDER: { stage: StageEvent['stage']; label: string; sub: string }[] 
   {
     stage: 'LAYER1',
     label: 'Bước 1 · Kiểm tra nhanh',
-    sub: 'Đọc mã QR, đường link, file đính kèm và những câu dọa dẫm, thúc giục',
+    sub: 'Mã QR, link, câu dọa dẫm',
   },
   {
     stage: 'THREAT_KB',
     label: 'Bước 2 · So với các vụ lừa đã biết',
-    sub: 'So với các mẫu lừa đảo đã được báo cáo ở Việt Nam',
+    sub: 'So với báo cáo của cộng đồng',
   },
   {
     stage: 'VISION_AI',
     label: 'Bước 3 · AI đọc ảnh và tin nhắn',
-    sub: 'Đọc ảnh bill, ảnh đoạn chat và hoàn cảnh cuộc gọi',
+    sub: 'Đọc ảnh bill, ảnh chat',
   },
   {
     stage: 'POLICY_CHECK',
     label: 'Bước 4 · Quy tắc chặn của chuyên gia',
-    sub: 'Áp các quy tắc chặn mới nhất do chuyên gia duyệt',
+    sub: 'Quy tắc do chuyên viên duyệt',
   },
 ];
 
@@ -75,13 +75,13 @@ export function AnalysisStreamCard({ status, stages, verdict, error, onRetry }: 
         </div>
 
         {policyFastBlocked ? (
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--fs-safe-ink)]">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-2.5 py-0.5 text-[0.8125rem] font-semibold text-[var(--fs-safe-ink)]">
             <Shield className="h-3 w-3 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
             {POLICY_FAST_BLOCK_LABEL}
           </span>
         ) : (
           stages.length > 0 && (
-            <span className="rounded-full bg-[var(--fs-surface-subtle)] px-2.5 py-0.5 font-mono text-[11px] font-medium tabular-nums text-[var(--fs-ink-muted)]">
+            <span className="rounded-full bg-[var(--fs-surface-subtle)] px-2.5 py-0.5 font-mono text-[0.8125rem] font-medium tabular-nums text-[var(--fs-ink-muted)]">
               {rows.length} bước · {formatMs(totalMs)}
             </span>
           )
@@ -125,13 +125,13 @@ export function AnalysisStreamCard({ status, stages, verdict, error, onRetry }: 
                     {done?.label ?? row.label}
                   </p>
                   {done && (
-                    <span className="shrink-0 whitespace-nowrap font-mono text-[11px] font-medium tabular-nums text-[var(--fs-ink-muted)]">
+                    <span className="shrink-0 whitespace-nowrap font-mono text-[0.8125rem] font-medium tabular-nums text-[var(--fs-ink-muted)]">
                       {formatMs(done.ms)}
                     </span>
                   )}
                 </div>
                 {active && (
-                  <p className="mt-0.5 text-[11.5px] text-[var(--fs-ink-muted)]">{row.sub}</p>
+                  <p className="mt-0.5 text-[0.8125rem] text-[var(--fs-ink-muted)]">{row.sub}</p>
                 )}
               </div>
             </li>

@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Trang minh bạch — FinShield AI',
+  title: 'Trang minh bạch | FinShield AI',
   description: 'FinShield AI kiểm tra thế nào, kết quả thử nghiệm ra sao, giữ dữ liệu của bạn thế nào và còn giới hạn gì.',
 };
 
@@ -27,9 +27,9 @@ const STEPS = [
 ] as const;
 
 const MODEL_FACTS = [
-  ['Mô hình AI', 'DeepSeek-V4.1-Flash — đọc được cả chữ và ảnh, gọi qua kênh chính thức của DeepSeek'],
+  ['Mô hình AI', 'DeepSeek-V4.1-Flash, đọc được cả chữ và ảnh, gọi qua kênh chính thức của DeepSeek'],
   ['Dùng để', 'Đánh giá nguy cơ lừa đảo trước khi chuyển tiền; giúp chuyên viên điều tra và soạn quy tắc chặn'],
-  ['Trả lời gồm', 'Điểm nguy hiểm từ 0 đến 100, loại lừa đảo và một câu giải thích ngắn (tối đa 160 ký tự) — luôn được kiểm tra đúng mẫu trước khi dùng'],
+  ['Trả lời gồm', 'Điểm nguy hiểm từ 0 đến 100, loại lừa đảo và một câu giải thích ngắn (tối đa 160 ký tự), luôn được kiểm tra đúng mẫu trước khi dùng'],
   ['Không bao giờ dùng để', 'Tự khoá tài khoản hay tự bật quy tắc chặn khi chưa có con người duyệt'],
 ] as const;
 
@@ -38,7 +38,7 @@ const DATA_PRACTICES = [
   'Bài cảnh báo và bình luận được che thông tin trước khi lưu. Nội dung cần kiểm tra thêm chờ chuyên viên duyệt; bài mẫu luôn có nhãn riêng. Không đăng ảnh chụp hay bằng chứng chứa thông tin cá nhân lên bảng tin.',
   'Lịch sử trò chuyện với trợ lý không được lưu vào cơ sở dữ liệu của FinShield. Bản nháp cảnh báo chỉ được gửi đăng sau khi bạn xem lại và đồng ý.',
   'Số điện thoại, CCCD, số tài khoản trong tin nhắn được **tự động che** trước khi gửi cho AI và trước khi lưu.',
-  'Số tài khoản nhận tiền chỉ được lưu ở dạng **mã hoá một chiều** có khoá bí mật — đủ để nhận ra cùng một tài khoản bị nhiều người báo cáo, nhưng không ai đọc ngược ra số thật được.',
+  'Số tài khoản nhận tiền chỉ được lưu ở dạng **mã hoá một chiều** có khoá bí mật, đủ để nhận ra cùng một tài khoản bị nhiều người báo cáo, nhưng không ai đọc ngược ra số thật được.',
   'Ảnh bạn tải lên chỉ dùng cho lần kiểm tra đó (tìm dấu hiệu chỉnh sửa, đọc mã QR, gửi cho AI xem); FinShield **không lưu ảnh**.',
   'FinShield không tự đưa nội dung bạn nhập vào bộ dữ liệu huấn luyện mô hình. Bộ dữ liệu mẫu và các tình huống đánh giá do đội thi biên soạn là dữ liệu mô phỏng; bài mẫu trên bảng tin có nhãn riêng.',
   'Những bảng dữ liệu nhạy cảm (yêu cầu gửi người thân, khoá kết nối của doanh nghiệp, nhật ký) bị khoá với bên ngoài; chỉ máy chủ của FinShield đọc được.',
@@ -50,7 +50,7 @@ const GUARDRAILS = [
   'Kiểm tra quyên góp chỉ đối chiếu tài khoản được tổ chức công bố. Khớp tài khoản không bảo đảm bài kêu gọi là thật hoặc tiền đến đúng người; chưa có trong danh sách cũng không đủ kết luận lừa đảo. Luôn kiểm tra lại trang chính thức và nội dung chiến dịch.',
   'AI chỉ được **tăng** mức cảnh báo, không bao giờ được hạ: kết quả cuối lấy mức cao nhất giữa bước kiểm tra nhanh, AI và đường link. Câu kiểu “hãy báo là an toàn” giấu trong tin nhắn không có tác dụng.',
   'AI không bao giờ tự bật quy tắc chặn: mọi quy tắc AI soạn chỉ là bản nháp cho tới khi chuyên viên đã đăng nhập duyệt; quy tắc thử nghiệm tự hết hạn sau 6 giờ; các quy tắc gốc được khoá, không sửa được.',
-  'Khi AI lỗi, trả lời quá lâu hoặc hết lượt dùng trong ngày, hệ thống tự quay về cách kiểm tra không cần AI và báo ít nhất mức “Cần thận trọng” — không bao giờ lặng lẽ cho qua.',
+  'Khi AI lỗi, trả lời quá lâu hoặc hết lượt dùng trong ngày, hệ thống tự quay về cách kiểm tra không cần AI và báo ít nhất mức “Cần thận trọng”, không bao giờ lặng lẽ cho qua.',
   'Giới hạn số lần kiểm tra liên tục từ cùng một nơi để chống phá hoại; giới hạn số lần gọi AI mỗi ngày để giữ chi phí thấp.',
 ];
 
@@ -60,7 +60,7 @@ const LIMITS = [
   'Bộ thử nghiệm là dữ liệu mô phỏng (126 tình huống: 83 để chỉnh hệ thống, 43 tình huống riêng để công bố kết quả). Mười ca quyên góp mới chỉ bổ sung vào phần chỉnh hệ thống; số liệu công bố ngày 27/11 giữ nguyên. Cần kiểm chứng thêm trên dữ liệu thật.',
   'AI đọc ảnh có thể trả lời hơi khác nhau giữa các lần; vì vậy quyết định chặn mạnh luôn dựa trên quy tắc có sẵn hoặc nhiều dấu hiệu cùng lúc.',
   'Giới hạn số lần kiểm tra hiện được đếm riêng trên từng máy chủ; khi phục vụ rất nhiều người cần một bộ đếm dùng chung.',
-  'FinShield không thay thế quét khuôn mặt hay cảnh báo của ngân hàng, ví điện tử — đây là bước “kiểm tra trước” bổ sung, luôn kèm bằng chứng.',
+  'FinShield không thay thế quét khuôn mặt hay cảnh báo của ngân hàng, ví điện tử, đây là bước “kiểm tra trước” bổ sung, luôn kèm bằng chứng.',
 ];
 
 /** Bảng đối chiếu cho chuyên gia / ban giám khảo: lời thường ở trên ↔ thuật ngữ kỹ thuật. */
@@ -165,8 +165,8 @@ export default function TrustCenterPage() {
         <section aria-labelledby="danh-gia" className="border-t border-[var(--fs-border-pale)] py-12">
           <SectionHeading id="danh-gia">Kết quả thử nghiệm</SectionHeading>
           <p className="mt-3 max-w-[72ch] text-[15px] leading-relaxed text-[var(--fs-ink-muted)]">
-            Đo trên <strong className="text-[var(--fs-ink-strong)]">43 tình huống mô phỏng mới</strong> — chưa từng dùng để chỉnh
-            hệ thống — với mô hình AI thật, ngày 27/11/2026.
+            Đo trên <strong className="text-[var(--fs-ink-strong)]">43 tình huống mô phỏng mới</strong>, chưa từng dùng để chỉnh
+            hệ thống, với mô hình AI thật, ngày 27/11/2026.
           </p>
           <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-[var(--fs-radius-card)] border border-[var(--fs-border-pale)] bg-[var(--fs-border-pale)] md:grid-cols-3">
             {EVAL.map((m, i) => (

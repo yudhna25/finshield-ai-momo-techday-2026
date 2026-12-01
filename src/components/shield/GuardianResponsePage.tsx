@@ -51,7 +51,7 @@ function formatVnd(amount: number) {
 
 /**
  * Trang Người thân Đồng duyệt (`/guardian/[token]`):
- * - Luôn khóa Light AAA tương phản cực cao cho người lớn tuổi.
+ * - Luôn khoá Light AAA tương phản cực cao cho người lớn tuổi.
  * - Tuyệt đối không dùng raw emoji — 100% vector Lucide SVG rõ nét.
  * - Nút hành động chính gắn cố định trên Frosted Glass Dock cuối màn hình.
  */

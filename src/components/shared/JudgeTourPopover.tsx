@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   ArrowUpRight,
@@ -26,7 +27,7 @@ const TOUR_STEPS: TourStep[] = [
     id: 'scan_consumer',
     order: '01',
     title: 'Kiểm tra một tin nhắn, ảnh bill hoặc mã QR',
-    hint: 'Vào tab Kiểm tra, thả ảnh bill / mã QR — hoặc chọn tình huống mẫu (ví dụ “Bill 8,5 triệu”), thử Phanh 15 giây và nhờ người thân.',
+    hint: 'Vào tab Kiểm tra, thả ảnh bill / mã QR, hoặc chọn tình huống mẫu (ví dụ “Bill 8,5 triệu”), thử Phanh 15 giây và nhờ người thân.',
     href: '/kiem-tra',
     ctaLabel: 'Mở tab Kiểm tra',
   },
@@ -59,7 +60,30 @@ const TOUR_STEPS: TourStep[] = [
 export function JudgeTourPopover() {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<React.CSSProperties | null>(null);
   const { completedTourSteps, resetTourProgress } = useFinShieldTheme();
+
+  // Nút nằm trong thanh bên / ngăn kéo (bị cắt, có transform): vẽ hộp ra body, neo theo nút, kẹp trong màn hình.
+  useLayoutEffect(() => {
+    if (!open) { setPos(null); return; }
+    const place = () => {
+      const btn = containerRef.current?.getBoundingClientRect();
+      if (!btn) return;
+      const vw = window.innerWidth, vh = window.innerHeight, m = 12;
+      const width = Math.min(390, vw - m * 2);
+      const left = Math.min(Math.max(btn.left, m), vw - width - m);
+      const below = vh - btn.bottom - m - 10;
+      const above = btn.top - m - 10;
+      setPos(below >= 360 || below >= above
+        ? { left, width, top: btn.bottom + 10, maxHeight: below }
+        : { left, width, bottom: vh - btn.top + 10, maxHeight: above });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -67,7 +91,8 @@ export function JudgeTourPopover() {
       if (e.key === 'Escape') setOpen(false);
     };
     const onClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const t = e.target as Node;
+      if (!containerRef.current?.contains(t) && !popRef.current?.contains(t)) {
         setOpen(false);
       }
     };
@@ -79,7 +104,10 @@ export function JudgeTourPopover() {
     };
   }, [open]);
 
-  const doneCount = TOUR_STEPS.filter((step) => completedTourSteps.includes(step.id)).length;
+  // Nút nằm trong Suspense nên hydrate sau khi ThemeProvider đã đọc tiến độ: hiện 0 như máy chủ tới khi gắn xong, tránh lệch hydration.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const doneCount = mounted ? TOUR_STEPS.filter((step) => completedTourSteps.includes(step.id)).length : 0;
 
   return (
     <div ref={containerRef} className="relative">
@@ -93,20 +121,22 @@ export function JudgeTourPopover() {
       >
         <Compass className="h-4 w-4 text-[var(--fs-brand-ink)]" aria-hidden="true" />
         <span className="whitespace-nowrap">Hướng dẫn</span>
-        <span className="font-mono text-[12px] font-semibold tabular-nums text-[var(--fs-ink-strong)]">
+        <span className="font-mono text-[0.8125rem] font-semibold tabular-nums text-[var(--fs-ink-strong)]">
           {doneCount}/4
         </span>
       </button>
 
-      {open && (
+      {open && pos && createPortal(
         <div
+          ref={popRef}
           role="dialog"
           aria-label="Checklist trải nghiệm 3 phút vòng lặp khép kín"
-          className="animate-zen-pop fixed inset-x-3 top-[118px] z-50 rounded-[20px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-4)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+10px)] sm:w-[390px]"
+          style={pos}
+          className="animate-zen-pop fixed z-[80] overflow-y-auto overscroll-contain rounded-[20px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-4)]"
         >
           <div className="flex items-start justify-between gap-3 border-b border-[var(--fs-border-pale)] pb-3">
             <div>
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[var(--fs-brand-ink)]">
+              <p className="inline-flex items-center gap-1.5 text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-[var(--fs-brand-ink)]">
                 <Compass className="h-3.5 w-3.5 text-[var(--fs-brand)]" aria-hidden="true" />
                 Lộ trình thử nghiệm 3 phút
               </p>
@@ -132,7 +162,7 @@ export function JudgeTourPopover() {
                 style={{ width: `${(doneCount / TOUR_STEPS.length) * 100}%` }}
               />
             </div>
-            <span className="font-mono text-[11px] font-semibold tabular-nums text-[var(--fs-ink-muted)]">
+            <span className="font-mono text-[0.8125rem] font-semibold tabular-nums text-[var(--fs-ink-muted)]">
               {doneCount}/{TOUR_STEPS.length} bước
             </span>
           </div>
@@ -158,18 +188,18 @@ export function JudgeTourPopover() {
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-xs font-semibold text-[var(--fs-ink-strong)]">
-                          <span className="mr-1 font-mono text-[10px] text-[var(--fs-ink-muted)]">{step.order}</span>
+                          <span className="mr-1 font-mono text-[0.8125rem] text-[var(--fs-ink-muted)]">{step.order}</span>
                           {step.title}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-[11.5px] leading-relaxed text-[var(--fs-ink-muted)]">
+                      <p className="mt-0.5 text-[0.8125rem] leading-relaxed text-[var(--fs-ink-muted)]">
                         {step.hint}
                       </p>
                       <div className="mt-1.5">
                         <Link
                           href={step.href}
                           onClick={() => setOpen(false)}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--fs-brand-ink)] hover:underline"
+                          className="inline-flex items-center gap-1 text-[0.8125rem] font-semibold text-[var(--fs-brand-ink)] hover:underline"
                         >
                           {step.ctaLabel}
                           <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
@@ -182,7 +212,7 @@ export function JudgeTourPopover() {
             })}
           </ol>
 
-          <div className="mt-3 flex items-center justify-between border-t border-[var(--fs-border-pale)] pt-2.5 text-[11px] text-[var(--fs-ink-muted)]">
+          <div className="mt-3 flex items-center justify-between border-t border-[var(--fs-border-pale)] pt-2.5 text-[0.8125rem] text-[var(--fs-ink-muted)]">
             <span>Tự động đánh dấu khi bạn thao tác</span>
             {doneCount > 0 && (
               <button
@@ -195,7 +225,8 @@ export function JudgeTourPopover() {
               </button>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

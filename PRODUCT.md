@@ -65,7 +65,7 @@ FinShield AI kiểm tra nội dung **trước khi tiền rời ví**: tin nhắn
 
 ## Community, assistant and recovery (ADR-010)
 
-- Mobile is primary. User mode starts light, specialist mode dark, with a mode switch and the same destinations on desktop.
+- Mobile is primary. Both modes start dark (black canvas, white ink; redesign 30/11/2026), the theme toggle stays, and `/guardian` always starts light. A mode switch keeps the same destinations on desktop.
 - Start without login. A random browser device ID supports one report per case per device, interests and seen posts. Clearing browser storage changes this identity. Phone/OTP and Google login remain future scope.
 - Community warnings are reports, not conclusions of guilt. Mask identifiers before storage; hold uncertain content for review; publish no images. Reports and specialist verification influence ranking alongside interests, age and seen status.
 - The assistant helps check content, compare donation accounts, prepare a warning draft and navigate. Its main job is personalizing post-scam steps: contact the bank, report to authorities, keep evidence, secure accounts and avoid recovery scams. It never transfers money, calls on the user's behalf, guarantees refunds or recommends recovery services. Chat history is not stored server-side.

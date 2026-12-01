@@ -123,7 +123,7 @@ export function buildRiskSummary(
   alert: Pick<ScamAlertRecord, 'riskScore' | 'riskLevel' | 'typology' | 'signals'>,
   options: { senderOnCall?: boolean } = {},
 ): string {
-  const head = `${alert.riskScore}/100 — ${RISK_LEVEL_LABELS_VI[alert.riskLevel]} · ${typologyLabelVi(alert)}`;
+  const head = `${alert.riskScore}/100 · ${RISK_LEVEL_LABELS_VI[alert.riskLevel]} · ${typologyLabelVi(alert)}`;
   const evidence = alert.signals
     .filter((s) => s.severity !== 'SAFE')
     .slice(0, 3)

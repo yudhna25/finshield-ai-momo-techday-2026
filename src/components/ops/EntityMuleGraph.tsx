@@ -69,14 +69,14 @@ export function EntityMuleGraph({ graph }: EntityMuleGraphProps) {
             <h2 className="text-[13.5px] font-semibold tracking-[-0.015em] text-[var(--fs-ink-strong)]">
               Đồ thị Thực thể &amp; Tài khoản Mule (Entity Graph)
             </h2>
-            <p className="text-[11px] text-[var(--fs-ink-muted)]">
+            <p className="text-[0.75rem] text-[var(--fs-ink-muted)]">
               Chạm vào từng nút thực thể để soi lịch sử ngủ đông &amp; liên kết chéo
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap items-center gap-2.5 font-mono text-[10.5px] text-[var(--fs-ink-muted)]">
+          <div className="flex flex-wrap items-center gap-2.5 font-mono text-[0.75rem] text-[var(--fs-ink-muted)]">
             <span className="inline-flex items-center gap-1">
               <span className="h-2 w-2 rounded-full bg-[var(--fs-danger)]" />
               TK Mule
@@ -96,7 +96,7 @@ export function EntityMuleGraph({ graph }: EntityMuleGraphProps) {
               type="button"
               onClick={() => setExpanded((v) => !v)}
               aria-label={expanded ? 'Thu gọn đồ thị' : 'Mở rộng đồ thị'}
-              className="pressable zen-focus inline-flex h-7 items-center gap-1 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-2 text-[11px] font-medium text-[var(--fs-ink-base)] hover:border-[var(--fs-border-subtle)] hover:text-[var(--fs-ink-strong)]"
+              className="pressable zen-focus inline-flex h-7 items-center gap-1 rounded-[var(--fs-radius-control)] border border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)] px-2 text-[0.75rem] font-medium text-[var(--fs-ink-base)] hover:border-[var(--fs-border-subtle)] hover:text-[var(--fs-ink-strong)]"
             >
               {expanded ? (
                 <>
@@ -185,14 +185,14 @@ export function EntityMuleGraph({ graph }: EntityMuleGraphProps) {
               </span>
               <div>
                 <p className="text-[13px] font-semibold text-[var(--fs-ink-strong)]">{selectedNode.label}</p>
-                <p className="text-[11px] text-[var(--fs-ink-muted)]">
+                <p className="text-[0.75rem] text-[var(--fs-ink-muted)]">
                   Loại thực thể: <strong className="font-medium text-[var(--fs-ink-base)]">{NODE_TYPE_LABELS[selectedNode.type]}</strong>
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="rounded-full bg-[var(--fs-danger-soft)] px-2.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums text-[var(--fs-danger-ink)]">
+              <span className="rounded-full bg-[var(--fs-danger-soft)] px-2.5 py-0.5 font-mono text-[0.75rem] font-semibold tabular-nums text-[var(--fs-danger-ink)]">
                 Risk {selectedNode.riskScore}/100
               </span>
               <button
@@ -207,7 +207,7 @@ export function EntityMuleGraph({ graph }: EntityMuleGraphProps) {
           </div>
 
           {selectedNode.meta && Object.keys(selectedNode.meta).length > 0 && (
-            <div className="mt-2.5 flex flex-wrap gap-1.5 font-mono text-[11px]">
+            <div className="mt-2.5 flex flex-wrap gap-1.5 font-mono text-[0.75rem]">
               {Object.entries(selectedNode.meta).map(([k, v]) => (
                 <span
                   key={k}

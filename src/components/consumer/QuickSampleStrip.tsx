@@ -40,11 +40,11 @@ const BAR_TONE: Record<string, string> = {
 
 /** Tên & mô tả mẫu bằng lời thường (dữ liệu gốc trong extra-presets / shared giữ nguyên). */
 const PLAIN_SAMPLE: Record<string, { label: string; subtitle: string }> = {
-  'shipper-4m-vneid': { label: 'Giả shipper / tổng đài: “hủy gói 4 triệu”', subtitle: 'Ép chuyển tiền gấp trong lúc bạn đang nghe máy người lạ' },
-  'quishing-qr': { label: 'Mã QR giả dán đè, dẫn tới app VNeID giả', subtitle: 'Quét mã là bị dẫn đi tải file cài đặt giả mạo dịch vụ công' },
-  'fake-bill-8m5': { label: 'Bill chuyển khoản 8,5 triệu bị chỉnh sửa', subtitle: 'Số tiền trên ảnh bill đã bị sửa bằng Photoshop' },
-  'clean-lunch-250k': { label: 'Chuyển 250.000đ tiền ăn trưa', subtitle: 'Ví dụ một giao dịch bình thường hằng ngày' },
-  'marketplace-cheap-deposit': { label: 'Rao bán điện thoại rẻ bất thường, ép đặt cọc', subtitle: 'Giảm 75%, không cho kiểm hàng, ép nhắn Zalo riêng để chuyển cọc trước' },
+  'shipper-4m-vneid': { label: 'Giả tổng đài đòi “hủy gói 4 triệu”', subtitle: 'Ép chuyển tiền khi đang nghe máy' },
+  'quishing-qr': { label: 'Mã QR dán đè, dẫn tới VNeID giả', subtitle: 'Bắt tải file cài đặt lạ' },
+  'fake-bill-8m5': { label: 'Bill 8,5 triệu bị sửa', subtitle: 'Số tiền trên ảnh đã bị chỉnh' },
+  'clean-lunch-250k': { label: 'Chuyển 250.000đ tiền ăn trưa', subtitle: 'Giao dịch bình thường' },
+  'marketplace-cheap-deposit': { label: 'Bán điện thoại rẻ, ép đặt cọc', subtitle: 'Giảm 75%, không cho xem hàng' },
 };
 
 /** Danh sách tình huống mẫu (dữ liệu giả lập): bấm một dòng để kiểm tra ngay. */
@@ -54,9 +54,9 @@ export function QuickSampleStrip({ onSelectPreset, disabled, compact = false }: 
     <section aria-labelledby="samples-h" className={compact ? '' : 'mt-4'}>
       <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[var(--fs-border-strong)] pb-3">
         <h2 id="samples-h" className="fs-heading text-[clamp(19px,1.7vw,24px)] text-[var(--fs-ink-strong)]">
-          {compact ? 'Hoặc thử một tình huống mẫu' : `Chưa có gì để kiểm tra? Thử ${presets.length} tình huống mẫu`}
+          {compact ? 'Hoặc thử tình huống mẫu' : 'Thử tình huống mẫu'}
         </h2>
-        <span className="text-[13.5px] text-[var(--fs-ink-muted)]">Tình huống lừa đảo hay gặp ở Việt Nam · dữ liệu giả lập</span>
+        <span className="text-[13.5px] text-[var(--fs-ink-muted)]">Dữ liệu giả lập</span>
       </div>
       <ul>
         {presets.map((preset, index) => {

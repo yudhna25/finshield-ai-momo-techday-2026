@@ -335,7 +335,7 @@ function GuardianStatusBlock({
           ? 'Link nhờ người thân đã hết hạn. Tạo link mới nếu bạn vẫn cần tham khảo.'
           : link
             ? `Đang chờ ${link.guardianName} trả lời…`
-            : 'Đa số nạn nhân chỉ kể với người thân khi đã mất tiền. Gửi một đường link để người thân xem bằng chứng giúp bạn.'}
+            : 'Gửi link để người thân xem bằng chứng cùng bạn.'}
       </p>
       <button
         type="button"

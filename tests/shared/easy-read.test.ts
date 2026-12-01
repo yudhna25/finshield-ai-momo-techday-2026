@@ -43,7 +43,8 @@ describe('A6: Easy-Read Accessibility Mode (Dễ đọc)', () => {
 
   it('wires .fs-easy-read toggle across ThemeProvider, AppShell, and globals.css', () => {
     const providerSrc = readFileSync(join(process.cwd(), 'src/components/shared/ThemeProvider.tsx'), 'utf8');
-    const shellSrc = readFileSync(join(process.cwd(), 'src/components/shared/AppShell.tsx'), 'utf8');
+    // Nút Dễ đọc chuyển vào ngăn kéo/thanh bên (NavPanel) từ redesign 30/11.
+    const shellSrc = readFileSync(join(process.cwd(), 'src/components/shared/NavPanel.tsx'), 'utf8');
     const css = readFileSync(join(process.cwd(), 'src/app/globals.css'), 'utf8');
 
     expect(providerSrc).toContain('EASY_READ_CLASS_NAME');

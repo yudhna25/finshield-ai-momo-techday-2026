@@ -1,8 +1,15 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { Bell, ExternalLink, Flag, Loader2, RefreshCw, Search } from 'lucide-react';
 import type { ReviewList } from '@/app/api/ops/community/_lib/handlers';
-import type { CommunityPost, RejectReason } from '@/shared/types';
+import { toast } from '@/components/shared/Toaster';
+import { FLAG_REASON_LABEL, SEVERITY_LABEL, SEVERITY_TONE } from '@/components/community/community-copy';
+import type { CommunityPost, FlagReason, PostComment, PostSeverity, RejectReason } from '@/shared/types';
+
+type Action = 'APPROVE' | 'VERIFY' | 'REJECT' | 'HIDE' | 'DISMISS' | 'RESTORE';
+type Target = 'post' | 'comment';
 
 const REASONS: Record<RejectReason, string> = {
   NO_EVIDENCE: 'Thiếu bằng chứng', PERSONAL_DATA: 'Lộ thông tin cá nhân',
@@ -16,7 +23,62 @@ const STATUS = {
   PENDING_REVIEW: 'Chờ duyệt', UNVERIFIED: 'Chưa xác minh', VERIFIED: 'Đã xác minh',
   VISIBLE: 'Đang công khai', REJECTED: 'Đã từ chối', HIDDEN: 'Đã ẩn',
 };
-const control = 'zen-focus pressable inline-flex min-h-12 items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-4 text-base font-semibold hover:bg-[var(--fs-surface-elevated)] disabled:opacity-50';
+const AI_FLAG_LABEL: Record<string, string> = {
+  REAL_NAME: 'Còn tên thật hoặc địa chỉ', FULL_PHONE: 'Còn số điện thoại', INSULT: 'Xúc phạm',
+  ACCUSATION_NO_EVIDENCE: 'Tố cáo thiếu bằng chứng', OFF_TOPIC: 'Lạc đề',
+  AI_UNAVAILABLE: 'AI chưa kiểm được', HAS_IMAGES: 'Có ảnh cần xem',
+};
+
+const TABS = [
+  { key: 'cho-duyet', label: 'Chờ duyệt', hint: 'Bài AI gắn cờ, bài có ảnh, hoặc bài tự tạm ẩn vì đủ 5 báo cáo. Chỉ người đăng thấy cho tới khi bạn duyệt.', match: (p: CommunityPost) => p.status === 'PENDING_REVIEW' },
+  { key: 'bi-bao-cao', label: 'Bị báo cáo', hint: 'Bài bị người dùng báo cáo vi phạm, nhiều báo cáo xếp trước. Màu: 1–2 vàng · 3–4 cam · từ 5 đỏ (bài tự tạm ẩn).', match: (p: CommunityPost) => (p.flagCount ?? 0) > 0 },
+  { key: 'dang-hien', label: 'Đang hiển thị', hint: 'Mọi bài đang có trên bảng tin (chưa xác minh và đã xác minh).', match: (p: CommunityPost) => p.status === 'UNVERIFIED' || p.status === 'VERIFIED' },
+  { key: 'chua-xac-minh', label: 'Chưa xác minh', hint: 'Đang hiển thị nhưng chưa được chuyên viên kiểm chứng. Chọn Xác minh khi đã đối chiếu bằng chứng.', match: (p: CommunityPost) => p.status === 'UNVERIFIED' },
+  { key: 'da-xac-minh', label: 'Đã xác minh', hint: 'Bài có dấu ✓ trên bảng tin.', match: (p: CommunityPost) => p.status === 'VERIFIED' },
+  { key: 'da-an', label: 'Đã ẩn', hint: 'Bài đã ẩn hoặc bị từ chối. Có thể hiện lại nếu quyết định trước đó chưa đúng.', match: (p: CommunityPost) => p.status === 'HIDDEN' || p.status === 'REJECTED' },
+] as const;
+type TabKey = (typeof TABS)[number]['key'] | 'binh-luan';
+
+const ACTION_DONE: Record<Target, Partial<Record<Action, string>>> = {
+  post: {
+    APPROVE: 'Đã duyệt. Bài lên bảng tin với nhãn Chưa xác minh',
+    VERIFY: 'Đã xác minh. Bài hiện dấu ✓ trên bảng tin',
+    HIDE: 'Đã ẩn bài khỏi bảng tin',
+    REJECT: 'Đã từ chối bài',
+    DISMISS: 'Đã bỏ qua báo cáo, bài giữ nguyên',
+    RESTORE: 'Đã hiện lại bài trên bảng tin',
+  },
+  comment: { APPROVE: 'Đã duyệt bình luận', HIDE: 'Đã ẩn bình luận', REJECT: 'Đã từ chối bình luận' },
+};
+
+// Mỗi thao tác một màu; rê chuột thì tô đặc để biết chắc đang trỏ vào nút nào.
+const BTN = 'zen-focus pressable inline-flex min-h-11 items-center justify-center gap-1.5 rounded-[var(--fs-radius-control)] border-2 px-4 text-[0.9375rem] font-semibold transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-40';
+const TONE = {
+  safe: 'border-[var(--fs-safe)] text-[var(--fs-safe-ink)] hover:bg-[var(--fs-safe)] hover:text-[var(--fs-canvas)] enabled:active:bg-[var(--fs-safe-hover)]',
+  safeSolid: 'border-[var(--fs-safe)] bg-[var(--fs-safe)] text-[var(--fs-canvas)] hover:bg-[var(--fs-safe-hover)] hover:border-[var(--fs-safe-hover)]',
+  warn: 'border-[var(--fs-warn-solid)] text-[var(--fs-warn-ink)] hover:bg-[var(--fs-warn-solid)] hover:text-black',
+  danger: 'border-[var(--fs-danger)] text-[var(--fs-danger-ink)] hover:bg-[var(--fs-danger)] hover:text-[var(--fs-canvas)]',
+  neutral: 'border-[var(--fs-border-strong)] text-[var(--fs-ink-strong)] hover:bg-[var(--fs-ink-strong)] hover:text-[var(--fs-canvas)]',
+};
+
+/** 1–2 vàng nhạt · 3–4 cam · từ 5 đỏ. */
+function flagTone(count: number) {
+  if (count >= 5) return 'bg-[var(--fs-danger)] text-[var(--fs-canvas)] border-[var(--fs-danger)]';
+  if (count >= 3) return 'bg-[var(--fs-warn-solid)] text-black border-[var(--fs-warn-solid)]';
+  return 'bg-[var(--fs-warn-soft)] text-[var(--fs-warn-ink)] border-[var(--fs-warn-border)]';
+}
+function flagEdge(count: number) {
+  if (count >= 5) return 'border-l-[var(--fs-danger)]';
+  if (count >= 3) return 'border-l-[var(--fs-warn-solid)]';
+  if (count >= 1) return 'border-l-[var(--fs-warn-border)]';
+  return 'border-l-transparent';
+}
+
+function readTab(): TabKey {
+  if (typeof window === 'undefined') return 'cho-duyet';
+  const tab = new URLSearchParams(window.location.search).get('tab');
+  return (TABS.some((t) => t.key === tab) || tab === 'binh-luan' ? tab : 'cho-duyet') as TabKey;
+}
 
 export function ReviewQueue() {
   const [data, setData] = useState<ReviewList | null>(null);
@@ -25,65 +87,80 @@ export function ReviewQueue() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState('');
   const [reasons, setReasons] = useState<Record<string, RejectReason | ''>>({});
+  const [tab, setTab] = useState<TabKey>('cho-duyet');
+  const [severity, setSeverity] = useState<PostSeverity | 'ALL'>('ALL');
+  const [query, setQuery] = useState('');
+  const [fresh, setFresh] = useState<Set<string>>(new Set());
+  const [incoming, setIncoming] = useState(0);
+  const known = useRef<Map<string, number> | null>(null);
   const actionAbort = useRef<AbortController | null>(null);
-  const [lookupId, setLookupId] = useState('');
-  const [found, setFound] = useState<CommunityPost | null>(null);
-  const [lookupMessage, setLookupMessage] = useState('');
 
-  const load = useCallback(async (signal?: AbortSignal) => {
-    setLoading(true);
-    setError(null);
+  useEffect(() => { setTab(readTab()); }, []);
+  const chooseTab = (key: TabKey) => {
+    setTab(key);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', key);
+    window.history.replaceState(null, '', url);
+  };
+
+  const load = useCallback(async (signal?: AbortSignal, quiet = false) => {
+    if (!quiet) { setLoading(true); setError(null); }
     try {
       const response = await fetch('/api/ops/community', { cache: 'no-store', signal });
       if (response.status === 401) { window.location.reload(); return; }
-      const result = await response.json();
+      const result = await response.json() as ReviewList & { message?: string };
       if (!response.ok) throw new Error(result.message ?? 'Chưa tải được hàng đợi. Vui lòng thử lại.');
-      if (!signal?.aborted) setData(result);
+      if (signal?.aborted) return;
+      // So với lần tải trước: bài mới gửi và bài vừa bị báo cáo thêm.
+      const previous = known.current;
+      if (previous) {
+        const added = result.posts.filter((p) => !previous.has(p.id));
+        const newlyFlagged = result.posts.filter((p) => previous.has(p.id) && (p.flagCount ?? 0) > (previous.get(p.id) ?? 0));
+        if (added.length) {
+          toast(`Có ${added.length} bài mới vừa được gửi`);
+          setIncoming((n) => n + added.length);
+          setFresh((cur) => new Set([...cur, ...added.map((p) => p.id)]));
+        }
+        if (newlyFlagged.length) toast(`${newlyFlagged.length} bài vừa bị báo cáo thêm`);
+      }
+      known.current = new Map(result.posts.map((p) => [p.id, p.flagCount ?? 0]));
+      setData(result);
     } catch (err) {
-      if (!signal?.aborted) setError(err instanceof Error ? err.message : 'Mất kết nối. Vui lòng tải lại.');
+      if (!signal?.aborted && !quiet) setError(err instanceof Error ? err.message : 'Mất kết nối. Vui lòng tải lại.');
     } finally {
-      if (!signal?.aborted) setLoading(false);
+      if (!signal?.aborted && !quiet) setLoading(false);
     }
   }, []);
-
-  const lookup = async (id: string, signal?: AbortSignal) => {
-    setLookupMessage('Đang tìm bài…');
-    try {
-      const response = await fetch(`/api/ops/community?postId=${encodeURIComponent(id)}`, { cache: 'no-store', signal });
-      if (response.status === 401) { window.location.reload(); return; }
-      const result = await response.json();
-      if (signal?.aborted) return;
-      setFound(response.ok ? result.post : null);
-      setLookupMessage(response.ok ? '' : result.message ?? 'Chưa tìm được bài. Vui lòng thử lại.');
-    } catch {
-      if (!signal?.aborted) { setFound(null); setLookupMessage('Mất kết nối. Vui lòng thử lại.'); }
-    }
-  };
 
   useEffect(() => {
     const controller = new AbortController();
     void load(controller.signal);
-    return () => { controller.abort(); actionAbort.current?.abort(); };
+    // ponytail: hỏi lại 20 giây/lần khi tab đang mở; đổi sang Realtime nếu cần tức thì.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load(controller.signal, true);
+    }, 20_000);
+    return () => { controller.abort(); actionAbort.current?.abort(); window.clearInterval(timer); };
   }, [load]);
 
-  const act = async (id: string, target: 'post' | 'comment', action: 'APPROVE' | 'VERIFY' | 'REJECT' | 'HIDE') => {
+  const act = async (id: string, target: Target, action: Action, label: string) => {
     const key = `${target}-${id}`;
     const controller = new AbortController();
     actionAbort.current = controller;
-    setBusy(key);
+    setBusy(`${key}-${action}`);
     setError(null);
-    setNotice('');
     try {
       const response = await fetch(`/api/ops/community/${encodeURIComponent(id)}`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: controller.signal,
-        body: JSON.stringify({ target, action, ...(reasons[key] ? { reason: reasons[key] } : {}) }),
+        body: JSON.stringify({ target, action, ...(action === 'REJECT' && reasons[key] ? { reason: reasons[key] } : {}) }),
       });
       if (response.status === 401) { window.location.reload(); return; }
       const result = await response.json();
       if (!response.ok) throw new Error(result.message ?? 'Chưa hoàn tất thao tác. Hãy tải lại để kiểm tra.');
-      setNotice('Đã lưu quyết định và ghi nhật ký kiểm toán.');
-      await load(controller.signal);
-      if (target === 'post' && found?.id === id) await lookup(id, controller.signal);
+      const done = ACTION_DONE[target][action] ?? 'Đã lưu quyết định';
+      toast(done);
+      setNotice(`${done}: “${label.slice(0, 60)}”. Đã ghi nhật ký kiểm toán.`);
+      setFresh((cur) => { const next = new Set(cur); next.delete(id); return next; });
+      await load(controller.signal, true);
     } catch (err) {
       if (!controller.signal.aborted) setError(err instanceof Error ? err.message : 'Mất kết nối. Hãy tải lại để kiểm tra.');
     } finally {
@@ -91,92 +168,207 @@ export function ReviewQueue() {
     }
   };
 
-  const controls = (id: string, target: 'post' | 'comment', pending: boolean, verified = false) => {
-    const key = `${target}-${id}`;
+  const counts = useMemo(() => Object.fromEntries(TABS.map((t) => [t.key, data?.posts.filter(t.match).length ?? 0])), [data]);
+  const visiblePosts = useMemo(() => {
+    const current = TABS.find((t) => t.key === tab);
+    if (!data || !current) return [];
+    const q = query.trim().toLowerCase();
+    const list = data.posts.filter(current.match)
+      .filter((p) => severity === 'ALL' || (p.severity ?? 'WARNING') === severity)
+      .filter((p) => !q || `${p.title} ${p.body} ${p.id}`.toLowerCase().includes(q));
+    return tab === 'bi-bao-cao' ? [...list].sort((a, b) => (b.flagCount ?? 0) - (a.flagCount ?? 0)) : list;
+  }, [data, tab, severity, query]);
+  const pendingComments = data?.comments.filter((c) => c.status === 'PENDING_REVIEW').length ?? 0;
+
+  const button = (id: string, target: Target, action: Action, text: string, tone: keyof typeof TONE, label: string, disabled = false) => {
+    const working = busy === `${target}-${id}-${action}`;
     return (
-      <fieldset disabled={busy !== null || loading} className="mt-5 grid gap-3 border-t border-[var(--fs-border-pale)] pt-4">
-        <legend className="sr-only">Quyết định cho {target === 'post' ? 'bài đăng' : 'bình luận'} {id}</legend>
-        <div className="flex flex-wrap gap-2">
-          {pending && <button type="button" className={control} onClick={() => void act(id, target, 'APPROVE')}>Duyệt</button>}
-          {target === 'post' && !verified && <button type="button" className={control} onClick={() => void act(id, target, 'VERIFY')}>Xác minh</button>}
-          <button type="button" className={control} onClick={() => void act(id, target, 'HIDE')}>Ẩn</button>
-        </div>
-        <div className="flex flex-wrap items-end gap-2">
-          <label htmlFor={`reason-${key}`} className="grid min-w-0 flex-1 gap-2 text-base">
-            Lý do từ chối
-            <select id={`reason-${key}`} value={reasons[key] ?? ''}
-              onChange={(event) => setReasons((prev) => ({ ...prev, [key]: event.target.value as RejectReason | '' }))}
-              className="zen-focus min-h-12 w-full rounded-[var(--fs-radius-input)] border border-[var(--fs-border-strong)] bg-[var(--fs-surface-subtle)] px-3 text-base">
-              <option value="">Chọn lý do…</option>
-              {Object.entries(REASONS).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </label>
-          <button type="button" className={control} disabled={!reasons[key]} onClick={() => void act(id, target, 'REJECT')}>Từ chối</button>
-        </div>
-        {busy === key && <p role="status" className="text-base text-[var(--fs-ink-muted)]">Đang lưu quyết định…</p>}
-      </fieldset>
+      <button type="button" className={`${BTN} ${TONE[tone]}`} disabled={disabled || busy !== null}
+        onClick={() => void act(id, target, action, label)}>
+        {working && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+        {working ? 'Đang lưu…' : text}
+      </button>
     );
   };
 
-  const postCard = (post: CommunityPost, burst?: ReviewList['bursts'][number]) => (
-    <article key={post.id} className="zen-card min-w-0 break-words p-5">
-      <div className="mb-3 flex flex-wrap gap-2 text-sm font-semibold">
-        <span className="rounded-md bg-[var(--fs-surface-elevated)] px-2 py-1">{STATUS[post.status]}</span>
-        {post.isSeed && <span className="rounded-md border border-[var(--fs-warn-border)] px-2 py-1 text-[var(--fs-warn-ink)]">Bài mẫu</span>}
+  const rejectControl = (id: string, target: Target, label: string) => {
+    const key = `${target}-${id}`;
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <label htmlFor={`reason-${key}`} className="sr-only">Lý do từ chối</label>
+        <select id={`reason-${key}`} value={reasons[key] ?? ''}
+          onChange={(event) => setReasons((prev) => ({ ...prev, [key]: event.target.value as RejectReason | '' }))}
+          className="zen-focus min-h-11 rounded-[var(--fs-radius-input)] border-2 border-[var(--fs-border-strong)] bg-[var(--fs-surface-subtle)] px-3 text-[0.9375rem] hover:border-[var(--fs-ink-strong)]">
+          <option value="">Lý do từ chối…</option>
+          {Object.entries(REASONS).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+        </select>
+        {button(id, target, 'REJECT', 'Từ chối', 'danger', label, !reasons[key])}
       </div>
-      <h3 className="fs-heading text-xl">{post.title}</h3>
-      <p className="mt-3 whitespace-pre-wrap leading-relaxed">{post.body}</p>
-      <p className="mt-3 text-[var(--fs-ink-muted)]"><span className="fs-num">{post.reportCount}</span> báo cáo · {new Date(post.createdAt).toLocaleString('vi-VN')}</p>
-      {post.aiFlags.length > 0 && <p className="mt-3 text-[var(--fs-ink-muted)]">Cờ kiểm duyệt: {post.aiFlags.join(', ')}</p>}
-      {burst && <p className="mt-3"><span className="inline-block rounded-md bg-[var(--fs-warn-soft)] px-3 py-2 text-[var(--fs-warn-ink)]">Báo cáo bất thường: {burst.reports} lượt từ {burst.distinctIps} IP trong 2 giờ. Cần kiểm tra thêm.</span></p>}
-      {post.status !== 'HIDDEN' && post.status !== 'REJECTED' && controls(post.id, 'post', post.status === 'PENDING_REVIEW', post.status === 'VERIFIED')}
-    </article>
+    );
+  };
+
+  const postActions = (post: CommunityPost) => {
+    const flagged = (post.flagCount ?? 0) > 0;
+    const s = post.status;
+    return (
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--fs-border-pale)] pt-4">
+        {s === 'PENDING_REVIEW' && button(post.id, 'post', 'APPROVE', 'Duyệt', 'safe', post.title)}
+        {(s === 'PENDING_REVIEW' || s === 'UNVERIFIED') && button(post.id, 'post', 'VERIFY', 'Xác minh ✓', 'safeSolid', post.title)}
+        {flagged && (s === 'UNVERIFIED' || s === 'VERIFIED') && button(post.id, 'post', 'DISMISS', 'Bỏ qua báo cáo', 'neutral', post.title)}
+        {(s === 'PENDING_REVIEW' || s === 'UNVERIFIED' || s === 'VERIFIED') && button(post.id, 'post', 'HIDE', 'Ẩn', 'warn', post.title)}
+        {(s === 'PENDING_REVIEW' || s === 'UNVERIFIED' || s === 'VERIFIED') && rejectControl(post.id, 'post', post.title)}
+        {(s === 'HIDDEN' || s === 'REJECTED') && button(post.id, 'post', 'RESTORE', 'Hiện lại', 'safe', post.title)}
+      </div>
+    );
+  };
+
+  const postCard = (post: CommunityPost) => {
+    const flagCount = post.flagCount ?? 0;
+    const sev = post.severity ?? 'WARNING';
+    const burst = data?.bursts.find((item) => item.postId === post.id);
+    const flagReasons = data?.flagReasons[post.id] ?? {};
+    const isPublic = post.status === 'UNVERIFIED' || post.status === 'VERIFIED';
+    return (
+      <article key={post.id} className={`zen-card min-w-0 break-words border-l-4 p-5 ${flagEdge(flagCount)}`}>
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm font-semibold">
+          {fresh.has(post.id) && <span className="rounded-md bg-[var(--fs-ink-strong)] px-2 py-1 text-[var(--fs-canvas)]">Mới</span>}
+          <span className="rounded-md bg-[var(--fs-surface-elevated)] px-2 py-1">{STATUS[post.status]}</span>
+          <span className={`rounded-md border px-2 py-1 ${SEVERITY_TONE[sev]}`}>{SEVERITY_LABEL[sev]}</span>
+          {flagCount > 0 && (
+            <span className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 ${flagTone(flagCount)}`}>
+              <Flag className="h-3.5 w-3.5" aria-hidden="true" /> {flagCount} báo cáo
+            </span>
+          )}
+          {post.isSeed && <span className="rounded-md border border-[var(--fs-border-subtle)] px-2 py-1 text-[var(--fs-ink-muted)]">Bài mẫu</span>}
+          <span className="ml-auto font-normal text-[var(--fs-ink-muted)]">
+            {post.isSeed ? 'FinShield' : `Ẩn danh #${post.authorDeviceHash.slice(0, 4).toUpperCase()}`} · {new Date(post.createdAt).toLocaleString('vi-VN')}
+          </span>
+        </div>
+        <h3 className="fs-heading text-xl">{post.title}</h3>
+        <p className="mt-2 whitespace-pre-wrap leading-relaxed">{post.body}</p>
+        {(post.imageCount ?? 0) > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {Array.from({ length: post.imageCount ?? 0 }, (_, i) => (
+              <a key={i} href={`/api/community/posts/${post.id}/images/${i}`} target="_blank" rel="noopener noreferrer"
+                className="zen-focus block h-32 w-32 overflow-hidden rounded-[var(--fs-radius-card-sm)] border-2 border-[var(--fs-border-subtle)] hover:border-[var(--fs-ink-strong)]">
+                <img src={`/api/community/posts/${post.id}/images/${i}`} alt={`Ảnh ${i + 1}`} loading="lazy" className="h-full w-full object-cover" />
+              </a>
+            ))}
+          </div>
+        )}
+        <p className="mt-3 text-[var(--fs-ink-muted)]">
+          <span className="fs-num">{post.reportCount}</span> đồng tình · <span className="fs-num">{post.commentCount}</span> bình luận
+          {isPublic && <> · <Link href={`/bai/${post.id}`} target="_blank" className="zen-focus inline-flex items-center gap-1 underline underline-offset-4 hover:text-[var(--fs-ink-strong)]">Xem trên bảng tin <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" /></Link></>}
+        </p>
+        {post.aiFlags.length > 0 && (
+          <p className="mt-2 text-[var(--fs-ink-muted)]">AI gắn cờ: {post.aiFlags.map((f) => AI_FLAG_LABEL[f] ?? f).join(' · ')}</p>
+        )}
+        {flagCount > 0 && Object.keys(flagReasons).length > 0 && (
+          <p className="mt-2">
+            Lý do báo cáo: {(Object.entries(flagReasons) as [FlagReason, number][])
+              .sort((a, b) => b[1] - a[1]).map(([reason, n]) => `${FLAG_REASON_LABEL[reason]} (${n})`).join(' · ')}
+          </p>
+        )}
+        {burst && <p className="mt-3"><span className="inline-block rounded-md bg-[var(--fs-warn-soft)] px-3 py-2 text-[var(--fs-warn-ink)]">Đồng tình bất thường: {burst.reports} lượt từ {burst.distinctIps} IP trong 2 giờ. Cần kiểm tra thêm.</span></p>}
+        {postActions(post)}
+      </article>
+    );
+  };
+
+  const commentCard = (comment: PostComment) => {
+    const label = comment.body ?? (comment.quickReply ? QUICK_REPLIES[comment.quickReply] : 'Bình luận');
+    return (
+      <article key={comment.id} className="zen-card min-w-0 break-words p-5">
+        <span className="inline-block rounded-md bg-[var(--fs-surface-elevated)] px-2 py-1 text-sm font-semibold">{STATUS[comment.status]}</span>
+        <p className="mt-3 whitespace-pre-wrap leading-relaxed">{label}</p>
+        <p className="mt-2 text-[var(--fs-ink-muted)]">
+          <Link href={`/bai/${comment.postId}`} target="_blank" className="zen-focus underline underline-offset-4 hover:text-[var(--fs-ink-strong)]">Mở bài gốc</Link>
+        </p>
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--fs-border-pale)] pt-4">
+          {comment.status === 'PENDING_REVIEW' && button(comment.id, 'comment', 'APPROVE', 'Duyệt', 'safe', label)}
+          {button(comment.id, 'comment', 'HIDE', 'Ẩn', 'warn', label)}
+          {rejectControl(comment.id, 'comment', label)}
+        </div>
+      </article>
+    );
+  };
+
+  const tabButton = (key: TabKey, label: string, count: number, urgent = false) => (
+    <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => chooseTab(key)}
+      className={`zen-focus pressable inline-flex min-h-11 items-center gap-2 whitespace-nowrap rounded-full border-2 px-4 text-[0.9375rem] font-semibold transition-colors ${
+        tab === key
+          ? 'border-[var(--fs-ink-strong)] bg-[var(--fs-ink-strong)] text-[var(--fs-canvas)]'
+          : 'border-[var(--fs-border-subtle)] text-[var(--fs-ink-base)] hover:border-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)]'
+      }`}>
+      {label}
+      <span className={`fs-num min-w-6 rounded-full px-1.5 text-center text-[0.8125rem] ${
+        urgent && count > 0 ? (key === 'bi-bao-cao' ? 'bg-[var(--fs-danger)] text-[var(--fs-canvas)]' : 'bg-[var(--fs-warn-solid)] text-black')
+          : tab === key ? 'bg-[var(--fs-canvas)] text-[var(--fs-ink-strong)]' : 'bg-[var(--fs-surface-elevated)]'
+      }`}>{count}</span>
+    </button>
   );
 
+  const currentTab = TABS.find((t) => t.key === tab);
+
   return (
-    <div className="mx-auto max-w-4xl space-y-8 text-base">
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <p className="max-w-[60ch] text-[var(--fs-ink-muted)]">Kiểm tra bài và bình luận trước khi công khai. Duyệt bài giữ nhãn Chưa xác minh; chỉ chọn Xác minh khi đã kiểm chứng.</p>
-        <button type="button" disabled={loading || busy !== null} onClick={() => void load()}
-          className="zen-focus pressable min-h-12 rounded-[var(--fs-radius-control)] bg-[var(--fs-brand)] px-5 font-semibold text-[var(--fs-on-brand)] hover:bg-[var(--fs-brand-hover)] disabled:opacity-50">Tải lại hàng đợi</button>
+    <div className="mx-auto max-w-4xl space-y-5 text-base">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-[62ch] text-[var(--fs-ink-muted)]">Duyệt bài và bình luận của cộng đồng. Hàng đợi tự kiểm tra bài mới mỗi 20 giây.</p>
+        <button type="button" disabled={loading || busy !== null} onClick={() => { setIncoming(0); void load(); }}
+          className={`${BTN} ${TONE.neutral}`}>
+          <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" /> Tải lại
+        </button>
       </div>
-      {error && <p role="alert" className="zen-card p-4">{error}</p>}
-      <p role="status" aria-live="polite" className="text-[var(--fs-ink-muted)]">{loading ? 'Đang tải hàng đợi…' : notice}</p>
-      <section aria-labelledby="review-lookup" className="space-y-4">
-        <h2 id="review-lookup" className="fs-heading text-2xl">Tìm lại bài đã xử lý</h2>
-        <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
-          event.preventDefault();
-          // Accept a pasted /bai/<id> link as well as a bare ID.
-          const id = lookupId.trim().match(/\/bai\/([^/?#]+)/)?.[1] ?? lookupId.trim();
-          if (id) void lookup(id);
-        }}>
-          <label htmlFor="review-lookup-id" className="grid min-w-0 flex-1 gap-2">
-            Mã bài hoặc link bài
-            <input id="review-lookup-id" value={lookupId} onChange={(event) => setLookupId(event.target.value)} autoComplete="off"
-              className="zen-focus min-h-12 w-full rounded-[var(--fs-radius-input)] border border-[var(--fs-border-strong)] bg-[var(--fs-surface-subtle)] px-3 text-base" />
+
+      {incoming > 0 && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-[var(--fs-radius-card)] border-2 border-[var(--fs-ink-strong)] bg-[var(--fs-surface-elevated)] px-4 py-3">
+          <span className="inline-flex items-center gap-2 font-semibold"><Bell className="h-5 w-5" aria-hidden="true" /> Có {incoming} bài mới vừa được gửi vào hàng đợi.</span>
+          <button type="button" className={`${BTN} ${TONE.neutral}`} onClick={() => { setIncoming(0); chooseTab(counts['cho-duyet'] ? 'cho-duyet' : 'dang-hien'); }}>Xem ngay</button>
+        </div>
+      )}
+      {error && <p role="alert" className="rounded-[var(--fs-radius-card)] border-2 border-[var(--fs-danger)] bg-[var(--fs-danger-soft)] p-4 text-[var(--fs-danger-ink)]">{error}</p>}
+      {notice && <p role="status" aria-live="polite" className="rounded-[var(--fs-radius-card)] border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-4 py-3 text-[var(--fs-safe-ink)]">{notice}</p>}
+
+      <div role="tablist" aria-label="Lọc bài theo trạng thái" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        {TABS.map((t) => tabButton(t.key, t.label, counts[t.key] ?? 0, t.key === 'cho-duyet' || t.key === 'bi-bao-cao'))}
+        {tabButton('binh-luan', 'Bình luận', pendingComments, true)}
+      </div>
+
+      {tab !== 'binh-luan' && (
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="relative min-w-[220px] flex-1">
+            <span className="sr-only">Tìm theo tiêu đề, nội dung hoặc mã bài</span>
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--fs-ink-muted)]" aria-hidden="true" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Tìm tiêu đề, nội dung, mã bài…"
+              className="zen-focus min-h-11 w-full rounded-[var(--fs-radius-input)] border-2 border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)] pl-9 pr-3 hover:border-[var(--fs-border-strong)]" />
           </label>
-          <button type="submit" className={control} disabled={busy !== null || !lookupId.trim()}>Tìm bài</button>
-        </form>
-        <p role="status" aria-live="polite" className="text-[var(--fs-ink-muted)]">{lookupMessage}</p>
-        {found && postCard(found, data?.bursts.find((item) => item.postId === found.id))}
+          <div role="group" aria-label="Lọc theo mức độ" className="flex flex-wrap gap-1.5">
+            {(['ALL', 'DISCUSSION', 'WARNING', 'SERIOUS'] as const).map((level) => (
+              <button key={level} type="button" aria-pressed={severity === level} onClick={() => setSeverity(level)}
+                className={`zen-focus pressable min-h-11 rounded-full border-2 px-3 text-[0.875rem] font-semibold transition-colors ${
+                  severity === level ? 'border-[var(--fs-ink-strong)] bg-[var(--fs-ink-strong)] text-[var(--fs-canvas)]'
+                    : 'border-[var(--fs-border-subtle)] hover:border-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)]'
+                }`}>
+                {level === 'ALL' ? 'Mọi mức độ' : SEVERITY_LABEL[level]}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <section role="tabpanel" aria-label={currentTab?.label ?? 'Bình luận'} className="space-y-4">
+        <p className="text-[0.9375rem] text-[var(--fs-ink-muted)]">
+          {currentTab?.hint ?? 'Bình luận chờ duyệt xếp trước, sau đó là bình luận đang công khai.'}
+        </p>
+        {loading && !data && <p className="zen-card p-5 text-[var(--fs-ink-muted)]">Đang tải hàng đợi…</p>}
+        {data && tab !== 'binh-luan' && visiblePosts.length === 0 && (
+          <p className="zen-card p-5 text-[var(--fs-ink-muted)]">{query || severity !== 'ALL' ? 'Không có bài khớp bộ lọc.' : 'Không có bài nào trong mục này.'}</p>
+        )}
+        {tab !== 'binh-luan' && visiblePosts.map(postCard)}
+        {data && tab === 'binh-luan' && (data.comments.length === 0
+          ? <p className="zen-card p-5 text-[var(--fs-ink-muted)]">Không có bình luận cần xem.</p>
+          : data.comments.map(commentCard))}
       </section>
-      {data && <>
-        <section aria-labelledby="review-posts" className="space-y-4">
-          <h2 id="review-posts" className="fs-heading text-2xl">Bài cần xem <span className="fs-num text-base">({data.posts.length})</span></h2>
-          {data.posts.length === 0 && <p className="zen-card p-5 text-[var(--fs-ink-muted)]">Không có bài cần xem.</p>}
-          {data.posts.map((post) => postCard(post, data.bursts.find((item) => item.postId === post.id)))}
-        </section>
-        <section aria-labelledby="review-comments" className="space-y-4">
-          <h2 id="review-comments" className="fs-heading text-2xl">Bình luận <span className="fs-num text-base">({data.comments.length})</span></h2>
-          {data.comments.length === 0 && <p className="zen-card p-5 text-[var(--fs-ink-muted)]">Không có bình luận cần xem.</p>}
-          {data.comments.map((comment) => <article key={comment.id} className="zen-card min-w-0 break-words p-5">
-            <span className="inline-block rounded-md bg-[var(--fs-surface-elevated)] px-2 py-1 text-sm font-semibold">{STATUS[comment.status]}</span>
-            <p className="mt-3 whitespace-pre-wrap leading-relaxed">{comment.body ?? (comment.quickReply ? QUICK_REPLIES[comment.quickReply] : 'Bình luận trống')}</p>
-            <p className="mt-3 text-[var(--fs-ink-muted)]">Mã bài: <span className="fs-num break-all">{comment.postId}</span></p>
-            {controls(comment.id, 'comment', comment.status === 'PENDING_REVIEW')}
-          </article>)}
-        </section>
-      </>}
     </div>
   );
 }

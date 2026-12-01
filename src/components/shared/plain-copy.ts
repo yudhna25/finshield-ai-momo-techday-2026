@@ -51,11 +51,11 @@ export function plainEvidence(text: string): string {
       .join(', ');
     return `Có câu ${quoted}.`;
   }
-  if (/isOnSuspiciousCall/.test(t)) return 'Bạn cho biết đang nghe máy người lạ — kẻ gian thường giữ máy để thúc ép bạn.';
+  if (/isOnSuspiciousCall/.test(t)) return 'Bạn đang nghe máy người lạ. Kẻ gian hay giữ máy để thúc ép.';
   const ela = t.match(/Điểm lệch ELA 8x8 đạt (\d+)\/100/);
   if (ela) return `Mức nghi bị chỉnh sửa: ${ela[1]}/100.`;
   if (/Bỏ qua ELA/.test(t)) return 'Ảnh đã bị nén lại nên không kiểm tra được dấu vết chỉnh sửa.';
-  if (/CRC/.test(t)) return 'Mã kiểm tra của QR không khớp — QR có thể đã bị sửa.';
+  if (/CRC/.test(t)) return 'Mã kiểm tra của QR không khớp, QR có thể đã bị sửa.';
   const software = t.match(/Phần mềm chỉnh sửa trong metadata:\s*(.+)$/i);
   if (software) return `Ảnh từng được mở bằng phần mềm chỉnh sửa: ${software[1]}.`;
   const cluster = t.match(/cụm (\d+) cảnh báo ẩn danh/);
@@ -70,7 +70,7 @@ const TYPOLOGY_MAP: Record<string, string> = {
   'Việc nhẹ lương cao / Đầu tư tài chính ảo': 'Việc nhẹ lương cao / đầu tư ảo',
   // Nhãn kiểu lừa, không phải kết luận về một bill cụ thể: không bao giờ khẳng định bill giả hay thật.
   'Bill chuyển khoản / Biên lai ví giả mạo': 'Nghi ảnh bill bị chỉnh sửa',
-  'Quishing — Mã QR / Đường link giả thương hiệu': 'Mã QR hoặc đường link giả',
+  'Quishing: Mã QR / Đường link giả thương hiệu': 'Mã QR hoặc đường link giả',
   'Giả danh Shipper / Tổng đài / Người quen hối chuyển gấp': 'Giả shipper, tổng đài hoặc người quen hối chuyển gấp',
   'Chùm tài khoản Mule / Chiếm đoạt tài khoản': 'Tài khoản nhận tiền đáng ngờ',
   'Lừa đảo quyên góp / từ thiện': 'Quyên góp giả',
@@ -91,11 +91,11 @@ export const PLAIN_PHASE: Record<'lure' | 'isolation' | 'urgency' | 'takeover', 
 const PULSE_MAP: Record<string, string> = {
   'Nhịp lá chắn điềm tĩnh · Sẵn sàng': 'Sẵn sàng kiểm tra',
   'Đang soi 4 tầng bảo vệ': 'Đang kiểm tra…',
-  'Nhịp báo động đỏ · Rất nguy hiểm': 'Rất nguy hiểm — hãy dừng lại',
-  'Nhịp cảnh báo gấp · Rủi ro cao': 'Nguy hiểm — nên hỏi người thân',
+  'Nhịp báo động đỏ · Rất nguy hiểm': 'Rất nguy hiểm, hãy dừng lại',
+  'Nhịp cảnh báo gấp · Rủi ro cao': 'Nguy hiểm, nên hỏi người thân',
   'Nhịp cảnh giác · Cần thận trọng': 'Cần cẩn thận',
   'Nhịp lá chắn ổn định · An toàn': 'Chưa thấy dấu hiệu lừa đảo',
-  'Cảnh giác cuộc gọi lạ đang diễn ra': 'Bạn đang nghe máy người lạ — hãy cẩn thận',
+  'Cảnh giác cuộc gọi lạ đang diễn ra': 'Bạn đang nghe máy người lạ, hãy cẩn thận',
   'Quét L1 · Kho thủ đoạn · Vision AI · Luật Ops': 'Đang đọc tin nhắn, ảnh và so với các vụ lừa đã biết',
 };
 export function plainPulse(text: string): string {

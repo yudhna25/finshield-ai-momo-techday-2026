@@ -1,5 +1,6 @@
 'use client';
 
+import { haptic } from '@/components/shared/motion';
 import React, { useId, useState } from 'react';
 import {
   ChevronDown,
@@ -55,7 +56,7 @@ export function UniversalShieldBox({
         e.preventDefault();
         if (canSubmit) onSubmit();
       }}
-      className={`grid gap-3 ${charity ? '[&_input]:min-h-[48px] [&_input]:text-[1rem] [&_textarea]:text-[1rem] [&_label]:text-[1rem] [&_button]:min-h-[48px] [&_button]:text-[1rem] [&_p]:text-[1rem]' : ''}`}
+      className={`grid grid-cols-1 gap-3 ${charity ? '[&_input]:min-h-[48px] [&_input]:text-[1rem] [&_textarea]:text-[1rem] [&_label]:text-[1rem] [&_button]:min-h-[48px] [&_button]:text-[1rem] [&_p]:text-[1rem]' : ''}`}
     >
       {/* A2 (Revolut / BioCatch): hỏi tín hiệu mạnh nhất TRƯỚC ô nhập — một hàng công tắc, viền hổ phách 1px. */}
       <label
@@ -67,7 +68,7 @@ export function UniversalShieldBox({
         }`}
       >
         <span className="min-w-0">
-          <span className="flex items-center gap-2 text-[14px] font-semibold leading-snug text-[var(--fs-ink-strong)]">
+          <span className="flex items-center gap-2 text-[0.9375rem] font-semibold leading-snug text-[var(--fs-ink-strong)]">
             <PhoneCall
               className={`h-4 w-4 shrink-0 ${values.isOnSuspiciousCall ? 'text-[var(--fs-danger)]' : 'text-[var(--fs-warn-ink)]'}`}
               aria-hidden="true"
@@ -75,17 +76,18 @@ export function UniversalShieldBox({
             Bạn đang nghe điện thoại hoặc chia sẻ màn hình với người lạ?
           </span>
           <span
-            className={`mt-0.5 block text-[13px] leading-snug ${
+            className={`mt-0.5 block text-[0.875rem] leading-snug ${
               values.isOnSuspiciousCall ? 'font-medium text-[var(--fs-danger-ink)]' : 'text-[var(--fs-ink-muted)]'
             }`}
           >
             {values.isOnSuspiciousCall
-              ? 'Rủi ro rất cao: kẻ gian giữ máy để thúc ép và cô lập bạn. Hãy cúp máy trước khi chuyển tiền.'
-              : 'Tín hiệu quan trọng nhất khi bị thao túng qua điện thoại.'}
+              ? 'Hãy cúp máy trước khi chuyển tiền.'
+              : 'Kẻ gian hay giữ máy để thúc ép bạn.'}
           </span>
         </span>
 
-        <span className="relative inline-flex shrink-0 items-center">
+        <span className="flex shrink-0 flex-col items-center gap-1">
+        <span className="relative inline-flex items-center">
           <input
             id={`${ids}-call`}
             type="checkbox"
@@ -94,13 +96,17 @@ export function UniversalShieldBox({
             className="peer sr-only"
           />
           <span className="h-7 w-12 rounded-full border border-[var(--fs-border-strong)] bg-[var(--fs-surface-subtle)] transition-colors peer-checked:border-[var(--fs-danger)] peer-checked:bg-[var(--fs-danger)] peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--fs-brand)] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--fs-canvas)]" />
-          <span className="pointer-events-none absolute left-1 h-5 w-5 rounded-full bg-[var(--fs-ink-base)] transition-transform peer-checked:translate-x-5 peer-checked:bg-white" />
+          <span className="pointer-events-none absolute left-1 h-5 w-5 rounded-full bg-[var(--fs-ink-subtle)] transition-transform peer-checked:translate-x-5 peer-checked:bg-white" />
+        </span>
+        <span aria-hidden="true" className={`text-[0.8125rem] font-semibold ${values.isOnSuspiciousCall ? 'text-[var(--fs-danger-ink)]' : 'text-[var(--fs-ink-muted)]'}`}>
+          {values.isOnSuspiciousCall ? 'Đang bật' : 'Đang tắt'}
+        </span>
         </span>
       </label>
 
       <div className="relative">
         <label htmlFor={`${ids}-content`} className="sr-only">
-          {charity ? 'Dán lời kêu gọi quyên góp, đường link hoặc mã QR' : 'Dán tin nhắn, đường link hoặc mã QR nghi ngờ'}
+          {charity ? 'Dán lời kêu gọi quyên góp, đường link hoặc mã QR' : 'Dán tin nhắn hoặc link'}
         </label>
         {hasAnyValue && !isLoading && (
           <button
@@ -126,6 +132,12 @@ export function UniversalShieldBox({
           }
         }}
         onPaste={(e) => {
+          // Hiệu ứng: ô nhập loé viền + rung nhẹ khi dán.
+          const box = e.currentTarget;
+          box.classList.remove('fs-paste-flash');
+          void box.offsetWidth;
+          box.classList.add('fs-paste-flash');
+          haptic(10);
           const file = Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/'));
           if (file && !isLoading) {
             e.preventDefault();
@@ -148,7 +160,7 @@ export function UniversalShieldBox({
         aria-expanded={showTransfer}
         className="pressable zen-focus flex w-full items-center justify-between gap-3 rounded-xl px-2 py-1.5 text-left text-base font-medium text-[var(--fs-ink-muted)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]"
       >
-        <span>Sắp chuyển tiền? Thêm số tiền &amp; người nhận (không bắt buộc)</span>
+        <span>Thêm số tiền và người nhận (không bắt buộc)</span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 transition-transform duration-200 ${showTransfer ? 'rotate-180' : ''}`}
           aria-hidden="true"
@@ -210,7 +222,7 @@ export function UniversalShieldBox({
 
       <p className="-mt-1 flex items-center justify-center gap-1.5 text-center text-[12px] text-[var(--fs-ink-muted)]">
         <Lock className="h-3.5 w-3.5 shrink-0 text-[var(--fs-safe)]" aria-hidden="true" />
-        <span>Số điện thoại, CCCD, số tài khoản được tự động che · Ảnh gửi cho AI phân tích, không lưu lại.</span>
+        <span>Tự che số điện thoại, CCCD, số tài khoản. Ảnh gửi cho AI phân tích, không lưu lại.</span>
       </p>
     </form>
   );

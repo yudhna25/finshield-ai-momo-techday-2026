@@ -2,7 +2,7 @@ import type { RiskVerdict } from '@/shared/types';
 
 export const SAFETY_LOCK_DURATION_MS = 30 * 60 * 1000;
 export const SAFETY_LOCK_STORAGE_KEY = 'finshield.safetyLock30m.v1';
-export const SAFETY_LOCK_DISCLOSURE_VI = 'Mô phỏng — trong ứng dụng thật sẽ khoá ở tầng ví';
+export const SAFETY_LOCK_DISCLOSURE_VI = 'Mô phỏng: trong ứng dụng thật sẽ khoá ở tầng ví';
 
 export interface SafetyLockState {
   activatedAt: number;

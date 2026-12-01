@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { FinShieldRepos } from '@/shared/db-interfaces';
-import type { CommunityPost, PostComment } from '@/shared/types';
+import type { CommunityPost, FlagReason, PostComment } from '@/shared/types';
 
 type ReviewDeps = {
   repos: Pick<FinShieldRepos, 'community'>;
@@ -13,14 +13,17 @@ export interface ReviewList {
   posts: CommunityPost[];
   comments: PostComment[];
   bursts: { postId: string; reports: number; distinctIps: number }[];
+  /** postId → số lượt theo từng lý do báo cáo vi phạm. */
+  flagReasons: Record<string, Partial<Record<FlagReason, number>>>;
 }
 
 const actionSchema = z.object({
   target: z.enum(['post', 'comment']),
-  action: z.enum(['APPROVE', 'VERIFY', 'REJECT', 'HIDE']),
+  action: z.enum(['APPROVE', 'VERIFY', 'REJECT', 'HIDE', 'DISMISS', 'RESTORE']),
   reason: z.enum(['NO_EVIDENCE', 'PERSONAL_DATA', 'NOT_SCAM', 'DUPLICATE']).optional(),
 }).superRefine((value, ctx) => {
-  if ((value.action === 'REJECT' && !value.reason) || (value.target === 'comment' && value.action === 'VERIFY')) {
+  if ((value.action === 'REJECT' && !value.reason)
+    || (value.target === 'comment' && ['VERIFY', 'DISMISS', 'RESTORE'].includes(value.action))) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, message: 'Thao tác hoặc lý do không hợp lệ.' });
   }
 });
@@ -32,14 +35,21 @@ function json(body: unknown, status = 200) {
 // The route must requireOpsSession(request) before constructing deps or calling these handlers.
 export async function handleReviewList(deps: ReviewDeps) {
   const since = new Date((deps.now?.() ?? new Date()).getTime() - 2 * 3_600_000).toISOString();
-  const [queued, comments, flagged] = await Promise.all([
-    deps.repos.community.listForReview(100),
+  // ponytail: newest 300 posts of every status, filtered into tabs on the client; paginate if the queue outgrows it.
+  const [recent, comments, flagged] = await Promise.all([
+    deps.repos.community.listForOps(300),
     deps.repos.community.listCommentsForReview(100),
     deps.repos.community.listReportBursts(since, 100),
   ]);
-  const posts = [...new Map([...flagged.map((burst) => burst.post), ...queued].map((post) => [post.id, post])).values()];
+  const posts = [...new Map([...flagged.map((burst) => burst.post), ...recent].map((post) => [post.id, post])).values()];
   const bursts = flagged.map(({ post, reports, distinctIps }) => ({ postId: post.id, reports, distinctIps }));
-  return json({ posts, comments, bursts } satisfies ReviewList);
+  const flagReasons: ReviewList['flagReasons'] = {};
+  const flaggedIds = posts.filter((post) => (post.flagCount ?? 0) > 0).map((post) => post.id);
+  for (const { postId, reason } of await deps.repos.community.listFlagReasons(flaggedIds)) {
+    const counts = flagReasons[postId] ??= {};
+    counts[reason] = (counts[reason] ?? 0) + 1;
+  }
+  return json({ posts, comments, bursts, flagReasons } satisfies ReviewList);
 }
 
 // Ordinary VERIFIED posts leave the queue; reviewers reopen them by ID so they can still be hidden later.

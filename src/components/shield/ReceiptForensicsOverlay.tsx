@@ -323,7 +323,7 @@ export function ReceiptForensicsOverlay({
             <span
               className="inline-block h-2 w-16 rounded-full"
               style={{
-                background: 'linear-gradient(90deg, rgba(73,155,255,0.45), rgba(255,199,89,0.75), rgba(251,103,67,0.9))',
+                background: 'linear-gradient(90deg, rgba(245,245,245,0.35), rgba(255,178,63,0.75), rgba(255,90,90,0.9))',
               }}
               aria-hidden="true"
             />

@@ -6,18 +6,11 @@ import { usePathname } from 'next/navigation';
 import {
   Activity,
   CheckCircle2,
-  Coins,
-  Gauge,
   KeyRound,
   Loader2,
   LogOut,
-  OctagonX,
   RefreshCw,
-  Shield,
-  ShieldAlert,
-  ShieldCheck,
   SlidersHorizontal,
-  Target,
   UserCheck,
 } from 'lucide-react';
 import type {
@@ -43,7 +36,8 @@ import {
 import { watchOpsWorkspace } from '@/app/(ops)/ops/workspace-realtime';
 import { fetchOpsSessionState, resolveOpsViewState } from '@/app/(ops)/ops/ops-session-view';
 import { SPECIALIST_TABS } from '@/components/shared/nav-config';
-import { ZenMetricCard } from '@/components/shared/ZenPrimitives';
+import { CasePicker, GraphGuide } from '@/components/ops/CasePicker';
+import { MetricsTable } from '@/components/ops/MetricsTable';
 import { useFinShieldTheme } from '@/components/shared/ThemeProvider';
 
 const ALERT_STATUS_ORDER = { NEW: 0, INVESTIGATING: 1, CONTAINED: 2 };
@@ -81,6 +75,8 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
   const [investigation, setInvestigation] = useState<OpsInvestigationResult | null>(null);
   const [isInvestigating, setIsInvestigating] = useState(false);
   const [investigateError, setInvestigateError] = useState<string | null>(null);
+
+  const [communityCounts, setCommunityCounts] = useState<{ pending: number; flagged: number; visible: number } | null>(null);
 
   const [batchOpen, setBatchOpen] = useState(false);
   const [desktop, setDesktop] = useState(false);
@@ -201,6 +197,24 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
       setRealtimeConnected(false);
     };
   }, [analystName, loadWorkspaceData]);
+
+  // Số liệu cộng đồng cho bảng Thống kê; tải mỗi lần mở tab.
+  useEffect(() => {
+    if (!analystName || section !== 'thong-ke') return;
+    const controller = new AbortController();
+    fetch('/api/ops/community', { cache: 'no-store', signal: controller.signal })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { posts?: { status: string; flagCount?: number }[] } | null) => {
+        if (!data?.posts) return;
+        setCommunityCounts({
+          pending: data.posts.filter((p) => p.status === 'PENDING_REVIEW').length,
+          flagged: data.posts.filter((p) => (p.flagCount ?? 0) > 0).length,
+          visible: data.posts.filter((p) => p.status === 'UNVERIFIED' || p.status === 'VERIFIED').length,
+        });
+      })
+      .catch(() => undefined);
+    return () => controller.abort();
+  }, [analystName, section]);
 
   const activePoliciesCount = useMemo(
     () =>
@@ -391,16 +405,6 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const alertSpark = useMemo(() => {
-    const base = Math.max(3, alerts.length);
-    return [Math.max(1, base - 4), Math.max(2, base - 3), Math.max(2, base - 1), base - 1, base];
-  }, [alerts.length]);
-
-  const policySpark = useMemo(
-    () => [3, 4, 4, Math.max(4, activePoliciesCount - 1), Math.max(4, activePoliciesCount)],
-    [activePoliciesCount],
-  );
-
   const criticalCount = alerts.filter((a) => a.riskLevel === 'CRITICAL').length;
   const stopRateCard = useMemo(() => formatStopRateCard(stopRate), [stopRate]);
   const viewState = resolveOpsViewState(sessionChecked, analystName);
@@ -419,7 +423,7 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
                 {title}
               </h1>
               <p className="text-xs text-[var(--fs-ink-muted)]">
-                Vòng lặp khép kín Human-in-the-Loop · Phiên ký số HttpOnly xác thực phía server
+                AI đề xuất, chuyên viên duyệt · Phiên đăng nhập do máy chủ xác thực
               </p>
             </div>
           </div>
@@ -427,7 +431,7 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
           <div className="flex flex-wrap items-center gap-2">
             {analystName ? (
               <>
-                <span className="inline-flex h-8 items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3 font-mono text-[11.5px] font-semibold text-[var(--fs-safe-ink)]">
+                <span className="inline-flex h-8 items-center gap-1.5 rounded-[var(--fs-radius-control)] border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] px-3 font-mono text-[0.8125rem] font-semibold text-[var(--fs-safe-ink)]">
                   <CheckCircle2 className="h-3.5 w-3.5 text-[var(--fs-safe)]" aria-hidden="true" />
                   {analystName} · {sessionMode === 'VERIFIED' ? 'Verified' : 'Demo Signed'}
                 </span>
@@ -440,7 +444,7 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
                   Thoát phiên
                 </button>
               </>
-            ) : null /* Chưa đăng nhập: chỉ một nút chính — nút gửi trong cổng xác thực bên dưới. */}
+            ) : null /* Chưa đăng nhập: chỉ một nút chính, nút gửi trong cổng xác thực bên dưới. */}
 
             {viewState === 'workspace' && section === 'thong-ke' && (
               <button
@@ -486,12 +490,12 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
           <section className="grid items-center gap-10 py-10 lg:grid-cols-[1.1fr_1fr] lg:py-16">
             <div>
               <h2 className="fs-display text-[clamp(36px,4.6vw,68px)] text-[var(--fs-ink-strong)]">Phòng điều tra Fraud Ops.</h2>
-              <p className="mt-5 max-w-[52ch] text-[17px] leading-relaxed text-[var(--fs-ink-muted)]">
-                Hàng đợi cảnh báo, 3 AI agent điều tra và quyền ký duyệt luật — chỉ mở với phiên chuyên viên do server cấp.
+              <p className="mt-5 max-w-[52ch] text-[1.0625rem] leading-relaxed text-[var(--fs-ink-muted)]">
+                Hàng đợi cảnh báo, 3 trợ lý AI điều tra và quyền duyệt luật. Chỉ dành cho chuyên viên có mã truy cập.
               </p>
-              <ul className="mt-6 space-y-3 text-[15.5px] text-[var(--fs-ink-base)]">
+              <ul className="mt-6 space-y-3 text-[0.9375rem] text-[var(--fs-ink-base)]">
                 {[
-                  <>Phiên ký số lưu trong <code className="fs-num text-[var(--fs-info-ink)]">HttpOnly HMAC Cookie</code>, xác thực phía server.</>,
+                  'Phiên đăng nhập lưu trong cookie bảo mật, máy chủ kiểm tra mỗi lần dùng.',
                   'AI chỉ soạn bản nháp luật; con người là người duy nhất được ký duyệt.',
                   'Mọi thao tác đọc hàng đợi, tải lô CSV, chạy agent đều ghi nhật ký kiểm toán.',
                 ].map((line, k) => (
@@ -553,97 +557,22 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
           <>
             {children}
             {section === 'thong-ke' && (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-2 px-0.5 text-[11px] text-[var(--fs-ink-muted)]">
-                <span>
-                  Nguồn chỉ số Benchmark:{' '}
-                  <strong className="font-mono font-medium text-[var(--fs-ink-strong)]">
-                    {latestEval ? latestEval.runName : 'Chưa có lượt chạy Eval'}
-                  </strong>
-                </span>
+              <div className="space-y-2">
                 {latestEval?.runName.toLowerCase().includes('pre-run') && (
-                  <span className="rounded-md border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] px-2 py-0.5 font-mono text-[10px] font-medium text-[var(--fs-warn-ink)]">
-                    SEED PRE-RUN (Chưa phải số đo cuối)
-                  </span>
+                  <p className="rounded-md border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] px-3 py-2 text-[0.875rem] text-[var(--fs-warn-ink)]">
+                    Số liệu chất lượng AI đang lấy từ lượt chạy thử (SEED PRE-RUN), chưa phải số đo cuối.
+                  </p>
                 )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-7">
-                <ZenMetricCard
-                  label="Cảnh báo hàng đợi"
-                  value={alerts.length}
-                  delta={`${criticalCount} critical`}
-                  accent="danger"
-                  icon={<ShieldAlert className="h-3.5 w-3.5" aria-hidden="true" />}
-                  sparkline={alertSpark}
-                />
-                <ZenMetricCard
-                  label="Luật đang hiệu lực"
-                  value={activePoliciesCount}
-                  delta="Realtime"
-                  accent="safe"
-                  icon={<Shield className="h-3.5 w-3.5" aria-hidden="true" />}
-                  sparkline={policySpark}
-                />
-                <div className="col-span-2 flex sm:col-span-1 [&>*]:w-full">
-                  <ZenMetricCard
-                    label="Tỉ lệ dừng lại"
-                    value={stopRateCard.value}
-                    unit={stopRateCard.unit}
-                    delta={stopRateCard.delta}
-                    accent="safe"
-                    icon={<OctagonX className="h-3.5 w-3.5" aria-hidden="true" />}
-                    ringPercent={stopRateCard.ringPercent}
-                  />
-                </div>
-                <ZenMetricCard
-                  label="Eval Recall (Critical)"
-                  value={latestEval ? Math.round(latestEval.recallCritical * 100) : '—'}
-                  unit={latestEval ? '%' : undefined}
-                  accent="info"
-                  icon={<Target className="h-3.5 w-3.5" aria-hidden="true" />}
-                  ringPercent={latestEval ? Math.round(latestEval.recallCritical * 100) : undefined}
-                />
-                <ZenMetricCard
-                  label="Chặn nhầm (FPR)"
-                  value={latestEval ? (latestEval.fprLegit * 100).toFixed(1) : '—'}
-                  unit={latestEval ? '%' : undefined}
-                  delta="≤5% target"
-                  accent="safe"
-                  icon={<ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />}
-                  ringPercent={latestEval ? Math.max(0, Math.round((1 - latestEval.fprLegit) * 100)) : undefined}
-                />
-                <ZenMetricCard
-                  label="Độ trễ tầng nhanh"
-                  value={latestEval ? latestEval.p95FastMs : '—'}
-                  unit={latestEval ? 'ms' : undefined}
-                  delta="p95 L1"
-                  accent="warn"
-                  icon={<Gauge className="h-3.5 w-3.5" aria-hidden="true" />}
-                  ringPercent={
-                    latestEval ? Math.max(10, Math.min(100, Math.round((1 - latestEval.p95FastMs / 250) * 100))) : undefined
-                  }
-                />
-                <ZenMetricCard
-                  label="Chi phí TB / ca AI"
-                  value={
-                    latestEval
-                      ? latestEval.avgCostVnd <= 0
-                        ? '0'
-                        : latestEval.avgCostVnd < 1
-                          ? '< 1'
-                          : `~${Math.round(latestEval.avgCostVnd).toLocaleString('vi-VN')}`
-                      : '—'
-                  }
-                  unit={latestEval ? 'đ' : undefined}
-                  delta="DeepSeek"
-                  accent="brand"
-                  icon={<Coins className="h-3.5 w-3.5" aria-hidden="true" />}
-                  sparkline={latestEval ? [32, 29, 27, 25, latestEval.avgCostVnd] : undefined}
+                <MetricsTable
+                  alertCount={alerts.length}
+                  criticalCount={criticalCount}
+                  activePolicies={activePoliciesCount}
+                  stopRate={stopRateCard}
+                  latestEval={latestEval}
+                  community={communityCounts}
+                  onOpenEval={() => setDrawerOpen(true)}
                 />
               </div>
-            </div>
-
             )}
 
             {section === 'canh-bao' && (
@@ -663,6 +592,7 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
 
             {section === 'dieu-tra' && (
               <div className="space-y-4">
+                <CasePicker alerts={alerts} selected={selectedAlert} onSelect={handleSelectAlert} />
                 <AgentTraceStream
                   selectedAlert={selectedAlert}
                   traces={traces}
@@ -671,8 +601,9 @@ export function OpsWorkspace({ children }: { children: React.ReactNode }) {
                   error={investigateError}
                   onStartInvestigation={handleStartInvestigation}
                 />
-                {desktop ? <EntityMuleGraph graph={investigation?.graph ?? null} /> : <p className="zen-card p-5 text-[var(--fs-ink-muted)]">Bản đồ nhóm tài khoản · Mở trên máy tính</p>}
-                <Link href="/ops/luat" className="zen-focus inline-flex min-h-12 items-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-4">Xem và duyệt luật →</Link>
+                {desktop ? <EntityMuleGraph graph={investigation?.graph ?? null} /> : <p className="zen-card p-5 text-[var(--fs-ink-muted)]">Bản đồ liên kết · Mở trên máy tính để xem</p>}
+                <GraphGuide />
+                <Link href="/ops/luat" className="zen-focus pressable inline-flex min-h-12 items-center rounded-[var(--fs-radius-control)] border-2 border-[var(--fs-border-strong)] px-4 font-semibold hover:bg-[var(--fs-ink-strong)] hover:text-[var(--fs-canvas)]">Xem và duyệt luật →</Link>
               </div>
             )}
 

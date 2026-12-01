@@ -34,7 +34,7 @@ export const DEMO_PRESETS: DemoPreset[] = [
   },
   {
     id: 'quishing-qr',
-    label: 'Quishing — QR dán đè & Link VNeID APK',
+    label: 'Quishing: QR dán đè & Link VNeID APK',
     subtitle: 'Quét mã QR chuyển hướng tải file .apk giả dịch vụ công',
     badge: 'Quishing & APK',
     sampleImagePath: '/samples/sample-quishing-qr.png',
@@ -88,7 +88,7 @@ export function getMockVerdict(req: AnalyzeRequest): RiskVerdict {
       riskScore: 4,
       riskLevel: 'SAFE',
       typology: 'LEGITIMATE',
-      headline: 'Giao dịch bình thường — Chưa phát hiện dấu hiệu lừa đảo',
+      headline: 'Giao dịch bình thường, Chưa phát hiện dấu hiệu lừa đảo',
       plainAdviceVi: 'Nội dung và ngữ cảnh giao dịch hoàn toàn tự nhiên, không khớp bất kỳ thủ đoạn lừa đảo hay luật chặn nào.',
       recommendedAction: 'PROCEED',
       matchedPolicyIds: [],

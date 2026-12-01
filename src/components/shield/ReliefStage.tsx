@@ -40,13 +40,14 @@ interface ReliefStageProps {
 }
 
 const RAMPS = {
-  dark: [[0, '#1c1b23'], [6, '#3b2f9e'], [22, '#7b5cff'], [38, '#c6ff3d'], [68, '#e6ff8c'], [84, '#ff4040']],
-  light: [[0, '#e4e5e0'], [6, '#b9aef3'], [22, '#7b67e8'], [38, '#7fb800'], [68, '#a6d400'], [84, '#d11f1f']],
+  // Đen trắng (redesign 30/11): xám đậm dần theo độ nguy hiểm, chỉ mức cao nhất mới đỏ.
+  dark: [[0, '#1a1a1a'], [6, '#2e2e2e'], [22, '#6b6b6b'], [38, '#bdbdbd'], [68, '#f5f5f5'], [84, '#ff4040']],
+  light: [[0, '#e5e5e5'], [6, '#cfcfcf'], [22, '#9a9a9a'], [38, '#5c5c5c'], [68, '#262626'], [84, '#d11f1f']],
 } as const;
-const LASER = { dark: '#7b5cff', light: '#5b3fe0' } as const;
+const LASER = { dark: '#ffffff', light: '#0a0a0a' } as const;
 const TONE = {
-  dark: { lime: '#c6ff3d', uv: '#b3a5ff', safe: '#9be7ff', danger: '#ff7474' },
-  light: { lime: '#3f6b00', uv: '#4a2fd0', safe: '#0a6e8f', danger: '#c81e1e' },
+  dark: { lime: '#ffffff', uv: '#d4d4d4', safe: '#9be7ff', danger: '#ff7474' },
+  light: { lime: '#0a0a0a', uv: '#404040', safe: '#0a6e8f', danger: '#c81e1e' },
 } as const;
 const SEVERITY_PEAK: Record<RiskLevel, number> = { SAFE: 5, CAUTION: 44, HIGH: 72, CRITICAL: 94 };
 const SWEEP_MS: Record<RiskLevel, number> = { SAFE: 3400, CAUTION: 2600, HIGH: 2100, CRITICAL: 1800 };
@@ -241,7 +242,7 @@ export const ReliefStage = forwardRef<ReliefHandle, ReliefStageProps>(function R
     };
     const prism = (X: number, Y: number, hpx: number, top: string) => prismOn(ctx, X, Y, hpx, top);
     const floorOn = (c: CanvasRenderingContext2D, X: number, Y: number) => {
-      c.fillStyle = mode === 'dark' ? '#111115' : '#dcddd8';
+      c.fillStyle = mode === 'dark' ? '#111111' : '#dcdcdc';
       c.beginPath(); c.moveTo(X, Y - ch); c.lineTo(X + cw, Y); c.lineTo(X, Y + ch); c.lineTo(X - cw, Y); c.fill();
     };
 
@@ -362,7 +363,7 @@ export const ReliefStage = forwardRef<ReliefHandle, ReliefStageProps>(function R
       }
       for (const p of placed) {
         ctx.globalAlpha = p.rev;
-        ctx.fillStyle = mode === 'dark' ? '#141416' : '#ffffff';
+        ctx.fillStyle = mode === 'dark' ? '#141414' : '#ffffff';
         ctx.strokeStyle = p.col; ctx.lineWidth = 1.2;
         ctx.beginPath(); ctx.roundRect(p.bx, p.top, p.w, p.h, 6); ctx.fill(); ctx.stroke();
         ctx.fillStyle = p.col;

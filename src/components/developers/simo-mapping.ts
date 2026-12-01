@@ -35,7 +35,7 @@ export interface SimoFieldMappingRow {
 }
 
 export const SIMO_PROPOSED_DISCLAIMER_VI =
-  'Định dạng đề xuất (SIMO-ready) — FinShield AI không tuyên bố đã tích hợp trực tiếp vào hệ thống SIMO của Ngân hàng Nhà nước hay hạ tầng liên ngân hàng thật.';
+  'Định dạng đề xuất (SIMO-ready) | FinShield AI không tuyên bố đã tích hợp trực tiếp vào hệ thống SIMO của Ngân hàng Nhà nước hay hạ tầng liên ngân hàng thật.';
 
 export const SIMO_FIELD_MAPPINGS: readonly SimoFieldMappingRow[] = [
   {

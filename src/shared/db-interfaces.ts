@@ -3,6 +3,7 @@ import type {
   AuditLogEntry,
   CommunityPost,
   EvalRunSummary,
+  FlagReason,
   ForensicsSignal,
   GuardianApprovalRequest,
   GuardianDecisionStatus,
@@ -20,7 +21,20 @@ import type {
   ScamTypology,
 } from './types';
 
+/**
+ * Lỗi miền dùng chung giữa các route. Next.js đóng gói mỗi route thành bundle riêng nên lớp lỗi bị nhân bản,
+ * còn repo được cache trên `globalThis` (tạo bởi route chạy đầu tiên) ném lỗi bằng bản lớp của bundle khác —
+ * `instanceof` theo danh tính lớp sẽ sai (409 thành 500). Vì vậy nhận diện theo `name`.
+ */
+function matchesErrorName(value: unknown, name: string): boolean {
+  return value instanceof Error && value.name === name;
+}
+
 export class ProtectedPolicyError extends Error {
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return matchesErrorName(value, 'ProtectedPolicyError');
+  }
+
   constructor(id: string) {
     super(`Policy ${id} is protected and cannot be revoked.`);
     this.name = 'ProtectedPolicyError';
@@ -28,6 +42,10 @@ export class ProtectedPolicyError extends Error {
 }
 
 export class GuardianAlreadyRespondedError extends Error {
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return matchesErrorName(value, 'GuardianAlreadyRespondedError');
+  }
+
   constructor() {
     super('Guardian request has already been answered.');
     this.name = 'GuardianAlreadyRespondedError';
@@ -35,6 +53,10 @@ export class GuardianAlreadyRespondedError extends Error {
 }
 
 export class GuardianExpiredError extends Error {
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return matchesErrorName(value, 'GuardianExpiredError');
+  }
+
   constructor() {
     super('Guardian request has expired.');
     this.name = 'GuardianExpiredError';
@@ -42,6 +64,10 @@ export class GuardianExpiredError extends Error {
 }
 
 export class GuardianNotFoundError extends Error {
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return matchesErrorName(value, 'GuardianNotFoundError');
+  }
+
   constructor(token?: string) {
     super(token ? `Guardian token ${token.slice(0, 8)}... not found.` : 'Guardian token not found.');
     this.name = 'GuardianNotFoundError';
@@ -129,9 +155,22 @@ export interface AuditLogRepo {
   listRecent(limit?: number): Promise<AuditLogEntry[]>;
 }
 
-export class DuplicateReportError extends Error {}
+export class DuplicateReportError extends Error {
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return matchesErrorName(value, 'DuplicateReportError');
+  }
+
+  constructor(message = 'Device already reported this post.') {
+    super(message);
+    this.name = 'DuplicateReportError';
+  }
+}
 
 export class PostNotPublicError extends Error {
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return matchesErrorName(value, 'PostNotPublicError');
+  }
+
   constructor(message = 'Community post is not open for interaction.') {
     super(message);
     this.name = 'PostNotPublicError';
@@ -139,6 +178,10 @@ export class PostNotPublicError extends Error {
 }
 
 export class CommentRateLimitError extends Error {
+  static [Symbol.hasInstance](value: unknown): boolean {
+    return matchesErrorName(value, 'CommentRateLimitError');
+  }
+
   readonly retryAfterSeconds: number;
 
   constructor(retryAfterSeconds: number) {
@@ -157,7 +200,8 @@ export interface SubmitCommentInput extends Omit<PostComment, 'id' | 'createdAt'
 export interface CommunityModerationInput {
   id: string;
   target: 'post' | 'comment';
-  action: 'APPROVE' | 'VERIFY' | 'REJECT' | 'HIDE';
+  /** RESTORE = "Hiện lại" bài đã ẩn/từ chối; DISMISS = "Bỏ qua báo cáo". */
+  action: 'APPROVE' | 'VERIFY' | 'REJECT' | 'HIDE' | 'DISMISS' | 'RESTORE';
   reason?: RejectReason;
   analystName?: string;
   sessionId?: string;
@@ -190,6 +234,8 @@ export interface CommunityRepo {
   listVerifiedSince(sinceIso: string, limit: number): Promise<CommunityPost[]>;
   listForReview(limit: number): Promise<CommunityPost[]>;
   addReport(postId: string, deviceHash: string, ipHash: string, kind: 'AGREE' | QuickReplyCode): Promise<CommunityPost>;
+  /** Huỷ lượt AGREE của máy này (idempotent: không có thì trả bài như cũ). */
+  removeReport(postId: string, deviceHash: string): Promise<CommunityPost>;
   countReportsByCluster(clusterKey: string): Promise<number>;
   recentReportIpHashes(postId: string, sinceIso: string): Promise<string[]>;
   addComment(input: Omit<PostComment, 'id' | 'createdAt'>): Promise<PostComment>;
@@ -207,6 +253,14 @@ export interface CommunityRepo {
   moderateWithAudit(input: CommunityModerationInput): Promise<CommunityModerationResult>;
   // Ops-only: aggregate every recent report on public posts BEFORE applying the result limit.
   listReportBursts(sinceIso: string, limit: number): Promise<CommunityReportBurst[]>;
+  // Ops-only: newest posts of every status except staged drafts (HIDDEN, never reviewed).
+  listForOps(limit: number): Promise<CommunityPost[]>;
+  /** Báo cáo vi phạm; lượt thứ `threshold` đưa bài về PENDING_REVIEW. Trùng máy → DuplicateReportError. */
+  addFlag(postId: string, deviceHash: string, ipHash: string, reason: FlagReason, threshold: number): Promise<CommunityPost>;
+  // Ops-only.
+  listFlagReasons(postIds: string[]): Promise<{ postId: string; reason: FlagReason }[]>;
+  saveImages(postId: string, dataUrls: string[]): Promise<void>;
+  getImage(postId: string, position: number): Promise<string | null>;
 }
 
 export interface FinShieldRepos {

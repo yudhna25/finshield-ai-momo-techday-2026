@@ -177,7 +177,7 @@ export function buildDynamicInvestigation(
       stepOrder: 1,
       agentName: 'FORENSICS_AGENT',
       status: 'FALLBACK',
-      summary: `[Tương quan cục bộ — chờ Lane 1 AI] Bóc tách cảnh báo ${targetAlert.id} (${targetAlert.riskScore}/100 · ${SCAM_TYPOLOGY_LABELS_VI[targetAlert.typology]}). Khớp ${matchedPatterns.length} mẫu trong Threat KB${targetAlert.maskedAccount ? `, STK đích ${targetAlert.maskedAccount}` : ''}${domains.length ? `, domain ${domains.join(', ')}` : ''}.`,
+      summary: `[Tương quan cục bộ: chờ Lane 1 AI] Bóc tách cảnh báo ${targetAlert.id} (${targetAlert.riskScore}/100 · ${SCAM_TYPOLOGY_LABELS_VI[targetAlert.typology]}). Khớp ${matchedPatterns.length} mẫu trong Threat KB${targetAlert.maskedAccount ? `, STK đích ${targetAlert.maskedAccount}` : ''}${domains.length ? `, domain ${domains.join(', ')}` : ''}.`,
       toolCalls: ['extract_entities', 'search_scam_patterns_kb'],
       durationMs: 360,
     },
@@ -196,7 +196,7 @@ export function buildDynamicInvestigation(
       stepOrder: 3,
       agentName: 'POLICY_DRAFTER_AGENT',
       status: 'FALLBACK',
-      summary: `[Tương quan cục bộ] Đã soạn bản nháp luật ${draftPolicy.code} (${draftPolicy.effect}) đạt kiểm định AST an toàn (chỉ số tác động Eval chưa đo — chờ nối bộ Eval Lane 1). Đang chờ con người phê duyệt.`,
+      summary: `[Tương quan cục bộ] Đã soạn bản nháp luật ${draftPolicy.code} (${draftPolicy.effect}) đạt kiểm định AST an toàn (chỉ số tác động Eval chưa đo, chờ nối bộ Eval Lane 1). Đang chờ con người phê duyệt.`,
       toolCalls: ['draft_policy_ast', 'validate_policy_schema'],
       durationMs: 410,
     },
@@ -204,8 +204,8 @@ export function buildDynamicInvestigation(
 
   const campaignTitle =
     linkedAlerts.length > 1
-      ? `Chùm ${linkedAlerts.length} cảnh báo liên đới — ${SCAM_TYPOLOGY_LABELS_VI[targetAlert.typology]}`
-      : `Hồ sơ điều tra đơn lẻ — ${SCAM_TYPOLOGY_LABELS_VI[targetAlert.typology]}`;
+      ? `Chùm ${linkedAlerts.length} cảnh báo liên đới, ${SCAM_TYPOLOGY_LABELS_VI[targetAlert.typology]}`
+      : `Hồ sơ điều tra đơn lẻ, ${SCAM_TYPOLOGY_LABELS_VI[targetAlert.typology]}`;
 
   const summaryVi =
     linkedAlerts.length > 1

@@ -187,7 +187,7 @@ export function buildRecoveryPlan(answers: RecoveryAnswers): RecoveryStep[] {
 
   const callBankTitle =
     answers.elapsed === 'UNDER_30_MIN'
-      ? `Gọi ngay tổng đài ${channelPhrase} để yêu cầu tra soát và tạm khóa`
+      ? `Gọi ngay tổng đài ${channelPhrase} để yêu cầu tra soát và tạm khoá`
       : answers.elapsed === 'UNDER_24_H'
         ? `Gọi tổng đài ${channelPhrase} hoặc ra chi nhánh yêu cầu tra soát`
         : `Liên hệ ${channelPhrase} để xin sao kê xác nhận giao dịch`;
@@ -195,11 +195,11 @@ export function buildRecoveryPlan(answers: RecoveryAnswers): RecoveryStep[] {
   const callBankParts: string[] = [];
   if (answers.elapsed === 'UNDER_30_MIN') {
     callBankParts.push(
-      'Bạn đang trong khoảng thời gian đầu rất quan trọng. Hãy báo rõ giờ chuyển tiền, số tiền và tài khoản nhận để nhờ khóa khẩn cấp hoặc hỗ trợ tra soát kịp thời.',
+      'Bạn đang trong khoảng thời gian đầu rất quan trọng. Hãy báo rõ giờ chuyển tiền, số tiền và tài khoản nhận để nhờ khoá khẩn cấp hoặc hỗ trợ tra soát kịp thời.',
     );
   } else if (answers.elapsed === 'UNDER_24_H') {
     callBankParts.push(
-      'Báo rõ thời điểm chuyển tiền, số tiền và tài khoản nhận để nhân viên ghi nhận tra soát và khóa thẻ hoặc tài khoản nếu nghi đã lộ thông tin.',
+      'Báo rõ thời điểm chuyển tiền, số tiền và tài khoản nhận để nhân viên ghi nhận tra soát và khoá thẻ hoặc tài khoản nếu nghi đã lộ thông tin.',
     );
   } else {
     callBankParts.push(
@@ -242,7 +242,7 @@ export function buildRecoveryPlan(answers: RecoveryAnswers): RecoveryStep[] {
     ? {
         id: 'SECURE_ACCOUNTS',
         title: exposedSet.has('OTP')
-          ? 'Đổi mật khẩu ngay và khóa tạm phương thức xác thực bị lộ'
+          ? 'Đổi mật khẩu ngay và khoá tạm phương thức xác thực bị lộ'
           : 'Đổi mật khẩu ngay cho tài khoản ngân hàng, ví và email',
         detail: [
           'Đặt mật khẩu mới hoàn toàn khác mật khẩu cũ cho ứng dụng ngân hàng, ví điện tử, email và mạng xã hội nếu từng dùng chung.',
@@ -260,11 +260,11 @@ export function buildRecoveryPlan(answers: RecoveryAnswers): RecoveryStep[] {
     id: 'NO_MORE_TRANSFERS',
     title: 'Dừng chuyển thêm tiền dưới mọi lý do',
     detail:
-      'Không chuyển thêm bất kỳ khoản nào để “nộp phí xác minh”, “mở khóa lệnh treo” hay “đóng đối ứng để nhận lại tiền”. Mọi yêu cầu chuyển thêm tiền lúc này đều nhằm chiếm đoạt tiếp.',
+      'Không chuyển thêm bất kỳ khoản nào để “nộp phí xác minh”, “mở khoá lệnh treo” hay “đóng đối ứng để nhận lại tiền”. Mọi yêu cầu chuyển thêm tiền lúc này đều nhằm chiếm đoạt tiếp.',
   };
 
   const keepEvidenceParts = [
-    'Chụp và lưu toàn bộ ảnh biên lai chuyển tiền, tin nhắn trò chuyện, số điện thoại gọi đến, lịch sử cuộc gọi, đường link giả và số tài khoản đã nhận tiền — tuyệt đối không xóa đoạn chat.',
+    'Chụp và lưu toàn bộ ảnh biên lai chuyển tiền, tin nhắn trò chuyện, số điện thoại gọi đến, lịch sử cuộc gọi, đường link giả và số tài khoản đã nhận tiền, tuyệt đối không xóa đoạn chat.',
   ];
   if (hasIdPhoto) {
     keepEvidenceParts.push(
@@ -288,7 +288,7 @@ export function buildRecoveryPlan(answers: RecoveryAnswers): RecoveryStep[] {
 
   const bewareRecoveryScamStep: RecoveryStep = {
     id: 'BEWARE_RECOVERY_SCAM',
-    title: 'Cảnh giác “dịch vụ lấy lại tiền” — tránh bị lừa lần hai',
+    title: 'Cảnh giác “dịch vụ lấy lại tiền”, tránh bị lừa lần hai',
     detail:
       'Cơ quan công an và ngân hàng không nhận thu hồi tiền qua mạng xã hội và không thu phí mở hồ sơ qua chuyển khoản. Tuyệt đối tránh mọi lời mời “chuyên gia thu hồi tiền treo” hoặc người tự xưng công an, luật sư đòi phí trước.',
   };
@@ -425,7 +425,7 @@ export function buildCommunityWarningDraft(answers: RecoveryAnswers): { title: s
   const bodyLines = [
     `Mình vừa gặp tình huống lừa đảo khi giao dịch qua ${channelLabel} (bạn có thể sửa lại chi tiết tình huống của mình tại đây, không ghi số điện thoại hay số tài khoản đầy đủ).`,
     ...exposureHints,
-    'Mọi người nhớ kiểm tra kỹ trước khi chuyển tiền, tuyệt đối không chuyển thêm tiền để “mở khóa hồ sơ” và cảnh giác với lời mời “lấy lại tiền”.',
+    'Mọi người nhớ kiểm tra kỹ trước khi chuyển tiền, tuyệt đối không chuyển thêm tiền để “mở khoá hồ sơ” và cảnh giác với lời mời “lấy lại tiền”.',
   ];
 
   const cleanTitle = stripUnsourcedNumbers(title, []).slice(0, 120);
