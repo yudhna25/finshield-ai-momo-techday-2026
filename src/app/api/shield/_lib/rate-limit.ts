@@ -1,4 +1,4 @@
-import { isIP } from 'node:net';
+import { clientIpFromRequest } from '@/lib/security/rate-limit';
 
 /**
  * Giới hạn tần suất đơn giản theo khóa (vd IP), cửa sổ trượt, lưu trong bộ nhớ.
@@ -27,14 +27,11 @@ export function createRateLimiter(options: { limit: number; windowMs: number }) 
 }
 
 /**
- * Lấy IP người gọi theo đúng quy tắc của `src/lib/security/rate-limit.ts`: chỉ tin `x-vercel-forwarded-for`
- * khi chạy trên Vercel và giá trị là IP hợp lệ. Header `x-forwarded-for` do trình duyệt tự gửi nên giả được,
- * không dùng. Ngoài Vercel (chạy local) thì gom chung một khóa.
+ * Lấy IP người gọi theo quy tắc chung `clientIpFromRequest`: chỉ tin `x-vercel-forwarded-for` khi chạy trên
+ * Vercel và giá trị là IP hợp lệ. Header `x-forwarded-for` do trình duyệt tự gửi nên giả được, không dùng.
+ * Ngoài Vercel (chạy local) thì gom chung một khóa.
  */
-export function clientKeyFromRequest(request: Request): string {
-  const address = process.env.VERCEL === '1' ? request.headers.get('x-vercel-forwarded-for')?.trim() : undefined;
-  return address && isIP(address) ? address : 'local';
-}
+export const clientKeyFromRequest = clientIpFromRequest;
 
 /**
  * Tối đa 20 link người thân mỗi 15 phút cho mỗi IP. Không đặt thấp hơn: nhiều giám khảo ngồi chung
