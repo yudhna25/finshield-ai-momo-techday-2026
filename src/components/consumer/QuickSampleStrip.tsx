@@ -14,9 +14,9 @@ interface QuickSampleStripProps {
 const EXPECTED: Record<string, { label: string; tone: string }> = {
   'shipper-4m-vneid': { label: 'Nguy hiểm', tone: 'bg-[var(--fs-danger-soft)] text-[var(--fs-danger-ink)]' },
   'quishing-qr': { label: 'Nguy hiểm', tone: 'bg-[var(--fs-danger-soft)] text-[var(--fs-danger-ink)]' },
-  'fake-bill-8m5': { label: 'Rủi ro cao', tone: 'bg-[var(--fs-danger-soft)] text-[var(--fs-danger-ink)]' },
+  'fake-bill-8m5': { label: 'Nguy hiểm', tone: 'bg-[var(--fs-danger-soft)] text-[var(--fs-danger-ink)]' },
   'marketplace-cheap-deposit': { label: 'Cảnh giác', tone: 'bg-[var(--fs-warn-soft)] text-[var(--fs-warn-ink)]' },
-  'clean-lunch-250k': { label: 'An toàn', tone: 'bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]' },
+  'clean-lunch-250k': { label: 'Bình thường', tone: 'bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]' },
 };
 
 /**

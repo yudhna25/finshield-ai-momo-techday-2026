@@ -34,6 +34,6 @@ export function buildGuardianMessage(link: GuardianMessageInput): string {
   const amount = link.amountVnd > 0 ? `${link.amountVnd.toLocaleString('vi-VN')}đ` : 'tiền';
   return (
     `${link.guardianName} ơi, ${link.senderAlias} sắp chuyển ${amount} mà thấy nghi bị lừa, ` +
-    `gọi cho ${link.senderAlias} ngay nhé. Mã đối chiếu: ${link.verificationCode}. Chi tiết ở đây: ${link.url}`
+    `gọi cho ${link.senderAlias} ngay nhé. Cặp từ đối chiếu: ${link.verificationCode}. Chi tiết ở đây: ${link.url}`
   );
 }

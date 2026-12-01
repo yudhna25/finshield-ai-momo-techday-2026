@@ -37,6 +37,19 @@ export function getCoolingOffQuestions(verdict: Pick<RiskVerdict, 'coolingOffQue
   return [first?.trim() || DEFAULT_COOLING_OFF_QUESTIONS[0], second?.trim() || DEFAULT_COOLING_OFF_QUESTIONS[1]];
 }
 
+/**
+ * Câu hỏi kiểm chứng "đã … chưa?" (vd "Bạn đã tự mở ứng dụng ngân hàng kiểm tra lại chưa?"):
+ * trả lời "Rồi" mới là tốt, "Chưa" là dấu hiệu đáng lo — NGƯỢC với câu dạng "Có ai đang giục bạn … không?".
+ */
+export function isVerificationQuestion(question: string): boolean {
+  return /chưa\s*\??\s*$/i.test(question.trim());
+}
+
+/** Câu trả lời này có phải dấu hiệu đáng lo không, tùy loại câu hỏi. */
+export function isRedFlagAnswer(question: string, answer: 'yes' | 'no'): boolean {
+  return isVerificationQuestion(question) ? answer === 'no' : answer === 'yes';
+}
+
 /** Số giây còn lại, tính theo đồng hồ thật để không bị lệch khi tab bị ẩn. */
 export function secondsLeft(startedAtMs: number, nowMs: number, totalSeconds = COOLING_OFF_SECONDS): number {
   const elapsed = Math.max(0, nowMs - startedAtMs) / 1000;

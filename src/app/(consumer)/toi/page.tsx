@@ -35,7 +35,7 @@ interface LocalCheckRecord {
 }
 
 const RISK_LABEL: Record<RiskLevel, { text: string; chipClass: string }> = {
-  SAFE: { text: 'An toàn', chipClass: 'bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]' },
+  SAFE: { text: 'Chưa thấy bất thường', chipClass: 'bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]' },
   CAUTION: { text: 'Cần thận trọng', chipClass: 'bg-[var(--fs-warn-soft)] text-[var(--fs-warn-ink)]' },
   HIGH: { text: 'Rủi ro cao', chipClass: 'bg-[var(--fs-danger-soft)] text-[var(--fs-danger-ink)]' },
   CRITICAL: { text: 'Rất nguy hiểm', chipClass: 'bg-[var(--fs-danger-soft)] text-[var(--fs-danger-ink)]' },

@@ -30,6 +30,7 @@ import { ReliefStage, type ReliefHandle } from '@/components/shield/ReliefStage'
 import type { CoolingOffOutcome } from '@/components/shield/CognitiveCoolingOffModal';
 import { shouldOfferCoolingOff } from '@/components/shield/cooling-off';
 import { ActiveSafetyLockBanner, SafetyLockCard, useSafetyLock } from '@/components/shield/SafetyLockCard';
+import { OnCallCheck } from '@/components/shield/OnCallCheck';
 import { shouldOfferSafetyLock } from '@/components/shield/safety-lock';
 import { reportShieldDecision, type ConsumerDecision } from '@/components/shield/shield-decision';
 import { RECEIPT_CHECK_PRIMARY_ACTION_VI, isReceiptCheckVerdict } from '@/components/shield/verdict-display';
@@ -236,6 +237,13 @@ function ConsumerShieldCheckInner() {
     }
   }, [verdict, policyRules, policiesReady, refreshPolicies]);
 
+  // Hỏi lại "đang nghe điện thoại?" cho kết quả rủi ro cao nếu người dùng chưa tích ô đó lúc nhập.
+  const [onCallAnswer, setOnCallAnswer] = useState<{ verdictId: string; onCall: boolean } | null>(null);
+  const askedOnCall = Boolean(analysis.lastRequest?.isOnSuspiciousCall);
+  const confirmedOnCall =
+    onCallAnswer && verdict && onCallAnswer.verdictId === verdict.verdictId ? onCallAnswer.onCall : null;
+  const senderOnCall = askedOnCall || confirmedOnCall === true;
+
   const reportedDecisionsRef = useRef<Set<string>>(new Set());
   const recordConsumerDecision = useCallback(
     (decision: ConsumerDecision) => {
@@ -434,6 +442,13 @@ function ConsumerShieldCheckInner() {
                   </>
                 }
               >
+                {/* Người kiểm tra bill là bên NHẬN tiền nên không hỏi chuyện đang nghe điện thoại để chuyển tiền. */}
+                {!isReceiptCheck && verdict.riskScore >= RISK_AUTO_SIGNAL_THRESHOLD && !askedOnCall && (
+                  <OnCallCheck
+                    answer={confirmedOnCall}
+                    onAnswer={(onCall) => setOnCallAnswer({ verdictId: verdict.verdictId, onCall })}
+                  />
+                )}
                 {isReceiptCheck ? (
                   receiptConfirmed ? (
                     <div className="flex items-start gap-2.5 rounded-[var(--fs-radius-card)] border border-[var(--fs-safe-border)] bg-[var(--fs-safe-soft)] p-4 text-base font-medium text-[var(--fs-safe-ink)]">
@@ -472,7 +487,7 @@ function ConsumerShieldCheckInner() {
                         <GuardianCoSign
                           key={verdict.verdictId}
                           verdict={verdict}
-                          senderOnCall={Boolean(analysis.lastRequest?.isOnSuspiciousCall)}
+                          senderOnCall={senderOnCall}
                           presetDemo={isPresetRun}
                           onRequested={() => recordConsumerDecision('GUARDIAN_REQUESTED')}
                         />
@@ -483,19 +498,22 @@ function ConsumerShieldCheckInner() {
                     </div>
                   </>
                 )}
-                <Link
-                  href="/?soan-canh-bao=1"
-                  onClick={() => {
-                    try {
-                      sessionStorage.setItem(COMPOSER_PREFILL_KEY, JSON.stringify(buildCommunityDraft(verdict)));
-                    } catch {
-                      // Khi trình duyệt chặn lưu trữ, vẫn mở được khung soạn trống.
-                    }
-                  }}
-                  className="zen-focus mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-4 text-center text-base font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)]"
-                >
-                  Đăng cảnh báo cho cộng đồng
-                </Link>
+                {/* Kết quả "chưa thấy bất thường" thì không có gì để cảnh báo cộng đồng. */}
+                {verdict.riskLevel !== 'SAFE' && (
+                  <Link
+                    href="/?soan-canh-bao=1"
+                    onClick={() => {
+                      try {
+                        sessionStorage.setItem(COMPOSER_PREFILL_KEY, JSON.stringify(buildCommunityDraft(verdict)));
+                      } catch {
+                        // Khi trình duyệt chặn lưu trữ, vẫn mở được khung soạn trống.
+                      }
+                    }}
+                    className="zen-focus mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-4 text-center text-base font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)]"
+                  >
+                    Đăng cảnh báo cho cộng đồng
+                  </Link>
+                )}
               </VerdictHeroCard>
 
               {/* Thanh hành động dính đáy: Dừng chuyển là nút chính; phanh 15 giây chỉ bật từ "Tiếp tục chuyển". */}
@@ -520,7 +538,12 @@ function ConsumerShieldCheckInner() {
       )}
 
       {verdict && coolingOff && (
-        <CognitiveCoolingOffModal verdict={verdict} open={coolingOff.open} onClose={closeCoolingOff} />
+        <CognitiveCoolingOffModal
+          verdict={verdict}
+          open={coolingOff.open}
+          onClose={closeCoolingOff}
+          fastForward={isPresetRun}
+        />
       )}
     </main>
   );

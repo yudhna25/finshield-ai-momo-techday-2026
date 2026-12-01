@@ -7,6 +7,7 @@ import {
   handleGuardianRespond,
 } from '@/app/api/shield/_lib/guardian';
 import { createInMemoryNudgeStore } from '@/app/api/shield/_lib/guardian-nudges-store';
+import { createRateLimiter, GUARDIAN_CREATE_LIMIT } from '@/app/api/shield/_lib/rate-limit';
 import {
   GUARDIAN_NUDGE_CODES,
   NUDGE_MAX_PER_LINK,
@@ -56,23 +57,27 @@ describe('Guardian co-sign API (Review Focus #3)', () => {
     expect(request).not.toHaveProperty('alertId');
   });
 
-  it('shows the same 4-digit verification code to the sender and to the guardian page', async () => {
+  it('shows the same word-pair verification code (never digits, so it cannot look like an OTP) on both screens', async () => {
     const repos = await seedAlert();
     const created = await (await create(repos)).json();
-    expect(created.request.verificationCode).toMatch(/^\d{4}$/);
+    expect(created.request.verificationCode).toMatch(/^\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+$/u);
+    expect(created.request.verificationCode).not.toMatch(/\d/);
     expect(created.request.verificationCode).toBe(guardianVerificationCode(created.shareToken));
     const viewed = await (await handleGuardianGet(created.shareToken, { repos })).json();
     expect(viewed.request.verificationCode).toBe(created.request.verificationCode);
+    // Cùng token luôn ra cùng cặp từ; nhiều token khác nhau ra nhiều cặp khác nhau.
+    const pairs = new Set(Array.from({ length: 40 }, (_, i) => guardianVerificationCode(i.toString(16).padStart(32, '0'))));
+    expect(pairs.size).toBeGreaterThan(20);
   });
 
   it('builds a person-to-person message that puts calling first and carries the code', () => {
     const msg = buildGuardianMessage({
-      guardianName: 'Anh Minh', senderAlias: 'Cô Hoa', amountVnd: 15_000_000, verificationCode: '0427',
+      guardianName: 'Anh Minh', senderAlias: 'Cô Hoa', amountVnd: 15_000_000, verificationCode: 'Mèo Vàng',
       url: 'http://localhost:3000/guardian/abc',
     });
     expect(msg).toBe(
       'Anh Minh ơi, Cô Hoa sắp chuyển 15.000.000đ mà thấy nghi bị lừa, gọi cho Cô Hoa ngay nhé. ' +
-        'Mã đối chiếu: 0427. Chi tiết ở đây: http://localhost:3000/guardian/abc',
+        'Cặp từ đối chiếu: Mèo Vàng. Chi tiết ở đây: http://localhost:3000/guardian/abc',
     );
     expect(msg).not.toMatch(/FinShield|duyệt|xác nhận giao dịch/i);
     expect(buildGuardianMessage({ guardianName: 'A', senderAlias: 'B', amountVnd: 0, verificationCode: '1', url: 'u' })).toContain(
@@ -186,6 +191,104 @@ describe('Guardian co-sign API (Review Focus #3)', () => {
     expect(r2.status).toBe(409);
     expect(broadcast).toHaveBeenCalledTimes(1);
     expect((await (await handleGuardianGet(shareToken, { repos })).json()).request.status).toBe('REJECTED_STOP_TRANSFER');
+  });
+
+  it('cannot be "burned": after "I called" the real relative can still escalate to STOP, never the other way', async () => {
+    const repos = await seedAlert();
+    const nudges = createInMemoryNudgeStore();
+    const broadcast = vi.fn().mockResolvedValue(undefined);
+    const { shareToken } = await (await create(repos)).json();
+    const deps = { repos, nudges, emitGuardianBroadcast: broadcast };
+
+    // Kẻ gian cầm link bấm trước.
+    expect((await handleGuardianRespond(shareToken, { decision: 'APPROVED' }, deps)).status).toBe(200);
+    // Người thân thật vẫn khuyên DỪNG được.
+    const stop = await handleGuardianRespond(shareToken, { decision: 'REJECTED_STOP_TRANSFER' }, deps);
+    expect(stop.status).toBe(200);
+    const stopped = (await stop.json()).request;
+    expect(stopped).toMatchObject({ status: 'REJECTED_STOP_TRANSFER', escalated: true });
+    expect(stopped.nudges).toEqual([]); // sự kiện nội bộ không lẫn vào danh sách lời nhắn
+    expect(broadcast).toHaveBeenLastCalledWith(shareToken, 'REJECTED_STOP_TRANSFER');
+
+    // Không có đường hạ xuống, cũng không nâng lặp.
+    expect((await handleGuardianRespond(shareToken, { decision: 'APPROVED' }, deps)).status).toBe(409);
+    expect((await handleGuardianRespond(shareToken, { decision: 'REJECTED_STOP_TRANSFER' }, deps)).status).toBe(409);
+    const seen = (await (await handleGuardianGet(shareToken, { repos, nudges })).json()).request;
+    expect(seen.status).toBe('REJECTED_STOP_TRANSFER');
+    const actions = (await repos.audit.listRecent(20)).map((e) => e.action);
+    expect(actions).toContain('GUARDIAN_ESCALATED_STOP');
+  });
+
+  it('with Supabase, escalates through one conditional update and reports 409 if it no longer applies', async () => {
+    const repos = await seedAlert();
+    const nudges = createInMemoryNudgeStore();
+    const { shareToken } = await (await create(repos)).json();
+    await handleGuardianRespond(shareToken, { decision: 'APPROVED' }, { repos, nudges, emitGuardianBroadcast: async () => undefined });
+
+    // Giả lập UPDATE ... WHERE status = 'APPROVED': lần đầu thành công, lần sau không còn khớp.
+    let dbStatus: 'APPROVED' | 'REJECTED_STOP_TRANSFER' = 'APPROVED';
+    const escalateToStop = vi.fn(async () => {
+      if (dbStatus !== 'APPROVED') return false;
+      dbStatus = 'REJECTED_STOP_TRANSFER';
+      const row = await repos.guardian.getByToken(shareToken);
+      if (row) row.status = 'REJECTED_STOP_TRANSFER'; // kho in-memory trả về đúng object đang lưu
+      return true;
+    });
+    const deps = { repos, nudges, emitGuardianBroadcast: async () => undefined, escalateToStop };
+    const first = await handleGuardianRespond(shareToken, { decision: 'REJECTED_STOP_TRANSFER' }, deps);
+    expect(first.status).toBe(200);
+    expect((await first.json()).request).toMatchObject({ status: 'REJECTED_STOP_TRANSFER', escalated: true });
+    expect(await nudges.list(shareToken)).toEqual([]); // không ghi sự kiện ESCALATED_STOP khi đã có DB
+    expect(escalateToStop).toHaveBeenCalledTimes(1);
+    // Lần nữa: trạng thái đã là DỪNG -> 409, không gọi DB lần 2.
+    expect((await handleGuardianRespond(shareToken, { decision: 'REJECTED_STOP_TRANSFER' }, deps)).status).toBe(409);
+    expect(escalateToStop).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not count the internal escalation event against the quick-message limits', async () => {
+    const repos = await seedAlert();
+    const nudges = createInMemoryNudgeStore();
+    const { shareToken } = await (await create(repos)).json();
+    const clock = Date.now();
+    const base = { repos, nudges, now: () => new Date(clock), emitGuardianBroadcast: async () => undefined };
+    await handleGuardianRespond(shareToken, { decision: 'APPROVED' }, base);
+    await handleGuardianRespond(shareToken, { decision: 'REJECTED_STOP_TRANSFER' }, base);
+    // Ngay sau khi nâng mức (cùng thời điểm) vẫn gửi được lời nhắn đầu tiên.
+    const res = await handleGuardianNudge(shareToken, { nudge: 'HANG_UP_CALL_ME' }, { ...base, emitGuardianEvent: async () => undefined });
+    expect(res.status).toBe(200);
+  });
+
+  it('explains clearly when the escalation cannot be saved (e.g. Supabase without the migration)', async () => {
+    const repos = await seedAlert();
+    const base = createInMemoryNudgeStore();
+    const failing = { list: base.list, add: async () => { throw new Error('violates check constraint'); } };
+    const { shareToken } = await (await create(repos)).json();
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await handleGuardianRespond(shareToken, { decision: 'APPROVED' }, { repos, nudges: failing, emitGuardianBroadcast: async () => undefined });
+    const res = await handleGuardianRespond(shareToken, { decision: 'REJECTED_STOP_TRANSFER' }, {
+      repos, nudges: failing, emitGuardianBroadcast: async () => undefined,
+    });
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toContain('lời nhắn');
+    errors.mockRestore();
+  });
+
+  it('limits how many guardian links one client can create (anti-spam)', async () => {
+    const repos = await seedAlert();
+    const limiter = createRateLimiter(GUARDIAN_CREATE_LIMIT);
+    let clock = 1_000_000;
+    const allowCreate = () => limiter.take('203.0.113.7', clock);
+    const make = () => handleGuardianCreate(
+      { alertId: 'vrd-guard-1', senderAlias: 'Cô Hoa', guardianName: 'Anh Minh', amountVnd: 0, riskSummary: 'abc' },
+      { repos, allowCreate },
+    );
+    for (let i = 0; i < GUARDIAN_CREATE_LIMIT.limit; i += 1) expect((await make()).status).toBe(201);
+    const blocked = await make();
+    expect(blocked.status).toBe(429);
+    expect((await blocked.json()).error).toContain('gọi điện');
+    expect(limiter.take('198.51.100.1', clock)).toBe(true); // IP khác không bị ảnh hưởng
+    clock += GUARDIAN_CREATE_LIMIT.windowMs + 1;
+    expect((await make()).status).toBe(201);
   });
 
   it('returns 410 after 30 minutes, but an answered link still shows its answer', async () => {

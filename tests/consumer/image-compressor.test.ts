@@ -83,6 +83,13 @@ describe('QR decoding with jsqr', () => {
     expect(decodeQrFromPixels(new Uint8ClampedArray(data), info.width, info.height)).toBe(url);
   });
 
+  it('also decodes a dark-mode (inverted) QR screenshot', async () => {
+    const url = 'https://bcavneid-capnhat.example/download/vneid-v3.apk';
+    const png = await QRCode.toBuffer(url, { margin: 4, scale: 6, color: { dark: '#ffffff', light: '#000000' } });
+    const { data, info } = await sharp(png).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+    expect(decodeQrFromPixels(new Uint8ClampedArray(data), info.width, info.height)).toBe(url);
+  });
+
   it('returns undefined when there is no QR in the picture', async () => {
     const { data, info } = await blankJpeg().ensureAlpha().raw().toBuffer({ resolveWithObject: true });
     expect(decodeQrFromPixels(new Uint8ClampedArray(data), info.width, info.height)).toBeUndefined();

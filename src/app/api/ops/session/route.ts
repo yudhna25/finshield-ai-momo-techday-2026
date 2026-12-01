@@ -12,9 +12,16 @@ import {
   verifyOpsPasscode,
   verifyOpsSessionToken,
 } from '@/lib/db/ops-session';
+import { createFailedAttemptLimiter } from '@/lib/security/rate-limit';
 
 export const dynamic = 'force-dynamic';
 const sessionHeaders = { 'Cache-Control': 'private, no-store' };
+
+/**
+ * Chống dò mã Chuyên viên: tối đa 10 lần nhập SAI mỗi 15 phút cho mỗi IP. Nhập đúng thì không bị tính và xoá
+ * bộ đếm, nên người dùng thật (kể cả nhiều giám khảo chung 1 IP) gần như không bao giờ chạm giới hạn.
+ */
+const passcodeFailures = createFailedAttemptLimiter({ maxFailures: 10, windowMs: 15 * 60_000 });
 const sessionBodySchema = z.object({ passcode: z.string().optional() });
 
 export async function GET(request: Request) {
@@ -75,7 +82,21 @@ export async function POST(request: Request) {
     );
   }
 
+  if (hasPasscode) {
+    const retryAfter = passcodeFailures.retryAfter(request);
+    if (retryAfter) {
+      return NextResponse.json(
+        {
+          error: 'RATE_LIMIT_EXCEEDED',
+          message: 'Nhập sai mã quá nhiều lần. Vui lòng thử lại sau ít phút.',
+        },
+        { status: 429, headers: { ...sessionHeaders, 'Retry-After': String(retryAfter) } },
+      );
+    }
+  }
+
   if (hasPasscode && !verifyOpsPasscode(input.data.passcode)) {
+    passcodeFailures.recordFailure(request);
     return NextResponse.json(
       {
         error: 'INVALID_PASSCODE',
@@ -84,6 +105,8 @@ export async function POST(request: Request) {
       { status: 401 },
     );
   }
+
+  if (hasPasscode) passcodeFailures.reset(request);
 
   let token: string;
   try {
