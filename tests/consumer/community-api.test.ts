@@ -128,10 +128,20 @@ describe('community API', () => {
     expect(posts.every((item: object) => !Object.hasOwn(item, 'authorDeviceHash'))).toBe(true);
   });
 
+  it('gives each device a stable 4-char author tag', async () => {
+    const deps = makeDeps();
+    const first = await createPost(deps);
+    const second = await createPost(deps);
+    const other = (await (await handleCreatePost({ ...input, deviceId: 'synthetic-author-b' }, deps)).json()).post;
+    expect(first.authorTag).toMatch(/^[0-9A-F]{4}$/);
+    expect(second.authorTag).toBe(first.authorTag);
+    expect(other.authorTag).not.toBe(first.authorTag);
+  });
+
   it('limits the feed to 20 and ignores seen IDs after the first 200', async () => {
     const deps = makeDeps();
     const base = await createPost(deps);
-    const candidates = Array.from({ length: 22 }, (_, index) => ({ ...base, id: `candidate-${index}` }));
+    const candidates = Array.from({ length: 22 }, (_, index) => ({ ...base, authorDeviceHash: 'ab12', id: `candidate-${index}` }));
     const list = vi.spyOn(deps.repos.community, 'listCandidates').mockResolvedValue(candidates);
     const now = new Date('2026-11-30T00:00:00Z');
     const seen = [...Array.from({ length: 200 }, (_, index) => `unknown-${index}`), 'candidate-0'];

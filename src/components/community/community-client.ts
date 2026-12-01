@@ -19,6 +19,7 @@ export interface CommunityFeedPost {
   reportCount: number;
   commentCount: number;
   isSeed: boolean;
+  authorTag?: string;
   createdAt: string;
   reviewedAt?: string;
   fromCheck?: boolean;

@@ -50,7 +50,7 @@ export type PublicCommunityPost = Pick<
   | 'isSeed'
   | 'createdAt'
   | 'reviewedAt'
-> & { fromCheck?: boolean };
+> & { fromCheck?: boolean; authorTag: string };
 
 export type PublicPostComment = Pick<
   PostComment,
@@ -124,6 +124,8 @@ function publicPost(post: CommunityPost): PublicCommunityPost {
     reportCount: post.reportCount,
     commentCount: post.commentCount,
     isSeed: post.isSeed,
+    // Stable pseudonym per device: 4 hex chars of the author's HMAC hash, never the hash itself.
+    authorTag: post.authorDeviceHash.slice(0, 4).toUpperCase(),
     createdAt: post.createdAt,
     ...(post.reviewedAt !== undefined ? { reviewedAt: post.reviewedAt } : {}),
   };

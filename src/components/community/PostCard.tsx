@@ -53,7 +53,7 @@ export function PostCard({ post, interactive = true, ownPending = false, detail 
   const Heading = detail ? 'h1' : 'h3';
   const publicPost = post.status === 'UNVERIFIED' || post.status === 'VERIFIED';
   const verified = post.status === 'VERIFIED';
-  const author = post.isSeed ? 'FinShield' : 'Người dùng ẩn danh';
+  const author = post.isSeed ? 'FinShield' : post.authorTag ? `Ẩn danh #${post.authorTag}` : 'Người dùng ẩn danh';
   const { reaction, count, busy, toggleAgree, toggleRepost } = usePostReaction(post.id, post.reportCount, toast);
   const agreed = reaction !== 'none';
   const reposted = reaction === 'reposted';
