@@ -19,8 +19,8 @@
 | Dọn 5 bài thử | DB production còn 0 bài ngoài seed; không còn luật nháp thử (4 luật ACTIVE đều seed 27/11) |
 
 ## Việc tiếp theo (theo thứ tự)
-1. ~~Deploy~~ XONG. Đã kiểm `/api/health` và `/kiem-tra` mobile trên prod; còn kiểm tay Phanh 15 giây + đính kèm ảnh khi đăng bài.
+1. ~~Deploy~~ XONG. Đã kiểm `/api/health`, `/kiem-tra` mobile và **đăng bài kèm ảnh (201, chờ duyệt, đã xóa bài test)** trên prod.
 2. 12 bài seed trên prod đều `HIDDEN` → bảng tin công khai đang trống. Team Lead quyết có mở lại vài bài *Bài mẫu* cho BGK xem hay không.
-3. 82 cảnh báo `NEW` + 4 `INVESTIGATING` trong `scam_alerts` (phần lớn từ các lượt test) — dọn trong `T-021` nếu muốn hàng đợi `/ops` gọn.
+3. ~~Dọn cảnh báo test~~ XONG: 78 cảnh báo `NEW` test đã sao lưu `backup.scam_alerts_test_20261201` rồi xóa; hàng đợi `NEW` còn 4 cảnh báo mẫu seed.
 4. Bắt đầu Slide PDF ≤10 trang → Video MP4 ≤3 phút → đóng gói ZIP lại → nộp (`T-022`) → Freeze (`T-023`).
-5. Kiểm tay trên điện thoại thật (`M-041`, `M-042`) sau khi deploy.
+5. Kiểm tay trên điện thoại thật (`M-041` camera Quét QR, `M-042` VoiceOver/TalkBack) — cần người, Claude không có máy thật.
