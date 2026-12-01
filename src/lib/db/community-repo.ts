@@ -5,7 +5,7 @@ import {
   PostNotPublicError,
   type CommunityRepo,
 } from '@/shared/db-interfaces';
-import type { CommunityPost, PostComment, PostSummary } from '@/shared/types';
+import type { CommunityPost, FlagReason, PostComment, PostSummary } from '@/shared/types';
 
 interface CommunityPostRow {
   id: string;
@@ -25,6 +25,10 @@ interface CommunityPostRow {
   is_seed: boolean;
   created_at: string;
   reviewed_at: string | null;
+  // Optional: rows written before migration 006 (and test fixtures) lack these columns.
+  severity?: CommunityPost['severity'];
+  flag_count?: number;
+  image_count?: number;
 }
 
 interface PostCommentRow {
@@ -63,6 +67,9 @@ function mapPost(row: CommunityPostRow): CommunityPost {
     isSeed: row.is_seed,
     createdAt: row.created_at,
     reviewedAt: row.reviewed_at ?? undefined,
+    severity: row.severity ?? 'WARNING',
+    flagCount: row.flag_count ?? 0,
+    imageCount: row.image_count ?? 0,
   };
 }
 
@@ -141,6 +148,8 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
         author_device_hash: input.authorDeviceHash,
         source_verdict_id: input.sourceVerdictId ?? null,
         reviewed_at: input.reviewedAt ?? null,
+        ...(input.severity ? { severity: input.severity } : {}),
+        ...(input.imageCount ? { image_count: input.imageCount } : {}),
       }).select('*').single<CommunityPostRow>();
       if (error) throw new Error(`Failed to create community post: ${error.message}`);
       return mapPost(data);
@@ -376,6 +385,47 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
       if (!Array.isArray(data)) throw new Error('Invalid community report burst result.');
       return (data as { post: CommunityPostRow; reports: number; distinct_ips: number }[])
         .map((row) => ({ post: mapPost(row.post), reports: Number(row.reports), distinctIps: Number(row.distinct_ips) }));
+    },
+    async listForOps(limit) {
+      const { data, error } = await client.from('community_posts').select('*')
+        .or('status.neq.HIDDEN,reviewed_at.not.is.null')
+        .order('created_at', { ascending: false }).order('id').limit(limit)
+        .returns<CommunityPostRow[]>();
+      if (error) throw new Error(`Failed to list posts for ops: ${error.message}`);
+      return data.map(mapPost);
+    },
+    async addFlag(postId, deviceHash, ipHash, reason, threshold) {
+      if (!isUuid(postId)) throw new PostNotPublicError('Community post not found.');
+      const { data, error } = await client.rpc('community_add_flag', {
+        p_post_id: postId, p_device_hash: deviceHash, p_ip_hash: ipHash, p_reason: reason, p_threshold: threshold,
+      }).single<CommunityPostRow>();
+      if (error?.code === '23505') throw new DuplicateReportError('Device already flagged this post.');
+      if (error?.code === 'P0002' || error?.code === '23503') {
+        throw new PostNotPublicError('Community post is not open for interaction.');
+      }
+      if (error) throw new Error(`Failed to flag community post: ${error.message}`);
+      return mapPost(data);
+    },
+    async listFlagReasons(postIds) {
+      const ids = postIds.filter(isUuid);
+      if (ids.length === 0) return [];
+      const { data, error } = await client.from('post_flags').select('post_id, reason').in('post_id', ids)
+        .returns<{ post_id: string; reason: FlagReason }[]>();
+      if (error) throw new Error(`Failed to list post flags: ${error.message}`);
+      return data.map((row) => ({ postId: row.post_id, reason: row.reason }));
+    },
+    async saveImages(postId, dataUrls) {
+      if (dataUrls.length === 0) return;
+      const { error } = await client.from('post_images')
+        .insert(dataUrls.map((dataUrl, position) => ({ post_id: postId, position, data_url: dataUrl })));
+      if (error) throw new Error(`Failed to save post images: ${error.message}`);
+    },
+    async getImage(postId, position) {
+      if (!isUuid(postId)) return null;
+      const { data, error } = await client.from('post_images').select('data_url')
+        .eq('post_id', postId).eq('position', position).maybeSingle<{ data_url: string }>();
+      if (error) throw new Error(`Failed to read post image: ${error.message}`);
+      return data?.data_url ?? null;
     },
   };
 }

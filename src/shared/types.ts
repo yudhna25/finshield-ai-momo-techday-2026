@@ -14,6 +14,10 @@ export type UserGroup = 'STUDENT' | 'WORKER' | 'SENIOR' | 'ONLINE_SELLER';
 export type PostStatus = 'PENDING_REVIEW' | 'UNVERIFIED' | 'VERIFIED' | 'REJECTED' | 'HIDDEN';
 export type QuickReplyCode = 'SAME_CALL' | 'SAME_MESSAGE' | 'ALMOST_LOST' | 'LOST_MONEY' | 'THANKS';
 export type RejectReason = 'NO_EVIDENCE' | 'PERSONAL_DATA' | 'NOT_SCAM' | 'DUPLICATE';
+/** Mức độ người đăng tự chọn; DISCUSSION = "Thảo luận" (không nghiêm trọng). */
+export type PostSeverity = 'DISCUSSION' | 'WARNING' | 'SERIOUS';
+/** Lý do người dùng báo cáo vi phạm (khác với "đồng tình" trong reportCount). */
+export type FlagReason = 'FALSE_INFO' | 'PERSONAL_DATA' | 'ABUSE' | 'SPAM' | 'OTHER';
 
 export interface CommunityPost {
   id: string;
@@ -33,6 +37,11 @@ export interface CommunityPost {
   isSeed: boolean;
   createdAt: string;
   reviewedAt?: string;
+  /** Thiếu = WARNING (bài cũ trước migration 006). */
+  severity?: PostSeverity;
+  /** Số máy đã báo cáo vi phạm (khác reportCount = đồng tình). */
+  flagCount?: number;
+  imageCount?: number;
 }
 
 export interface PostComment {

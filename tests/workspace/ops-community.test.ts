@@ -38,7 +38,7 @@ describe('Ops community review', () => {
     return GET(new Request(`${base.url}?postId=${encodeURIComponent(id)}`, base));
   };
 
-  it('finds an ordinary verified post by ID without replacing or crowding the pending queue', async () => {
+  it('finds a verified post by ID and lists every status for the review tabs', async () => {
     const verified = await repos.community.createPost({ ...input, status: 'VERIFIED' });
     const pending = await repos.community.createPost({ ...input, status: 'PENDING_REVIEW' });
     const response = await lookup(verified.id);
@@ -48,7 +48,7 @@ describe('Ops community review', () => {
     const queue = await (await GET(request(undefined, true))).json();
     const queuedIds = queue.posts.map((p: { id: string }) => p.id);
     expect(queuedIds).toContain(pending.id);
-    expect(queuedIds).not.toContain(verified.id);
+    expect(queuedIds).toContain(verified.id);
     expect(await repos.audit.listRecent()).toEqual([]);
   });
 

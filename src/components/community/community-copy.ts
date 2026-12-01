@@ -2,7 +2,34 @@
  * Nhãn và câu chữ cố định của bảng tin cộng đồng — lời thường (DESIGN.md, ràng buộc chung).
  * Mọi màn cộng đồng dùng nguyên văn các nhãn ở đây; không tự chế nhãn khác.
  */
-import type { PostStatus, QuickReplyCode, RejectReason } from '@/shared/types';
+import type { FlagReason, PostSeverity, PostStatus, QuickReplyCode, RejectReason } from '@/shared/types';
+
+export const SEVERITY_LABEL: Record<PostSeverity, string> = {
+  DISCUSSION: 'Thảo luận',
+  WARNING: 'Cảnh báo',
+  SERIOUS: 'Nghiêm trọng',
+};
+
+export const SEVERITY_HINT: Record<PostSeverity, string> = {
+  DISCUSSION: 'Hỏi đáp, chia sẻ kinh nghiệm',
+  WARNING: 'Gặp chiêu lừa, chưa mất tiền',
+  SERIOUS: 'Đã mất tiền hoặc đang bị lừa',
+};
+
+/** Nhãn mức độ trên thẻ bài: Thảo luận xám, Cảnh báo vàng, Nghiêm trọng đỏ. */
+export const SEVERITY_TONE: Record<PostSeverity, string> = {
+  DISCUSSION: 'border-[var(--fs-border-subtle)] text-[var(--fs-ink-muted)]',
+  WARNING: 'border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] text-[var(--fs-warn-ink)]',
+  SERIOUS: 'border-[var(--fs-danger-border)] bg-[var(--fs-danger-soft)] text-[var(--fs-danger-ink)]',
+};
+
+export const FLAG_REASON_LABEL: Record<FlagReason, string> = {
+  FALSE_INFO: 'Thông tin sai sự thật',
+  PERSONAL_DATA: 'Lộ thông tin cá nhân',
+  ABUSE: 'Xúc phạm, công kích người khác',
+  SPAM: 'Quảng cáo, spam',
+  OTHER: 'Lý do khác',
+};
 
 export const STATUS_LABEL: Record<PostStatus, string> = {
   UNVERIFIED: 'Chưa xác minh',

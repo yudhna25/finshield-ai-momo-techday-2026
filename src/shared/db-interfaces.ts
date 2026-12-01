@@ -3,6 +3,7 @@ import type {
   AuditLogEntry,
   CommunityPost,
   EvalRunSummary,
+  FlagReason,
   ForensicsSignal,
   GuardianApprovalRequest,
   GuardianDecisionStatus,
@@ -199,7 +200,8 @@ export interface SubmitCommentInput extends Omit<PostComment, 'id' | 'createdAt'
 export interface CommunityModerationInput {
   id: string;
   target: 'post' | 'comment';
-  action: 'APPROVE' | 'VERIFY' | 'REJECT' | 'HIDE';
+  /** RESTORE = "Hiện lại" bài đã ẩn/từ chối; DISMISS = "Bỏ qua báo cáo". */
+  action: 'APPROVE' | 'VERIFY' | 'REJECT' | 'HIDE' | 'DISMISS' | 'RESTORE';
   reason?: RejectReason;
   analystName?: string;
   sessionId?: string;
@@ -251,6 +253,14 @@ export interface CommunityRepo {
   moderateWithAudit(input: CommunityModerationInput): Promise<CommunityModerationResult>;
   // Ops-only: aggregate every recent report on public posts BEFORE applying the result limit.
   listReportBursts(sinceIso: string, limit: number): Promise<CommunityReportBurst[]>;
+  // Ops-only: newest posts of every status except staged drafts (HIDDEN, never reviewed).
+  listForOps(limit: number): Promise<CommunityPost[]>;
+  /** Báo cáo vi phạm; lượt thứ `threshold` đưa bài về PENDING_REVIEW. Trùng máy → DuplicateReportError. */
+  addFlag(postId: string, deviceHash: string, ipHash: string, reason: FlagReason, threshold: number): Promise<CommunityPost>;
+  // Ops-only.
+  listFlagReasons(postIds: string[]): Promise<{ postId: string; reason: FlagReason }[]>;
+  saveImages(postId: string, dataUrls: string[]): Promise<void>;
+  getImage(postId: string, position: number): Promise<string | null>;
 }
 
 export interface FinShieldRepos {

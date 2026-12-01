@@ -2,13 +2,14 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { BadgeCheck, Bookmark, Check, Hand, MessageCircle, Repeat2, Send } from 'lucide-react';
+import { BadgeCheck, Bookmark, Check, Flag, Hand, MessageCircle, Repeat2, Send } from 'lucide-react';
 import { plainTypology } from '@/components/shared/plain-copy';
 import { BURST_VECTORS, haptic } from '@/components/shared/motion';
 import { toast } from '@/components/shared/Toaster';
 import { SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
 import type { CommunityFeedPost } from './community-client';
 import { recordInterest } from './device-profile';
+import { FlagPostSheet, hasFlagged } from './FlagPostSheet';
 import { usePostReaction } from './post-reaction';
 import {
   AGREED_LABEL,
@@ -16,6 +17,8 @@ import {
   PENDING_NOTE,
   REJECT_REASON_LABEL,
   SEED_LABEL,
+  SEVERITY_LABEL,
+  SEVERITY_TONE,
   STATUS_LABEL,
 } from './community-copy';
 
@@ -61,8 +64,12 @@ export function PostCard({ post, interactive = true, ownPending = false, detail 
   const [repostBurst, setRepostBurst] = useState(0);
   const [saved, setSaved] = useState(false);
   const [shared, setShared] = useState(false);
+  const [flagOpen, setFlagOpen] = useState(false);
+  const [flagged, setFlagged] = useState(false);
+  const severity = post.severity ?? 'WARNING';
+  const imageCount = post.imageCount ?? 0;
 
-  React.useEffect(() => { setSaved(readSaved().has(post.id)); }, [post.id]);
+  React.useEffect(() => { setSaved(readSaved().has(post.id)); setFlagged(hasFlagged(post.id)); }, [post.id]);
 
   const canReact = interactive && publicPost && !ownPending;
   const agree = () => {
@@ -132,6 +139,9 @@ export function PostCard({ post, interactive = true, ownPending = false, detail 
           )}
         </div>
         <p className="text-[0.8125rem] text-[var(--fs-ink-subtle)]">
+          <span className={`mr-1.5 inline-block rounded-full border px-2 py-px align-[1px] text-[0.75rem] font-semibold ${SEVERITY_TONE[severity]}`}>
+            {SEVERITY_LABEL[severity]}
+          </span>
           {post.isSeed && <>{SEED_LABEL}, số liệu mô phỏng · </>}
           {typologyLabel}
           {!publicPost && <> · {STATUS_LABEL[post.status]}</>}
@@ -150,6 +160,21 @@ export function PostCard({ post, interactive = true, ownPending = false, detail 
             {post.maskedAccount && <span>Số tài khoản nhận tiền: <span className="font-mono text-[var(--fs-ink-strong)]">{post.maskedAccount}</span></span>}
             {post.domainNormalized && <span>Trang web: <span className="font-mono text-[var(--fs-ink-strong)]">{post.domainNormalized}</span></span>}
           </div>
+        )}
+
+        {imageCount > 0 && publicPost && (
+          <div className={`mt-3 grid gap-1.5 ${imageCount === 1 ? 'grid-cols-1' : imageCount === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+            {Array.from({ length: imageCount }, (_, i) => (
+              <a key={i} href={`/api/community/posts/${post.id}/images/${i}`} target="_blank" rel="noopener noreferrer"
+                className="zen-focus block overflow-hidden rounded-[var(--fs-radius-card-sm)] border border-[var(--fs-border-subtle)] hover:opacity-90">
+                <img src={`/api/community/posts/${post.id}/images/${i}`} alt={`Ảnh ${i + 1} của bài`} loading="lazy"
+                  className={`w-full object-cover ${imageCount === 1 ? 'max-h-80' : 'aspect-square'}`} />
+              </a>
+            ))}
+          </div>
+        )}
+        {imageCount > 0 && !publicPost && (
+          <p className="mt-3 text-[0.875rem] text-[var(--fs-ink-muted)]">{imageCount} ảnh đính kèm, chỉ hiện sau khi chuyên viên duyệt.</p>
         )}
 
         {ownPending && (
@@ -205,7 +230,15 @@ export function PostCard({ post, interactive = true, ownPending = false, detail 
           <button type="button" onClick={toggleSave} aria-pressed={saved} aria-label={saved ? 'Bỏ lưu bài' : 'Lưu bài'} className={action}>
             <Bookmark key={saved ? 'on' : 'off'} className={`h-[19px] w-[19px] ${saved ? 'fs-bookmark-drop' : ''}`} fill={saved ? 'currentColor' : 'none'} aria-hidden="true" />
           </button>
+          {canReact && (
+            <button type="button" onClick={() => { if (!flagged) setFlagOpen(true); else toast('Bạn đã báo cáo bài này rồi'); }}
+              aria-label={flagged ? 'Đã báo cáo bài này' : 'Báo cáo vi phạm'} title={flagged ? 'Đã báo cáo' : 'Báo cáo vi phạm'}
+              className={`${action} ml-auto ${flagged ? 'text-[var(--fs-danger-ink)]' : 'hover:text-[var(--fs-danger-ink)]'}`}>
+              <Flag className="h-[18px] w-[18px]" fill={flagged ? 'currentColor' : 'none'} aria-hidden="true" />
+            </button>
+          )}
         </div>
+        {flagOpen && <FlagPostSheet postId={post.id} onClose={() => setFlagOpen(false)} onFlagged={() => setFlagged(true)} />}
         {!canReact && <p className="mt-1 text-[0.875rem] text-[var(--fs-ink-muted)]">{count} lượt đồng tình</p>}
       </div>
     </article>

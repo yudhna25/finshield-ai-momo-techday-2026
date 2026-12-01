@@ -13,6 +13,11 @@ export const DEFAULT_SANDBOX_API_KEY = 'fs_live_demo_momo2026_finshield';
 
 export const COMMUNITY_TITLE_MAX = 120;
 export const COMMUNITY_BODY_MAX = 1000;
+export const COMMUNITY_IMAGES_MAX = 3;
+/** ~290 KB JPEG mỗi ảnh sau khi base64; khớp CHECK trong migration 006. */
+export const COMMUNITY_IMAGE_MAX_CHARS = 400_000;
+/** Đủ số máy báo cáo vi phạm thì bài tự về "Chờ duyệt". */
+export const COMMUNITY_FLAG_HOLD_THRESHOLD = 5;
 export const COMMENT_MAX = 300;
 export const SUMMARY_MIN_COMMENTS = 5;
 export const SUMMARY_REFRESH_STEP = 5;

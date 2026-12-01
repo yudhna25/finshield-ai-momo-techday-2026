@@ -1,24 +1,48 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { Check, X } from 'lucide-react';
+import { Check, ImagePlus, X } from 'lucide-react';
 import { haptic } from '@/components/shared/motion';
 import { toast } from '@/components/shared/Toaster';
 import { useDialogA11y } from '@/components/ops/useDialogA11y';
 import { plainTypology } from '@/components/shared/plain-copy';
-import { COMMUNITY_BODY_MAX, COMMUNITY_TITLE_MAX, SCAM_TYPOLOGY_LABELS_VI } from '@/shared/constants';
-import type { ScamTypology } from '@/shared/types';
+import {
+  COMMUNITY_BODY_MAX, COMMUNITY_IMAGE_MAX_CHARS, COMMUNITY_IMAGES_MAX, COMMUNITY_TITLE_MAX, SCAM_TYPOLOGY_LABELS_VI,
+} from '@/shared/constants';
+import type { PostSeverity, ScamTypology } from '@/shared/types';
 import {
   CommunityApiError,
   createCommunityPost,
   type CommunityFeedPost,
 } from './community-client';
-import { COMPOSER_PLACEHOLDER } from './community-copy';
+import { COMPOSER_PLACEHOLDER, SEVERITY_HINT, SEVERITY_LABEL, SEVERITY_TONE } from './community-copy';
 import type { CommunityDraft } from './draft-from-verdict';
 
 const PICKABLE_TYPOLOGIES: ScamTypology[] = (
   Object.keys(SCAM_TYPOLOGY_LABELS_VI) as ScamTypology[]
 ).filter((t) => t !== 'LEGITIMATE');
+
+const SEVERITIES: PostSeverity[] = ['DISCUSSION', 'WARNING', 'SERIOUS'];
+
+/** Nén về JPEG ≤1280px ngay trên máy; vẽ lại qua canvas cũng xoá EXIF (vị trí GPS, máy chụp). */
+async function toJpegDataUrl(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('canvas');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  for (const quality of [0.82, 0.68, 0.52, 0.4]) {
+    const url = canvas.toDataURL('image/jpeg', quality);
+    if (url.length <= COMMUNITY_IMAGE_MAX_CHARS) return url;
+  }
+  throw new Error('too large');
+}
 
 export interface PostComposerSheetProps {
   open: boolean;
@@ -44,6 +68,9 @@ export function PostComposerSheet({ open, onClose, prefill, onCreated, sourceVer
   const [account, setAccount] = useState('');
   const [url, setUrl] = useState('');
   const [body, setBody] = useState('');
+  const [severity, setSeverity] = useState<PostSeverity>('WARNING');
+  const [images, setImages] = useState<string[]>([]);
+  const [imageBusy, setImageBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -56,14 +83,31 @@ export function PostComposerSheet({ open, onClose, prefill, onCreated, sourceVer
       setTypology(null);
       setAccount('');
       setUrl('');
+      setSeverity('WARNING');
+      setImages([]);
       setError(null);
     }
   }, [open, prefill]);
 
+  const addImages = async (files: FileList | null) => {
+    const picked = Array.from(files ?? []).slice(0, COMMUNITY_IMAGES_MAX - images.length);
+    if (!picked.length) return;
+    setImageBusy(true);
+    setError(null);
+    try {
+      const next = await Promise.all(picked.map(toJpegDataUrl));
+      setImages((prev) => [...prev, ...next].slice(0, COMMUNITY_IMAGES_MAX));
+    } catch {
+      setError('Không đọc được ảnh này. Hãy thử ảnh JPG, PNG hoặc WebP khác.');
+    } finally {
+      setImageBusy(false);
+    }
+  };
+
   if (!open) return null;
 
   const canSubmit = title.trim().length > 0 && title.length <= COMMUNITY_TITLE_MAX
-    && body.trim().length > 0 && body.length <= COMMUNITY_BODY_MAX && typology !== null && !submitting;
+    && body.trim().length > 0 && body.length <= COMMUNITY_BODY_MAX && typology !== null && !submitting && !imageBusy;
 
   const submit = async () => {
     if (!canSubmit || !typology || submittingRef.current) return;
@@ -78,11 +122,13 @@ export function PostComposerSheet({ open, onClose, prefill, onCreated, sourceVer
         ...(account.trim() ? { account: account.trim() } : {}),
         ...(url.trim() ? { url: url.trim() } : {}),
         ...(sourceVerdictId ? { sourceVerdictId } : {}),
+        severity,
+        images,
       });
       // Hiệu ứng: nút thành ✓ "Đã đăng", rồi bài bay vào đầu bảng tin.
       haptic([12, 40, 20]);
       setDone(true);
-      toast('Đã đăng cảnh báo');
+      toast(post.status === 'PENDING_REVIEW' ? 'Đã gửi bài, chuyên viên sẽ xem trước khi hiện công khai' : 'Đã đăng bài');
       await new Promise((r) => setTimeout(r, 650));
       setDone(false);
       onCreated?.(post);
@@ -126,6 +172,29 @@ export function PostComposerSheet({ open, onClose, prefill, onCreated, sourceVer
         </div>
 
         <div className="mt-4 grid gap-4">
+          <div className="grid gap-2">
+            <span className="text-base font-semibold text-[var(--fs-ink-strong)]">Mức độ</span>
+            <div role="radiogroup" aria-label="Chọn mức độ" className="grid grid-cols-3 gap-2">
+              {SEVERITIES.map((level) => (
+                <button
+                  key={level}
+                  type="button"
+                  role="radio"
+                  aria-checked={severity === level}
+                  onClick={() => setSeverity(level)}
+                  className={`pressable zen-focus grid min-h-[60px] content-center gap-0.5 rounded-[var(--fs-radius-control)] border-2 px-2 py-2 text-left transition-colors ${
+                    severity === level
+                      ? SEVERITY_TONE[level].replace(/border-\[[^\]]+\]/, '') + ' border-current'
+                      : 'border-[var(--fs-border-subtle)] text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:bg-[var(--fs-surface-subtle)]'
+                  }`}
+                >
+                  <span className="text-[0.9375rem] font-bold">{SEVERITY_LABEL[level]}</span>
+                  <span className="text-[0.75rem] leading-snug opacity-80">{SEVERITY_HINT[level]}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
           <label className="grid gap-2 text-base text-[var(--fs-ink-base)]">
             <span className="flex items-center justify-between">
               <span className="font-semibold text-[var(--fs-ink-strong)]">Tiêu đề</span>
@@ -207,6 +276,46 @@ export function PostComposerSheet({ open, onClose, prefill, onCreated, sourceVer
               className="zen-focus w-full rounded-[var(--fs-radius-input)] border border-[var(--fs-border-strong)] bg-[var(--fs-surface)] p-3 text-base leading-relaxed"
             />
           </label>
+
+          <div className="grid gap-2">
+            <span className="text-base font-semibold text-[var(--fs-ink-strong)]">
+              Ảnh chụp màn hình <span className="font-normal text-[var(--fs-ink-muted)]">(không bắt buộc, tối đa {COMMUNITY_IMAGES_MAX} ảnh)</span>
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {images.map((src, i) => (
+                <div key={i} className="relative h-20 w-20 overflow-hidden rounded-[var(--fs-radius-card-sm)] border border-[var(--fs-border-subtle)]">
+                  <img src={src} alt={`Ảnh ${i + 1}`} className="h-full w-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setImages((prev) => prev.filter((_, k) => k !== i))}
+                    aria-label={`Bỏ ảnh ${i + 1}`}
+                    className="pressable zen-focus absolute right-1 top-1 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white hover:bg-black"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              ))}
+              {images.length < COMMUNITY_IMAGES_MAX && (
+                <label className={`pressable flex h-20 w-20 focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--fs-ink-strong)] cursor-pointer flex-col items-center justify-center gap-1 rounded-[var(--fs-radius-card-sm)] border-2 border-dashed border-[var(--fs-border-strong)] text-[0.75rem] text-[var(--fs-ink-muted)] hover:border-[var(--fs-ink-strong)] hover:text-[var(--fs-ink-strong)] ${imageBusy ? 'opacity-50' : ''}`}>
+                  <ImagePlus className="h-5 w-5" aria-hidden="true" />
+                  {imageBusy ? 'Đang nén…' : 'Thêm ảnh'}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    multiple
+                    disabled={imageBusy}
+                    className="sr-only"
+                    onChange={(event) => { void addImages(event.target.files); event.target.value = ''; }}
+                  />
+                </label>
+              )}
+            </div>
+            {images.length > 0 && (
+              <p className="text-[0.875rem] text-[var(--fs-ink-muted)]">
+                Bài có ảnh sẽ được chuyên viên xem trước khi hiện công khai, để tránh lộ tên, số điện thoại hay số tài khoản trong ảnh.
+              </p>
+            )}
+          </div>
 
           {error && (
             <p role="alert" className="rounded-[var(--fs-radius-card)] border border-[var(--fs-warn-border)] bg-[var(--fs-warn-soft)] p-3 text-base text-[var(--fs-warn-ink)]">

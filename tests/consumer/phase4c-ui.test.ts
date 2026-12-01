@@ -206,7 +206,8 @@ describe('A3 UI: Consumer decision reporting & Ops Stop Rate KPI', () => {
     expect(consumerSrc).toContain("recordConsumerDecision('PROCEEDED')");
     expect(consumerSrc).toContain("recordConsumerDecision('GUARDIAN_REQUESTED')");
     expect(opsSrc).toContain('/api/ops/stop-rate');
-    expect(opsSrc).toContain('Tỉ lệ dừng lại');
+    expect(opsSrc).toContain('stopRate={stopRateCard}');
+    expect(readFileSync(join(process.cwd(), 'src/components/ops/MetricsTable.tsx'), 'utf8')).toContain('Tỉ lệ dừng lại');
   });
 });
 

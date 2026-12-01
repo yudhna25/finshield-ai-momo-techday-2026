@@ -23,7 +23,7 @@ interface AlertQueuePanelProps {
   onOpenBatchModal: () => void;
 }
 
-function formatRelativeTime(iso: string): string {
+export function formatRelativeTime(iso: string): string {
   const diffMin = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60_000));
   if (diffMin < 1) return 'Vừa xong';
   if (diffMin < 60) return `${diffMin}p trước`;
@@ -32,7 +32,7 @@ function formatRelativeTime(iso: string): string {
   return `${Math.floor(hrs / 24)}n trước`;
 }
 
-function severityStyle(score: number): { rail: string; badge: string } {
+export function severityStyle(score: number): { rail: string; badge: string } {
   if (score >= 85) {
     return {
       rail: 'bg-[var(--fs-danger)]',

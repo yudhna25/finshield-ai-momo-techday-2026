@@ -2,7 +2,7 @@
  * Gọi API cộng đồng từ phía trình duyệt (Task 4). Mã máy lấy từ hồ sơ trên máy (Task 7);
  * các route GET nhận mã máy qua header `x-finshield-device`.
  */
-import type { PostStatus, QuickReplyCode, RejectReason, ScamTypology } from '@/shared/types';
+import type { FlagReason, PostSeverity, PostStatus, QuickReplyCode, RejectReason, ScamTypology } from '@/shared/types';
 import { getOrCreateDeviceId, readProfile } from './device-profile';
 import { validateSummaryCopy } from './community-copy';
 
@@ -20,6 +20,8 @@ export interface CommunityFeedPost {
   commentCount: number;
   isSeed: boolean;
   authorTag?: string;
+  severity?: PostSeverity;
+  imageCount?: number;
   createdAt: string;
   reviewedAt?: string;
   fromCheck?: boolean;
@@ -80,6 +82,9 @@ export interface CreatePostInput {
   account?: string;
   url?: string;
   sourceVerdictId?: string;
+  severity?: PostSeverity;
+  /** JPEG data URL đã nén ở máy. */
+  images?: string[];
 }
 
 export async function createCommunityPost(input: CreatePostInput): Promise<CommunityFeedPost> {
@@ -94,11 +99,24 @@ export async function createCommunityPost(input: CreatePostInput): Promise<Commu
       ...(input.account ? { account: input.account } : {}),
       ...(input.url ? { url: input.url } : {}),
       ...(input.sourceVerdictId ? { sourceVerdictId: input.sourceVerdictId } : {}),
+      ...(input.severity ? { severity: input.severity } : {}),
+      ...(input.images?.length ? { images: input.images } : {}),
     }),
   });
   if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
   const data = (await response.json()) as { post: CommunityFeedPost };
   return data.post;
+}
+
+/** Báo cáo vi phạm (khác đồng tình). `held` = bài vừa đủ báo cáo và tạm ẩn chờ chuyên viên. */
+export async function flagPost(postId: string, reason: FlagReason): Promise<{ held: boolean }> {
+  const response = await fetch(`/api/community/posts/${postId}/flag`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deviceId: getOrCreateDeviceId(), reason }),
+  });
+  if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
+  return (await response.json()) as { held: boolean };
 }
 
 /** Trả số báo cáo mới; ném DuplicateReportError khi máy này đã đồng tình (409). */
