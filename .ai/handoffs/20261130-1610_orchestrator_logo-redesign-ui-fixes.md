@@ -5,14 +5,14 @@
 
 ## Trạng thái
 - `main` = `origin/main` @ `3e5abc9` (code giống `f68a7b3`, thêm tài liệu). Nhánh `claude/brand-logo-ui-fixes-20261130` đã push, trùng `main`.
-- **Production:** `dpl_52fULJ2zzuRzg3LZueSDaySbLkvV` @ `f68a7b3` tại https://finshield-ai-phi.vercel.app. Rollback an toàn: `dpl_9tWZx9cM5ZdiA57S4aChVzs8snse` @ `f2d55eb` (trước toàn bộ redesign).
+- **Production:** `dpl_AHMupQnTruyd74iGzQT7uQQEcGBB` @ `79a3676` (sửa lỗi video iPhone 01/12, report mục 23; bản trước `dpl_52fULJ2zzuRzg3LZueSDaySbLkvV` @ `f68a7b3`) tại https://finshield-ai-phi.vercel.app. Rollback an toàn: `dpl_9tWZx9cM5ZdiA57S4aChVzs8snse` @ `f2d55eb` (trước toàn bộ redesign).
 - Supabase: migration `005_community_unagree` đã chạy (hủy đồng tình).
 - Kiểm chứng: typecheck, 90 file / 1097 test, build PASS; kiểm bản production đạt (report mục 22); Vercel runtime errors 0.
 - Không có lock; dev server và server production cục bộ đã dừng.
 
 ## Việc tiếp theo
 1. Thử trên điện thoại thật (rung, kéo làm mới, navbar lật trang, màn trập camera, Dễ đọc).
-2. Xem lại bản cuối `dpl_52fUL…` bằng mắt: IP máy dev đang bị Vercel Security Checkpoint (403) sau khi kiểm tự động nhiều; trình duyệt thật thường tự qua thử thách, nếu không thì đợi hoặc dùng mạng khác.
+2. Thử lại trên iPhone: ngăn kéo mở/đóng, nút Quét QR sau khi quét xong, preloader lần đầu, navbar gờ cong.
 3. Hồ sơ nộp bài T-017 (slide), T-018 (video), T-019 (link/PDF hướng dẫn); hạn nội bộ 03/12 18:00.
 4. Tuỳ chọn: thanh tìm kiếm (hoãn), tra cứu nhãn hiệu logo.
 
