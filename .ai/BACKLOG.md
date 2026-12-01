@@ -118,7 +118,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | `T-017` | P0 | `L3-Workspace` | Biên soạn Slide PDF (`<= 10 trang`) trong `deliverables/pitch-deck/` — **Cố định cho Chung kết 11/12!** | M3 + Orchestrator | `TODO` |
 | `T-018` | P0 | `L3-Workspace` | Quay & dựng Video Demo MP4 (`<= 3 phút`) sản phẩm chạy thật tại `deliverables/demo-video/` | M3 + cả đội | `TODO` |
 | `T-019` | P0 | `L2-Consumer` | Soạn Hướng dẫn sử dụng (`PDF <= 1 trang A4`) tại `deliverables/product-guide/` (đã xong bản thảo `.md` + `export-guide.mjs`; chờ điền link Vercel live & xuất PDF) | M2 + Antigravity | `IN_PROGRESS` |
-| `T-020` | P0 | `Shared` | Hoàn thiện `README.md` (cách chạy **2 chế độ in-memory/Supabase**, bảng env, thứ tự migration, eval, passcode Ops — P1-5) + 4 bảng khai báo compliance & script đóng gói `.zip` sạch | Orchestrator + M3 | `IN_PROGRESS` *(01/12: README viết lại gọn 28 KB → 11,6 KB, giữ đủ 4 bảng khai báo + cách chạy 2 chế độ; còn chạy lại `-VerifyBuild` trước nộp)* |
+| `T-020` | P0 | `Shared` | Hoàn thiện `README.md` (cách chạy **2 chế độ in-memory/Supabase**, bảng env, thứ tự migration, eval, passcode Ops — P1-5) + 4 bảng khai báo compliance & script đóng gói `.zip` sạch | Orchestrator + M3 | `IN_PROGRESS` *(01/12: README viết lại gọn 28 KB → 11,6 KB, giữ đủ 4 bảng khai báo + cách chạy 2 chế độ. 01/12 18:30: `package-submission.ps1` AUDIT PASSED 514 file / 0 vi phạm sau khi loại `.ai/`, `.impeccable/`, moodboard; PDF Hướng dẫn 1 trang A4, đã thay passcode, link bấm được)* |
 
 ---
 
@@ -126,6 +126,6 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
-| `T-021` | P0 | `Shared` | **Dọn dữ liệu thử trên Supabase production (cảnh báo/luật REVOKED/hồ sơ điều tra từ các lượt e2e)** + Kiểm toán tuân thủ toàn diện (`RULES_COMPLIANCE.md` & `deliverables/README.md`) + test giải nén `.zip` sạch | Orchestrator + Codex | `TODO` |
+| `T-021` | P0 | `Shared` | **Dọn dữ liệu thử trên Supabase production (cảnh báo/luật REVOKED/hồ sơ điều tra từ các lượt e2e)** + Kiểm toán tuân thủ toàn diện (`RULES_COMPLIANCE.md` & `deliverables/README.md`) + test giải nén `.zip` sạch | Orchestrator + Codex | `IN_PROGRESS` *(01/12 18:30: 5 bài thử không nhãn Bài mẫu đã xóa — DB còn 0 bài ngoài seed; không còn luật nháp thử (4 luật ACTIVE đều seed 27/11). Còn: 82 cảnh báo `NEW` từ các lượt test, kiểm toán compliance)* |
 | `T-022` | P0 | `Shared` | Trưởng nhóm nộp đủ 4 thành phần lên Google Form trước `18:00 03/12` (hard limit `23:59:59 03/12`) | Human *(Team Leader)* | `TODO` |
 | `T-023` | P0 | `Shared` | Kích hoạt **Freeze Mode** ngay sau khi nộp (Vercel Ignored Build Step `exit 0`/ngắt Git + branch protection `main`, ghi deployment id) & theo dõi uptime/usage tới hết `11/12/2026` | M3 + Orchestrator | `TODO` |
