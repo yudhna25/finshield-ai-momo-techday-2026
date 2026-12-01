@@ -762,6 +762,9 @@ html.fs-easy-read[data-theme="dark"] {
 .fs-nav-dome-fill { fill: var(--fs-surface); }
 .fs-nav-dome-line { fill: none; stroke: var(--fs-border-subtle); stroke-width: 1; }
 .fs-navbar { box-shadow: 0 -10px 28px -14px color-mix(in srgb, var(--fs-ink-strong) 45%, transparent); }
+/* Màu tab chưa chọn phải đặc: màu chữ phụ có độ trong suốt, nét icon chồng nhau (Trang chủ, Kiểm tra) sẽ đậm nhạt loang lổ. */
+.fs-navbar { --fs-nav-dim: color-mix(in srgb, var(--fs-ink-strong) 52%, var(--fs-surface)); }
+html.fs-easy-read .fs-navbar { --fs-nav-dim: var(--fs-ink-subtle); }
 .fs-nav-slot {
   position: absolute;
   inset-block: 0;

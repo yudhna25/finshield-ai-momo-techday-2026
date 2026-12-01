@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { COMMENT_MAX, COMMUNITY_BODY_MAX, COMMUNITY_IMAGE_MAX_CHARS, COMMUNITY_IMAGES_MAX, COMMUNITY_TITLE_MAX, FEED_SEEN_MAX, MAX_BASE64_CHARS, MAX_BATCH_CSV_ROWS } from './constants';
+import { COMMENT_MAX, COMMUNITY_BODY_MAX, COMMUNITY_IMAGE_MAX_CHARS, COMMUNITY_IMAGES_MAX, COMMUNITY_IMAGES_TOTAL_CHARS, COMMUNITY_TITLE_MAX, FEED_SEEN_MAX, MAX_BASE64_CHARS, MAX_BATCH_CSV_ROWS } from './constants';
 
 const RiskLevelEnum = z.enum(['SAFE', 'CAUTION', 'HIGH', 'CRITICAL']);
 const ScamTypologyEnum = z.enum([
@@ -173,7 +173,8 @@ export const CommunityPostSchema = z.object({
   severity: z.enum(['DISCUSSION', 'WARNING', 'SERIOUS']).default('WARNING'),
   // JPEG đã nén ở máy (≤1280px); server kiểm lại magic bytes.
   images: z.array(z.string().max(COMMUNITY_IMAGE_MAX_CHARS)
-    .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/)).max(COMMUNITY_IMAGES_MAX).optional(),
+    .regex(/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/)).max(COMMUNITY_IMAGES_MAX)
+    .refine((a) => a.reduce((n, u) => n + u.length, 0) <= COMMUNITY_IMAGES_TOTAL_CHARS, 'Ảnh quá nặng').optional(),
 });
 
 export const CommunityFlagSchema = z.object({

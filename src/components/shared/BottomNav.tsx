@@ -15,6 +15,7 @@ interface BottomNavProps {
 
 /**
  * Thanh đáy (< lg, làm lại 01/12 theo dáng thanh đáy ví điện tử quen thuộc):
+ * - Thanh phẳng tràn hai mép (bo góc để lộ nền tối thành viền đen ở hai bên).
  * - Người dùng: mép trên có gờ cong ở giữa ôm nút Quét QR tròn nổi lên, nhãn nằm trong viên thuốc.
  * - Tab đang chọn: vạch đậm ở mép trên trượt tới (giãn ra khi chạy), icon lật một vòng khi tới nơi.
  * - Chạm lại tab đang mở: icon nảy và cuộn về đầu trang.
@@ -46,7 +47,7 @@ export function BottomNav({ mode, pathname, onOpenQr }: BottomNavProps) {
       aria-label={specialist ? 'Điều hướng chuyên viên' : 'Điều hướng chính'}
       data-mode={mode}
       style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}
-      className="fs-navbar fixed inset-x-0 bottom-0 z-40 rounded-t-[22px] border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] lg:hidden"
+      className="fs-navbar fixed inset-x-0 bottom-0 z-40 border-t border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] lg:hidden"
     >
       {hasQr && (
         <svg className="fs-nav-dome" viewBox="0 0 150 28" aria-hidden="true">
@@ -89,7 +90,7 @@ export function BottomNav({ mode, pathname, onOpenQr }: BottomNavProps) {
               aria-label={tab.label}
               aria-current={active ? 'page' : undefined}
               className={`pressable zen-focus relative flex min-h-[48px] flex-col items-center justify-center gap-1 rounded-[var(--fs-radius-control)] transition-colors duration-300 ${
-                active ? 'text-[var(--fs-ink-strong)]' : 'text-[var(--fs-ink-subtle)] hover:text-[var(--fs-ink-strong)]'
+                active ? 'text-[var(--fs-ink-strong)]' : 'text-[var(--fs-nav-dim)] hover:text-[var(--fs-ink-strong)]'
               }`}
             >
               <span key={`${moves}-${bump}-${active}`} className={`inline-flex ${iconClass}`}>

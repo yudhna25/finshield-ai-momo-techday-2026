@@ -11,7 +11,7 @@ import type { ServerAlertsRepo } from '@/lib/db/alerts-repo';
 import { createIpRateLimiter, rateLimitMessageVi } from '@/lib/security/rate-limit';
 import { requireOpsSession } from '@/lib/db/ops-session';
 import {
-  COMMENT_MAX, COMMUNITY_BODY_MAX, COMMUNITY_FLAG_HOLD_THRESHOLD, COMMUNITY_TITLE_MAX, FEED_WINDOW_DAYS,
+  COMMENT_MAX, COMMUNITY_BODY_MAX, COMMUNITY_FLAG_HOLD_THRESHOLD, COMMUNITY_IMAGES_MAX, COMMUNITY_TITLE_MAX, FEED_WINDOW_DAYS,
 } from '@/shared/constants';
 import {
   CommentRateLimitError,
@@ -247,7 +247,7 @@ export async function handleFlag(postId: string, body: unknown, deps: CommunityD
 
 /** Public posts serve their images to anyone; other statuses only to a signed-in analyst. */
 export async function handleGetImage(postId: string, position: string, request: Request, deps: CommunityDeps) {
-  if (!/^[0-2]$/.test(position)) return notFound();
+  if (!/^\d{1,2}$/.test(position) || Number(position) >= COMMUNITY_IMAGES_MAX) return notFound();
   const post = await deps.repos.community.getPost(postId);
   if (!post || (!isPublic(post) && 'errorResponse' in requireOpsSession(request))) return notFound();
   const dataUrl = await deps.repos.community.getImage(postId, Number(position));

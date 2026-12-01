@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import {
   ArrowUpRight,
@@ -59,7 +60,30 @@ const TOUR_STEPS: TourStep[] = [
 export function JudgeTourPopover() {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const popRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<React.CSSProperties | null>(null);
   const { completedTourSteps, resetTourProgress } = useFinShieldTheme();
+
+  // Nút nằm trong thanh bên / ngăn kéo (bị cắt, có transform): vẽ hộp ra body, neo theo nút, kẹp trong màn hình.
+  useLayoutEffect(() => {
+    if (!open) { setPos(null); return; }
+    const place = () => {
+      const btn = containerRef.current?.getBoundingClientRect();
+      if (!btn) return;
+      const vw = window.innerWidth, vh = window.innerHeight, m = 12;
+      const width = Math.min(390, vw - m * 2);
+      const left = Math.min(Math.max(btn.left, m), vw - width - m);
+      const below = vh - btn.bottom - m - 10;
+      const above = btn.top - m - 10;
+      setPos(below >= 360 || below >= above
+        ? { left, width, top: btn.bottom + 10, maxHeight: below }
+        : { left, width, bottom: vh - btn.top + 10, maxHeight: above });
+    };
+    place();
+    window.addEventListener('resize', place);
+    window.addEventListener('scroll', place, true);
+    return () => { window.removeEventListener('resize', place); window.removeEventListener('scroll', place, true); };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -67,7 +91,8 @@ export function JudgeTourPopover() {
       if (e.key === 'Escape') setOpen(false);
     };
     const onClickOutside = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+      const t = e.target as Node;
+      if (!containerRef.current?.contains(t) && !popRef.current?.contains(t)) {
         setOpen(false);
       }
     };
@@ -101,11 +126,13 @@ export function JudgeTourPopover() {
         </span>
       </button>
 
-      {open && (
+      {open && pos && createPortal(
         <div
+          ref={popRef}
           role="dialog"
           aria-label="Checklist trải nghiệm 3 phút vòng lặp khép kín"
-          className="animate-zen-pop fixed inset-x-3 top-[118px] z-50 rounded-[20px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-4)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-[calc(100%+10px)] sm:w-[390px]"
+          style={pos}
+          className="animate-zen-pop fixed z-[80] overflow-y-auto overscroll-contain rounded-[20px] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] p-4 shadow-[var(--fs-shadow-4)]"
         >
           <div className="flex items-start justify-between gap-3 border-b border-[var(--fs-border-pale)] pb-3">
             <div>
@@ -198,7 +225,8 @@ export function JudgeTourPopover() {
               </button>
             )}
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   );

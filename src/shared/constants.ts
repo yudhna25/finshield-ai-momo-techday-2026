@@ -13,9 +13,11 @@ export const DEFAULT_SANDBOX_API_KEY = 'fs_live_demo_momo2026_finshield';
 
 export const COMMUNITY_TITLE_MAX = 120;
 export const COMMUNITY_BODY_MAX = 1000;
-export const COMMUNITY_IMAGES_MAX = 3;
+export const COMMUNITY_IMAGES_MAX = 30;
 /** ~290 KB JPEG mỗi ảnh sau khi base64; khớp CHECK trong migration 006. */
 export const COMMUNITY_IMAGE_MAX_CHARS = 400_000;
+/** Tổng ảnh một bài: thân yêu cầu trên Vercel tối đa 4,5 MB, nhiều ảnh thì máy nén nhỏ lại cho vừa. */
+export const COMMUNITY_IMAGES_TOTAL_CHARS = 3_600_000;
 /** Đủ số máy báo cáo vi phạm thì bài tự về "Chờ duyệt". */
 export const COMMUNITY_FLAG_HOLD_THRESHOLD = 5;
 export const COMMENT_MAX = 300;

@@ -108,7 +108,8 @@ export function PostCard({ post, interactive = true, ownPending = false, detail 
     } catch { /* người dùng huỷ chia sẻ */ }
   };
 
-  const action = 'pressable zen-focus group relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full px-2.5 text-[0.9375rem] text-[var(--fs-ink-base)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]';
+  // Hẹp hơn trên điện thoại để cả 6 nút (kể cả Báo cáo) nằm một hàng ở màn 375px.
+  const action = 'pressable zen-focus group relative inline-flex min-h-[44px] min-w-[40px] items-center justify-center gap-1.5 rounded-full px-1.5 sm:min-w-[44px] sm:px-2.5 text-[0.9375rem] text-[var(--fs-ink-base)] hover:bg-[var(--fs-neutral-soft)] hover:text-[var(--fs-ink-strong)]';
 
   return (
     <article
@@ -162,13 +163,21 @@ export function PostCard({ post, interactive = true, ownPending = false, detail 
           </div>
         )}
 
-        {imageCount > 0 && publicPost && (
-          <div className={`mt-3 grid gap-1.5 ${imageCount === 1 ? 'grid-cols-1' : imageCount === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+        {/* Ảnh hiện đủ khung ngay (không cắt): 1 ảnh theo tỉ lệ gốc; nhiều ảnh thì một dải vuốt ngang cùng chiều cao, như Threads. */}
+        {imageCount === 1 && publicPost && (
+          <a href={`/api/community/posts/${post.id}/images/0`} target="_blank" rel="noopener noreferrer"
+            className="zen-focus mt-3 block w-fit max-w-full overflow-hidden rounded-[var(--fs-radius-card-sm)] border border-[var(--fs-border-subtle)]">
+            <img src={`/api/community/posts/${post.id}/images/0`} alt="Ảnh của bài" loading="lazy"
+              className="block h-auto max-h-[min(75vh,640px)] w-auto max-w-full" />
+          </a>
+        )}
+        {imageCount > 1 && publicPost && (
+          <div className="mt-3 flex snap-x snap-mandatory gap-1.5 overflow-x-auto overscroll-x-contain pb-1" aria-label={`${imageCount} ảnh, vuốt ngang để xem`}>
             {Array.from({ length: imageCount }, (_, i) => (
               <a key={i} href={`/api/community/posts/${post.id}/images/${i}`} target="_blank" rel="noopener noreferrer"
-                className="zen-focus block overflow-hidden rounded-[var(--fs-radius-card-sm)] border border-[var(--fs-border-subtle)] hover:opacity-90">
-                <img src={`/api/community/posts/${post.id}/images/${i}`} alt={`Ảnh ${i + 1} của bài`} loading="lazy"
-                  className={`w-full object-cover ${imageCount === 1 ? 'max-h-80' : 'aspect-square'}`} />
+                className="zen-focus block h-[min(56vh,380px)] min-w-[96px] shrink-0 snap-start overflow-hidden rounded-[var(--fs-radius-card-sm)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)]">
+                <img src={`/api/community/posts/${post.id}/images/${i}`} alt={`Ảnh ${i + 1}/${imageCount} của bài`} loading="lazy"
+                  className="block h-full w-auto max-w-[80vw] object-contain" />
               </a>
             ))}
           </div>
@@ -184,7 +193,7 @@ export function PostCard({ post, interactive = true, ownPending = false, detail 
           <p className="mt-3 text-[0.9375rem] text-[var(--fs-ink-muted)]">Lý do: {REJECT_REASON_LABEL[post.rejectReason]}</p>
         )}
 
-        <div className="-ml-2.5 mt-2 flex flex-wrap items-center gap-1">
+        <div className="-ml-1.5 mt-2 flex items-center gap-0.5 sm:-ml-2.5 sm:gap-1">
           {canReact && (
             <button
               type="button"

@@ -7,7 +7,7 @@ import { toast } from '@/components/shared/Toaster';
 import { useDialogA11y } from '@/components/ops/useDialogA11y';
 import { plainTypology } from '@/components/shared/plain-copy';
 import {
-  COMMUNITY_BODY_MAX, COMMUNITY_IMAGE_MAX_CHARS, COMMUNITY_IMAGES_MAX, COMMUNITY_TITLE_MAX, SCAM_TYPOLOGY_LABELS_VI,
+  COMMUNITY_BODY_MAX, COMMUNITY_IMAGE_MAX_CHARS, COMMUNITY_IMAGES_MAX, COMMUNITY_IMAGES_TOTAL_CHARS, COMMUNITY_TITLE_MAX, SCAM_TYPOLOGY_LABELS_VI,
 } from '@/shared/constants';
 import type { PostSeverity, ScamTypology } from '@/shared/types';
 import {
@@ -25,23 +25,40 @@ const PICKABLE_TYPOLOGIES: ScamTypology[] = (
 const SEVERITIES: PostSeverity[] = ['DISCUSSION', 'WARNING', 'SERIOUS'];
 
 /** Nén về JPEG ≤1280px ngay trên máy; vẽ lại qua canvas cũng xoá EXIF (vị trí GPS, máy chụp). */
-async function toJpegDataUrl(file: File): Promise<string> {
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(bitmap.width * scale);
-  canvas.height = Math.round(bitmap.height * scale);
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('canvas');
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  for (const quality of [0.82, 0.68, 0.52, 0.4]) {
-    const url = canvas.toDataURL('image/jpeg', quality);
-    if (url.length <= COMMUNITY_IMAGE_MAX_CHARS) return url;
+async function toJpegDataUrl(source: ImageBitmapSource, maxChars = COMMUNITY_IMAGE_MAX_CHARS): Promise<string> {
+  const bitmap = await createImageBitmap(source);
+  try {
+    for (const side of [1280, 960, 720, 540]) {
+      const scale = Math.min(1, side / Math.max(bitmap.width, bitmap.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(bitmap.width * scale);
+      canvas.height = Math.round(bitmap.height * scale);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('canvas');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+      for (const quality of [0.82, 0.68, 0.52, 0.4]) {
+        const url = canvas.toDataURL('image/jpeg', quality);
+        if (url.length <= maxChars) return url;
+      }
+    }
+  } finally {
+    bitmap.close();
   }
   throw new Error('too large');
+}
+
+/** Nhiều ảnh thì mỗi ảnh nhỏ lại cho tổng vừa một yêu cầu; ảnh đã đủ nhỏ giữ nguyên. */
+async function fitImagesToBudget(urls: string[]): Promise<string[]> {
+  const each = Math.min(COMMUNITY_IMAGE_MAX_CHARS, Math.floor(COMMUNITY_IMAGES_TOTAL_CHARS / Math.max(urls.length, 1)));
+  return Promise.all(urls.map(async (url) => {
+    if (url.length <= each) return url;
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    return toJpegDataUrl(img, each);
+  }));
 }
 
 export interface PostComposerSheetProps {
@@ -123,7 +140,7 @@ export function PostComposerSheet({ open, onClose, prefill, onCreated, sourceVer
         ...(url.trim() ? { url: url.trim() } : {}),
         ...(sourceVerdictId ? { sourceVerdictId } : {}),
         severity,
-        images,
+        images: await fitImagesToBudget(images),
       });
       // Hiệu ứng: nút thành ✓ "Đã đăng", rồi bài bay vào đầu bảng tin.
       haptic([12, 40, 20]);
