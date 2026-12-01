@@ -10,6 +10,8 @@
 - Kiểm chứng: typecheck, 90 file / 1097 test, build PASS; kiểm bản production đạt (report mục 22); Vercel runtime errors 0.
 - Không có lock; dev server và server production cục bộ đã dừng.
 
+- 01/12: README viết lại gọn (giữ 4 bảng khai báo Thể lệ); `T-049` DONE.
+
 ## Việc tiếp theo
 1. Thử trên điện thoại thật (rung, kéo làm mới, navbar lật trang, màn trập camera, Dễ đọc).
 2. Thử lại trên iPhone: ngăn kéo mở/đóng, nút Quét QR sau khi quét xong, preloader lần đầu, navbar gờ cong.

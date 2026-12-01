@@ -107,7 +107,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | `T-046` | P1 | `L2-Consumer` | **Quét QR bằng camera** trên web (`getUserMedia` + `BarcodeDetector`, dự phòng `jsQR`) đưa vào luồng kiểm tra sẵn có — = Task 6 của `T-048` | Antigravity | **DONE** *(Merged `main @ 780d37c`)* |
 | `T-047` | P1 | `L1+L2` | **Trợ lý "Tôi vừa bị lừa"**: AI cá nhân hoá việc cần làm ngay (ngân hàng, công an, lưu bằng chứng, cảnh giác lừa lần 2) + tạo sẵn báo cáo gửi `/ops`; số điện thoại/cổng trình báo kiểm tra từ nguồn chính thức — = Task 10–12 của `T-048` | Codex trực tiếp | `DONE` *(30/11 15:30 trên production; QA-U1 đã sửa, phục hồi chạy không cần AI)* |
 | `T-048` | P0 | `Shared` | **Nâng cấp mobile: khung app 2 chế độ + cộng đồng chống lừa đảo + trợ lý AI + quyên góp** theo [spec](../docs/superpowers/specs/2026-11-28-mobile-community-assistant-upgrade-design.md) (APPROVED 28/11) và [plan 15 task](../docs/superpowers/plans/2026-11-28-mobile-community-assistant-upgrade.md); lịch `29/11`–`01/12`, thứ tự cắt ở spec §2.18 | Codex trực tiếp *(không gọi agent theo Team Lead)* | `DONE` *(30/11 15:30: migration 004 + 12 bài mẫu trên Supabase, production `dpl_9tWZx9cM5ZdiA57S4aChVzs8snse` @ `f2d55eb`; 88 file/1088 test; xem report 1530)* |
-| `T-049` | P1 | `Shared` | **Logo + nâng cấp thiết kế + sửa UI mobile (Team Lead 30/11):** 3 concept logo, 3 hướng redesign, sửa tràn ngang/tràn thẻ/nút quá to. [Report](./reports/20261130-1610_orchestrator_logo-redesign-ui-fixes.md) | Claude *(PM + UX/UI)* | `IN PROGRESS` *(logo Nếp lật đã chốt + thay trong app; sửa UI + logo chưa commit/deploy; chờ chọn hướng redesign)* |
+| `T-049` | P1 | `Shared` | **Logo + nâng cấp thiết kế + sửa UI mobile (Team Lead 30/11):** 3 concept logo, 3 hướng redesign, sửa tràn ngang/tràn thẻ/nút quá to. [Report](./reports/20261130-1610_orchestrator_logo-redesign-ui-fixes.md) | Claude *(PM + UX/UI)* | `DONE` *(01/12: logo Nếp lật, redesign đen trắng, review bước 3, sửa lỗi video iPhone; production `dpl_AHMupQnTruyd74iGzQT7uQQEcGBB` @ `79a3676`; còn thử iPhone thật)* |
 
 ---
 
@@ -118,7 +118,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | `T-017` | P0 | `L3-Workspace` | Biên soạn Slide PDF (`<= 10 trang`) trong `deliverables/pitch-deck/` — **Cố định cho Chung kết 11/12!** | M3 + Orchestrator | `TODO` |
 | `T-018` | P0 | `L3-Workspace` | Quay & dựng Video Demo MP4 (`<= 3 phút`) sản phẩm chạy thật tại `deliverables/demo-video/` | M3 + cả đội | `TODO` |
 | `T-019` | P0 | `L2-Consumer` | Soạn Hướng dẫn sử dụng (`PDF <= 1 trang A4`) tại `deliverables/product-guide/` (đã xong bản thảo `.md` + `export-guide.mjs`; chờ điền link Vercel live & xuất PDF) | M2 + Antigravity | `IN_PROGRESS` |
-| `T-020` | P0 | `Shared` | Hoàn thiện `README.md` (cách chạy **2 chế độ in-memory/Supabase**, bảng env, thứ tự migration, eval, passcode Ops — P1-5) + 4 bảng khai báo compliance & script đóng gói `.zip` sạch | Orchestrator + M3 | `IN_PROGRESS` *(README §3 How to Run 2 chế độ + `npm run env:init` DONE; còn chạy lại `-VerifyBuild` trước nộp)* |
+| `T-020` | P0 | `Shared` | Hoàn thiện `README.md` (cách chạy **2 chế độ in-memory/Supabase**, bảng env, thứ tự migration, eval, passcode Ops — P1-5) + 4 bảng khai báo compliance & script đóng gói `.zip` sạch | Orchestrator + M3 | `IN_PROGRESS` *(01/12: README viết lại gọn 28 KB → 11,6 KB, giữ đủ 4 bảng khai báo + cách chạy 2 chế độ; còn chạy lại `-VerifyBuild` trước nộp)* |
 
 ---
 
