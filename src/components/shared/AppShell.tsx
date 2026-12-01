@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -110,11 +110,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const closeDrawer = useCallback(() => {
     setPhase((current) => (current === 'closed' ? current : 'locked'));
     window.clearTimeout(closeTimer.current);
-    closeTimer.current = window.setTimeout(() => {
-      setPhase('closed');
-      window.setTimeout(() => window.scrollTo(0, scrollYRef.current), 0);
-    }, DRAWER_MS);
+    closeTimer.current = window.setTimeout(() => setPhase('closed'), DRAWER_MS);
   }, []);
+
+  // Trả lại chỗ cuộn trước khi trình duyệt vẽ, không thì trang nháy lên đầu 1 khung hình rồi mới nhảy về (01/12).
+  const wasLockedRef = useRef(false);
+  useLayoutEffect(() => {
+    if (phase === 'closed' && wasLockedRef.current) window.scrollTo(0, scrollYRef.current);
+    wasLockedRef.current = phase !== 'closed';
+  }, [phase]);
 
   useEffect(() => {
     if (phase !== 'open') return;
@@ -160,7 +164,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   useEffect(() => () => window.clearTimeout(closeTimer.current), []);
 
-  // Tải sẵn khung quét QR khi rảnh: màn trập ở nút camera mở ra là thấy khung quét ngay, không chờ tải.
+  // Tải sẵn khung quét QR khi rảnh: bấm nút Quét QR là khung quét trượt lên ngay, không chờ tải.
   useEffect(() => {
     const t = window.setTimeout(() => { void import('@/components/consumer/QrScannerSheet'); }, 2500);
     return () => window.clearTimeout(t);
@@ -189,8 +193,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         id="app-drawer"
         aria-hidden={phase !== 'open'}
         inert={phase !== 'open' ? true : undefined}
-        className={`fixed inset-y-0 left-0 z-0 w-[min(82vw,340px)] overflow-y-auto bg-[var(--fs-canvas-alt)] px-4 pb-[calc(20px+env(safe-area-inset-bottom))] pt-[calc(18px+env(safe-area-inset-top))] transition-opacity duration-300 lg:hidden ${
-          locked ? 'opacity-100' : 'pointer-events-none opacity-0'
+        // Đóng xong thì ẩn ngay, không mờ dần: lúc đó app đã hết là lớp cố định nên ngăn kéo sẽ hiện đè lên trang (video 01/12).
+        className={`fixed inset-y-0 left-0 z-0 w-[min(82vw,340px)] overflow-y-auto bg-[var(--fs-canvas-alt)] px-4 pb-[calc(20px+env(safe-area-inset-bottom))] pt-[calc(18px+env(safe-area-inset-top))] lg:hidden ${
+          locked ? 'opacity-100 transition-opacity duration-300' : 'pointer-events-none invisible opacity-0'
         }`}
       >
         <Suspense fallback={null}>

@@ -6,12 +6,28 @@ import { FLAP, STEM, TOP, VIEWBOX, WORD } from './BrandLogo';
 export const PRELOADED_KEY = 'finshield.preloaded.v1';
 const MIN_MS = 900;
 const MAX_MS = 1600;
+const MAX_DATA_MS = 6000; // trang chờ dữ liệu: mạng chậm quá thì vẫn mở để thấy khung tải
+const PAGE_READY_EVENT = 'finshield:page-ready';
+
+declare global {
+  interface Window { __fsPageReady?: boolean }
+}
+
+/** Trang tải dữ liệu phía trình duyệt gọi hàm này khi nội dung đầu tiên đã có, để preloader biết lúc rút. */
+export function markPageReady() {
+  if (window.__fsPageReady) return;
+  window.__fsPageReady = true;
+  window.dispatchEvent(new Event(PAGE_READY_EVENT));
+}
+
+// shortcut: chỉ trang chủ (bảng tin) tải nội dung sau khi mở; trang khác cũng làm vậy thì thêm đường dẫn vào đây.
+const WAITS_FOR_DATA = new Set(['/']);
 
 /**
  * Preloader lần đầu mỗi phiên (bước 2, docs/design/REDESIGN_STEP1_2_SPEC.md):
  * mảnh dưới trượt lên → mảnh trên rơi xuống, mảng lật gập → chữ FinShield hiện trái→phải → mờ vào trang.
  * Render sẵn từ máy chủ (không chớp trang); script trong <head> thêm `fs-preloaded` để ẩn nếu phiên đã xem.
- * 0,9–1,6 s, cắt sớm khi trang tải xong; chạm để bỏ qua; giảm chuyển động → logo tĩnh 0,3 s.
+ * Tối thiểu 0,9 s; rút khi trang tải xong và (trang chủ) bảng tin đã có, tối đa 1,6 s (6 s nếu chờ dữ liệu); chạm để bỏ qua.
  */
 export function Preloader() {
   const [phase, setPhase] = useState<'show' | 'out' | 'gone'>('show');
@@ -29,11 +45,23 @@ export function Preloader() {
       setPhase('out');
       window.setTimeout(() => setPhase('gone'), 380);
     };
-    const whenReady = () => window.setTimeout(finish, Math.max(0, min - (performance.now() - started)));
-    if (document.readyState === 'complete') whenReady();
-    else window.addEventListener('load', whenReady, { once: true });
-    const cap = window.setTimeout(finish, reduced ? 300 : MAX_MS);
-    return () => { window.clearTimeout(cap); window.removeEventListener('load', whenReady); };
+    // Rút khi trang đã tải VÀ (nếu trang cần dữ liệu) nội dung đầu tiên đã có (01/12: trước đây rút khi bảng tin còn trống).
+    const waitData = WAITS_FOR_DATA.has(window.location.pathname);
+    let loaded = document.readyState === 'complete';
+    const check = () => {
+      if (!loaded || (waitData && !window.__fsPageReady)) return;
+      window.setTimeout(finish, Math.max(0, min - (performance.now() - started)));
+    };
+    const onLoad = () => { loaded = true; check(); };
+    if (!loaded) window.addEventListener('load', onLoad, { once: true });
+    window.addEventListener(PAGE_READY_EVENT, check);
+    check();
+    const cap = window.setTimeout(finish, waitData ? MAX_DATA_MS : reduced ? 300 : MAX_MS);
+    return () => {
+      window.clearTimeout(cap);
+      window.removeEventListener('load', onLoad);
+      window.removeEventListener(PAGE_READY_EVENT, check);
+    };
   }, []);
 
   if (phase === 'gone') return null;

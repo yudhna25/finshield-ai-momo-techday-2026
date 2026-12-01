@@ -13,6 +13,7 @@ import type { CommunityDraft } from '@/components/community/draft-from-verdict';
 import { readProfile, setGroup } from '@/components/community/device-profile';
 import { useAppShell } from '@/components/shared/AppShell';
 import { haptic } from '@/components/shared/motion';
+import { markPageReady } from '@/components/shared/Preloader';
 import { FEED_FILTERS, readFeedFilter } from '@/components/shared/NavPanel';
 
 const AssistantFab = dynamic(() => import('@/components/assistant/AssistantFab'), { ssr: false });
@@ -50,6 +51,9 @@ function CommunityHome() {
       if (requestId.current === id) setLoading(false);
     }
   }, []);
+
+  // Bảng tin đầu tiên đã có (hoặc đã báo lỗi): preloader được rút.
+  useEffect(() => { if (!loading) markPageReady(); }, [loading]);
 
   /** Làm mới có hiệu ứng: logo trên thanh trên quét sáng, bài mới hiện lần lượt. */
   const refresh = useCallback(async () => {

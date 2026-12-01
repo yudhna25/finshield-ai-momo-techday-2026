@@ -79,7 +79,10 @@ export function JudgeTourPopover() {
     };
   }, [open]);
 
-  const doneCount = TOUR_STEPS.filter((step) => completedTourSteps.includes(step.id)).length;
+  // Nút nằm trong Suspense nên hydrate sau khi ThemeProvider đã đọc tiến độ: hiện 0 như máy chủ tới khi gắn xong, tránh lệch hydration.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  const doneCount = mounted ? TOUR_STEPS.filter((step) => completedTourSteps.includes(step.id)).length : 0;
 
   return (
     <div ref={containerRef} className="relative">
