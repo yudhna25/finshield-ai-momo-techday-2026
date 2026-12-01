@@ -193,7 +193,8 @@ export function VerdictHeroCard({ verdict, channel, onContinue, policyRules = []
         <div className="min-w-0">
           <h2 className={`fs-display text-[clamp(48px,7vw,108px)] ${LEVEL_INK[level]}`}>{LEVEL_WORD[level]}</h2>
           <p className="mt-4 max-w-[46ch] text-[clamp(18px,1.6vw,22px)] font-semibold leading-snug text-[var(--fs-ink-strong)]">
-            {verdict.headline}
+            {/* Kết quả SAFE không dùng tiêu đề của AI/tầng nhanh (có thể là "An toàn"): không bao giờ bảo chứng giao dịch. */}
+            {safe ? 'Chưa thấy dấu hiệu bất thường trong nội dung này.' : verdict.headline}
           </p>
           <p className="mt-3 max-w-[62ch] text-base leading-relaxed text-[var(--fs-ink-muted)]">{adviceVi(verdict)}</p>
           <p className="mt-3 text-base">

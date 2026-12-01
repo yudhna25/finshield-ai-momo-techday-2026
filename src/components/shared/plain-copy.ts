@@ -27,7 +27,7 @@ const TITLE_MAP: Record<string, string> = {
   'Yêu cầu thuê hoặc mượn tài khoản nhận tiền': 'Bị nhờ cho thuê / mượn tài khoản ngân hàng',
   'Mạo danh cơ quan kèm yêu cầu nguy hiểm': 'Giả danh cơ quan nhà nước và đòi chuyển tiền',
   'Dấu hiệu giả danh Công an / VNeID / Cơ quan chức năng': 'Giả danh công an / cơ quan nhà nước',
-  'Nghi vấn biên lai chuyển khoản chỉnh sửa / hoàn tiền nhầm': 'Nghi bill giả hoặc chiêu “chuyển nhầm, hoàn lại”',
+  'Nghi vấn biên lai chuyển khoản chỉnh sửa / hoàn tiền nhầm': 'Nghi bill bị sửa hoặc chiêu “chuyển nhầm, hoàn lại”',
 };
 
 /** Đổi tiêu đề tín hiệu sang lời thường. */
@@ -68,7 +68,8 @@ export function plainEvidence(text: string): string {
 const TYPOLOGY_MAP: Record<string, string> = {
   'Giả danh Công an / VNeID / Cơ quan chức năng': 'Giả danh công an / cơ quan nhà nước',
   'Việc nhẹ lương cao / Đầu tư tài chính ảo': 'Việc nhẹ lương cao / đầu tư ảo',
-  'Bill chuyển khoản / Biên lai ví giả mạo': 'Ảnh bill chuyển khoản giả',
+  // Nhãn kiểu lừa, không phải kết luận về một bill cụ thể: không bao giờ khẳng định bill giả hay thật.
+  'Bill chuyển khoản / Biên lai ví giả mạo': 'Nghi ảnh bill bị chỉnh sửa',
   'Quishing — Mã QR / Đường link giả thương hiệu': 'Mã QR hoặc đường link giả',
   'Giả danh Shipper / Tổng đài / Người quen hối chuyển gấp': 'Giả shipper, tổng đài hoặc người quen hối chuyển gấp',
   'Chùm tài khoản Mule / Chiếm đoạt tài khoản': 'Tài khoản nhận tiền đáng ngờ',

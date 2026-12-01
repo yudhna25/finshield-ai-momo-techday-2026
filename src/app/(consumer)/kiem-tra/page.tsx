@@ -599,19 +599,22 @@ function ConsumerShieldCheckInner() {
                     </div>
                   </>
                 )}
-                <Link
-                  href="/?soan-canh-bao=1"
-                  onClick={() => {
-                    try {
-                      sessionStorage.setItem(COMPOSER_PREFILL_KEY, JSON.stringify(buildCommunityDraft(verdict)));
-                    } catch {
-                      // Khi trình duyệt chặn lưu trữ, vẫn mở được khung soạn trống.
-                    }
-                  }}
-                  className="zen-focus mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-4 text-center text-base font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)]"
-                >
-                  Đăng cảnh báo cho cộng đồng
-                </Link>
+                {/* Kết quả "chưa thấy bất thường" thì không có gì để cảnh báo cộng đồng. */}
+                {verdict.riskLevel !== 'SAFE' && (
+                  <Link
+                    href="/?soan-canh-bao=1"
+                    onClick={() => {
+                      try {
+                        sessionStorage.setItem(COMPOSER_PREFILL_KEY, JSON.stringify(buildCommunityDraft(verdict)));
+                      } catch {
+                        // Khi trình duyệt chặn lưu trữ, vẫn mở được khung soạn trống.
+                      }
+                    }}
+                    className="zen-focus mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] px-4 text-center text-base font-semibold text-[var(--fs-ink-strong)] hover:bg-[var(--fs-surface-subtle)]"
+                  >
+                    Đăng cảnh báo cho cộng đồng
+                  </Link>
+                )}
               </VerdictHeroCard>
 
               {/* Thanh hành động dính đáy: Dừng chuyển là nút chính; phanh 15 giây chỉ bật từ "Tiếp tục chuyển". */}

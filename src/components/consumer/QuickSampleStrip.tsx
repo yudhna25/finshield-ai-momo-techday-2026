@@ -14,9 +14,9 @@ interface QuickSampleStripProps {
 const EXPECTED: Record<string, { label: string; tone: string }> = {
   'shipper-4m-vneid': { label: 'Nguy hiểm', tone: 'bg-[var(--fs-danger-soft)] text-[var(--fs-danger-ink)]' },
   'quishing-qr': { label: 'Nguy hiểm', tone: 'bg-[var(--fs-danger-soft)] text-[var(--fs-danger-ink)]' },
-  'fake-bill-8m5': { label: 'Rủi ro cao', tone: 'bg-[var(--fs-danger-soft)] text-[var(--fs-danger-ink)]' },
+  'fake-bill-8m5': { label: 'Nguy hiểm', tone: 'bg-[var(--fs-danger-soft)] text-[var(--fs-danger-ink)]' },
   'marketplace-cheap-deposit': { label: 'Cảnh giác', tone: 'bg-[var(--fs-warn-soft)] text-[var(--fs-warn-ink)]' },
-  'clean-lunch-250k': { label: 'An toàn', tone: 'bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]' },
+  'clean-lunch-250k': { label: 'Bình thường', tone: 'bg-[var(--fs-safe-soft)] text-[var(--fs-safe-ink)]' },
 };
 
 /**
@@ -43,7 +43,7 @@ const PLAIN_SAMPLE: Record<string, { label: string; subtitle: string }> = {
   'shipper-4m-vneid': { label: 'Giả shipper / tổng đài: “hủy gói 4 triệu”', subtitle: 'Ép chuyển tiền gấp trong lúc bạn đang nghe máy người lạ' },
   'quishing-qr': { label: 'Mã QR giả dán đè, dẫn tới app VNeID giả', subtitle: 'Quét mã là bị dẫn đi tải file cài đặt giả mạo dịch vụ công' },
   'fake-bill-8m5': { label: 'Bill chuyển khoản 8,5 triệu bị chỉnh sửa', subtitle: 'Số tiền trên ảnh bill đã bị sửa bằng Photoshop' },
-  'clean-lunch-250k': { label: 'Chuyển 250.000đ tiền ăn trưa', subtitle: 'Ví dụ một giao dịch bình thường, an toàn' },
+  'clean-lunch-250k': { label: 'Chuyển 250.000đ tiền ăn trưa', subtitle: 'Ví dụ một giao dịch bình thường hằng ngày' },
   'marketplace-cheap-deposit': { label: 'Rao bán điện thoại rẻ bất thường, ép đặt cọc', subtitle: 'Giảm 75%, không cho kiểm hàng, ép nhắn Zalo riêng để chuyển cọc trước' },
 };
 
