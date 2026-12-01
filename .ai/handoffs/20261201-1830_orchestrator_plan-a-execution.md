@@ -2,7 +2,7 @@
 
 - **From:** Claude — `Orchestrator` · **To:** Team Lead (yudhna25) → bước Slide/Video
 - **Git:** `main @ 4bab2fc` (đã push). Untracked giữ nguyên: `.impeccable/`, ảnh bằng chứng trong `.ai/reports/evidence-20261201-head-reviewer/` (chỉ commit `INDEX.md`, 15 MB ảnh để local).
-- **Production:** `dpl_Bw39WgzpUC4wVXUJuoaz2B9ZiAu2` @ `81ef891` (READY). Deploy bản chốt `dpl_DzEQsRBuQYL53zJHujhAse9icQ5n` @ `4bab2fc` = **BLOCKED**.
+- **Production:** `dpl_Bw39WgzpUC4wVXUJuoaz2B9ZiAu2` @ `81ef891` (READY). **Cập nhật 18:30: bản chốt đã lên production `dpl_9EBT2BR6ygpBBtHdmpSQohvvk5kk` @ `4bab2fc` (READY 01/12 18:26, rollback `dpl_Bw39WgzpUC4wVXUJuoaz2B9ZiAu2` @ `81ef891`).** Bản Git tự tạo `dpl_DzEQ…` BLOCKED, bỏ qua.
 
 ## Đã xong
 | Mục | Kết quả |
@@ -19,7 +19,7 @@
 | Dọn 5 bài thử | DB production còn 0 bài ngoài seed; không còn luật nháp thử (4 luật ACTIVE đều seed 27/11) |
 
 ## Việc tiếp theo (theo thứ tự)
-1. **Team Lead duyệt deploy `dpl_DzEQsRBu…`** trên Vercel (Inspector: https://vercel.com/duys-projects-52841bf0/finshield-ai/DzEQsRBuQYL53zJHujhAse9icQ5n), hoặc cho phép Claude gọi `create_deployment`. Sau đó kiểm `/api/health` (`dbMode: supabase`), Phanh 15 giây, đính kèm ảnh khi đăng bài.
+1. ~~Deploy~~ XONG. Đã kiểm `/api/health` và `/kiem-tra` mobile trên prod; còn kiểm tay Phanh 15 giây + đính kèm ảnh khi đăng bài.
 2. 12 bài seed trên prod đều `HIDDEN` → bảng tin công khai đang trống. Team Lead quyết có mở lại vài bài *Bài mẫu* cho BGK xem hay không.
 3. 82 cảnh báo `NEW` + 4 `INVESTIGATING` trong `scam_alerts` (phần lớn từ các lượt test) — dọn trong `T-021` nếu muốn hàng đợi `/ops` gọn.
 4. Bắt đầu Slide PDF ≤10 trang → Video MP4 ≤3 phút → đóng gói ZIP lại → nộp (`T-022`) → Freeze (`T-023`).

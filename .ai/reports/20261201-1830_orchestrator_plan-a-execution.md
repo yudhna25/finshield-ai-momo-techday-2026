@@ -12,8 +12,8 @@
 - Supabase `finshield-ai`: `community_posts` 12 bài, tất cả `author_device_hash = 'seed'`, đều `HIDDEN`; `policy_rules` 4 ACTIVE (27/11).
 
 ## Chưa xong / bị chặn
-- Deploy production `4bab2fc`: Git integration tạo `dpl_DzEQsRBu…` nhưng trạng thái **BLOCKED**; lệnh deploy trực tiếp của Claude bị bộ phân loại quyền chặn. Cần Team Lead duyệt.
-- Chưa kiểm trên production và điện thoại thật cho bản `4bab2fc`.
+- Deploy: Team Lead cho phép → `dpl_9EBT2BR6ygpBBtHdmpSQohvvk5kk` @ `4bab2fc` (READY 01/12 18:26, rollback `dpl_Bw39WgzpUC4wVXUJuoaz2B9ZiAu2` @ `81ef891`). Prod `/api/health` ok (`dbMode: supabase`, 4 luật); `/kiem-tra` 375×812 nút Kiểm tra ngay 655–711 px, Quét QR 756–804 px — không đè.
+- Chưa kiểm trên điện thoại thật; chưa thử đăng bài kèm ảnh trên prod.
 
 ## Thay đổi công cụ/thư viện/dữ liệu
 Không thêm thư viện, mô hình hay bộ dữ liệu mới. Số liệu eval công bố cập nhật ở README, `/trust`, `EVAL_RESULTS.holdout.md`.
