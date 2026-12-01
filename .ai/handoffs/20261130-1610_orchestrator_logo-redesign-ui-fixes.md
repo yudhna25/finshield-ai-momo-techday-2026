@@ -11,11 +11,11 @@
 - Không có lock; dev server và server production cục bộ đã dừng.
 
 - 01/12: README viết lại gọn (giữ 4 bảng khai báo Thể lệ); `T-049` DONE.
-- 01/12 chiều: production hiện là `dpl_9eCH2Xdc2RyiV1q5ZEQTaQ4nUeVn` @ `c107b0e` (xem STATE). Sửa thêm 4 lỗi UI (popover Hướng dẫn, navbar, hàng nút, ảnh tới 30 tấm), report mục 24; migration `007_community_images_30` đã apply; **chưa commit/deploy**.
+- 01/12 chiều: production hiện là `dpl_9eCH2Xdc2RyiV1q5ZEQTaQ4nUeVn` @ `c107b0e` (xem STATE). Sửa thêm 4 lỗi UI (popover Hướng dẫn, navbar, hàng nút, ảnh tới 30 tấm), report mục 24; migration `007_community_images_30` đã apply; production **`dpl_G8vsp2CLA8Mrx6v7zqk384P9y3KX` @ `90a811e`** (rollback `dpl_9eCH2Xdc…` @ `c107b0e`).
 
 ## Việc tiếp theo
 1. Thử trên điện thoại thật (rung, kéo làm mới, navbar lật trang, màn trập camera, Dễ đọc).
-2. Commit + deploy bản sửa mục 24 khi Team Lead đồng ý; sau đó đăng thử 1 bài nhiều ảnh trên production (rồi xoá).
+2. Đăng thử 1 bài nhiều ảnh trên production (rồi xoá) để kiểm luồng 30 ảnh đầu-cuối.
 3. Thử lại trên iPhone: hộp Hướng dẫn, ngăn kéo mở/đóng, nút Quét QR sau khi quét xong, preloader lần đầu, navbar gờ cong.
 4. Hồ sơ nộp bài T-017 (slide), T-018 (video), T-019 (link/PDF hướng dẫn); hạn nội bộ 03/12 18:00.
 5. Tuỳ chọn: thanh tìm kiếm (hoãn), tra cứu nhãn hiệu logo.

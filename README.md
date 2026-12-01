@@ -4,7 +4,7 @@ Lá chắn chống lừa đảo trước khi chuyển tiền, kèm phòng điề
 
 **Dùng thử:** https://finshield-ai-phi.vercel.app (mở trên điện thoại cho trải nghiệm đúng nhất). Trang Chuyên viên `/ops` cần mã truy cập ghi trong Hướng dẫn sử dụng (PDF) nộp kèm.
 
-**Trạng thái (01/12/2026):** đang chạy production, deployment `dpl_9eCH2Xdc2RyiV1q5ZEQTaQ4nUeVn` (commit `c107b0e`), Supabase + DeepSeek thật. 92 file / 1107 test, typecheck và build đều đạt. Nhật ký chi tiết ở `.ai/STATE.md` và `.ai/reports/`.
+**Trạng thái (01/12/2026):** đang chạy production, deployment `dpl_G8vsp2CLA8Mrx6v7zqk384P9y3KX` (commit `90a811e`), Supabase + DeepSeek thật. 92 file / 1107 test, typecheck và build đều đạt. Nhật ký chi tiết ở `.ai/STATE.md` và `.ai/reports/`.
 
 ---
 
