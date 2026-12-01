@@ -18,6 +18,8 @@ export type RejectReason = 'NO_EVIDENCE' | 'PERSONAL_DATA' | 'NOT_SCAM' | 'DUPLI
 export type PostSeverity = 'DISCUSSION' | 'WARNING' | 'SERIOUS';
 /** Lý do người dùng báo cáo vi phạm (khác với "đồng tình" trong reportCount). */
 export type FlagReason = 'FALSE_INFO' | 'PERSONAL_DATA' | 'ABUSE' | 'SPAM' | 'OTHER';
+/** Cảm xúc thả cho bình luận; mỗi máy bật/tắt từng cái. */
+export type CommentReaction = 'LIKE' | 'LOVE' | 'WOW' | 'SAD' | 'ANGRY' | 'PRAY';
 
 export interface CommunityPost {
   id: string;
@@ -52,6 +54,8 @@ export interface PostComment {
   quickReply?: QuickReplyCode;
   status: 'VISIBLE' | 'PENDING_REVIEW' | 'HIDDEN';
   createdAt: string;
+  /** Bình luận gốc mà bình luận này trả lời (một cấp). */
+  parentId?: string;
 }
 
 export interface PostSummary {

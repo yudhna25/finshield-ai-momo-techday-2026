@@ -68,7 +68,6 @@ export const COMMENT_BOX_PLACEHOLDER = 'Viết bình luận ngắn gọn…';
 
 export const PENDING_NOTE = 'Bài của bạn đang chờ chuyên viên xem, chỉ bạn thấy bài này.';
 
-export const PENDING_COMMENT_LABEL = 'Bình luận đang chờ duyệt, chỉ bạn thấy.';
 
 /** Chỗ trống tóm tắt AI — Task 14 điền nội dung, ẩn khi chưa có tóm tắt. */
 export const AI_SUMMARY_LABEL = 'Mọi người đang nói gì';

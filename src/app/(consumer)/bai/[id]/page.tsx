@@ -163,7 +163,7 @@ export default function PostDetailPage() {
         </div>}
 
         <div className="mt-4">
-          <CommentList comments={comments} />
+          <CommentList comments={comments} postId={post.id} canInteract={publicPost} onReplied={() => { void reload(); }} />
           {visibleCommentError && <button type="button" onClick={() => { setCommentError(null); void reload(); }} className="zen-focus min-h-[48px] px-3 text-base underline">Thử tải lại bình luận</button>}
         </div>
       </section>

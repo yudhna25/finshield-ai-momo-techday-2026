@@ -2,7 +2,7 @@
  * Gọi API cộng đồng từ phía trình duyệt (Task 4). Mã máy lấy từ hồ sơ trên máy (Task 7);
  * các route GET nhận mã máy qua header `x-finshield-device`.
  */
-import type { FlagReason, PostSeverity, PostStatus, QuickReplyCode, RejectReason, ScamTypology } from '@/shared/types';
+import type { CommentReaction, FlagReason, PostSeverity, PostStatus, QuickReplyCode, RejectReason, ScamTypology } from '@/shared/types';
 import { getOrCreateDeviceId, readProfile } from './device-profile';
 import { validateSummaryCopy } from './community-copy';
 
@@ -34,6 +34,10 @@ export interface CommunityCommentView {
   quickReply?: QuickReplyCode;
   status: 'VISIBLE' | 'PENDING_REVIEW' | 'HIDDEN';
   createdAt: string;
+  parentId?: string;
+  authorTag?: string;
+  reactions?: Partial<Record<CommentReaction, number>>;
+  myReactions?: CommentReaction[];
 }
 
 export class CommunityApiError extends Error {
@@ -171,7 +175,7 @@ export async function fetchPostSummary(postId: string): Promise<string | undefin
 
 export async function addComment(
   postId: string,
-  input: { body: string } | { quickReply: QuickReplyCode },
+  input: { body: string; parentId?: string } | { quickReply: QuickReplyCode },
 ): Promise<CommunityCommentView> {
   const response = await fetch(`/api/community/posts/${postId}/comments`, {
     method: 'POST',
@@ -181,4 +185,16 @@ export async function addComment(
   if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
   const data = (await response.json()) as { comment: CommunityCommentView };
   return data.comment;
+}
+
+/** Bật/tắt một cảm xúc trên bình luận; trả số lượt mới theo từng cảm xúc. */
+export async function toggleReaction(commentId: string, emoji: CommentReaction): Promise<Partial<Record<CommentReaction, number>>> {
+  const response = await fetch(`/api/community/comments/${encodeURIComponent(commentId)}/reactions`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ deviceId: getOrCreateDeviceId(), emoji }),
+  });
+  if (!response.ok) throw new CommunityApiError(response.status, await parseError(response));
+  const data = (await response.json()) as { reactions?: Partial<Record<CommentReaction, number>> };
+  return data.reactions ?? {};
 }

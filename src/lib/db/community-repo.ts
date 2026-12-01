@@ -5,7 +5,7 @@ import {
   PostNotPublicError,
   type CommunityRepo,
 } from '@/shared/db-interfaces';
-import type { CommunityPost, FlagReason, PostComment, PostSummary } from '@/shared/types';
+import type { CommentReaction, CommunityPost, FlagReason, PostComment, PostSummary } from '@/shared/types';
 
 interface CommunityPostRow {
   id: string;
@@ -39,6 +39,7 @@ interface PostCommentRow {
   quick_reply_code: PostComment['quickReply'] | null;
   status: PostComment['status'];
   created_at: string;
+  parent_id?: string | null;
 }
 
 interface PostSummaryRow {
@@ -82,6 +83,7 @@ function mapComment(row: PostCommentRow): PostComment {
     quickReply: row.quick_reply_code ?? undefined,
     status: row.status,
     createdAt: row.created_at,
+    ...(row.parent_id ? { parentId: row.parent_id } : {}),
   };
 }
 
@@ -272,7 +274,9 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
       return { count: count ?? data.length, oldestCreatedAt: data[0]?.created_at };
     },
     async submitComment(input) {
-      if (!isUuid(input.postId)) throw new PostNotPublicError('Community post not found.');
+      if (!isUuid(input.postId) || (input.parentId && !isUuid(input.parentId))) {
+        throw new PostNotPublicError('Community post not found.');
+      }
       const { data, error } = await client.rpc('community_submit_comment', {
         p_post_id: input.postId,
         p_device_hash: input.deviceHash,
@@ -282,8 +286,9 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
         p_ip_hash: input.ipHash ?? null,
         p_now: input.nowIso ?? null,
         p_hourly_limit: input.hourlyLimit ?? null,
+        ...(input.parentId ? { p_parent_id: input.parentId } : {}),
       }).single<PostCommentRow>();
-      if (error?.code === 'P0002' || error?.code === '23503') {
+      if (error?.code === 'P0002' || error?.code === 'P0003' || error?.code === '23503') {
         throw new PostNotPublicError('Community post is not open for interaction.');
       }
       if (error?.code === 'P0001' && error.message.includes('COMMENT_RATE_LIMIT')) {
@@ -393,6 +398,33 @@ export function createCommunityRepo(client: SupabaseClient): CommunityRepo {
         .returns<CommunityPostRow[]>();
       if (error) throw new Error(`Failed to list posts for ops: ${error.message}`);
       return data.map(mapPost);
+    },
+    async deletePostWithAudit({ id, analystName, sessionId }) {
+      if (!isUuid(id)) return false;
+      const { data, error } = await client.rpc('community_delete_post_with_audit', {
+        p_id: id, p_analyst_name: analystName ?? null, p_session_id: sessionId ?? null,
+      });
+      if (error) throw new Error(`Failed to delete community post: ${error.message}`);
+      return data === true;
+    },
+    async toggleCommentReaction(commentId, deviceHash, emoji) {
+      if (!isUuid(commentId)) throw new PostNotPublicError('Comment not found.');
+      const { data, error } = await client.rpc('community_toggle_reaction', {
+        p_comment_id: commentId, p_device_hash: deviceHash, p_emoji: emoji,
+      });
+      if (error?.code === 'P0002') throw new PostNotPublicError('Comment is not open for reactions.');
+      if (error) throw new Error(`Failed to toggle comment reaction: ${error.message}`);
+      return Object.fromEntries(Object.entries(data ?? {}).map(([k, v]) => [k, Number(v)]));
+    },
+    async listCommentReactions(commentIds) {
+      const ids = commentIds.filter(isUuid);
+      if (ids.length === 0) return [];
+      // ponytail: một lần đọc tối đa 1000 dòng; phân trang nếu một bài có quá nhiều cảm xúc.
+      const { data, error } = await client.from('comment_reactions').select('comment_id, emoji, device_hash')
+        .in('comment_id', ids).limit(1000)
+        .returns<{ comment_id: string; emoji: CommentReaction; device_hash: string }[]>();
+      if (error) throw new Error(`Failed to list comment reactions: ${error.message}`);
+      return data.map((row) => ({ commentId: row.comment_id, emoji: row.emoji, deviceHash: row.device_hash }));
     },
     async addFlag(postId, deviceHash, ipHash, reason, threshold) {
       if (!isUuid(postId)) throw new PostNotPublicError('Community post not found.');

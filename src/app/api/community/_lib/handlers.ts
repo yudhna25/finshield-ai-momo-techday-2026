@@ -25,9 +25,10 @@ import {
   CommunityFeedSchema,
   CommunityFlagSchema,
   CommunityPostSchema,
+  CommunityReactionSchema,
   CommunityReportSchema,
 } from '@/shared/schemas';
-import type { CommunityPost, PostComment } from '@/shared/types';
+import type { CommentReaction, CommunityPost, PostComment } from '@/shared/types';
 
 type CommunityDeps = {
   repos: FinShieldRepos;
@@ -58,12 +59,17 @@ export type PublicCommunityPost = Pick<
   | 'imageCount'
 > & { fromCheck?: boolean; authorTag: string };
 
+export type ReactionCounts = Partial<Record<CommentReaction, number>>;
+
 export type PublicPostComment = Pick<
   PostComment,
-  'id' | 'postId' | 'body' | 'quickReply' | 'status' | 'createdAt'
->;
+  'id' | 'postId' | 'body' | 'quickReply' | 'status' | 'createdAt' | 'parentId'
+> & { authorTag: string; reactions: ReactionCounts; myReactions: CommentReaction[] };
 
-const ipLimits = { post: createIpRateLimiter(5), report: createIpRateLimiter(30), comment: createIpRateLimiter(10), summary: createIpRateLimiter(6) };
+const ipLimits = {
+  post: createIpRateLimiter(5), report: createIpRateLimiter(30), comment: createIpRateLimiter(10),
+  summary: createIpRateLimiter(6), reaction: createIpRateLimiter(60),
+};
 const summaryService = createSummaryService();
 const commentWindowMs = 60 * 60_000;
 const commentsPerHourLimit = 10;
@@ -139,16 +145,33 @@ function publicPost(post: CommunityPost): PublicCommunityPost {
   };
 }
 
-function publicComment(comment: PostComment): PublicPostComment {
+function publicComment(
+  comment: PostComment,
+  reactions: ReactionCounts = {},
+  myReactions: CommentReaction[] = [],
+): PublicPostComment {
   return {
     id: comment.id,
     postId: comment.postId,
     ...(comment.body !== undefined ? { body: comment.body } : {}),
     ...(comment.quickReply !== undefined ? { quickReply: comment.quickReply } : {}),
+    ...(comment.parentId !== undefined ? { parentId: comment.parentId } : {}),
     status: comment.status,
     createdAt: comment.createdAt,
+    authorTag: comment.deviceHash.slice(0, 4).toUpperCase(),
+    reactions,
+    myReactions,
   };
 }
+
+/** Lời nhắn khi AI chặn bình luận, theo cờ nặng nhất. */
+const COMMENT_BLOCK_MESSAGE: Record<string, string> = {
+  REAL_NAME: 'Bình luận có tên thật hoặc địa chỉ. Hãy bỏ phần đó rồi gửi lại.',
+  FULL_PHONE: 'Bình luận có số điện thoại. Hãy bỏ phần đó rồi gửi lại.',
+  INSULT: 'Bình luận có lời lẽ xúc phạm. Hãy viết lại nhẹ nhàng hơn.',
+  ACCUSATION_NO_EVIDENCE: 'Bình luận đang kết tội người khác khi chưa có bằng chứng. Hãy kể lại sự việc bạn gặp.',
+  OFF_TOPIC: 'Bình luận chưa liên quan tới bài cảnh báo này.',
+};
 
 function isPublic(post: CommunityPost | null): boolean {
   return post?.status === 'UNVERIFIED' || post?.status === 'VERIFIED';
@@ -343,7 +366,31 @@ export async function handleListComments(postId: string, deviceId: string | unde
   const ownPendingPost = post?.status === 'PENDING_REVIEW' && post.authorDeviceHash === deviceHash;
   if (!isPublic(post) && !ownPendingPost) return notFound();
   const comments = await deps.repos.community.listComments(postId, deviceHash);
-  return json({ comments: comments.map(publicComment) });
+  const counts = new Map<string, ReactionCounts>();
+  const mine = new Map<string, CommentReaction[]>();
+  for (const { commentId, emoji, deviceHash: who } of await deps.repos.community.listCommentReactions(comments.map((c) => c.id))) {
+    const c = counts.get(commentId) ?? {};
+    c[emoji] = (c[emoji] ?? 0) + 1;
+    counts.set(commentId, c);
+    if (who === deviceHash) mine.set(commentId, [...(mine.get(commentId) ?? []), emoji]);
+  }
+  return json({ comments: comments.map((c) => publicComment(c, counts.get(c.id), mine.get(c.id))) });
+}
+
+export async function handleToggleReaction(commentId: string, body: unknown, deps: CommunityDeps, request: Request) {
+  const parsed = CommunityReactionSchema.safeParse(body);
+  if (!parsed.success || !commentId || commentId.length > 128) return invalid();
+  const limited = limitCommunityRequest('reaction', request, deps.now?.().getTime());
+  if (limited) return limited;
+  try {
+    const reactions = await deps.repos.community.toggleCommentReaction(
+      commentId, hashDeviceId(parsed.data.deviceId, deps.hmacSecret), parsed.data.emoji,
+    );
+    return json({ reactions });
+  } catch (error) {
+    if (error instanceof PostNotPublicError) return json({ error: 'Bình luận này không còn hiển thị.' }, 404);
+    throw error;
+  }
 }
 
 export async function handleGetSummary(postId: string, deps: CommunityDeps, request: Request) {
@@ -364,7 +411,7 @@ export async function handleAddComment(postId: string, body: unknown, deps: Comm
   const parsed = CommunityCommentSchema.safeParse(body);
   if (!parsed.success) return invalid();
   if (!isPublic(await deps.repos.community.getPost(postId))) return notFound();
-  const { deviceId, body: text, quickReply } = parsed.data;
+  const { deviceId, body: text, quickReply, parentId } = parsed.data;
   const deviceHash = hashDeviceId(deviceId, deps.hmacSecret);
   const nowDate = deps.now?.();
   const nowMs = nowDate?.getTime() ?? Date.now();
@@ -380,7 +427,11 @@ export async function handleAddComment(postId: string, body: unknown, deps: Comm
     }
   }
 
+  // Không còn hàng duyệt tay: AI gắn cờ thì chặn ngay và nói lý do để người viết sửa.
+  // ponytail: AI không trả lời được thì vẫn đăng (số điện thoại, tài khoản, tên đã được che bằng luật).
   const moderated = text ? await moderateComment(text, deps) : undefined;
+  const blockedBy = moderated?.aiFlags.find((flag) => flag in COMMENT_BLOCK_MESSAGE);
+  if (blockedBy) return json({ error: COMMENT_BLOCK_MESSAGE[blockedBy], blocked: true }, 422);
   const ipHash = quickReply && quickReply !== 'THANKS'
     ? (deps.ipHash ?? hashCommunityRequestIp(undefined, deps.hmacSecret))
     : undefined;
@@ -390,7 +441,8 @@ export async function handleAddComment(postId: string, body: unknown, deps: Comm
       deviceHash,
       quickReply,
       body: moderated?.body.slice(0, COMMENT_MAX),
-      status: moderated?.status ?? 'VISIBLE',
+      status: 'VISIBLE',
+      ...(parentId ? { parentId } : {}),
       ipHash,
       nowIso: nowDate?.toISOString(),
       hourlyLimit: commentsPerHourLimit,

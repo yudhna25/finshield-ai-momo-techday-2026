@@ -1,6 +1,7 @@
 import type {
   AlertSource,
   AuditLogEntry,
+  CommentReaction,
   CommunityPost,
   EvalRunSummary,
   FlagReason,
@@ -255,6 +256,11 @@ export interface CommunityRepo {
   listReportBursts(sinceIso: string, limit: number): Promise<CommunityReportBurst[]>;
   // Ops-only: newest posts of every status except staged drafts (HIDDEN, never reviewed).
   listForOps(limit: number): Promise<CommunityPost[]>;
+  // Ops-only: xóa hẳn bài (và mọi thứ đi kèm) cùng nhật ký kiểm toán. false = không có bài.
+  deletePostWithAudit(input: { id: string; analystName?: string; sessionId?: string }): Promise<boolean>;
+  /** Bật/tắt cảm xúc của máy trên bình luận đang hiện; trả số lượt mới. Không mở → PostNotPublicError. */
+  toggleCommentReaction(commentId: string, deviceHash: string, emoji: CommentReaction): Promise<Partial<Record<CommentReaction, number>>>;
+  listCommentReactions(commentIds: string[]): Promise<{ commentId: string; emoji: CommentReaction; deviceHash: string }[]>;
   /** Báo cáo vi phạm; lượt thứ `threshold` đưa bài về PENDING_REVIEW. Trùng máy → DuplicateReportError. */
   addFlag(postId: string, deviceHash: string, ipHash: string, reason: FlagReason, threshold: number): Promise<CommunityPost>;
   // Ops-only.

@@ -9,6 +9,7 @@ import {
   handleListComments,
   handleRemoveReport,
   handleReport,
+  handleToggleReaction,
   recoverStagedCommunityPosts,
 } from '@/app/api/community/_lib/handlers';
 import { GET as getPostRoute } from '@/app/api/community/posts/[id]/route';
@@ -251,18 +252,54 @@ describe('community API', () => {
     expect((await detail.json()).post).not.toHaveProperty('authorDeviceHash');
   });
 
-  it('keeps a flagged comment private and stores only redacted text', async () => {
+  it('blocks an AI-flagged comment with a reason and stores nothing', async () => {
     const deps = makeDeps();
     const post = await createPost(deps);
-    deps.classify.mockImplementation(async () => ({ flags: ['REAL_NAME'] }));
-    const response = await handleAddComment(post.id, { deviceId: 'synthetic-private-a', body: 'Họ ký alex mẫu.' }, deps);
-    const { comment } = await response.json();
+    deps.classify.mockImplementation(async () => ({ flags: ['INSULT'] }));
+    const response = await handleAddComment(post.id, { deviceId: 'synthetic-private-a', body: 'Đồ ngốc.' }, deps);
+    expect(response.status).toBe(422);
+    expect((await response.json()).error).toContain('xúc phạm');
+    expect(await (await handleListComments(post.id, 'synthetic-private-a', deps)).json()).toEqual({ comments: [] });
+  });
+
+  it('publishes a comment when the AI layer is unavailable, with personal data masked', async () => {
+    const deps = makeDeps();
+    const post = await createPost(deps);
+    deps.classify.mockImplementation(async () => { throw new Error('down'); });
+    const response = await handleAddComment(post.id, { deviceId: viewer, body: 'Gọi 0912345678 hỏi thử.' }, deps);
     expect(response.status).toBe(201);
-    expect(comment.status).toBe('PENDING_REVIEW');
-    expect(comment.body).not.toContain('alex mẫu');
+    const { comment } = await response.json();
+    expect(comment).toMatchObject({ status: 'VISIBLE', authorTag: expect.stringMatching(/^[0-9A-F]{4}$/) });
+    expect(comment.body).not.toContain('0912345678');
     expect(comment).not.toHaveProperty('deviceHash');
-    expect(await (await handleListComments(post.id, viewer, deps)).json()).toEqual({ comments: [] });
-    expect(await (await handleListComments(post.id, 'synthetic-private-a', deps)).json()).toEqual({ comments: [comment] });
+  });
+
+  it('threads replies one level deep and toggles reactions per device', async () => {
+    const deps = makeDeps();
+    const post = await createPost(deps);
+    const add = async (deviceId: string, body: string, parentId?: string) =>
+      (await (await handleAddComment(post.id, { deviceId, body, ...(parentId ? { parentId } : {}) }, deps)).json()).comment;
+    const root = await add(viewer, 'Mình cũng bị gọi.');
+    const reply = await add(author, 'Cảm ơn bạn.', root.id);
+    const nested = await add(viewer, 'Không có chi.', reply.id);
+    expect(reply.parentId).toBe(root.id);
+    expect(nested.parentId).toBe(root.id);
+    expect((await handleAddComment(post.id, { deviceId: viewer, body: 'x', parentId: 'missing' }, deps)).status).toBe(404);
+    expect((await handleAddComment(post.id, { deviceId: viewer, quickReply: 'THANKS', parentId: root.id }, deps)).status).toBe(400);
+
+    const req = () => new Request('https://finshield.example/api/community/comments/x/reactions', { method: 'POST' });
+    const toggle = async (deviceId: string, emoji: string) =>
+      (await (await handleToggleReaction(root.id, { deviceId, emoji }, deps, req())).json()).reactions;
+    expect(await toggle(viewer, 'LOVE')).toEqual({ LOVE: 1 });
+    expect(await toggle(author, 'LOVE')).toEqual({ LOVE: 2 });
+    expect(await toggle(author, 'PRAY')).toEqual({ LOVE: 2, PRAY: 1 });
+    expect(await toggle(viewer, 'LOVE')).toEqual({ LOVE: 1, PRAY: 1 });
+    expect((await handleToggleReaction(root.id, { deviceId: viewer, emoji: 'NOPE' }, deps, req())).status).toBe(400);
+    expect((await handleToggleReaction('missing', { deviceId: viewer, emoji: 'LIKE' }, deps, req())).status).toBe(404);
+
+    const { comments } = await (await handleListComments(post.id, author, deps)).json();
+    expect(comments.find((c: { id: string }) => c.id === root.id)).toMatchObject({ reactions: { LOVE: 1, PRAY: 1 }, myReactions: ['LOVE', 'PRAY'] });
+    expect(comments.find((c: { id: string }) => c.id === reply.id)).toMatchObject({ reactions: {}, myReactions: [] });
   });
 
   it('enforces a rolling ten comments per hour per device', async () => {

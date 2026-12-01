@@ -191,7 +191,14 @@ export const CommunityCommentSchema = z.object({
   deviceId: CommunityDeviceIdSchema,
   body: CommunityTextSchema(COMMENT_MAX).optional(),
   quickReply: CommunityQuickReplyEnum.optional(),
-}).refine(({ body, quickReply }) => Boolean(body) !== Boolean(quickReply));
+  /** Trả lời bình luận này; chỉ đi với body. */
+  parentId: z.string().min(1).max(128).optional(),
+}).refine(({ body, quickReply, parentId }) => Boolean(body) !== Boolean(quickReply) && !(parentId && quickReply));
+
+export const CommunityReactionSchema = z.object({
+  deviceId: CommunityDeviceIdSchema,
+  emoji: z.enum(['LIKE', 'LOVE', 'WOW', 'SAD', 'ANGRY', 'PRAY']),
+});
 
 export const BatchAlertRowSchema = z.object({
   text: z.string().max(4000).optional(),

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { FinShieldRepos } from '@/shared/db-interfaces';
-import type { CommunityPost, FlagReason, PostComment } from '@/shared/types';
+import type { CommunityPost, FlagReason } from '@/shared/types';
 
 type ReviewDeps = {
   repos: Pick<FinShieldRepos, 'community'>;
@@ -11,7 +11,6 @@ type ReviewDeps = {
 
 export interface ReviewList {
   posts: CommunityPost[];
-  comments: PostComment[];
   bursts: { postId: string; reports: number; distinctIps: number }[];
   /** postId → số lượt theo từng lý do báo cáo vi phạm. */
   flagReasons: Record<string, Partial<Record<FlagReason, number>>>;
@@ -36,9 +35,9 @@ function json(body: unknown, status = 200) {
 export async function handleReviewList(deps: ReviewDeps) {
   const since = new Date((deps.now?.() ?? new Date()).getTime() - 2 * 3_600_000).toISOString();
   // ponytail: newest 300 posts of every status, filtered into tabs on the client; paginate if the queue outgrows it.
-  const [recent, comments, flagged] = await Promise.all([
+  // Bình luận không còn hàng duyệt tay: AI chặn lúc gửi (xem handleAddComment).
+  const [recent, flagged] = await Promise.all([
     deps.repos.community.listForOps(300),
-    deps.repos.community.listCommentsForReview(100),
     deps.repos.community.listReportBursts(since, 100),
   ]);
   const posts = [...new Map([...flagged.map((burst) => burst.post), ...recent].map((post) => [post.id, post])).values()];
@@ -49,7 +48,7 @@ export async function handleReviewList(deps: ReviewDeps) {
     const counts = flagReasons[postId] ??= {};
     counts[reason] = (counts[reason] ?? 0) + 1;
   }
-  return json({ posts, comments, bursts, flagReasons } satisfies ReviewList);
+  return json({ posts, bursts, flagReasons } satisfies ReviewList);
 }
 
 // Ordinary VERIFIED posts leave the queue; reviewers reopen them by ID so they can still be hidden later.
@@ -69,4 +68,12 @@ export async function handleReviewAction(id: string, body: unknown, deps: Review
   if (result.outcome === 'not_found') return json({ message: 'Không tìm thấy nội dung.' }, 404);
   if (result.outcome === 'conflict') return json({ message: 'Nội dung đã được xử lý. Hãy tải lại hàng đợi.' }, 409);
   return json(target === 'post' ? { post: result.content } : { comment: result.content });
+}
+
+/** Xóa hẳn bài: không khôi phục được, chỉ còn dòng nhật ký kiểm toán. */
+export async function handleDeletePost(id: string, deps: ReviewDeps) {
+  const deleted = await deps.repos.community.deletePostWithAudit({
+    id, analystName: deps.analystName, sessionId: deps.sessionId,
+  });
+  return deleted ? json({ deleted: true }) : json({ message: 'Không tìm thấy bài. Có thể bài đã bị xóa.' }, 404);
 }

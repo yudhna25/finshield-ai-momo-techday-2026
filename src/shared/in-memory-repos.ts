@@ -22,6 +22,7 @@ import type {
 } from './db-interfaces';
 import type {
   AuditLogEntry,
+  CommentReaction,
   CommunityPost,
   EvalRunSummary,
   FlagReason,
@@ -331,6 +332,8 @@ function createInMemoryCommunityRepo(appendAudit: (entry: AuditLogEntry) => void
   const summaries = new Map<string, PostSummary>();
   const flags = new Map<string, Map<string, FlagReason>>();
   const images = new Map<string, string[]>();
+  /** commentId → deviceHash → các cảm xúc đã bật. */
+  const reactions = new Map<string, Map<string, Set<CommentReaction>>>();
 
   function requirePost(id: string): CommunityPost {
     const post = posts.get(id);
@@ -455,6 +458,10 @@ function createInMemoryCommunityRepo(appendAudit: (entry: AuditLogEntry) => void
           throw new CommentRateLimitError(retryAfter);
         }
       }
+      const parent = input.parentId ? comments.get(input.parentId) : undefined;
+      if (input.parentId && (!parent || parent.postId !== input.postId || parent.status !== 'VISIBLE')) {
+        throw new PostNotPublicError('Parent comment is not open for replies.');
+      }
       const comment: PostComment = {
         id: crypto.randomUUID(),
         postId: input.postId,
@@ -463,6 +470,7 @@ function createInMemoryCommunityRepo(appendAudit: (entry: AuditLogEntry) => void
         quickReply: input.quickReply,
         status: input.status,
         createdAt: nowIso,
+        ...(parent ? { parentId: parent.parentId ?? parent.id } : {}),
       };
       let updatedPost = post;
       if (comment.status === 'VISIBLE') {
@@ -583,6 +591,37 @@ function createInMemoryCommunityRepo(appendAudit: (entry: AuditLogEntry) => void
         .filter((post) => post.status !== 'HIDDEN' || post.reviewedAt !== undefined)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || a.id.localeCompare(b.id))
         .slice(0, limit);
+    },
+    async deletePostWithAudit({ id, analystName, sessionId }) {
+      const post = posts.get(id);
+      if (!post) return false;
+      appendAudit({
+        actor: 'HUMAN_ANALYST', action: 'COMMUNITY_DELETE', targetId: id,
+        metadata: { target: 'post', title: post.title, analystName, sessionId },
+      });
+      posts.delete(id);
+      for (const [commentId, comment] of comments) {
+        if (comment.postId === id) { comments.delete(commentId); reactions.delete(commentId); }
+      }
+      for (const store of [reports, summaries, flags, images]) store.delete(id);
+      return true;
+    },
+    async toggleCommentReaction(commentId, deviceHash, emoji) {
+      const comment = comments.get(commentId);
+      if (!comment || comment.status !== 'VISIBLE') throw new PostNotPublicError('Comment is not open for reactions.');
+      requirePublicPost(comment.postId);
+      const byDevice = reactions.get(commentId) ?? new Map<string, Set<CommentReaction>>();
+      const mine = byDevice.get(deviceHash) ?? new Set<CommentReaction>();
+      if (!mine.delete(emoji)) mine.add(emoji);
+      byDevice.set(deviceHash, mine);
+      reactions.set(commentId, byDevice);
+      const counts: Partial<Record<CommentReaction, number>> = {};
+      for (const set of byDevice.values()) for (const e of set) counts[e] = (counts[e] ?? 0) + 1;
+      return counts;
+    },
+    async listCommentReactions(commentIds) {
+      return commentIds.flatMap((commentId) => [...(reactions.get(commentId) ?? [])]
+        .flatMap(([deviceHash, set]) => [...set].map((emoji) => ({ commentId, emoji, deviceHash }))));
     },
     async addFlag(postId, deviceHash, _ipHash, reason, threshold) {
       const post = requirePublicPost(postId);

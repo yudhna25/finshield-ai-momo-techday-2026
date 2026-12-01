@@ -3,7 +3,7 @@ import { createInMemoryRepos } from '@/shared/in-memory-repos';
 import { issueOpsSessionCookieValue, OPS_SESSION_COOKIE } from '@/lib/db/ops-session';
 import { handleReviewAction, handleReviewList } from '@/app/api/ops/community/_lib/handlers';
 import { GET } from '@/app/api/ops/community/route';
-import { POST } from '@/app/api/ops/community/[id]/route';
+import { DELETE, POST } from '@/app/api/ops/community/[id]/route';
 
 let repos = createInMemoryRepos();
 vi.mock('@/lib/db', () => ({ getServerRepos: () => repos }));
@@ -214,15 +214,27 @@ describe('Ops community review', () => {
     expect((await (await handleReviewList(deps())).json()).bursts).toEqual([]);
   });
 
-  it('includes another device pending comment on a verified post and hides a comment from the public list', async () => {
+  it('no longer lists comments for review but still hides a comment by id', async () => {
     const post = await repos.community.createPost({ ...input, status: 'VERIFIED' });
-    const pending = await repos.community.addComment({ postId: post.id, deviceHash: 'other', body: 'Chờ duyệt', status: 'PENDING_REVIEW' });
     const visible = await repos.community.addComment({ postId: post.id, deviceHash: 'someone', body: 'Công khai', status: 'VISIBLE' });
-    expect(await (await handleReviewList(deps())).json()).toMatchObject({ comments: [expect.objectContaining({ id: pending.id }), expect.objectContaining({ id: visible.id })] });
-    expect((await handleReviewAction(pending.id, { target: 'comment', action: 'APPROVE' }, deps())).status).toBe(200);
+    expect(await (await handleReviewList(deps())).json()).not.toHaveProperty('comments');
     expect((await handleReviewAction(visible.id, { target: 'comment', action: 'HIDE' }, deps())).status).toBe(200);
-    expect((await repos.community.listComments(post.id)).map((comment) => comment.id)).toEqual([pending.id]);
+    expect(await repos.community.listComments(post.id)).toEqual([]);
     expect(await repos.audit.listRecent()).toContainEqual(expect.objectContaining({ action: 'COMMUNITY_HIDE', targetId: visible.id }));
+  });
+
+  it('deletes a post for good with its comments, and audits it', async () => {
+    const post = await repos.community.createPost({ ...input, status: 'UNVERIFIED' });
+    await repos.community.addComment({ postId: post.id, deviceHash: 'someone', body: 'Công khai', status: 'VISIBLE' });
+    const cookie = { cookie: `${OPS_SESSION_COOKIE}=${issueOpsSessionCookieValue()}` };
+    const del = (id: string, headers?: Record<string, string>) =>
+      DELETE(new Request(`http://localhost/api/ops/community/${id}`, { method: 'DELETE', headers }), { params: Promise.resolve({ id }) });
+    expect((await del(post.id)).status).toBe(401);
+    expect((await del(post.id, cookie)).status).toBe(200);
+    expect(await repos.community.getPost(post.id)).toBeNull();
+    expect(await repos.community.listComments(post.id)).toEqual([]);
+    expect(await repos.audit.listRecent()).toContainEqual(expect.objectContaining({ action: 'COMMUNITY_DELETE', targetId: post.id }));
+    expect((await del(post.id, cookie)).status).toBe(404);
   });
 
   it('returns 400 for unsupported actions and malformed JSON, and 404 for missing content', async () => {
