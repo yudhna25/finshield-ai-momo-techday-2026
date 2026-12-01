@@ -153,7 +153,22 @@ Dương chọn "đưa lại PR #3 lên main trước", và chọn giữ nút tua
 | S1 | Hiện cặp từ ("Bướm Vàng", "Rùa Cam") ở cả màn người gửi lẫn trang người thân |
 | S2 | Mẫu: có "Tua nhanh" sau 3 giây. Tự nhập: không có nút tua, phải chờ đủ 15 giây |
 
-- **Còn mở:**
-  - Chưa làm: L2 (giới hạn đăng nhập ops), S3, S4, G1–G8.
-  - Tin nhắn chia sẻ vẫn kèm cặp từ (S1, phần "Thêm").
-  - Còn chữ "An toàn" ở tiêu đề kết quả (lấy từ `verdict.headline`) và nhãn mẫu 04 (`QuickSampleStrip.tsx`). PR #3 không sửa hai chỗ này.
+- **Còn mở:** xem mục 10.
+
+## 10. Cập nhật 01/12: sửa L2 và phần chữ
+
+Cùng nhánh `fix/reland-consumer-hardening`. Chưa push, chưa deploy.
+
+| Mục | Commit | Đã sửa |
+|---|---|---|
+| L2 | `8e09871` | `POST /api/ops/session` chỉ đếm lần nhập **sai** mã: 10 lần / 15 phút / IP, quá thì trả 429 kèm `Retry-After` và câu "Nhập sai mã quá nhiều lần…". Nhập đúng thì xoá bộ đếm, nên nhiều giám khảo chung 1 IP không bị chặn. Thêm `clientIpFromRequest` và `createFailedAttemptLimiter` vào `src/lib/security/rate-limit.ts`; limiter tạo link người thân dùng chung hàm lấy IP này. Test mới: `tests/workspace/ops-passcode-lockout.test.ts`. |
+| S3 | `9350234` | `plain-copy.ts`: "Ảnh bill chuyển khoản giả" thành "Nghi ảnh bill bị chỉnh sửa"; "Nghi bill giả…" thành "Nghi bill bị sửa…". |
+| S4 | `9350234` | Nhãn mẫu 03 đổi thành "Nguy hiểm", cùng mức với mẫu 01 và 02. |
+| G6 | `9350234` | Kết quả SAFE không hiện "Đăng cảnh báo cho cộng đồng". |
+| "An toàn" | `9350234` | Kết quả SAFE hiện câu cố định "Chưa thấy dấu hiệu bất thường trong nội dung này." thay cho tiêu đề của AI hoặc tầng nhanh (đang là "An toàn"). Chip lịch sử ở `/toi` thành "Chưa thấy bất thường". Mẫu 04 có nhãn "Bình thường", mô tả "giao dịch bình thường hằng ngày". |
+
+- **Kiểm tra:** typecheck PASS; **90 file / 1098 test PASS**; build PASS.
+- **Trình duyệt (cổng 3200):** mẫu 03 hiện "Rất nguy hiểm · Nghi ảnh bill bị chỉnh sửa", vẫn khuyên kiểm tra số dư. Mẫu 04 không còn chữ "An toàn" nào và không có nút cộng đồng. Mẫu 01 vẫn có nút cộng đồng. `/toi` không còn "An toàn". Console không có lỗi.
+- **L2 không thử trên trình duyệt:** chạy local không đặt `OPS_DEMO_PASSCODE`, nên ops ở chế độ DEMO. Đã kiểm bằng test.
+- **Không sửa:** `RISK_LEVEL_LABELS_VI.SAFE = 'An toàn'` trong `src/shared/constants.ts` và tiêu đề `buildDeterministicFallbackVerdict` (`src/lib/ai/fallback.ts`, code Lane 1). Phía người dùng đã chặn ở lớp hiển thị; các màn ops vẫn dùng nhãn chung.
+- **Còn mở:** G1–G5, G7, G8; tin nhắn chia sẻ vẫn kèm cặp từ (S1, phần "Thêm"); cần báo Team Lead về nút tua nhanh (S2).
