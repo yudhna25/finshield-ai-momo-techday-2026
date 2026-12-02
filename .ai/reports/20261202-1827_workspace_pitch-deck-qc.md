@@ -17,3 +17,9 @@
 - Chromium `?qa` sạch, tải đủ ảnh. Render PDF ở 1280 × 720 để đối chiếu bố cục.
 - PDF có 10 trang, 960 × 540 pt mỗi trang, font nhúng và 3 liên kết trên trang 1, 9, 10. Bản xem nhanh và ảnh các slide đã chỉnh nằm trong `deliverables/pitch-deck/html/preview/`.
 - Playwright kiểm 11 lần chuyển trên mỗi khung 1664 × 989, 1280 × 720, 1000 × 640 và 390 × 844. Bấm phím liên tiếp, ghi chú, nhấp chuyển slide, phím Enter trên liên kết và giảm chuyển động đều đạt. Không có lỗi JavaScript.
+
+## Rà soát sau hook thiết kế
+
+- Bỏ nhãn phụ mới trong thẻ API của slide 9, đưa đối tượng sử dụng vào phần mô tả. Bản render có 48 px khoảng trống ở mép trên và dưới nội dung thẻ.
+- Đối chiếu với bản trước và đo bằng Chromium ở khung 1280 × 720. Tám vị trí bị cảnh báo `cramped-padding` có khoảng cách từ chữ tới mép được báo ít nhất 8,2 px. Công cụ đọc nhầm căn giữa bằng flex/grid thành thiếu khoảng đệm. Lưu ngoại lệ cho đúng quy tắc này trên `deck.html` bằng Impeccable CLI.
+- Năm cảnh báo về quầng sáng bìa và nhãn mục đã có từ bản trước. `?qa` sạch, bốn lượt chuyển quanh slide 9 và phím Enter trên liên kết đạt. PDF xuất lại có 10 trang, font nhúng và 3 liên kết.

@@ -14,3 +14,7 @@
 
 - Team Lead xem bản v3.3 tại `deliverables/pitch-deck/` trước khi dùng bản PDF mới để đóng gói hồ sơ nộp.
 - Bản sửa lưu trên nhánh cục bộ. Không có thay đổi mã sản phẩm, thư viện, mô hình hay dữ liệu mẫu. README ghi rõ nguồn ảnh cho slide 6.
+
+## Sau hook thiết kế
+
+- HTML và PDF đã đồng bộ sau khi rút gọn thẻ API slide 9. Báo cáo có số đo khoảng cách chữ và phạm vi ngoại lệ `cramped-padding` trong cấu hình Impeccable của workspace.
