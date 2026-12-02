@@ -1,5 +1,7 @@
 # Project Live State — MoMo Tech Contest 2026
 
+> **02/12 19:08 — T-017:** thay sáu khung sản phẩm ở bìa và slide 6 bằng mockup theo tỷ lệ iPhone 16 Pro Max, chụp lại bốn màn từ bản demo ở 3×. Thêm in đậm “khó biết giao dịch có an toàn không” ở slide 4. Đã kiểm khung HTML, bố cục PDF và xuất 10 trang. [Báo cáo](./reports/20261202-1827_workspace_pitch-deck-qc.md).
+
 > **02/12 18:54 — T-017:** chốt hai cụm in đậm ở slide 4, chụp lại Trang chủ Cộng đồng ở chế độ sáng và ẩn nút phát triển để thấy đủ thanh điều hướng. Sáu mockup ở bìa và slide 6 có Dynamic Island nằm ngoài vùng ảnh. Đã kiểm HTML và xuất lại PDF 10 trang. [Báo cáo](./reports/20261202-1827_workspace_pitch-deck-qc.md).
 
 > **02/12 18:27 — T-017, slide v3.3:** cập nhật theo 8 ghi chú QC. Slide 4 xác định người dùng ví chưa thạo công nghệ; slide 6 thêm Trang chủ/Cộng đồng và Tự vệ; slide 7 phóng lớn đồ thị; slide 8 giải thích 3 ca bỏ sót và điều kiện AI đọc lời nhắn; slide 9 bố trí lộ trình ba giai đoạn; slide 10 viết lại câu kết và hướng dẫn thử. PDF 10 trang, kiểm bố cục và chuyển trang đạt. [Bàn giao](./handoffs/20261202-1827_workspace_pitch-deck-qc.md) · [Báo cáo](./reports/20261202-1827_workspace_pitch-deck-qc.md).

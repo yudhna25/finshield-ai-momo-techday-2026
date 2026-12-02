@@ -23,3 +23,8 @@
 
 - Dùng ảnh Cộng đồng mới ở chế độ sáng, chụp lại từ bản demo local. Nút “N” của môi trường phát triển được ẩn lúc chụp để hiển thị trọn tab Trang chủ.
 - Sáu mockup dùng chung khung iPhone với Dynamic Island. Hai màn hình bìa đặt cạnh nhau. Slide 4 đã in đậm hai cụm theo yêu cầu. PDF và bản xem nhanh đã xuất lại từ HTML.
+
+## QC tỷ lệ iPhone 16 Pro Max
+
+- Thay cả sáu mockup ở bìa và slide 6. Thân khung theo tỷ lệ 77,6 × 163 mm và vùng màn hình theo kích thước 1320 × 2868 px của Apple.
+- Bốn ảnh thay mới từ bản demo, cùng vùng hiển thị 428 × 860 ở DPR 3. Nút phát triển ẩn khi chụp. Slide 4 có thêm cụm in đậm “khó biết giao dịch có an toàn không”. Đã xuất lại PDF 10 trang và bản xem nhanh.

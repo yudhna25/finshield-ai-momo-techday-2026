@@ -29,3 +29,8 @@
 - Slide 4 in đậm “Người dùng ví điện tử chưa thành thạo công nghệ” và “có thể đã bị chuyển cho kẻ xấu”, đồng bộ ghi chú nói.
 - Cộng đồng chụp mới ở chế độ sáng, 1170 × 2532, từ demo in-memory dùng bài mẫu sẵn có. Ẩn riêng nút phát triển khi chụp. Soát ảnh gốc và PDF thấy đủ biểu tượng và nhãn Trang chủ.
 - Kiểm tra cả 6 mockup ở chế độ in và 3 kích thước trình chiếu (1664 × 989 DPR 1,5, 1000 × 640 và 390 × 844 có giảm chuyển động). Ảnh giữ đúng tỷ lệ và không đè nhau. Dynamic Island cách vùng ảnh ít nhất 6,32 px ở kích thước thiết kế. Chuyển slide đạt, không lỗi JS. PDF 10 trang, 3 liên kết và font nhúng.
+
+## QC tỷ lệ iPhone 16 Pro Max
+
+- Khung CSS dùng tỷ lệ thân 77,6 : 163 và màn hình 1320 : 2868 theo [thông số Apple](https://support.apple.com/en-us/121032). Dynamic Island và thanh điều hướng hệ thống nằm trong vùng trống của khung. Bốn ảnh FinShield chụp tại demo in-memory ở 1284 × 2580 px. Ảnh Kết quả dùng ca tổng đài mô phỏng đạt 95/100.
+- Đo cả sáu mockup ở chế độ in và 3 kích thước trình chiếu. Tỷ lệ cao/rộng thân đo được 2,1005. Màn hình nằm giữa viền và cả bốn góc ảnh nằm trong vùng bo. Kiểm lại PDF sau khi chỉnh vị trí màn hình trong bản in. Không có lỗi JS. PDF 10 trang, 3 liên kết, font nhúng.
