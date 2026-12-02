@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinShield AI · Pitch · MoMo Tech Contest 2026</title>
+<style>
+@font-face{font-family:"Be Vietnam Pro";src:url(fonts/BeVietnamPro-Light.ttf);font-weight:300}
+@font-face{font-family:"Be Vietnam Pro";src:url(fonts/BeVietnamPro-Regular.ttf);font-weight:400}
+@font-face{font-family:"Be Vietnam Pro";src:url(fonts/BeVietnamPro-Medium.ttf);font-weight:500}
+@font-face{font-family:"Be Vietnam Pro";src:url(fonts/BeVietnamPro-SemiBold.ttf);font-weight:600}
+@font-face{font-family:"Be Vietnam Pro";src:url(fonts/BeVietnamPro-Bold.ttf);font-weight:700}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/JetBrainsMono-Regular.ttf);font-weight:400}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/JetBrainsMono-Bold.ttf);font-weight:700}
+
+:root{
+  --ink:#0B0B0D; --paper:#F4F3EF;
+  --red:#FF5A5A; --red-ink:#D23C3C; --amber:#FFB23F; --ice:#9BE7FF;
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --sans:"Be Vietnam Pro",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#050506;font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
+.stage{position:fixed;inset:0}
+.deck{position:absolute;left:50%;top:50%;width:1280px;height:720px;margin:-360px 0 0 -640px;transform-origin:center center}
+.slide{position:absolute;inset:0;overflow:hidden;visibility:hidden;text-wrap:pretty}
+.notes{display:none}
+.light{--bg:var(--paper);--fg:#0B0B0D;--sub:#7D7C77;--body:#3C3B38;--hair:rgba(11,11,13,.12);--card:#FFFFFF;background:var(--bg);color:var(--fg)}
+.dark{--bg:var(--ink);--fg:#F4F3EF;--sub:#8E8E95;--body:#C4C4CA;--hair:rgba(255,255,255,.13);--card:#141417;background:var(--bg);color:var(--fg)}
+
+/* ---------- transition: "Nếp gấp" — three slanted bands (red, contrast, next bg) sweep in, the slide swaps under full cover, bands sweep out. Driven by WAAPI in JS. ---------- */
+.slide.is-active{visibility:visible;z-index:2}
+.wipe{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:50;visibility:hidden}
+.wipe.on{visibility:visible}
+.wipe i{position:absolute;top:0;left:-200px;width:1680px;height:720px;will-change:transform}
+.wipe i:nth-child(1){background:var(--red)}
+.wipe .mk{fill:currentColor;position:absolute;left:50%;top:50%;width:96px;height:96px;margin:-48px 0 0 -48px;opacity:0}
+
+/* ---------- element motion (zenkaiz vocabulary, restrained) ---------- */
+@keyframes zen-slide-up{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes zen-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes zen-scale-in{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes zen-slide-in-left{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:none}}
+@keyframes zen-slide-in-right{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+@keyframes zen-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes zen-grow-y{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes zen-draw{from{stroke-dashoffset:var(--len,1200)}to{stroke-dashoffset:0}}
+@keyframes orbit{to{offset-distance:100%}}
+@keyframes kb{from{transform:scale(1.06)}to{transform:scale(1)}}
+@keyframes flap{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@keyframes hi{from{background-size:0 100%}to{background-size:100% 100%}}
+.is-active [data-a]{animation-duration:.7s;animation-timing-function:var(--ease);animation-fill-mode:both;animation-delay:calc(var(--d,0ms) + var(--t0,0ms))}
+.is-active [data-a="up"]{animation-name:zen-slide-up}
+.is-active [data-a="fade"]{animation-name:zen-fade-in}
+.is-active [data-a="scale"]{animation-name:zen-scale-in}
+.is-active [data-a="left"]{animation-name:zen-slide-in-left}
+.is-active [data-a="right"]{animation-name:zen-slide-in-right}
+.is-active [data-a="grow"]{animation-name:zen-grow;transform-origin:left center;animation-duration:.9s}
+.is-active [data-a="grow-y"]{animation-name:zen-grow-y;transform-origin:bottom center;animation-duration:.8s}
+.is-active .draw{stroke-dasharray:var(--len,1200);animation:zen-draw 1.3s var(--ease) calc(var(--d,0ms) + var(--t0,0ms)) both}
+.is-active .kb{animation:kb 8s var(--ease) both}
+.is-active .hi{animation:hi .7s var(--ease) calc(var(--d,700ms) + var(--t0,0ms)) both}
+
+/* ---------- furniture ---------- */
+.hdr{position:absolute;left:72px;right:72px;top:36px;height:24px;display:flex;justify-content:space-between;align-items:center;z-index:9}
+.hdr .logo{height:21px;width:auto;display:block;color:var(--fg);fill:currentColor}
+.hdr .sec{display:flex;align-items:center;gap:14px;font:500 13px/1 var(--sans);color:var(--sub)}
+.hdr .sec b{font:400 12px/1 var(--mono);color:var(--fg)}
+.hdr .bar{display:flex;gap:4px}
+.hdr .bar i{width:14px;height:2px;border-radius:2px;background:var(--hair)}
+.hdr .bar i.on{background:var(--fg)}
+.head{position:absolute;left:72px;right:72px;top:96px;z-index:4}
+.eyebrow{display:block;font:500 12px/1 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--sub)}
+.title{font:600 40px/1.15 var(--sans);letter-spacing:-.03em;margin-top:12px;white-space:nowrap}
+.title em{font-style:normal;font-weight:400;color:var(--sub)}
+.k{font:500 11px/1.2 var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--sub)}
+.chip{display:inline-flex;align-items:center;gap:6px;font:500 11px/1 var(--mono);padding:6px 10px;border-radius:999px;border:1px solid var(--hair);color:var(--sub);white-space:nowrap}
+.chip.amber{background:var(--amber);border-color:transparent;color:#0B0B0D}
+.chip.ice{background:var(--ice);border-color:transparent;color:#0B0B0D}
+.cap{font:400 11px/1.4 var(--mono);color:var(--sub)}
+.card{position:absolute;background:var(--card);border:1px solid var(--hair);border-radius:22px}
+.hi{background:linear-gradient(var(--red),var(--red)) no-repeat 0 0/100% 100%;padding:0 .14em;margin:0 -.04em;border-radius:4px;white-space:nowrap;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+
+/* iPhone 16 Pro Max proportions per Apple Tech Specs (121032). At 460 ppi and 3×,
+   the 77.6 mm body is ~468.45 pt across and the 1320 × 2868 panel is 440 × 956 pt.
+   App captures occupy 428 × 860 pt between the rounded corners and system areas. */
+.phone{--unit:calc(var(--w) / 468.45);--screen:#0A0A0A;--home:#F4F3EF;--rim:#4D4D53;position:absolute;width:var(--w);height:calc(var(--w) * 163 / 77.6);border:calc(3 * var(--unit)) solid transparent;border-radius:calc(77 * var(--unit));background:linear-gradient(#030304,#030304) padding-box,linear-gradient(145deg,#8A8A91 0%,#48484F 24%,#24252A 55%,#44454A 84%,#717278 100%) border-box;box-shadow:0 28px 46px -24px rgba(0,0,0,.58)}
+.phone--light{--screen:#FFF;--home:#0A0A0A}
+.phone-screen{position:absolute;inset:0;margin:auto;width:calc(440 * var(--unit));height:calc(956 * var(--unit));overflow:hidden;border-radius:calc(58 * var(--unit));background:var(--screen)}
+.phone-screen::before{content:"";position:absolute;left:calc(157 * var(--unit));top:calc(11 * var(--unit));width:calc(126 * var(--unit));height:calc(37 * var(--unit));border-radius:999px;background:radial-gradient(circle at 84% 50%,#19212A 0%,#0D1219 4%,#000 7%);box-shadow:0 0 0 .4px rgba(119,119,125,.26)}
+.phone-screen::after{content:"";position:absolute;left:calc(146 * var(--unit));bottom:calc(9 * var(--unit));width:calc(148 * var(--unit));height:calc(5 * var(--unit));border-radius:999px;background:var(--home);opacity:.75}
+.phone-screen img{position:absolute;left:calc(6 * var(--unit));top:calc(62 * var(--unit));display:block;width:calc(428 * var(--unit));height:auto}
+.phone::before,.phone::after{content:"";position:absolute;width:calc(3 * var(--unit));border-radius:2px;background:var(--rim)}
+.phone::before{left:calc(-5 * var(--unit));top:22%;height:7%;box-shadow:0 calc(89 * var(--unit)) var(--rim)}
+.phone::after{right:calc(-5 * var(--unit));top:30%;height:10%}
+.win{position:absolute;border-radius:14px;overflow:hidden;background:var(--card);border:1px solid var(--hair);box-shadow:0 30px 70px -34px rgba(0,0,0,.6)}
+.win .wbar{height:30px;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid var(--hair)}
+.win .wbar i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--hair)}
+.win .wbar span{font:400 11px/1 var(--mono);color:var(--sub);margin-left:8px;white-space:nowrap}
+.win img{display:block;width:100%}
+
+/* ================= 01 COVER ================= */
+.s01 .eyebrow{position:absolute;left:72px;top:176px}
+.s01 .biglogo{position:absolute;left:72px;top:212px;width:540px;height:106px;color:#F4F3EF;overflow:visible}
+.s01 .biglogo .p{transform-box:fill-box}
+.is-active.s01 .biglogo .top{animation:zen-slide-in-left .7s var(--ease) calc(.1s + var(--t0,0ms)) both}
+.is-active.s01 .biglogo .stem{animation:zen-slide-up .7s var(--ease) calc(.2s + var(--t0,0ms)) both}
+.is-active.s01 .biglogo .flap{transform-origin:50% 0;animation:flap .5s cubic-bezier(.34,1.4,.64,1) calc(.65s + var(--t0,0ms)) both}
+.is-active.s01 .biglogo .word{animation:zen-fade-in .8s var(--ease) calc(.45s + var(--t0,0ms)) both}
+.s01 .sub{position:absolute;left:72px;top:356px;font:300 40px/1.2 var(--sans);letter-spacing:-.03em;color:#E6E6EA;white-space:nowrap}
+.s01 .sub b{font-weight:600;color:var(--red)}
+.s01 .one{position:absolute;left:72px;top:430px;width:540px;font:400 18px/1.6 var(--sans);color:#A9A9B0}
+.s01 .one b{font-weight:500;color:#F4F3EF}
+.s01 .meta{position:absolute;left:72px;top:604px;display:flex;align-items:center;gap:12px}
+.s01 .meta .chip{color:#C4C4CA;border-color:rgba(255,255,255,.22);font-size:12px;padding:8px 12px;text-decoration:none}
+.s01 .glow{position:absolute;left:760px;top:420px;width:380px;height:260px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,90,90,.35),transparent);filter:blur(30px)}
+.s01 .ph-a{left:722px;top:123px;--w:228px;z-index:3}
+.s01 .ph-b{left:980px;top:123px;--w:228px;z-index:2}
+.s01 .shotcap{position:absolute;left:800px;top:664px;width:408px;text-align:center}
+
+/* ================= 02 INSIGHTS ================= */
+.s02 .ctx{left:72px;top:184px;width:372px;height:376px;background:var(--ink);color:#F4F3EF;border:0;padding:32px;display:flex;flex-direction:column;justify-content:space-between}
+.s02 .ctx .k{color:#8E8E95}
+.s02 .ctx .v{font:600 84px/1 var(--sans);letter-spacing:-.045em;color:var(--red);white-space:nowrap}
+.s02 .ctx .u{font:300 28px/1.2 var(--sans);letter-spacing:-.02em;margin-top:16px}
+.s02 .ctx p{font:400 15px/1.55 var(--sans);color:#A9A9B0}
+.s02 .rows{position:absolute;left:476px;right:72px;top:184px}
+.s02 .row{display:grid;grid-template-columns:208px 1fr;align-items:center;height:125px;border-top:1px solid var(--hair)}
+.s02 .row:last-child{border-bottom:1px solid var(--hair)}
+.s02 .row .n{font:600 60px/1 var(--sans);letter-spacing:-.045em;white-space:nowrap}
+.s02 .row .n small{font-size:28px;font-weight:400;color:var(--sub);margin-left:2px;letter-spacing:-.02em}
+.s02 .row p{font:400 17px/1.45 var(--sans);color:var(--body);margin-top:10px}
+.s02 .row p b{font-weight:600;color:var(--fg)}
+.s02 .row .cap{margin-top:6px}
+.s02 .truth{position:absolute;left:72px;right:72px;top:584px;height:84px;border-radius:18px;background:var(--red);color:#0B0B0D;display:grid;grid-template-columns:180px 1fr;align-items:center;padding:0 28px}
+.s02 .truth .k{color:#0B0B0D;opacity:.7}
+.s02 .truth p{font:600 20px/1.4 var(--sans);letter-spacing:-.01em}
+
+/* ================= 03 PERSONA + JOURNEY ================= */
+.s03 .pc{left:72px;top:184px;width:328px;height:484px;padding:0 24px 22px;overflow:hidden;display:flex;flex-direction:column}
+.s03 .pic{position:relative;margin:0 -24px;height:164px;flex:none;overflow:hidden}
+.s03 .pic img{width:100%;height:100%;object-fit:cover;object-position:50% 38%;display:block}
+.s03 .pic .cap{position:absolute;right:10px;bottom:8px;font-size:10px;color:rgba(255,255,255,.75)}
+.s03 .pc h3{font:600 22px/1.2 var(--sans);letter-spacing:-.02em;margin-top:16px}
+.s03 .pc .role{font:400 14px/1.4 var(--sans);color:var(--sub);margin-top:4px}
+.s03 .attrs{margin-top:12px}
+.s03 .attrs div{padding:8px 0;border-top:1px solid var(--hair)}
+.s03 .attrs .k{display:block;margin-bottom:4px}
+.s03 .attrs span:last-child{font:400 14px/1.4 var(--sans);color:var(--body)}
+.s03 .quote{margin-top:auto;padding-left:14px;border-left:3px solid var(--red);font:400 15px/1.5 var(--sans);font-style:italic;color:var(--fg)}
+.s03 .jlab{position:absolute;left:432px;right:72px;top:184px;display:flex;justify-content:space-between;align-items:center}
+.s03 .jlab .lg{display:flex;align-items:center;gap:8px}
+.s03 .jlab .lg i{width:18px;height:2px;background:var(--red);border-radius:2px}
+.s03 .zone{position:absolute;left:898px;top:210px;width:310px;height:282px;border-radius:16px;background:rgba(255,90,90,.07);border:1px dashed rgba(210,60,60,.55)}
+.s03 .zone span{position:absolute;left:12px;bottom:9px;font:500 11px/1 var(--mono);color:var(--red-ink)}
+.s03 svg.jr{position:absolute;left:0;top:0;width:1280px;height:720px;pointer-events:none}
+.s03 .stops{position:absolute;left:432px;right:72px;top:358px;display:grid;grid-template-columns:repeat(5,1fr)}
+.s03 .stops div{padding:0 14px}
+.s03 .stops .t{font:500 12px/1 var(--mono);color:var(--sub)}
+.s03 .stops b{display:block;font:600 15px/1.3 var(--sans);margin:8px 0 5px}
+.s03 .stops p{font:400 13px/1.45 var(--sans);color:var(--body)}
+.s03 .stops .last b,.s03 .stops .last .t{color:var(--red-ink)}
+.s03 .painlab{position:absolute;left:432px;top:500px}
+.s03 .pains{position:absolute;left:432px;right:72px;top:522px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.s03 .pains div{background:var(--card);border:1px solid var(--hair);border-radius:16px;padding:16px 18px;height:146px}
+.s03 .pains .n{font:500 11px/1 var(--mono);color:var(--sub)}
+.s03 .pains b{display:block;font:600 16px/1.3 var(--sans);margin:10px 0 6px}
+.s03 .pains p{font:400 14px/1.45 var(--sans);color:var(--body)}
+
+/* ================= 04 PROBLEM → HMW ================= */
+.s04 .scene{position:absolute;inset:0;transform-origin:80% 50%}
+.s04 .scene>img{position:absolute;inset:0;width:1280px;height:720px;object-fit:cover;object-position:right center}
+.s04 .shade{position:absolute;inset:0;background:radial-gradient(ellipse 520px 330px at 640px 380px,rgba(11,11,13,.9) 0%,rgba(11,11,13,.78) 55%,rgba(11,11,13,.35) 100%),linear-gradient(180deg,rgba(11,11,13,.55),rgba(11,11,13,0) 22%,rgba(11,11,13,0) 80%,rgba(11,11,13,.6))}
+.s04 .stack{position:absolute;left:250px;right:250px;top:72px;bottom:40px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:26px;z-index:3;text-align:center}
+.s04 .stack .eyebrow{display:inline-block}
+.s04 .stack p{font:300 21px/1.55 var(--sans);letter-spacing:-.01em;color:#CFCFD4;margin-top:12px;text-wrap:balance}
+.s04 .stack p b{font-weight:600;color:#F4F3EF}
+.s04 .rule{width:96px;height:1px;background:rgba(255,255,255,.35);transform-origin:center}
+.s04 .hmw .k{color:var(--red)}
+.s04 .hmw q{display:block;quotes:none;text-wrap:balance;font:300 32px/1.3 var(--sans);letter-spacing:-.03em;margin-top:12px}
+.s04 .hmw q b{font-weight:600}
+.s04 .phcap{position:absolute;right:72px;bottom:28px;z-index:3;color:#B9B9BF}
+
+/* ================= 05 LOOP ================= */
+.s05 svg.ring{position:absolute;left:0;top:0;width:1280px;height:720px}
+.s05 .orb{position:absolute;left:0;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--red);box-shadow:0 0 0 6px rgba(255,90,90,.18);offset-path:path('M 920 226 A 166 166 0 1 1 919.99 226');offset-rotate:0deg;z-index:3}
+.is-active .orb{animation:orbit 10s linear infinite}
+.s05 .steps{position:absolute;left:72px;top:192px;width:540px}
+.s05 .step{display:grid;grid-template-columns:44px 1fr;column-gap:8px;padding:12px 0 13px;border-top:1px solid var(--hair)}
+.s05 .step:last-child{border-bottom:1px solid var(--hair)}
+.s05 .step .no{font:600 22px/1 var(--mono);letter-spacing:-.04em;padding-top:2px}
+.s05 .step .top{display:flex;align-items:center;gap:10px;height:20px}
+.s05 .step .n{font:500 11px/1 var(--mono);color:var(--sub);letter-spacing:.08em}
+.s05 .step .chip{padding:4px 8px;font-size:10px}
+.s05 .step b{display:block;font:600 17px/1.3 var(--sans);margin:6px 0 2px}
+.s05 .step p{font:400 14px/1.45 var(--sans);color:var(--body)}
+.s05 .pt{position:absolute;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;background:var(--ink);color:#F4F3EF;display:grid;place-items:center;font:600 12px/1 var(--mono);z-index:2;box-shadow:0 0 0 6px var(--bg)}
+.s05 .pl{position:absolute;font:600 14px/1.2 var(--sans);white-space:nowrap}
+.s05 .pl span{display:block;font:400 11px/1 var(--mono);color:var(--sub);margin-top:4px}
+.s05 .core{position:absolute;left:840px;top:374px;width:160px;height:36px;display:grid;place-items:center}
+.s05 .core svg{width:132px;height:26px;color:var(--fg);fill:currentColor}
+.s05 .rules{position:absolute;left:72px;right:72px;top:612px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px;border-top:1px solid var(--hair);padding-top:16px}
+.s05 .rules div{display:flex;gap:12px;font:400 15px/1.45 var(--sans);color:var(--body)}
+.s05 .rules span:first-child{font:500 12px/1.8 var(--mono);color:var(--sub)}
+.s05 .rules b{font-weight:600;color:var(--fg)}
+
+/* ================= 06 USER ================= */
+.s06 .shotcap{position:absolute;right:72px;top:163px}
+.s06 .screens{position:absolute;left:72px;right:72px;top:184px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.s06 .screen-pair{--w:174px;position:relative;display:grid;grid-template-rows:380px minmax(86px,auto);row-gap:12px;padding:0 17px}
+.s06 .phone{position:relative;justify-self:center;align-self:start;box-shadow:0 20px 34px -20px rgba(0,0,0,.45)}
+.s06 .screen-copy{border-top:1px solid var(--hair);padding:12px 0 0}
+.s06 .screen-copy b{display:block;font:600 19px/1.25 var(--sans);letter-spacing:-.025em}
+.s06 .screen-copy p{font:400 15px/1.45 var(--sans);color:var(--body);margin-top:5px}
+.s06 .lead{position:absolute;left:50%;top:var(--point);width:108px;height:calc(392px - var(--point));pointer-events:none;color:#A6A39D}
+.s06 .lead::before{content:"";position:absolute;left:calc(var(--w) / 2);right:0;top:0;bottom:0;border-top:1px solid currentColor;border-right:1px solid currentColor;border-top-right-radius:5px}
+.s06 .lead::after{content:"";position:absolute;left:calc(var(--w) / 2 - 3px);top:-3px;width:7px;height:7px;border:1px solid var(--bg);border-radius:50%;background:var(--red-ink)}
+.s06 .feats{position:absolute;left:72px;right:72px;top:679px;display:flex;justify-content:center;align-items:center;gap:24px;font:400 13px/1.35 var(--sans);color:var(--body)}
+.s06 .feats span + span{border-left:1px solid var(--hair);padding-left:24px}
+
+/* ================= 07 OPS ================= */
+.s07 .gw{left:72px;top:184px;width:800px}
+.s07 .graph-detail{height:312px;overflow:hidden}
+.s07 .graph-detail img{width:152%;max-width:none;margin:-10.5% 0 0 -26%}
+.s07 .agents{position:absolute;left:904px;right:72px;top:184px;height:341px;display:flex;flex-direction:column;gap:12px}
+.s07 .agents div{flex:1;background:var(--card);border:1px solid var(--hair);border-radius:16px;padding:0 18px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-content:center;align-items:baseline}
+.s07 .agents .n{font:500 11px/1 var(--mono);color:var(--sub)}
+.s07 .agents b{font:700 16px/1 var(--mono);color:var(--ice)}
+.s07 .agents p{grid-column:1/-1;font:400 14px/1.45 var(--sans);color:var(--body);margin-top:8px}
+.s07 .plab{position:absolute;left:72px;right:72px;top:556px;display:flex;justify-content:space-between}
+.s07 .pipe{position:absolute;left:72px;right:72px;top:580px;display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.s07 .pipe div{position:relative;height:84px;border-radius:14px;background:var(--card);border:1px solid var(--hair);padding:12px 14px}
+.s07 .pipe div:not(:last-child)::after{content:"";position:absolute;right:-10px;top:50%;width:7px;height:7px;border-top:1.5px solid var(--sub);border-right:1.5px solid var(--sub);transform:translate(0,-50%) rotate(45deg)}
+.s07 .pipe span{font:700 11px/1 var(--mono);color:var(--sub)}
+.s07 .pipe b{display:block;font:600 14px/1.3 var(--sans);margin:7px 0 3px}
+.s07 .pipe em{display:block;font:400 11px/1.3 var(--mono);font-style:normal;color:var(--sub)}
+.s07 .pipe .l1{background:var(--ice);border-color:transparent;color:#0B0B0D}
+.s07 .pipe .l1 span,.s07 .pipe .l1 em{color:#0B0B0D}
+
+/* ================= 08 EVIDENCE ================= */
+.s08 .hmeta{position:absolute;right:72px;top:132px;display:flex;gap:8px}
+.s08 .mets{position:absolute;left:72px;right:72px;top:184px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.s08 .met{background:var(--card);border:1px solid var(--hair);border-radius:20px;padding:20px 22px;height:196px;display:flex;flex-direction:column}
+.s08 .met .v{font:600 52px/1 var(--sans);letter-spacing:-.045em}
+.s08 .met .v small{font-size:24px;font-weight:400;color:var(--sub);letter-spacing:-.02em}
+.s08 .met p{font:500 14px/1.4 var(--sans);margin-top:10px;flex:1}
+.gauge{display:flex;gap:3px;height:18px;align-items:flex-end}
+.gauge i{flex:none;width:8px;height:100%;border-radius:1.5px;transform-origin:bottom;box-shadow:inset 0 0 0 1.5px rgba(11,11,13,.28)}
+.gauge i.f{background:var(--fg);box-shadow:none}
+.gauge.red i{box-shadow:inset 0 0 0 1.5px rgba(210,60,60,.45)}
+.gauge.red i.f{background:var(--red)}
+.s08 .met .cap{margin-top:10px;line-height:1.5}
+.s08 .fix{left:72px;top:404px;width:760px;height:268px;background:var(--ink);color:#F4F3EF;border:0;padding:24px 28px}
+.s08 .fix>.k{color:var(--amber)}
+.s08 .flow{position:absolute;left:28px;right:28px;top:54px;display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center}
+.s08 .flow .v{font:600 44px/1 var(--mono);letter-spacing:-.04em}
+.s08 .flow .s{font:400 12px/1 var(--mono);color:#9A9AA0;margin-top:8px}
+.s08 .flow .before .v{color:#8E8E95}
+.s08 .flow .after{text-align:right}
+.s08 .flow .after .v{color:var(--ice)}
+.s08 .flow .arr{height:1.5px;background:#55555C;position:relative;margin-bottom:20px}
+.s08 .flow .arr::after{content:"";position:absolute;right:0;top:-4px;width:8px;height:8px;border-top:1.5px solid #55555C;border-right:1.5px solid #55555C;transform:rotate(45deg)}
+.s08 .why{position:absolute;left:28px;right:28px;top:134px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.s08 .why div{border-left:2px solid var(--c);padding-left:14px}
+.s08 .why .k{color:var(--c)}
+.s08 .why p{font:400 14px/1.45 var(--sans);color:#C4C4CA;margin-top:6px}
+.s08 .fix .keep{position:absolute;left:28px;bottom:20px;font:400 12px/1 var(--mono);color:#9A9AA0}
+.s08 .kpis{position:absolute;left:864px;right:72px;top:404px;height:268px;display:flex;flex-direction:column}
+.s08 .kpis div{flex:1;border-top:1px solid var(--hair);display:flex;flex-direction:column;justify-content:center}
+.s08 .kpis div:last-child{border-bottom:1px solid var(--hair)}
+.s08 .kpis b{font:500 28px/1 var(--mono);letter-spacing:-.03em}
+.s08 .kpis .cap{margin-top:8px}
+
+/* ================= 09 IMPACT ================= */
+.s09 .impact{position:absolute;left:72px;right:72px;top:196px;display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:stretch}
+.s09 .nums{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--hair);padding:26px 0 24px}
+.s09 .nums>div{padding-right:22px}
+.s09 .nums>div+div{border-left:1px solid var(--hair);padding:0 0 0 24px}
+.s09 .nums .v{font:300 78px/1 var(--sans);letter-spacing:-.06em;white-space:nowrap}
+.s09 .nums .v small{font-size:29px;color:var(--sub);margin-left:6px}
+.s09 .nums p{max-width:218px;font:400 16px/1.45 var(--sans);color:var(--body);margin-top:12px}
+.s09 .api{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:23px 26px;border:1px solid var(--hair);background:var(--card);border-radius:16px}
+.s09 .api h3{font:600 22px/1.2 var(--sans);margin-bottom:10px}
+.s09 .api p{max-width:460px;font:400 16px/1.45 var(--sans);color:var(--body)}
+.s09 .api a{display:inline-block;margin-top:15px;color:var(--ice);font:400 13px/1.3 var(--mono);text-decoration-thickness:1px;text-underline-offset:4px}
+.s09 .roadmap{position:absolute;left:72px;right:72px;top:450px}
+.s09 .roadmap h3{font:600 20px/1.2 var(--sans);margin-bottom:17px}
+.s09 .road{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.s09 .road li{position:relative;border:1px solid var(--hair);border-radius:12px;background:var(--card);padding:19px 21px;min-height:169px}
+.s09 .road li:not(:last-child)::after{content:"";position:absolute;top:38px;left:100%;width:21px;border-top:1px solid rgba(255,255,255,.32)}
+.s09 .road .now{border-top-color:var(--ice)}
+.s09 .road .now .k{color:var(--ice)}
+.s09 .road .k{display:block}
+.s09 .road b{display:block;font:600 20px/1.25 var(--sans);margin-top:11px}
+.s09 .road p{font:400 15px/1.43 var(--sans);color:var(--body);margin-top:7px}
+
+/* ================= 10 CONCLUSION ================= */
+.s10 .take{position:absolute;left:72px;top:155px;width:655px;font:300 55px/1.2 var(--sans);letter-spacing:-.04em}
+.s10 .take b{font-weight:600;color:var(--red-ink)}
+.s10 .checks{position:absolute;left:72px;top:348px;width:600px}
+.s10 .checks li{list-style:none;display:flex;gap:14px;align-items:center;padding:13px 0;border-top:1px solid var(--hair);font:400 17px/1.4 var(--sans)}
+.s10 .checks li:last-child{border-bottom:1px solid var(--hair)}
+.s10 .checks svg{width:18px;height:18px;flex:none}
+.s10 .try{left:776px;top:150px;width:432px;height:420px;padding:32px}
+.s10 .try .brand{display:block;width:368px;height:72px;color:var(--fg);fill:currentColor}
+.s10 .try .tag{font:400 15px/1.4 var(--sans);color:var(--sub);margin-top:10px}
+.s10 .try .qr{display:grid;grid-template-columns:150px 1fr;gap:20px;align-items:center;margin-top:24px;padding-top:24px;border-top:1px solid var(--hair)}
+.s10 .try img{width:150px;height:150px;display:block}
+.s10 .try .qr .k{display:block}
+.s10 .try p{font:400 14px/1.5 var(--sans);color:var(--body);margin-top:10px}
+.s10 .try a{position:absolute;left:32px;bottom:30px;font:700 21px/1 var(--mono);color:var(--fg);text-decoration:none;letter-spacing:-.02em}
+.s10 .thanks{position:absolute;left:72px;top:612px;display:flex;align-items:center;gap:14px;font:500 18px/1 var(--sans)}
+.s10 .thanks svg{width:28px;height:28px;color:var(--fg);fill:currentColor}
+.s10 .thanks .cap{margin-left:6px}
+
+/* ---------- presenter UI ---------- */
+.hud{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;font:400 12px/1 var(--mono);color:#777;opacity:0;transition:opacity .3s}
+body:hover .hud{opacity:1}
+.hud kbd{border:1px solid #333;border-radius:5px;padding:3px 6px;color:#aaa}
+.notesbox{position:fixed;left:24px;right:24px;bottom:56px;max-height:30vh;overflow:auto;background:rgba(18,18,21,.96);border:1px solid #2a2a2e;border-radius:14px;padding:18px 22px;font:400 16px/1.6 var(--sans);color:#ddd;display:none;z-index:20}
+body.show-notes .notesbox{display:block}
+
+/* ---------- print / reduced motion ---------- */
+@media (prefers-reduced-motion:reduce){.slide *,.slide{animation:none!important}}
+html.print,body.print{overflow:visible;height:auto;background:#fff}
+.print .stage{position:static}
+.print .deck{position:static;margin:0;transform:none!important;width:1280px;height:auto}
+.print .slide{position:relative;visibility:visible;break-after:page;width:1280px;height:720px}
+.print .slide *,.print .slide{animation:none!important}
+.print .orb{offset-distance:30%}
+.print .hud,.print .notesbox{display:none!important}
+@page{size:1280px 720px;margin:0}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 763 150"><path d="M0 0 L100 0 L150 50 L50 50Z"/><path d="M50 49.5 L100 49.5 L100 100Z"/><path d="M0 50 L50 50 L50 150 L0 100Z"/><path d="M213.33 123V27H271.11V43.04H229.38V66.98H263.11V83.02H229.38V123Z M280.47 40.09V25.33H296.51V40.09ZM280.47 123V51H296.51V123Z M362.33 123V88.31Q362.33 84.97 361.85 80.83Q361.37 76.7 359.69 72.86Q358.01 69.02 354.64 66.56Q351.28 64.09 345.51 64.09Q342.47 64.09 339.47 65.08Q336.48 66.08 334.06 68.49Q331.63 70.91 330.16 75.17Q328.69 79.42 328.69 86L319.16 81.91Q319.16 72.74 322.72 65.26Q326.29 57.78 333.21 53.37Q340.13 48.96 350.29 48.96Q358.26 48.96 363.46 51.6Q368.67 54.24 371.73 58.39Q374.8 62.54 376.27 67.22Q377.73 71.89 378.17 76.06Q378.6 80.23 378.6 82.8V123ZM312.42 123V51H326.73V73.33H328.69V123Z M427.47 125Q416.96 125 408.52 121.33Q400.09 117.67 394.66 110.84Q389.22 104.01 387.71 94.58L404.42 92.07Q406.52 100.6 413.16 105.28Q419.79 109.96 428.47 109.96Q433.59 109.96 438.13 108.34Q442.68 106.73 445.51 103.65Q448.33 100.57 448.33 96.16Q448.33 94.12 447.67 92.44Q447.01 90.76 445.72 89.42Q444.42 88.08 442.39 86.99Q440.37 85.9 437.64 85.07L412.87 77.76Q409.67 76.83 405.96 75.24Q402.24 73.66 398.96 70.91Q395.67 68.17 393.56 63.86Q391.44 59.56 391.44 53.2Q391.44 43.92 396.16 37.64Q400.88 31.36 408.83 28.21Q416.79 25.06 426.56 25.11Q436.4 25.22 444.14 28.52Q451.89 31.82 457.07 38.07Q462.26 44.31 464.4 53.22L447.13 56.18Q446.09 51.12 443.03 47.57Q439.98 44.02 435.62 42.14Q431.26 40.27 426.33 40.16Q421.52 40.04 417.43 41.56Q413.34 43.08 410.84 45.87Q408.33 48.66 408.33 52.4Q408.33 55.97 410.46 58.18Q412.59 60.39 415.78 61.71Q418.97 63.02 422.2 63.89L439.4 68.67Q442.93 69.62 447.32 71.22Q451.71 72.82 455.78 75.68Q459.84 78.54 462.49 83.22Q465.13 87.89 465.13 95.04Q465.13 102.52 462.05 108.16Q458.97 113.8 453.68 117.53Q448.39 121.26 441.62 123.13Q434.84 125 427.47 125Z M525.4 123V88.31Q525.4 84.97 524.92 80.83Q524.43 76.7 522.76 72.86Q521.08 69.02 517.71 66.56Q514.34 64.09 508.58 64.09Q505.53 64.09 502.54 65.08Q499.54 66.08 497.12 68.49Q494.7 70.91 493.23 75.17Q491.76 79.42 491.76 86L482.22 81.91Q482.22 72.74 485.79 65.26Q489.36 57.78 496.28 53.37Q503.2 48.96 513.36 48.96Q521.32 48.96 526.53 51.6Q531.73 54.24 534.8 58.39Q537.87 62.54 539.33 67.22Q540.8 71.89 541.23 76.06Q541.67 80.23 541.67 82.8V123ZM475.49 123V27H489.8V77.56H491.76V123Z M556.33 40.09V25.33H572.38V40.09ZM556.33 123V51H572.38V123Z M621.11 125Q610.19 125 601.93 120.26Q593.68 115.52 589.04 107.13Q584.4 98.73 584.4 87.78Q584.4 75.98 588.95 67.28Q593.5 58.58 601.56 53.79Q609.62 49 620.22 49Q631.39 49 639.22 54.22Q647.06 59.44 650.87 68.98Q654.69 78.51 653.74 91.49H637.8V85.62Q637.73 73.87 633.67 68.46Q629.6 63.04 620.89 63.04Q611.03 63.04 606.22 69.16Q601.4 75.27 601.4 87Q601.4 97.96 606.22 103.96Q611.03 109.96 620.22 109.96Q626.16 109.96 630.44 107.31Q634.73 104.67 637.07 99.69L652.96 104.47Q648.83 114.22 640.18 119.61Q631.53 125 621.11 125ZM596.33 91.49V79.33H645.89V91.49Z M666 123V25H682.04V123Z M726.96 125Q716.98 125 709.59 119.99Q702.21 114.99 698.14 106.38Q694.07 97.78 694.07 86.98Q694.07 76.04 698.18 67.47Q702.3 58.9 709.82 53.95Q717.33 49 727.56 49Q737.79 49 744.77 53.98Q751.76 58.97 755.34 67.56Q758.93 76.16 758.93 86.98Q758.93 97.77 755.32 106.37Q751.71 114.98 744.6 119.99Q737.49 125 726.96 125ZM729.4 110.62Q735.87 110.62 739.84 107.63Q743.82 104.64 745.63 99.31Q747.44 93.97 747.44 86.98Q747.44 79.97 745.63 74.64Q743.81 69.31 739.94 66.34Q736.08 63.38 729.96 63.38Q723.47 63.38 719.28 66.56Q715.09 69.73 713.08 75.09Q711.07 80.44 711.07 86.98Q711.07 93.58 713.04 98.94Q715.02 104.31 719.07 107.47Q723.12 110.62 729.4 110.62ZM747.44 123V72.44H745.49V27H761.64V123Z"/></symbol>
+  <symbol id="mark" viewBox="0 0 150 150"><path d="M0 0 L100 0 L150 50 L50 50Z"/><path d="M50 49.5 L100 49.5 L100 100Z"/><path d="M0 50 L50 50 L50 150 L0 100Z"/></symbol>
+</svg>
+<div class="stage"><div class="deck" id="deck">
+
+<!-- ======================= 01 COVER ======================= -->
+<section class="slide dark s01" data-sec="Mở đầu" data-nohdr>
+  <span class="eyebrow" data-a="fade">MoMo Tech Contest 2026 · Bảo mật &amp; chống gian lận</span>
+  <svg class="biglogo" viewBox="0 0 763 150" aria-label="FinShield AI">
+    <g fill="currentColor"><path class="p top" d="M0 0 L100 0 L150 50 L50 50Z"/><path class="p flap" d="M50 49.5 L100 49.5 L100 100Z"/><path class="p stem" d="M0 50 L50 50 L50 150 L0 100Z"/><path class="p word" d="M213.33 123V27H271.11V43.04H229.38V66.98H263.11V83.02H229.38V123Z M280.47 40.09V25.33H296.51V40.09ZM280.47 123V51H296.51V123Z M362.33 123V88.31Q362.33 84.97 361.85 80.83Q361.37 76.7 359.69 72.86Q358.01 69.02 354.64 66.56Q351.28 64.09 345.51 64.09Q342.47 64.09 339.47 65.08Q336.48 66.08 334.06 68.49Q331.63 70.91 330.16 75.17Q328.69 79.42 328.69 86L319.16 81.91Q319.16 72.74 322.72 65.26Q326.29 57.78 333.21 53.37Q340.13 48.96 350.29 48.96Q358.26 48.96 363.46 51.6Q368.67 54.24 371.73 58.39Q374.8 62.54 376.27 67.22Q377.73 71.89 378.17 76.06Q378.6 80.23 378.6 82.8V123ZM312.42 123V51H326.73V73.33H328.69V123Z M427.47 125Q416.96 125 408.52 121.33Q400.09 117.67 394.66 110.84Q389.22 104.01 387.71 94.58L404.42 92.07Q406.52 100.6 413.16 105.28Q419.79 109.96 428.47 109.96Q433.59 109.96 438.13 108.34Q442.68 106.73 445.51 103.65Q448.33 100.57 448.33 96.16Q448.33 94.12 447.67 92.44Q447.01 90.76 445.72 89.42Q444.42 88.08 442.39 86.99Q440.37 85.9 437.64 85.07L412.87 77.76Q409.67 76.83 405.96 75.24Q402.24 73.66 398.96 70.91Q395.67 68.17 393.56 63.86Q391.44 59.56 391.44 53.2Q391.44 43.92 396.16 37.64Q400.88 31.36 408.83 28.21Q416.79 25.06 426.56 25.11Q436.4 25.22 444.14 28.52Q451.89 31.82 457.07 38.07Q462.26 44.31 464.4 53.22L447.13 56.18Q446.09 51.12 443.03 47.57Q439.98 44.02 435.62 42.14Q431.26 40.27 426.33 40.16Q421.52 40.04 417.43 41.56Q413.34 43.08 410.84 45.87Q408.33 48.66 408.33 52.4Q408.33 55.97 410.46 58.18Q412.59 60.39 415.78 61.71Q418.97 63.02 422.2 63.89L439.4 68.67Q442.93 69.62 447.32 71.22Q451.71 72.82 455.78 75.68Q459.84 78.54 462.49 83.22Q465.13 87.89 465.13 95.04Q465.13 102.52 462.05 108.16Q458.97 113.8 453.68 117.53Q448.39 121.26 441.62 123.13Q434.84 125 427.47 125Z M525.4 123V88.31Q525.4 84.97 524.92 80.83Q524.43 76.7 522.76 72.86Q521.08 69.02 517.71 66.56Q514.34 64.09 508.58 64.09Q505.53 64.09 502.54 65.08Q499.54 66.08 497.12 68.49Q494.7 70.91 493.23 75.17Q491.76 79.42 491.76 86L482.22 81.91Q482.22 72.74 485.79 65.26Q489.36 57.78 496.28 53.37Q503.2 48.96 513.36 48.96Q521.32 48.96 526.53 51.6Q531.73 54.24 534.8 58.39Q537.87 62.54 539.33 67.22Q540.8 71.89 541.23 76.06Q541.67 80.23 541.67 82.8V123ZM475.49 123V27H489.8V77.56H491.76V123Z M556.33 40.09V25.33H572.38V40.09ZM556.33 123V51H572.38V123Z M621.11 125Q610.19 125 601.93 120.26Q593.68 115.52 589.04 107.13Q584.4 98.73 584.4 87.78Q584.4 75.98 588.95 67.28Q593.5 58.58 601.56 53.79Q609.62 49 620.22 49Q631.39 49 639.22 54.22Q647.06 59.44 650.87 68.98Q654.69 78.51 653.74 91.49H637.8V85.62Q637.73 73.87 633.67 68.46Q629.6 63.04 620.89 63.04Q611.03 63.04 606.22 69.16Q601.4 75.27 601.4 87Q601.4 97.96 606.22 103.96Q611.03 109.96 620.22 109.96Q626.16 109.96 630.44 107.31Q634.73 104.67 637.07 99.69L652.96 104.47Q648.83 114.22 640.18 119.61Q631.53 125 621.11 125ZM596.33 91.49V79.33H645.89V91.49Z M666 123V25H682.04V123Z M726.96 125Q716.98 125 709.59 119.99Q702.21 114.99 698.14 106.38Q694.07 97.78 694.07 86.98Q694.07 76.04 698.18 67.47Q702.3 58.9 709.82 53.95Q717.33 49 727.56 49Q737.79 49 744.77 53.98Q751.76 58.97 755.34 67.56Q758.93 76.16 758.93 86.98Q758.93 97.77 755.32 106.37Q751.71 114.98 744.6 119.99Q737.49 125 726.96 125ZM729.4 110.62Q735.87 110.62 739.84 107.63Q743.82 104.64 745.63 99.31Q747.44 93.97 747.44 86.98Q747.44 79.97 745.63 74.64Q743.81 69.31 739.94 66.34Q736.08 63.38 729.96 63.38Q723.47 63.38 719.28 66.56Q715.09 69.73 713.08 75.09Q711.07 80.44 711.07 86.98Q711.07 93.58 713.04 98.94Q715.02 104.31 719.07 107.47Q723.12 110.62 729.4 110.62ZM747.44 123V72.44H745.49V27H761.64V123Z"/></g>
+  </svg>
+  <div class="sub" data-a="up" style="--d:700ms"><b>60 giây</b> trước khi tiền rời ví.</div>
+  <p class="one" data-a="up" style="--d:850ms">FinShield AI kiểm tra tin nhắn, link, ảnh hay mã QR <b>trước khi bạn chuyển tiền</b>. Thấy dấu hiệu lừa đảo, app nói rõ vì sao, bắt chờ 15 giây và cho bạn <b>nhờ người thân xem giúp</b>.</p>
+  <div class="meta" data-a="up" style="--d:1000ms"><span class="chip">Đội HooCsGang</span><a class="chip" href="https://finshield-ai-phi.vercel.app">finshield-ai-phi.vercel.app ↗</a></div>
+  <div class="glow" data-a="fade" style="--d:600ms"></div>
+  <div class="phone ph-a" data-a="up" style="--d:300ms"><div class="phone-screen"><img src="img/shot-verdict.png" alt="Kết quả: Dừng lại, 95/100"></div></div>
+  <div class="phone ph-b" data-a="up" style="--d:450ms"><div class="phone-screen"><img src="img/shot-brake.png" alt="Phanh 15 giây"></div></div>
+  <aside class="notes">Chào Ban giám khảo, chúng tôi là đội HooCsGang, sản phẩm là FinShield AI. Chúng tôi tập trung vào khoảng một phút trước khi người dùng bấm chuyển tiền. Người dùng dán tin nhắn, link, ảnh hay mã QR vào, FinShield cho biết có dấu hiệu lừa đảo không và vì sao. Nếu nguy hiểm, app bắt chờ 15 giây và cho nhờ người thân xem giúp. Hai màn hình bên phải chụp từ bản đang chạy: một cuộc gọi giả tổng đài đòi huỷ gói 4 triệu, hệ thống chấm 100 trên 100 và khuyên dừng lại.</aside>
+</section>
+
+<!-- ======================= 02 INSIGHTS ======================= -->
+<section class="slide light s02" data-sec="Insight">
+  <div class="head" data-a="up"><span class="eyebrow">Insight</span><h2 class="title">Lừa đảo xảy ra <em>ngay lúc bấm chuyển</em></h2></div>
+  <div class="card ctx" data-a="up" style="--d:150ms">
+    <span class="k">Bối cảnh · NCA 2024</span>
+    <div><div class="v" data-count="18900" data-sep=".">18.900</div><div class="u">tỷ đồng</div></div>
+    <p>người Việt mất vì lừa đảo trên mạng trong năm 2024 (ước tính).</p>
+  </div>
+  <div class="rows">
+    <div class="row" data-a="up" style="--d:300ms"><div class="n"><span data-count="89">89</span><small>%</small></div><div><span class="chip amber">I1 · Người thân</span><p>nạn nhân có kể cho người thân, <b>nhưng thường là sau khi đã mất tiền.</b></p><div class="cap">Nguồn: NCA 2024</div></div></div>
+    <div class="row" data-a="up" style="--d:420ms"><div class="n">~<span data-count="30">30</span><small>×</small></div><div><span class="chip amber">I2 · Cuộc gọi</span><p>Hơn 1/4 vụ lừa đảo xảy ra <b>khi nạn nhân đang nghe điện thoại</b>, cao gấp ~30 lần giao dịch thường.</p><div class="cap">Nguồn: BioCatch</div></div></div>
+    <div class="row" data-a="up" style="--d:540ms"><div class="n">45,69<small>%</small></div><div><span class="chip amber">I3 · Điểm mù</span><p>nạn nhân đi trình báo, nên <b>hơn một nửa số vụ</b> đội chống lừa đảo không hề biết.</p><div class="cap">Nguồn: NCA 2024</div></div></div>
+  </div>
+  <div class="truth" data-a="up" style="--d:750ms"><span class="k">→ Điều rút ra</span><p>Lúc sắp bấm “Chuyển” là lúc dễ bị lừa nhất, nhưng khi đó nạn nhân thường chỉ có một mình.</p></div>
+  <aside class="notes">Năm 2024, người Việt mất khoảng 18.900 tỷ đồng vì lừa đảo trên mạng, theo Hiệp hội An ninh mạng Quốc gia. Chúng tôi chú ý ba con số. 89% nạn nhân có kể cho người thân, nhưng thường là sau khi đã mất tiền. Theo BioCatch, hơn một phần tư vụ lừa đảo xảy ra khi nạn nhân đang nghe điện thoại, cao gấp khoảng 30 lần giao dịch bình thường. Và chỉ 45,69% nạn nhân đi trình báo, nên hơn một nửa số vụ đội chống lừa đảo không hề biết. Điều rút ra: lúc sắp bấm Chuyển là lúc dễ bị lừa nhất, nhưng khi đó nạn nhân thường chỉ có một mình.</aside>
+</section>
+
+<!-- ======================= 03 PERSONA + JOURNEY ======================= -->
+<section class="slide light s03" data-sec="Người dùng">
+  <div class="head" data-a="up"><span class="eyebrow">Người dùng · nhân vật tổng hợp</span><h2 class="title">Cô Lan bị thao túng <em>trong 15 phút</em></h2></div>
+  <div class="card pc" data-a="up" style="--d:150ms">
+    <div class="pic"><img src="img/gen/persona-lan-2.jpg" alt="Cô Lan"><span class="cap">Ảnh minh hoạ AI</span></div>
+    <h3>Cô Lan, 58 tuổi</h3>
+    <div class="role">Tiểu thương, bán hàng ở chợ</div>
+    <div class="attrs">
+      <div><span class="k">Thói quen</span><span>Chuyển tiền bằng ví điện tử mỗi ngày.</span></div>
+      <div><span class="k">Hạn chế</span><span>Khó đọc chữ nhỏ, ngại nhiều bước.</span></div>
+      <div><span class="k">Cần</span><span>Biết có nên chuyển không, ngay lúc đó.</span></div>
+    </div>
+    <p class="quote">“Họ giục làm ngay. Cảnh báo trong app, tôi bấm qua luôn.”</p>
+  </div>
+  <div class="jlab" data-a="fade" style="--d:300ms"><span class="k">Hành trình · kịch bản tổng hợp</span><span class="k lg"><i></i>Áp lực tâm lý</span></div>
+  <div class="zone" data-a="fade" style="--d:1300ms"><span>Không có điểm dừng nào</span></div>
+  <svg class="jr" viewBox="0 0 1280 720">
+    <defs><linearGradient id="pf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF5A5A" stop-opacity=".18"/><stop offset="1" stop-color="#FF5A5A" stop-opacity="0"/></linearGradient></defs>
+    <path d="M509.6 318 C 600 314, 620 296, 664.8 292 S 770 274, 820 268 S 930 254, 975.2 246 S 1080 230, 1130.4 222 L1130.4 340 L509.6 340Z" fill="url(#pf)" data-a="fade" style="--d:900ms"/>
+    <path class="draw" style="--len:700;--d:500ms" d="M509.6 318 C 600 314, 620 296, 664.8 292 S 770 274, 820 268 S 930 254, 975.2 246 S 1080 230, 1130.4 222" fill="none" stroke="#FF5A5A" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="432" y1="340" x2="1208" y2="340" stroke="rgba(11,11,13,.18)" stroke-width="1"/>
+    <g fill="#0B0B0D"><circle cx="509.6" cy="340" r="5"/><circle cx="664.8" cy="340" r="5"/><circle cx="820" cy="340" r="5"/><circle cx="975.2" cy="340" r="5"/></g>
+    <circle cx="1130.4" cy="340" r="7" fill="#D23C3C"/>
+  </svg>
+  <div class="stops">
+    <div data-a="up" style="--d:400ms"><span class="t">00:00</span><b>Cuộc gọi lạ</b><p>“Tổng đài” báo kích hoạt nhầm gói 4 triệu/tháng.</p></div>
+    <div data-a="up" style="--d:520ms"><span class="t">02:00</span><b>Bị hối thúc</b><p>Phải huỷ trong 15 phút, kẻo bị trừ tiền.</p></div>
+    <div data-a="up" style="--d:640ms"><span class="t">06:00</span><b>Mở ví khi đang nghe máy</b><p>Nhập số tài khoản theo lời đọc.</p></div>
+    <div data-a="up" style="--d:760ms"><span class="t">11:00</span><b>Lướt qua cảnh báo</b><p>Bấm qua cho xong.</p></div>
+    <div class="last" data-a="up" style="--d:880ms"><span class="t">14:30</span><b>Chuyển 15 triệu</b><p>Tiền rời ví. Người thân biết khi đã muộn.</p></div>
+  </div>
+  <span class="k painlab" data-a="fade" style="--d:1000ms">Vấn đề cô gặp</span>
+  <div class="pains">
+    <div data-a="up" style="--d:1050ms"><span class="n">01</span><b>Cảnh báo chung chung</b><p>Trông giống mọi thông báo khác nên bị bấm qua.</p></div>
+    <div data-a="up" style="--d:1150ms"><span class="n">02</span><b>Một mình quyết định</b><p>Đang nghe máy, bị giục, không có ai để hỏi.</p></div>
+    <div data-a="up" style="--d:1250ms"><span class="n">03</span><b>Biết khi đã muộn</b><p>Người thân và ngân hàng chỉ biết khi tiền đã đi.</p></div>
+  </div>
+  <aside class="notes">Cô Lan là nhân vật chúng tôi dựng từ các tình huống lừa đảo hay gặp, không phải người thật. Cô 58 tuổi, bán hàng ở chợ, ngày nào cũng chuyển tiền bằng ví, nhưng đọc chữ nhỏ khó và ngại thao tác nhiều bước. Một hôm có người gọi, tự xưng tổng đài, báo cô bị kích hoạt nhầm gói 4 triệu mỗi tháng và phải huỷ trong 15 phút. Cô mở ví khi vẫn đang nghe máy, nhập số tài khoản theo lời họ đọc, bấm qua cảnh báo và chuyển 15 triệu. Áp lực tăng dần, và ở đoạn cuối không có gì làm cô dừng lại. Ba vấn đề: cảnh báo trông giống mọi thông báo khác nên bị bấm qua, cô phải tự quyết một mình, và người thân hay ngân hàng chỉ biết khi tiền đã đi.</aside>
+</section>
+
+<!-- ======================= 04 PROBLEM → HMW ======================= -->
+<section class="slide dark s04" data-sec="Vấn đề">
+  <div class="scene kb"><img src="img/gen/problem.jpg" alt=""></div>
+  <div class="shade"></div>
+  <div class="stack">
+    <div data-a="up"><span class="eyebrow">Problem statement</span>
+      <p><b>Người dùng ví điện tử chưa thành thạo công nghệ</b> hay bị kẻ&nbsp;gian gọi điện giục chuyển tiền. Trong lúc bị thúc ép, họ <b>khó biết giao dịch có an toàn không</b> và dễ bấm qua cảnh báo. Đến khi người thân biết chuyện, tiền <b>có thể đã bị chuyển cho kẻ xấu</b>.</p></div>
+    <div class="rule" data-a="grow" style="--d:250ms"></div>
+    <div class="hmw" data-a="up" style="--d:350ms"><span class="k">How might we</span>
+      <q>Làm sao để người đang bị hối thúc chịu <b><span class="hi" style="--d:1000ms">dừng lại 15 giây</span></b>, hiểu vì sao nguy hiểm và hỏi người thân trước khi chuyển?</q></div>
+  </div>
+  <span class="cap phcap">Ảnh minh hoạ AI</span>
+  <aside class="notes">Vấn đề nằm ở lúc người gọi đang giục chuyển tiền. Với người dùng ví điện tử chưa thành thạo công nghệ, vừa nghe điện thoại vừa kiểm tra người nhận là rất khó. Cảnh báo dễ bị bấm qua. Đến khi người thân biết chuyện, tiền có thể đã bị chuyển cho kẻ xấu. Chúng tôi muốn giúp họ dừng lại 15 giây, hiểu vì sao đáng nghi và hỏi người thân ngay lúc đó.</aside>
+</section>
+
+<!-- ======================= 05 LOOP ======================= -->
+<section class="slide light s05" data-sec="Giải pháp">
+  <div class="head" data-a="up"><span class="eyebrow">Giải pháp</span><h2 class="title">Từ một lần kiểm tra <em>đến luật chặn mới</em></h2></div>
+  <div class="steps">
+    <div class="step" data-a="left" style="--d:200ms"><span class="no">01</span><div><div class="top"><span class="n">NGƯỜI DÙNG</span><span class="chip amber">giải I2</span></div><b>Kiểm tra trước khi chuyển</b><p>Dán tin nhắn, link, ảnh bill hay mã QR, app chỉ ra dấu hiệu lừa đảo.</p></div></div>
+    <div class="step" data-a="left" style="--d:320ms"><span class="no">02</span><div><div class="top"><span class="n">NGƯỜI THÂN</span><span class="chip amber">giải I1</span></div><b>Người thân xem giúp</b><p>Gửi link dùng 1 lần, người thân bấm “Chặn ngay” nếu thấy lạ.</p></div></div>
+    <div class="step" data-a="left" style="--d:440ms"><span class="no">03</span><div><div class="top"><span class="n">CHUYÊN VIÊN</span><span class="chip amber">giải I3</span></div><b>AI điều tra, chuyên viên duyệt</b><p>Ca nguy hiểm gửi ẩn danh về /ops, 3 AI agent gom bằng chứng.</p></div></div>
+    <div class="step" data-a="left" style="--d:560ms"><span class="no">04</span><div><div class="top"><span class="n">LUẬT MỚI</span></div><b>Luật mới có hiệu lực ngay</b><p>Áp dụng luôn cho app và cho đối tác dùng API.</p></div></div>
+  </div>
+  <svg class="ring" viewBox="0 0 1280 720">
+    <circle class="draw" style="--len:1045;--d:150ms" cx="920" cy="392" r="166" fill="none" stroke="rgba(11,11,13,.22)" stroke-width="1.5" transform="rotate(-90 920 392)"/>
+    <g fill="none" stroke="#0B0B0D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" data-a="fade" style="--d:900ms">
+      <path d="M-5 -5 L1 0 L-5 5" transform="translate(1037.4 274.6) rotate(45)"/>
+      <path d="M-5 -5 L1 0 L-5 5" transform="translate(1037.4 509.4) rotate(135)"/>
+      <path d="M-5 -5 L1 0 L-5 5" transform="translate(802.6 509.4) rotate(225)"/>
+      <path d="M-5 -5 L1 0 L-5 5" transform="translate(802.6 274.6) rotate(315)"/>
+    </g>
+  </svg>
+  <div class="orb"></div>
+  <div class="core" data-a="scale" style="--d:250ms"><svg viewBox="0 0 763 150"><use href="#logo"/></svg></div>
+  <div class="pt" style="left:920px;top:226px;--d:400ms" data-a="scale">01</div>
+  <div class="pt" style="left:1086px;top:392px;--d:520ms" data-a="scale">02</div>
+  <div class="pt" style="left:920px;top:558px;--d:640ms" data-a="scale">03</div>
+  <div class="pt" style="left:754px;top:392px;--d:760ms" data-a="scale">04</div>
+  <div class="pl" style="left:948px;top:186px;--d:450ms" data-a="fade">Người dùng<span>kiểm tra</span></div>
+  <div class="pl" style="left:1114px;top:375px;--d:570ms" data-a="fade">Người thân<span>xem giúp</span></div>
+  <div class="pl" style="left:948px;top:562px;--d:690ms" data-a="fade">Chuyên viên<span>điều tra, duyệt</span></div>
+  <div class="pl" style="left:654px;top:375px;text-align:right;width:76px;--d:810ms" data-a="fade">Luật mới<span>áp dụng</span></div>
+  <div class="rules" data-a="up" style="--d:1000ms">
+    <div><span>01</span><span><b>AI chỉ viết nháp</b>, không tự bật luật.</span></div>
+    <div><span>02</span><span><b>Chuyên viên</b> là người duyệt luật.</span></div>
+    <div><span>03</span><span><b>Mọi thao tác</b> đều được ghi log.</span></div>
+  </div>
+  <aside class="notes">Giải pháp có bốn bước nối thành vòng. Một, người dùng kiểm tra tin nhắn, link, ảnh bill hay mã QR trước khi chuyển; app chỉ ra dấu hiệu lừa đảo và bắt chờ 15 giây. Bước này nhắm vào con số về cuộc gọi. Hai, nếu nguy hiểm, người dùng gửi một link dùng một lần cho người thân, và người thân có thể bấm Chặn ngay. Bước này nhắm vào con số 89%. Ba, ca nguy hiểm được gửi ẩn danh về trang chuyên viên, ba AI agent gom bằng chứng và viết nháp luật chặn. Bước này nhắm vào những vụ không ai trình báo. Bốn, chuyên viên duyệt, luật có hiệu lực ngay cho app và cho đối tác dùng API. AI chỉ viết nháp, người duyệt luật là chuyên viên, và mọi thao tác đều được ghi log.</aside>
+</section>
+
+<!-- ======================= 06 USER ======================= -->
+<section class="slide light s06" data-sec="Giải pháp">
+  <div class="head" data-a="up"><span class="eyebrow">Giải pháp · Người dùng</span><h2 class="title">Kiểm tra giao dịch, <em>chia sẻ cảnh báo và tự vệ</em></h2></div>
+  <span class="cap shotcap" data-a="fade" style="--d:200ms">Ảnh chụp ứng dụng · dữ liệu mẫu</span>
+  <div class="screens">
+    <div class="screen-pair" data-a="up" style="--d:160ms;--point:112px">
+      <div class="phone"><div class="phone-screen"><img src="img/shot-verdict.png" alt="Kết quả kiểm tra: Dừng lại, rủi ro 95/100"></div></div>
+      <i class="lead" aria-hidden="true"></i>
+      <div class="screen-copy"><b>Kiểm tra trước khi chuyển</b><p>Xem giao dịch có gì đáng ngờ và nên làm gì tiếp theo.</p></div>
+    </div>
+    <div class="screen-pair" data-a="up" style="--d:280ms;--point:135px">
+      <div class="phone"><div class="phone-screen"><img src="img/shot-brake.png" alt="Bộ đếm 15 giây và hai câu hỏi trước khi chuyển"></div></div>
+      <i class="lead" aria-hidden="true"></i>
+      <div class="screen-copy"><b>Phanh 15 giây</b><p>Chờ 15 giây và trả lời hai câu hỏi trước khi quyết định.</p></div>
+    </div>
+    <div class="screen-pair" data-a="up" style="--d:400ms;--point:125px">
+      <div class="phone phone--light"><div class="phone-screen"><img src="img/shot-community.png" alt="Trang chủ Cộng đồng với các bài cảnh báo mẫu"></div></div>
+      <i class="lead" aria-hidden="true"></i>
+      <div class="screen-copy"><b>Trang chủ · Cộng đồng</b><p>Đọc và đăng cảnh báo về những chiêu lừa đã gặp.</p></div>
+    </div>
+    <div class="screen-pair" data-a="up" style="--d:520ms;--point:119px">
+      <div class="phone"><div class="phone-screen"><img src="img/shot-self-defense.png" alt="Trang Tự vệ với phần hướng dẫn khi lỡ chuyển tiền"></div></div>
+      <i class="lead" aria-hidden="true"></i>
+      <div class="screen-copy"><b>Tự vệ</b><p>Xem cần làm gì nếu lỡ chuyển tiền. Học cách nhận ra chiêu lừa.</p></div>
+    </div>
+  </div>
+  <div class="feats" data-a="fade" style="--d:650ms"><span>Link nhờ người thân xem giúp</span><span>Chế độ dễ đọc</span><span>Khoá chuyển 30 phút (mô phỏng)</span></div>
+  <aside class="notes">FinShield có bốn màn hình cho những lúc khác nhau. Màn Kiểm tra chỉ ra dấu hiệu cụ thể, chẳng hạn biên lai bị sửa. Nếu người dùng vẫn muốn chuyển, app cho họ 15 giây và hai câu hỏi để xem lại, hoặc họ có thể gửi link nhờ người thân xem giúp. Trên Trang chủ, người dùng đọc và đăng cảnh báo cho cộng đồng. Ở mục Tự vệ, người đã lỡ chuyển tiền trả lời ba câu hỏi để xem thứ tự việc cần làm. Mục này cũng có bài học và câu hỏi luyện tập. Tính năng khoá chuyển 30 phút là mô phỏng.</aside>
+</section>
+
+<!-- ======================= 07 OPS ======================= -->
+<section class="slide dark s07" data-sec="Giải pháp">
+  <div class="head" data-a="up"><span class="eyebrow">Giải pháp · Chuyên viên</span><h2 class="title">AI gom bằng chứng, <em>chuyên viên quyết định</em></h2></div>
+  <div class="win gw" data-a="scale" style="--d:150ms"><div class="wbar"><i></i><i></i><i></i><span>/ops · 4 cảnh báo cùng dồn về tài khoản …8821 · dữ liệu mẫu</span></div><div class="graph-detail"><img src="img/ops-graph.png" alt="Đồ thị 4 cảnh báo dồn về một tài khoản"></div></div>
+  <div class="agents">
+    <div data-a="right" style="--d:300ms"><span class="n">AGENT 01</span><b>Forensics</b><p>Đọc nội dung, so với các mẫu lừa đảo đã biết.</p></div>
+    <div data-a="right" style="--d:420ms"><span class="n">AGENT 02</span><b>Mule Graph</b><p>Lần theo tài khoản nhận tiền 2 bước, cộng tổng tiền cả nhóm.</p></div>
+    <div data-a="right" style="--d:540ms"><span class="n">AGENT 03</span><b>Policy Drafter</b><p>Viết nháp luật chặn, chờ chuyên viên duyệt.</p></div>
+  </div>
+  <div class="plab" data-a="fade" style="--d:650ms"><span class="k">5 lớp xử lý · AI chỉ chạy khi cần</span><span class="k">Chuyên viên chỉnh ngưỡng rồi duyệt · mọi bước có log</span></div>
+  <div class="pipe">
+    <div class="l1" data-a="up" style="--d:700ms"><span>L1</span><b>Lọc bằng luật</b><em>không tốn AI · p95 40,61 ms</em></div>
+    <div data-a="up" style="--d:780ms"><span>L2</span><b>Mẫu lừa đảo đã biết</b><em>so khớp nhanh</em></div>
+    <div data-a="up" style="--d:860ms"><span>L3</span><b>AI đọc ảnh, tin nhắn</b><em>chỉ gọi khi cần</em></div>
+    <div data-a="up" style="--d:940ms"><span>L4</span><b>Duyệt luật</b><em>chuyên viên bấm duyệt</em></div>
+    <div data-a="up" style="--d:1020ms"><span>L5</span><b>Phát luật</b><em>tới app và đối tác qua API</em></div>
+  </div>
+  <aside class="notes">Ở phía chuyên viên, AI gom bằng chứng trong vài giây, còn quyết định là của chuyên viên. Đồ thị này cho thấy bốn cảnh báo cùng dồn về một tài khoản đuôi 8821; ảnh chụp từ bản chạy local với dữ liệu mẫu. Ba AI agent chia việc: một agent đọc nội dung và so với các mẫu lừa đảo đã biết, một agent lần theo tài khoản nhận tiền hai bước và cộng tổng tiền cả nhóm, một agent viết nháp luật chặn. Chuyên viên chỉnh ngưỡng rồi mới duyệt, mọi bước đều có log. Bên dưới là năm lớp xử lý. Lớp đầu lọc bằng luật, không tốn tiền AI, 95% lượt lọc xong trong khoảng 40 mili giây. AI chỉ được gọi ở lớp ba, khi thật sự cần.</aside>
+</section>
+
+<!-- ======================= 08 EVIDENCE ======================= -->
+<section class="slide light s08" data-sec="Kiểm chứng">
+  <div class="head" data-a="up"><span class="eyebrow">Kiểm chứng</span><h2 class="title">Thử trên 43 ca <em>hệ thống chưa gặp</em></h2></div>
+  <div class="hmeta" data-a="fade" style="--d:150ms"><span class="chip">Bộ test để riêng · 01/12/2026</span><span class="chip">Có gọi AI thật</span></div>
+  <div class="mets">
+    <div class="met" data-a="up" style="--d:200ms"><div class="v"><span data-count="6">6</span><small>/6</small></div><p>Ca rất nguy hiểm bị chặn</p><div class="gauge" data-fill="6" data-n="6"></div><span class="cap">6 ca, chặn được cả 6<br>Mục tiêu ≥ 90%</span></div>
+    <div class="met" data-a="up" style="--d:300ms"><div class="v">0<small>/17</small></div><p>Ca an toàn bị báo nhầm</p><div class="gauge red" data-fill="0" data-n="17"></div><span class="cap">17 ca an toàn, 0 ca báo nhầm<br>Mục tiêu ≤ 5%</span></div>
+    <div class="met" data-a="up" style="--d:400ms"><div class="v"><span data-count="19">19</span><small>/20</small></div><p>Ca rủi ro cao chấm đúng mức</p><div class="gauge" data-fill="19" data-n="20"></div><span class="cap">20 ca, 19 ca chấm đúng<br>Mục tiêu ≥ 70%</span></div>
+    <div class="met" data-a="up" style="--d:500ms"><div class="v">4<small>/4</small></div><p>Ca chèn lệnh lừa AI bị bắt</p><div class="gauge" data-fill="4" data-n="4"></div><span class="cap">4 ca, bắt được cả 4<br>Mục tiêu 100%</span></div>
+  </div>
+  <div class="card fix" data-a="up" style="--d:650ms">
+    <span class="k">Lỗi tìm ra khi test · nhóm rủi ro cao</span>
+    <div class="flow">
+      <div class="before"><div class="v">15/20</div><div class="s">ca chấm đúng · 27/11</div></div>
+      <div class="arr"></div>
+      <div class="after"><div class="v">19/20</div><div class="s">ca chấm đúng · 01/12</div></div>
+    </div>
+    <div class="why">
+      <div style="--c:var(--red)"><span class="k">Vì sao bỏ sót?</span><p>Khi kiểm tra chuyển khoản, hệ thống bỏ qua bước dùng AI đọc lời nhắn. Ba ca lừa đảo vì thế bị báo “An toàn”.</p></div>
+      <div style="--c:var(--ice)"><span class="k">Đã sửa ra sao?</span><p>Nếu khoản chuyển từ 500.000 đ và lời nhắn dài ít nhất 20 ký tự, hệ thống gửi lời nhắn cho AI đọc trước khi trả kết quả.</p></div>
+    </div>
+    <p class="keep">Sau khi sửa, 6/6 ca rất nguy hiểm và 0/17 báo nhầm vẫn giữ nguyên.</p>
+  </div>
+  <div class="kpis" data-a="up" style="--d:800ms">
+    <div><b>40,61 ms</b><span class="cap">lớp lọc đầu, p95 · mục tiêu &lt; 250 ms</span></div>
+    <div><b>~14 đ</b><span class="cap">tiền AI trung bình mỗi ca</span></div>
+    <div><b>6/6</b><span class="cap">luật nháp AI viết đều hợp lệ</span></div>
+  </div>
+  <aside class="notes">Chúng tôi thử trên 43 ca để riêng ngày 1 tháng 12, có gọi AI thật. Mỗi ô là một ca. Hệ thống chặn đủ 6 ca rất nguy hiểm và không báo nhầm trong 17 ca an toàn. Lần thử ngày 27 tháng 11, hệ thống chấm đúng 15 trên 20 ca trong nhóm rủi ro cao. Khi xem lại, chúng tôi thấy ba ca lừa đảo bị báo An toàn vì bỏ qua bước cho AI đọc lời nhắn. Sau khi sửa, khoản chuyển từ 500.000 đồng có lời nhắn dài ít nhất 20 ký tự sẽ đi qua bước đọc này. Lần thử lại chấm đúng 19 trên 20 ca. Hai chỉ số chặn và báo nhầm vẫn giữ nguyên. Chi phí AI trung bình khoảng 14 đồng mỗi ca.</aside>
+</section>
+
+<!-- ======================= 09 IMPACT ======================= -->
+<section class="slide dark s09" data-sec="Tác động">
+  <div class="head" data-a="up"><span class="eyebrow">Tác động</span><h2 class="title">Chi phí mỗi lượt <em>và cách tích hợp</em></h2></div>
+  <div class="impact">
+    <div class="nums" data-a="up" style="--d:160ms">
+      <div><div class="v">0<small>đ</small></div><p>chi phí AI khi bộ lọc xử lý được mà không cần gọi mô hình.</p></div>
+      <div><div class="v">~<span data-count="14">14</span><small>đ</small></div><p>chi phí AI trung bình mỗi ca, tính trên 43 ca thử.</p></div>
+    </div>
+    <div class="api" data-a="up" style="--d:300ms">
+      <h3>Kiểm tra rủi ro qua API</h3>
+      <p>Ví điện tử và ngân hàng gửi thông tin giao dịch để nhận mức rủi ro, lý do và bước xử lý gợi ý.</p>
+      <a href="https://finshield-ai-phi.vercel.app/developers">POST /api/v1/shield/check</a>
+    </div>
+  </div>
+  <div class="roadmap">
+    <h3 data-a="fade" style="--d:380ms">Lộ trình triển khai</h3>
+    <ol class="road">
+      <li class="now" data-a="up" style="--d:460ms"><span class="k">01 · Hiện tại</span><b>Ứng dụng đã hoạt động</b><p>Người dùng kiểm tra và nhờ người thân xem giúp. Chuyên viên có trang điều tra, đối tác có API v1.</p></li>
+      <li data-a="up" style="--d:560ms"><span class="k">02 · Tiếp theo</span><b>SDK cho ví điện tử</b><p>Dự kiến đưa bước kiểm tra vào ngay trước khi xác nhận bằng OTP hoặc sinh trắc học.</p></li>
+      <li data-a="up" style="--d:660ms"><span class="k">03 · Sau đó</span><b>Cảnh báo liên ngân hàng</b><p>Đề xuất chia sẻ cảnh báo đã ẩn danh để nhận ra các vụ có liên quan.</p></li>
+    </ol>
+  </div>
+  <aside class="notes">Những ca bộ lọc xử lý được mà không cần gọi mô hình có chi phí AI bằng không. Tính trên 43 ca thử, chi phí AI trung bình khoảng 14 đồng. Hiện tại người dùng có thể kiểm tra và nhờ người thân xem giúp. Chuyên viên có trang điều tra và đối tác có thể thử API v1 để nhận mức rủi ro, lý do và bước xử lý gợi ý. Bước tiếp theo là SDK cho ví điện tử trước lúc xác nhận giao dịch. Sau đó, nhóm đề xuất cho các ngân hàng chia sẻ cảnh báo ẩn danh để nhận ra các vụ có liên quan.</aside>
+</section>
+
+<!-- ======================= 10 CONCLUSION ======================= -->
+<section class="slide light s10" data-sec="Kết luận">
+  <h2 class="take" data-a="up">Bị giục chuyển tiền?<br><b>Kiểm tra trước đã.</b></h2>
+  <ul class="checks" data-a="up" style="--d:250ms">
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="2"><path d="M4 12.5l5 5L20 6.5"/></svg>FinShield chỉ ra chi tiết nào trong giao dịch đáng ngờ.</li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="2"><path d="M4 12.5l5 5L20 6.5"/></svg>Còn phân vân, gửi kết quả cho người thân xem giúp.</li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="2"><path d="M4 12.5l5 5L20 6.5"/></svg>Chuyên viên dùng cảnh báo để điều tra và cập nhật luật chặn.</li>
+  </ul>
+  <div class="card try" data-a="scale" style="--d:400ms"><svg class="brand" viewBox="0 0 763 150" aria-label="FinShield AI"><use href="#logo"/></svg><p class="tag">60 giây trước khi tiền rời ví.</p><div class="qr"><img src="img/qr.svg" alt="QR finshield-ai-phi.vercel.app"><div><span class="k">Thử ngay trên điện thoại</span><p>Quét mã, mở tab Kiểm tra rồi chọn một tình huống mẫu.</p></div></div><a href="https://finshield-ai-phi.vercel.app">finshield-ai-phi.vercel.app</a></div>
+  <div class="thanks" data-a="up" style="--d:600ms"><svg viewBox="0 0 150 150"><use href="#mark"/></svg>Cảm ơn Ban giám khảo.<span class="cap">Đội HooCsGang · MoMo Tech Contest 2026</span></div>
+  <aside class="notes">Nếu có người gọi giục chuyển tiền, hãy kiểm tra trước. FinShield chỉ ra chi tiết đáng ngờ, và nếu còn phân vân, người dùng có thể gửi kết quả cho người thân xem giúp. Chuyên viên cũng có thể dùng các cảnh báo để điều tra và cập nhật luật chặn. Mời Ban giám khảo quét mã trên màn hình, mở mục Kiểm tra và chọn một tình huống mẫu. Xin cảm ơn.</aside>
+</section>
+
+</div></div>
+<div class="notesbox" id="notesbox"></div>
+<div class="hud"><kbd>←</kbd><kbd>→</kbd> chuyển slide <kbd>F</kbd> toàn màn hình <kbd>N</kbd> ghi chú <span id="pos"></span></div>
+
+<script>
+// Layout QA (open deck.html?qa): text outside slide, overlapping text, clipped boxes, children spilling out of cards.
+function qa() {
+  const out = [];
+  document.querySelectorAll('.slide').forEach((s, si) => {
+    const sr = s.getBoundingClientRect(), boxes = [];
+    const walker = document.createTreeWalker(s, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const t = walker.currentNode; if (!t.textContent.trim() || t.parentElement.closest('.notes')) continue;
+      const r = document.createRange(); r.selectNodeContents(t);
+      [...r.getClientRects()].forEach((b) => { if (b.width > 0) boxes.push({ el: t.parentElement, b, txt: t.textContent.trim().slice(0, 28) }); });
+    }
+    boxes.forEach(({ b, txt }) => { if (b.left < sr.left - 1 || b.right > sr.right + 1 || b.top < sr.top - 1 || b.bottom > sr.bottom + 1) out.push(`S${si + 1} OUTSIDE "${txt}"`); });
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const A = boxes[i], B = boxes[j]; if (A.el === B.el || A.el.contains(B.el) || B.el.contains(A.el)) continue;
+      const w = Math.min(A.b.right, B.b.right) - Math.max(A.b.left, B.b.left), h = Math.min(A.b.bottom, B.b.bottom) - Math.max(A.b.top, B.b.top);
+      if (w > 2 && h > 3) out.push(`S${si + 1} OVERLAP "${A.txt}" x "${B.txt}" (${w | 0}x${h | 0})`);
+    }
+    s.querySelectorAll('*').forEach((el) => {
+      if (el.closest('svg,.notes') || !el.textContent.trim() || !el.clientWidth) return;
+      const cs = getComputedStyle(el), cls = String(el.className);
+      if ((cs.overflow !== 'visible' || cs.whiteSpace === 'nowrap') && el.scrollWidth > el.clientWidth + 1) out.push(`S${si + 1} CLIP-X <${el.tagName.toLowerCase()} .${cls}> ${el.scrollWidth}>${el.clientWidth}`);
+      if (cs.overflow !== 'visible' && el.scrollHeight > el.clientHeight + 1) out.push(`S${si + 1} CLIP-Y <${el.tagName.toLowerCase()} .${cls}> ${el.scrollHeight}>${el.clientHeight}`);
+    });
+    s.querySelectorAll('.card,.met,.node,.pains>div,.screen-copy,.api,.road>li,.pipe>div,.agents>div,.why>div,.truth').forEach((c) => {
+      const cr = c.getBoundingClientRect();
+      c.querySelectorAll('*').forEach((k) => { const r = k.getBoundingClientRect(); if (r.width && (r.right > cr.right + 1 || r.bottom > cr.bottom + 1 || r.left < cr.left - 1)) out.push(`S${si + 1} SPILL <${k.tagName.toLowerCase()}> "${(k.textContent || '').trim().slice(0, 24)}" out of .${String(c.className).split(' ').pop()}`); });
+    });
+  });
+  const pre = document.createElement('pre'); pre.id = 'qa'; pre.textContent = 'QA:' + (out.length ? '\n' + out.join('\n') : ' CLEAN'); document.body.append(pre);
+}
+
+(() => {
+  const params = new URLSearchParams(location.search);
+  const slides = [...document.querySelectorAll('.slide')];
+  const deck = document.getElementById('deck');
+  const N = slides.length;
+
+  // header on every slide: real logo + section + progress
+  slides.forEach((s, i) => {
+    const h = document.createElement('div'); h.className = 'hdr';
+    const bar = Array.from({ length: N }, (_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('');
+    h.innerHTML = `${s.hasAttribute('data-nohdr') ? '<span></span>' : '<svg class="logo" viewBox="0 0 763 150"><use href="#logo"/></svg>'}<div class="sec"><span>${s.dataset.sec}</span><span class="bar">${bar}</span><b>${String(i + 1).padStart(2, '0')} / ${N}</b></div>`;
+    s.prepend(h);
+  });
+  // case gauges: one square per test case; filled squares = the number in the card headline
+  document.querySelectorAll('.gauge').forEach((g) => {
+    const fill = +g.dataset.fill, n = +g.dataset.n;
+    g.innerHTML = Array.from({ length: n }, (_, k) => `<i class="${k < fill ? 'f' : ''}" data-a="grow-y" style="--d:${400 + k * 30}ms"></i>`).join('');
+  });
+
+  if (params.has('print') || params.has('qa')) {
+    document.documentElement.classList.add('print'); document.body.classList.add('print');
+    if (params.has('qa')) document.fonts.ready.then(() => setTimeout(qa, 200));
+    return;
+  }
+
+  const fit = () => { const s = Math.min(innerWidth / 1280, innerHeight / 720); deck.style.transform = `scale(${s})`; };
+  addEventListener('resize', fit); fit();
+  const fmt = (n, sep) => sep ? Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, sep) : Math.round(n).toString();
+  const countUp = (root) => root.querySelectorAll('[data-count]').forEach((el) => {
+    const end = +el.dataset.count, sep = el.dataset.sep, t0 = performance.now(), dur = 1300;
+    const tick = (t) => { const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3); el.textContent = fmt(end * e, sep); if (p < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
+  let cur = -1, goal = 0, busy = false;
+  const notesbox = document.getElementById('notesbox'), pos = document.getElementById('pos');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+
+  // "Nếp gấp" wipe: three bands slanted like the logo's fold (red, contrast, next slide's bg)
+  const wipe = document.createElement('div'); wipe.className = 'wipe';
+  wipe.innerHTML = '<i></i><i></i><i></i><svg class="mk" viewBox="0 0 150 150"><use href="#mark"/></svg>';
+  deck.append(wipe);
+  const bands = [...wipe.querySelectorAll('i')], mk = wipe.querySelector('.mk');
+  const OFF = 1760, SKEW = 'skewX(-20deg)';
+  const ink = '#0B0B0D', paper = '#F4F3EF';
+  const settle = (anims, ms) => Promise.race([
+    Promise.all(anims.map((a) => a.finished.catch(() => {}))),
+    new Promise((r) => setTimeout(r, ms)),
+  ]);
+
+  const activate = (n, t0 = 0) => {
+    slides.forEach((s, i) => { if (i !== n) s.classList.remove('is-active'); });
+    cur = n; const s = slides[n]; s.style.setProperty('--t0', t0 + 'ms'); void s.offsetWidth; s.classList.add('is-active'); setTimeout(() => countUp(s), t0);
+    notesbox.textContent = (s.querySelector('.notes') || {}).textContent || '';
+    pos.textContent = `${n + 1} / ${N}`; history.replaceState(null, '', `#${n + 1}`);
+  };
+
+  const transition = async (n) => {
+    const dir = n > cur ? 1 : -1, prev = slides[cur];
+    const nextDark = slides[n].classList.contains('dark');
+    const cols = ['#FF5A5A', nextDark ? paper : ink, nextDark ? ink : paper];
+    bands.forEach((b, i) => { b.style.background = cols[i]; b.style.transform = `translateX(${dir * OFF}px) ${SKEW}`; });
+    mk.style.color = nextDark ? paper : ink;
+    wipe.classList.add('on');
+    // 1) bands sweep in, staggered; old slide recedes a little
+    const inA = bands.map((b, i) => b.animate(
+      [{ transform: `translateX(${dir * OFF}px) ${SKEW}` }, { transform: `translateX(0px) ${SKEW}` }],
+      { duration: 420, delay: i * 70, easing: 'cubic-bezier(.7,0,.25,1)', fill: 'forwards' }));
+    const push = prev.animate([{ transform: 'none', filter: 'brightness(1)' }, { transform: `translateX(${-dir * 60}px) scale(.97)`, filter: 'brightness(.6)' }],
+      { duration: 520, easing: 'cubic-bezier(.5,0,.75,0)', fill: 'forwards' });
+    await settle(inA, 1500);
+    // 2) under full cover: swap slides, stamp the logo mark
+    push.cancel();
+    activate(n, 240); // content starts as the bands begin to clear
+    const stamp = mk.animate([{ opacity: 0, transform: 'scale(.8)' }, { opacity: 1, transform: 'scale(1)', offset: .45 }, { opacity: 0, transform: 'scale(1.06)' }],
+      { duration: 340, easing: 'ease-out', fill: 'forwards' });
+    // 3) bands sweep out in reverse order, revealing the new slide
+    const outA = bands.map((b, i) => b.animate(
+      [{ transform: `translateX(0px) ${SKEW}` }, { transform: `translateX(${-dir * OFF}px) ${SKEW}` }],
+      { duration: 480, delay: 40 + (2 - i) * 70, easing: 'cubic-bezier(.65,0,.3,1)', fill: 'forwards' }));
+    await settle([...outA, stamp], 1800);
+    [...inA, ...outA, stamp].forEach((a) => a.cancel());
+    wipe.classList.remove('on');
+  };
+
+  const run = async () => {
+    if (busy) return;
+    busy = true;
+    try {
+      while (goal !== cur) {
+        const n = goal;
+        if (cur < 0 || reduce.matches || !wipe.animate) { activate(n); continue; }
+        try { await transition(n); }
+        catch (err) { // never leave the cover on screen
+          wipe.getAnimations({ subtree: true }).forEach((x) => x.cancel()); slides.forEach((x) => x.getAnimations().forEach((y) => y.cancel()));
+          wipe.classList.remove('on'); if (cur !== n) activate(n);
+        }
+      }
+    } finally { busy = false; }
+  };
+  const show = (n) => { goal = Math.max(0, Math.min(N - 1, n)); run(); };
+  const step = (d) => show((busy ? goal : cur) + d);
+  window.__deck = { show, state: () => ({ cur, goal, busy, wipeOn: wipe.classList.contains('on'), active: slides.filter((s) => s.classList.contains('is-active')).length }) };
+  addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target instanceof Element && e.target.closest('a')) return;
+    if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); step(1); }
+    else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); step(-1); }
+    else if (e.key === 'Home') show(0); else if (e.key === 'End') show(N - 1);
+    else if (e.key.toLowerCase() === 'f') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+    else if (e.key.toLowerCase() === 'n') document.body.classList.toggle('show-notes');
+  });
+  deck.addEventListener('click', (e) => { if (e.target.closest('a')) return; step(e.clientX > innerWidth / 2 ? 1 : -1); });
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+})();
+</script>
+</body>
+</html>

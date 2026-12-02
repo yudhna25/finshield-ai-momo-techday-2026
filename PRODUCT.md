@@ -45,7 +45,7 @@ FinShield AI kiểm tra nội dung **trước khi tiền rời ví**: tin nhắn
 
 ## Evidence on Hand
 
-- **Live holdout (số chính thức):** CRITICAL 6/6 · FPR 0/17 · HIGH 15/20 (75%) · prompt injection 4/4 · Ops drafts 6/6 · khoảng 11 VND/ca.
+- **Live holdout (số chính thức):** CRITICAL 6/6 · FPR 0/17 · HIGH 19/20 (95%, holdout 01/12; 15/20 ngày 27/11 trước khi vá cổng AI cho TRANSFER) · prompt injection 4/4 · Ops drafts 6/6 · khoảng 14 đ/ca.
 - Số liệu ngành có nguồn (NCA 2024, BioCatch) dùng trong `/story`.
 - Ảnh mẫu hư cấu: `public/samples/` (bill giả, QR, chat).
 - Không có khách hàng, đối tác hay lời chứng thực thật — không được bịa.

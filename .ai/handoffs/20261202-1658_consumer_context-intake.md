@@ -11,7 +11,7 @@
 - Trợ lý có luồng trò chuyện. Mô hình nhận tin nhắn hiện tại đã lọc và tín hiệu cảm xúc rút gọn từ các lượt trước. Các hướng dẫn xử lý gian lận vẫn do ứng dụng kiểm soát.
 
 ## Còn lại
-- Team Lead đã duyệt phát hành. `c7b1815` đã lên GitHub `main`. Commit ghi nhận này được GitHub ký để Vercel nhận diện tài khoản chủ repo. Sau khi Vercel báo sẵn sàng, xác nhận domain production và làm smoke test. Kiểm chứng với DeepSeek thật vẫn đang chờ.
+- Team Lead đã duyệt phát hành. Mã `c7b1815` đã lên GitHub `main` và [production](https://vercel.com/duys-projects-52841bf0/finshield-ai/FWoV3hymsDev5X8Kn3LpKPbN9yKV) qua `6975658`. Vercel báo READY và alias `finshield-ai-phi.vercel.app` trỏ tới deployment này tại thời điểm xác nhận. Chưa chạy đánh giá định tính với DeepSeek thật cho thay đổi trợ lý.
 - Bản slide tại `6269754` nằm trên main cục bộ. Nhánh này bắt đầu từ main GitHub sau PR #5.
 
 ## Tuân thủ

@@ -12,7 +12,7 @@
 | :--- | :--- | :--- | :--- |
 | **1. Sản phẩm (Hướng dẫn sử dụng)** | `deliverables/product-guide/` | **PDF, tối đa 1 trang A4** | Có link URL online chạy được ngay (mở ẩn danh không lỗi); có tài khoản demo hoặc nút 1-click sandbox; có luồng test nhanh 2–3 phút cho BGK; **không vượt quá 1 trang A4**. |
 | **2. Mã nguồn** | `deliverables/submission-zip/` | **Tệp nén `.zip`** chứa toàn bộ mã nguồn + `README.md` | `README.md` khai báo đủ: cách chạy, công nghệ, **Tài sản có sẵn**, **OSS licenses**, **Công cụ AI đã dùng**, **Nguồn dữ liệu & căn cứ pháp lý**. Giải nén sang thư mục sạch và test chạy lại từ đầu thành công. Không chứa `.env` hay secret thật. |
-| **3. Tài liệu mô tả (Slide)** | `deliverables/pitch-deck/` | **PDF, tối đa 10 trang** | Nêu rõ Vấn đề & Giải pháp, kiến trúc AI cốt lõi, kết quả eval/demo, tác động & mở rộng. **LƯU Ý SỐNG CÒN: Slide này dùng luôn cho Vòng Chung kết 11/12 và KHÔNG ĐƯỢC SỬA sau khi nộp ngày 03/12!** |
+| **3. Tài liệu mô tả (Slide)** | [PDF v3.3](../deliverables/pitch-deck/pdf/FinShield_AI_Pitch_MoMo_Tech_Contest_2026.pdf) · [HTML trình chiếu](../deliverables/pitch-deck/html/deck.html) | **PDF, tối đa 10 trang** | PDF 10 trang đã duyệt để nộp. Nêu vấn đề, giải pháp, kiến trúc AI, kiểm chứng và tác động. Dùng cùng PDF cho Chung kết 11/12 và giữ nguyên sau khi nộp. |
 | **4. Video giới thiệu** | `deliverables/demo-video/` | **MP4, tối đa 3 phút (<= 180 giây)** | Quay **sản phẩm đang chạy thật** (không chỉ slide/mockup). Phần vượt quá 3 phút sẽ **không được xem**. Khuyến nghị độ dài `2:35 – 2:55`, có phụ đề/voice rõ ràng. |
 
 ---
