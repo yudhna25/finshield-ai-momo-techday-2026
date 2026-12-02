@@ -16,3 +16,9 @@
 
 ## Không đụng
 - Không đăng nhập `/ops` production. Thay đổi dữ liệu production duy nhất: mở lại 5 bài mẫu như trên.
+
+## Cập nhật 03/12 00:57
+- Đã commit và push mục 4 (865749e trên `main`).
+- Zip nộp bài đã đóng gói lại từ các file git đang theo dõi: 561 file, 11,4 MB, AUDIT PASSED. Chi tiết ở báo cáo mục 8.
+- README và `package-submission.ps1` đã sửa nhưng **chưa commit**.
+- Việc còn lại: quay video, nộp form trước 18:00 03/12.

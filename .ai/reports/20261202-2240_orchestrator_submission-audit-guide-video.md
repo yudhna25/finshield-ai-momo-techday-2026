@@ -62,3 +62,25 @@ Team Lead duyệt mở lại 4–5 bài. Đã gọi `community_moderate_with_aud
 2. Quay và dựng video theo kịch bản; diễn tập để ghi số chi phí AI ở cảnh 7.
 3. Chốt slide nộp (v3.3 hay Khoan chuyển.) và sửa link trong README nếu cần, đóng lại zip nếu README đổi.
 4. Nộp form trước 18:00 03/12.
+
+## 8. 03/12 00:57 — Kiểm và đóng gói lại zip nộp bài
+
+**Kiểm zip cũ (02/12 21:15) trên bản giải nén sạch:**
+- 382 file code, cấu hình và migration khớp `main` 865749e, không thiếu file nào.
+- `npm ci`, typecheck, 97 file / 1132 test và build đều PASS.
+- Chạy `next dev` không cấu hình: 9 trang 200, `/api/health` in-memory, feed 12 bài mẫu, link `.apk` giả chấm CRITICAL 95.
+- Không có secret.
+
+**Chỗ hở đã sửa:**
+- README mục 3B thêm bước nạp 12 bài mẫu bằng `scripts/prepare-community-seed.ts`. Trước đây bước này chỉ có trong `docs/testing/T-016`.
+- README thêm 2 biến tuỳ chọn: `PII_HASH_SALT` (tên cũ của khoá băm) và `SUPABASE_REALTIME_PRIVATE`.
+- `scripts/package-submission.ps1` nay giữ `*.template.html` của hướng dẫn. File HTML đã điền mã `/ops` vẫn bị loại.
+
+**Đóng gói lại:**
+- Không chạy script trên thư mục làm việc: bản thử lẫn `.playwright-mcp/`, `pitch-deck/html/img/gen/` và `preview/`, tổng 607 file, 29 MB.
+- Đã chép đúng các file git đang theo dõi (trừ bản "Khoản chuyển" đang bị xoá trong thư mục làm việc) sang thư mục tạm, rồi chạy script với `-SourceRoot` và `-VerifyExtract`.
+- Kết quả AUDIT PASSED: 561 file, 11,4 MB, 0 vi phạm, CRC ok, không chứa mã `/ops` thật.
+- So với zip cũ: thêm file mẫu hướng dẫn; bỏ `.md` hướng dẫn cũ; đổi README, kịch bản video, `export-guide.mjs`, script đóng gói. Code không đổi.
+- Zip cũ đã sao lưu tại scratchpad của phiên, `zip-backup-20261202-2115.zip`.
+
+**Lưu ý lần sau:** đóng gói lại bằng thư mục tạm chứa file git đang theo dõi, không chạy thẳng trên thư mục làm việc.

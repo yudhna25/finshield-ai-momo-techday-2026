@@ -83,7 +83,8 @@ function Test-ShouldExclude {
   if ($RelativeUnixPath -like "deliverables/brand/logo/moodboard/*") { return $true }
   if ($RelativeUnixPath -like "deliverables/brand/logo/concepts/*") { return $true }
   if ($RelativeUnixPath -like "deliverables/review-step3/*") { return $true }
-  if ($RelativeUnixPath -like "deliverables/product-guide/*.html") { return $true }
+  # Generated guide HTML carries the /ops passcode; the placeholder template does not.
+  if ($RelativeUnixPath -like "deliverables/product-guide/*.html" -and $FileName -notlike "*.template.html") { return $true }
   if ($RelativeUnixPath -like "deliverables/product-guide/*.pdf") { return $true }
 
   # Strict .env exclusion (keep .env.example only)

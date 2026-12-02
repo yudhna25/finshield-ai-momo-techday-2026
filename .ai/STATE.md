@@ -1,5 +1,7 @@
 # Project Live State — MoMo Tech Contest 2026
 
+> **03/12 00:57 — Đóng gói lại zip nộp bài:** zip cũ đủ source để deploy (khớp `main`; typecheck, 1132 test, build đều PASS trên bản giải nén; demo chạy được). README thêm bước nạp 12 bài mẫu và 2 biến tuỳ chọn. Script đóng gói giữ file mẫu hướng dẫn. Zip mới đóng từ các file git đang theo dõi: 561 file, 11,4 MB, AUDIT PASSED. README và script chưa commit. [Báo cáo mục 8](./reports/20261202-2240_orchestrator_submission-audit-guide-video.md).
+
 > **02/12 22:55 — Mở lại 5 bài mẫu trên bảng tin production** theo yêu cầu Team Lead: gọi `community_moderate_with_audit(..., 'RESTORE')` (cùng hàm với nút "Hiện lại" trên `/ops`, có ghi `audit_logs`, phiên `restore-seed-20261202`) cho bài `…001` quyên góp giả, `…002` giả giao hàng đòi phí hủy gói, `…003` giả cán bộ, `…004` QR dán đè, `…006` biên lai giả. 5 bài thành `UNVERIFIED`, `/` hiện đủ 5 bài có nhãn "Bài mẫu, số liệu mô phỏng". 7 bài mẫu còn lại vẫn `HIDDEN`.
 
 > **02/12 22:40 — Rà bộ nộp bài, T-019, T-018:** zip khớp `origin/main`, README đủ mục, slide 10 trang; còn thiếu video. Làm lại Hướng dẫn PDF 1 trang (QR, ảnh, 9 bước, sửa 3 chỗ sai so với bản live). Viết lại kịch bản video 10 cảnh 2:55. **Rủi ro:** bảng tin production trống vì 12 bài mẫu đều `HIDDEN` từ 01/12, chờ Team Lead quyết mở lại. [Bàn giao](./handoffs/20261202-2240_orchestrator_submission-audit-guide-video.md) · [Báo cáo](./reports/20261202-2240_orchestrator_submission-audit-guide-video.md).

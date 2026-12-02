@@ -50,7 +50,7 @@ Dữ liệu mẫu nạp sẵn trong bộ nhớ (mất khi tắt server). Không 
 **B. Chế độ đầy đủ (giống bản online):**
 
 1. `npm run env:init` tạo `.env.local` với các khoá ngẫu nhiên, rồi điền các khoá ở bảng dưới. Không commit `.env.local`.
-2. Trên Supabase (region Singapore), chạy lần lượt `supabase/migrations/001` → `008`, sau đó `supabase/verify/post-migration-checks.sql` (mọi dòng `ok = true`) và `supabase/verify/community-checks.sql` (bảng cộng đồng bật RLS, `anon` không đọc trực tiếp, hàm `community_*` chỉ `service_role` gọi).
+2. Trên Supabase (region Singapore), chạy lần lượt `supabase/migrations/001` → `008`, sau đó `supabase/verify/post-migration-checks.sql` (mọi dòng `ok = true`) và `supabase/verify/community-checks.sql` (bảng cộng đồng bật RLS, `anon` không đọc trực tiếp, hàm `community_*` chỉ `service_role` gọi). Nạp 12 bài mẫu cộng đồng: `node --import tsx scripts/prepare-community-seed.ts > community-seed.sql`, xem lại rồi chạy file này trên Supabase (gắn nhãn `is_seed`, chạy lại không ghi đè).
 3. `npm run smoke:deepseek` để kiểm DeepSeek; nếu không đọc được ảnh thì đặt `DEEPSEEK_VISION_ENABLED=false`.
 4. `npm run dev`, mở `/api/health` phải thấy `"dbMode":"supabase"`.
 
@@ -62,6 +62,7 @@ Dữ liệu mẫu nạp sẵn trong bộ nhớ (mất khi tắt server). Không 
 | `FINSHIELD_HMAC_SECRET`, `FINSHIELD_OPS_SESSION_SECRET`, `OPS_DEMO_PASSCODE` | Có | Băm số tài khoản, ký phiên `/ops`, mã vào `/ops` |
 | `FINSHIELD_PAUSE_PUBLIC_INGEST` | Không | Đặt `1` để tạm dừng API phân tích, API v1 và đăng bài cộng đồng, mặc định `0` |
 | `DEEPSEEK_VISION_ENABLED`, `DEEPSEEK_DAILY_CALL_CAP`, `OPS_VERIFIED_ANALYST_NAME`, `USE_MOCK_AI` | Không | Tắt đọc ảnh, trần lượt gọi AI/ngày (mặc định 400), tên chuyên viên, AI mô phỏng |
+| `PII_HASH_SALT`, `SUPABASE_REALTIME_PRIVATE` | Không | Tên cũ của khoá băm, chỉ dùng khi thiếu `FINSHIELD_HMAC_SECRET`; đặt `false` để dùng kênh Realtime công khai |
 
 **Kiểm thử:** `npm test` · `npm run typecheck` · `npm run build` · `npm run eval -- --mode=deterministic`.
 
