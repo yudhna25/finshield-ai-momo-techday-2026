@@ -115,11 +115,11 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
-| `T-017` | P0 | `L3-Workspace` | Biên soạn Slide PDF (`<= 10 trang`) trong `deliverables/pitch-deck/` — **Cố định cho Chung kết 11/12!** | M3 + Orchestrator | **REVIEW** *(02/12: mockup iPhone 16 Pro Max, ảnh demo chụp lại ở 3×, cập nhật slide 4; PDF 10 trang và HTML có animation, xem [báo cáo](./reports/20261202-1827_workspace_pitch-deck-qc.md))* |
+| `T-017` | P0 | `L3-Workspace` | Biên soạn Slide PDF (`<= 10 trang`) trong `deliverables/pitch-deck/` — **Cố định cho Chung kết 11/12!** | M3 + Orchestrator | **DONE** *(Team Lead đã chọn v3.3 để đưa lên GitHub. PDF 10 trang và HTML có hiệu ứng. [PR #6](https://github.com/yudhna25/finshield-ai-momo-techday-2026/pull/6) · [Báo cáo](./reports/20261202-2114_workspace_publish-finshield.md))* |
 | `T-018` | P0 | `L3-Workspace` | Quay & dựng Video Demo MP4 (`<= 3 phút`) sản phẩm chạy thật tại `deliverables/demo-video/` | M3 + cả đội | `TODO` |
-| `T-019` | P0 | `L2-Consumer` | Soạn Hướng dẫn sử dụng (`PDF <= 1 trang A4`) tại `deliverables/product-guide/` (đã xong bản thảo `.md` + `export-guide.mjs`; chờ điền link Vercel live & xuất PDF) | M2 + Antigravity | `IN_PROGRESS` |
-| `T-020` | P0 | `Shared` | Hoàn thiện `README.md` (cách chạy **2 chế độ in-memory/Supabase**, bảng env, thứ tự migration, eval, passcode Ops — P1-5) + 4 bảng khai báo compliance & script đóng gói `.zip` sạch | Orchestrator + M3 | `IN_PROGRESS` *(01/12: README viết lại gọn 28 KB → 11,6 KB, giữ đủ 4 bảng khai báo + cách chạy 2 chế độ. 01/12 18:30: `package-submission.ps1` AUDIT PASSED 514 file / 0 vi phạm sau khi loại `.ai/`, `.impeccable/`, moodboard; PDF Hướng dẫn 1 trang A4, đã thay passcode, link bấm được)* |
-| `T-050` | P1 | `L2-Consumer` | Việt hóa lỗi PR #5, kiểm tra 10 ảnh/lượt và trợ lý đáp theo ngữ cảnh | Codex | `DONE` trên `main`; đang xác minh phát hành production |
+| `T-019` | P0 | `L2-Consumer` | Hướng dẫn sử dụng PDF tối đa 1 trang A4 | M2 + Antigravity | **DONE** *(PDF 1 trang đã xuất và kiểm liên kết trong Phương án A. Bản có mã demo được giữ riêng cho hồ sơ nộp. [Bàn giao](./handoffs/20261201-1830_orchestrator_plan-a-execution.md))* |
+| `T-020` | P0 | `Shared` | Hoàn thiện `README.md` (cách chạy **2 chế độ in-memory/Supabase**, bảng env, thứ tự migration, eval, passcode Ops — P1-5) + 4 bảng khai báo compliance & script đóng gói `.zip` sạch | Orchestrator + M3 | `IN_PROGRESS` *(01/12: README viết lại gọn 28 KB → 11,6 KB, giữ đủ 4 bảng khai báo + cách chạy 2 chế độ. 01/12 18:30: `package-submission.ps1` AUDIT PASSED 514 file / 0 vi phạm sau khi loại `.ai/`, `.impeccable/`, moodboard; PDF Hướng dẫn 1 trang A4, đã thay passcode, link bấm được. 02/12: ZIP mới 561 tệp, qua kiểm toán và giải nén. Còn build sạch từ ZIP.)* |
+| `T-050` | P1 | `L2-Consumer` | Việt hóa lỗi PR #5, kiểm tra 10 ảnh/lượt và trợ lý đáp theo ngữ cảnh | Codex | **DONE** *(`c7b1815` trên `main`, production READY qua [`6975658`](https://vercel.com/duys-projects-52841bf0/finshield-ai/FWoV3hymsDev5X8Kn3LpKPbN9yKV))* |
 
 ---
 

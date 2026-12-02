@@ -16,3 +16,5 @@
 - Playwright 390×844 trên Trang chủ xác nhận trợ lý hiện lời động viên, bắt nhịp câu đùa và trả hướng dẫn khẩn cấp sau báo mất tiền.
 - Test mô phỏng xác nhận định dạng 10 phần ảnh đúng thứ tự khi gọi DeepSeek. Chưa đo thời gian hoặc chất lượng khi gọi DeepSeek thật với 10 ảnh.
 - Team Lead đã duyệt và `c7b1815` đã lên `main`. Vercel chặn cả [deploy tự động](https://vercel.com/duys-projects-52841bf0/finshield-ai/2ekV3r5e1HgiU9JQHWw4xzP51RpE) và [deploy thủ công](https://vercel.com/duys-projects-52841bf0/finshield-ai/9RZJQo2iNk6Mjj8FBopWuk5sV7Zz) vì không nhận diện được tác giả commit. Commit ghi nhận này do Codex tạo theo yêu cầu của Team Lead qua tài khoản GitHub chủ repo, chỉ cập nhật tài liệu và nối tiếp `c7b1815`.
+
+- Đối chiếu ngày 02/12: [deployment `6975658`](https://vercel.com/duys-projects-52841bf0/finshield-ai/FWoV3hymsDev5X8Kn3LpKPbN9yKV) READY và có alias `finshield-ai-phi.vercel.app`. Mã ứng dụng của deployment là `c7b1815`.

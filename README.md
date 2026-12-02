@@ -4,7 +4,7 @@ Lá chắn chống lừa đảo trước khi chuyển tiền, kèm phòng điề
 
 **Dùng thử:** https://finshield-ai-phi.vercel.app (mở trên điện thoại cho trải nghiệm đúng nhất). Trang Chuyên viên `/ops` cần mã truy cập ghi trong Hướng dẫn sử dụng (PDF) nộp kèm.
 
-**Trạng thái (01/12/2026):** production đang chạy `dpl_9EBT2BR6ygpBBtHdmpSQohvvk5kk` @ `4bab2fc` (READY 01/12 18:26, rollback `dpl_Bw39WgzpUC4wVXUJuoaz2B9ZiAu2` @ `81ef891`). Supabase (migration 001 → 008) + DeepSeek thật. 94 file / 1122 test, typecheck và build đều đạt; gói `.zip` audit sạch. Slide pitch 10 trang (PDF + HTML có animation) ở `deliverables/pitch-deck/`, đang chờ duyệt. Nhật ký chi tiết ở `.ai/STATE.md` và `.ai/reports/`.
+**Trạng thái (02/12/2026)** · [Bản ứng dụng đã xác nhận trên production](https://vercel.com/duys-projects-52841bf0/finshield-ai/FWoV3hymsDev5X8Kn3LpKPbN9yKV) chạy mã nguồn `c7b1815` qua commit `6975658`, dùng Supabase và DeepSeek. Bản này hỗ trợ kiểm tra tới 10 ảnh và trợ lý AI trả lời theo ngữ cảnh. Lượt phát hành đã qua typecheck, build và 1.132 test. [Slide PDF v3.3](./deliverables/pitch-deck/pdf/FinShield_AI_Pitch_MoMo_Tech_Contest_2026.pdf) · [Slide HTML có hiệu ứng](./deliverables/pitch-deck/html/deck.html) · [Nhật ký dự án](./.ai/STATE.md).
 
 ---
 
@@ -65,7 +65,7 @@ Dữ liệu mẫu nạp sẵn trong bộ nhớ (mất khi tắt server). Không 
 
 **Kiểm thử:** `npm test` · `npm run typecheck` · `npm run build` · `npm run eval -- --mode=deterministic`.
 
-**Triển khai:** import repo vào Vercel, nạp biến môi trường Production, deploy rồi mở `/api/health`. Production không tự deploy khi push `main`; đội chủ động deploy sau khi test và build đạt. Sau hạn nộp sẽ khoá (Điều 10.5 & 31.4).
+**Triển khai:** import repo vào Vercel, nạp biến môi trường Production, deploy rồi mở `/api/health`. Kiểm tra trạng thái Vercel sau khi cập nhật `main`; đội xác nhận bản production sau khi test và build đạt. Sau hạn nộp sẽ khoá (Điều 10.5 & 31.4).
 
 ---
 
@@ -95,7 +95,7 @@ Dữ liệu mẫu nạp sẵn trong bộ nhớ (mất khi tắt server). Không 
 | `animejs` | 4.5.0 | MIT | Minh hoạ, đếm số |
 | `@xyflow/react` | 12.12.1 | MIT | Đồ thị tài khoản mule trên `/ops` |
 | `recharts` | 2.15.4 | MIT | Biểu đồ trên `/ops` |
-| Font Be Vietnam Pro, JetBrains Mono (`next/font/google`) | Google Fonts | SIL OFL-1.1 | Chữ thân và số đo, tự host khi build |
+| Font Be Vietnam Pro, JetBrains Mono (`next/font/google` và slide HTML) | Google Fonts | SIL OFL-1.1 | Font giao diện và trình chiếu. [Giấy phép Be Vietnam Pro](./deliverables/pitch-deck/html/fonts/OFL-BeVietnamPro.txt) · [Giấy phép JetBrains Mono](./deliverables/pitch-deck/html/fonts/OFL-JetBrainsMono.txt) |
 | `vitest`, `@vitejs/plugin-react`, `tsx` | 3.2.7, 4.7.0, 4.23.15 | MIT | Kiểm thử, chạy script eval |
 | `@electric-sql/pglite` | 0.6.1 | Apache-2.0 | Kiểm migration offline trong workspace tạm, không vào bản app |
 
@@ -127,5 +127,5 @@ Mọi dữ liệu mẫu là hư cấu do đội tự tạo, dùng tên miền `.
 | Bài học và quiz (`data/awareness.json`) | Đội biên soạn từ hướng dẫn chính thức, có nguồn | Trang Tự vệ |
 | 12 cảnh báo cộng đồng mẫu (`src/shared/in-memory-repos.ts`) | Đội tự sinh, gắn nhãn "Bài mẫu, số liệu mô phỏng" | Bảng tin demo |
 | Ảnh Kết quả, Phanh 15 giây, Cộng đồng, Tự vệ | Chụp giao diện FinShield trong chế độ demo ở vùng 428 × 860, DPR 3. Khung do đội tự dựng theo [thông số iPhone 16 Pro Max](https://support.apple.com/en-us/121032) | [Slide v3.3](./deliverables/pitch-deck/pdf/FinShield_AI_Pitch_MoMo_Tech_Contest_2026.pdf) |
-| 5 bài cộng đồng thử nghiệm trên production (không nhãn Bài mẫu, 01/12) | Đội tự viết, nội dung hư cấu, mỗi bài một mã máy thử | Thử luồng đăng, duyệt, bình luận; xoá sau TechDay |
+| 5 bài cộng đồng thử nghiệm trên production (không nhãn Bài mẫu, 01/12) | Đội tự viết, nội dung hư cấu, mỗi bài một mã máy thử | Thử luồng đăng, duyệt, bình luận. Đã xóa sau khi kiểm tra |
 | 10 ảnh biên lai eval (`data/eval-receipts/`) và 4 ảnh mẫu demo (`public/samples/`) | Sinh bằng mã (`sharp`, `qrcode`; ngân hàng "DEMO Bank") | Eval biên lai giả, demo 1 chạm |
