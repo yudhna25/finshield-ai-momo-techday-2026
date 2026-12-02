@@ -15,7 +15,7 @@
   * { box-sizing: border-box; }
   html, body { margin: 0; }
   body { width: 210mm; height: 297mm; padding: 9mm 10mm 8mm; font: 400 8.6pt/1.4 BVP, "Segoe UI", sans-serif; color: var(--ink);
-         -webkit-print-color-adjust: exact; print-color-adjust: exact; display: flex; flex-direction: column; gap: 3.2mm; overflow: hidden; }
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; display: flex; flex-direction: column; gap: 2.8mm; overflow: hidden; }
   b, strong { font-weight: 700; }
   code { font: 7.8pt JBM, Consolas, monospace; background: var(--soft); padding: 0 1.2mm; border-radius: 1mm; }
   h2 { margin: 0; font-size: 10.5pt; font-weight: 800; display: flex; align-items: baseline; gap: 2mm; }
@@ -30,7 +30,11 @@
   .access .qr svg { width: 26mm; height: 26mm; display: block; }
   .access .k { font-size: 7pt; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
   .access .k code { text-transform: none; letter-spacing: 0; font-size: 7pt; }
-  .access .url { font-weight: 800; font-size: 8.8pt; white-space: nowrap; line-height: 1.25; margin: 0.6mm 0 1.6mm; }
+  .access .url { display: inline-block; font-weight: 800; font-size: 8.8pt; white-space: nowrap; line-height: 1.25; margin: 0.6mm 0 1.6mm;
+                 color: var(--ink); text-decoration: underline; text-decoration-thickness: 0.35mm; text-underline-offset: 0.8mm; }
+  .access .qr a { display: block; }
+  a { color: inherit; text-decoration: underline; text-underline-offset: 0.5mm; }
+  a code { text-decoration: none; }
   .access .pass { font: 700 10.5pt JBM, Consolas, monospace; background: var(--ink); color: #fff; padding: 0.6mm 2mm; border-radius: 1.2mm; display: inline-block; margin-top: 0.6mm; }
   .access .note { font-size: 7.2pt; color: var(--muted); margin-top: 1.4mm; line-height: 1.3; }
 
@@ -57,11 +61,12 @@
   figcaption { font-size: 7.2pt; color: var(--muted); margin-top: 0.8mm; display: flex; gap: 1.2mm; align-items: center; }
   figcaption i { font-style: normal; width: 4mm; height: 4mm; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 800; font-size: 6.6pt; display: inline-flex; align-items: center; justify-content: center; }
 
-  .ops-shot { border: 0.4mm solid var(--ink); border-radius: 2.4mm; overflow: hidden; height: 30mm; }
+  .ops-shot { border: 0.4mm solid var(--ink); border-radius: 2.4mm; overflow: hidden; height: 28mm; background: #121212; }
   .ops-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm; margin-top: 2mm; }
-  .stats div { border: 0.3mm solid var(--line); border-radius: 2mm; padding: 1.4mm 2mm; font-size: 7pt; line-height: 1.25; color: var(--muted); }
-  .stats div b { display: block; font-size: 11pt; color: var(--ink); font-weight: 800; }
+  .cap { font-size: 7.2pt; color: var(--muted); margin-top: 0.8mm; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4mm; margin-top: 1.6mm; }
+  .stats div { border: 0.3mm solid var(--line); border-radius: 2mm; padding: 1mm 2mm; font-size: 6.8pt; line-height: 1.2; color: var(--muted); }
+  .stats div b { display: block; font-size: 10pt; color: var(--ink); font-weight: 800; }
 
   footer { margin-top: auto; border-top: 0.3mm solid var(--line); padding-top: 2.2mm; display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 6mm; font-size: 7.3pt; color: var(--muted); line-height: 1.35; }
   footer p { margin: 0; }
@@ -77,11 +82,11 @@
     <p class="lede">Dán tin nhắn, đường link, ảnh chụp hoặc quét mã QR, AI chỉ ra dấu hiệu lừa đảo bằng lời dễ hiểu. Khi nguy hiểm, FinShield <b>phanh 15 giây</b> và <b>nhờ người thân xem giúp</b>. Phía sau, <b>chuyên viên</b> dùng AI điều tra đường dây rồi duyệt luật chặn mới, có hiệu lực ngay cho mọi người dùng.</p>
   </div>
   <div class="access">
-    <div class="qr">{{QR_SVG}}</div>
+    <div class="qr"><a href="{{LINK}}">{{QR_SVG}}</a></div>
     <div>
-      <div class="k">Mở bằng điện thoại</div>
-      <div class="url">{{LINK_HOST}}</div>
-      <div class="k">Mã vào Chuyên viên <code>/ops</code></div>
+      <div class="k">Bấm link hoặc quét QR</div>
+      <a class="url" href="{{LINK}}">{{LINK_HOST}} ↗</a>
+      <div class="k">Mã vào Chuyên viên <a href="{{LINK}}/ops"><code>/ops</code></a></div>
       <span class="pass">{{OPS_PASSCODE}}</span>
       <div class="note">Người dùng không cần đăng nhập. Máy tính cũng dùng được.</div>
     </div>
@@ -130,21 +135,22 @@
   <div class="two">
     <ol>
       <li><span class="n">7</span><div><span class="t">Vào phòng điều tra</span>
-        <p>Mở <code>{{LINK_HOST}}/ops</code>, nhập mã ở đầu trang. Tab <b>Duyệt bài</b>: duyệt, xác minh, ẩn bài cộng đồng, mọi thao tác có nhật ký.</p></div></li>
+        <p>Mở <a href="{{LINK}}/ops"><code>{{LINK_HOST}}/ops</code></a>, nhập mã ở đầu trang. Tab <b>Duyệt bài</b>: duyệt, xác minh, ẩn bài cộng đồng, mọi thao tác có nhật ký.</p></div></li>
       <li><span class="n">8</span><div><span class="t">Cho AI điều tra một ca</span>
         <p><b>Cảnh báo</b> → chọn một ca → <b>Điều tra</b> → <b>Điều tra bằng 3 AI Agents</b>.</p>
         <p class="see">AI bóc chứng cứ, vẽ đồ thị các nạn nhân cùng trỏ về một tài khoản nhận tiền, soạn bản nháp luật chặn; kèm thời gian và chi phí AI.</p></div></li>
       <li><span class="n">9</span><div><span class="t">Con người duyệt luật</span>
         <p>Tab <b>Luật</b> → xem tỉ lệ chặn nhầm ước tính → <b>Duyệt &amp; Phát Luật Trực tuyến</b>.</p>
-        <p class="see">luật có hiệu lực ngay trong 6 giờ, áp dụng cho Kiểm tra và API <code>/developers</code>. AI không tự phát hành luật.</p></div></li>
+        <p class="see">luật có hiệu lực ngay trong 6 giờ, áp dụng cho Kiểm tra và API <a href="{{LINK}}/developers"><code>/developers</code></a>. AI không tự phát hành luật.</p></div></li>
     </ol>
     <div>
-      <div class="ops-shot"><img src="../pitch-deck/html/img/ops-graph.png" alt="Đồ thị tài khoản mule trên trang Chuyên viên"></div>
+      <div class="ops-shot"><img src="../pitch-deck/html/img/ops-graph.png" data-crop="780,250,1720,670" alt="Đồ thị: nhiều nạn nhân cùng chuyển vào một tài khoản mule"></div>
+      <div class="cap">Đồ thị AI vẽ: 4 nạn nhân cùng chuyển vào một tài khoản</div>
       <div class="stats">
         <div><b>6/6</b>ca nguy hiểm nhất được phát hiện</div>
         <div><b>0/17</b>ca an toàn bị báo nhầm</div>
-        <div><b>~14đ</b>chi phí AI mỗi ca cần AI</div>
-        <div><b>0đ</b>ca khớp luật, trả lời &lt; 200 ms</div>
+        <div><b>~14đ</b>tiền AI cho mỗi ca cần AI</div>
+        <div><b>0đ · &lt;200 ms</b>ca khớp luật đã duyệt</div>
       </div>
     </div>
   </div>
@@ -153,8 +159,8 @@
 <footer>
   <p><b>Dữ liệu mẫu là hư cấu.</b> FinShield không kết nối ngân hàng/ví và không chuyển tiền thật. Nút “Khoá chuyển tiền 30 phút” là <b>mô phỏng</b>.</p>
   <p><b>Riêng tư:</b> tự che số điện thoại, CCCD, số tài khoản. Ảnh gửi AI chỉ để phân tích, không lưu; lịch sử chat không lưu trên máy chủ.</p>
-  <p><b>Số liệu đo</b> trên 43 tình huống độc lập (01/12). Nguồn, cách đo và giới hạn: trang <code>/trust</code>.</p>
-  <p><b>Thêm:</b> <code>/developers</code> thử API cho ví, ngân hàng · <code>/story</code> câu chuyện sản phẩm · <code>/status</code> tình trạng hệ thống.</p>
+  <p><b>Số liệu đo</b> trên 43 tình huống độc lập (01/12). Nguồn, cách đo và giới hạn: trang <a href="{{LINK}}/trust"><code>/trust</code></a>.</p>
+  <p><b>Thêm:</b> <a href="{{LINK}}/developers"><code>/developers</code></a> thử API cho ví, ngân hàng · <a href="{{LINK}}/story"><code>/story</code></a> câu chuyện sản phẩm · <a href="{{LINK}}/status"><code>/status</code></a> tình trạng hệ thống.</p>
 </footer>
 
 </body>

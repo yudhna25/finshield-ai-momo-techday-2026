@@ -9,6 +9,7 @@ import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import QRCode from 'qrcode';
+import sharp from 'sharp';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const base = join(here, 'FinShield_AI_Huong_Dan_Su_Dung');
@@ -20,10 +21,24 @@ if (!passcode) {
 }
 
 const qr = await QRCode.toString(link, { type: 'svg', margin: 0, errorCorrectionLevel: 'M', color: { dark: '#0b0b0d', light: '#ffffff' } });
-const html = readFileSync(`${base}.template.html`, 'utf8')
+let html = readFileSync(`${base}.template.html`, 'utf8')
   .replaceAll('{{QR_SVG}}', qr)
   .replaceAll('{{LINK_HOST}}', link.replace(/^https?:\/\//, '').replace(/\/$/, ''))
+  .replaceAll('{{LINK}}', link.replace(/\/$/, ''))
   .replaceAll('{{OPS_PASSCODE}}', passcode);
+
+// Ảnh gốc là PNG 3x (vài trăm KB mỗi ảnh): nén thành JPEG ~2x độ phân giải in rồi nhúng thẳng,
+// để PDF dưới 1 MB. data-crop="x,y,w,h" (toạ độ ảnh gốc) cắt trước khi thu nhỏ.
+const imgTags = [...html.matchAll(/<img src="([^"]+)"(?: data-crop="([\d,]+)")?/g)];
+for (const [tag, src, crop] of imgTags) {
+  let img = sharp(join(here, src));
+  if (crop) {
+    const [left, top, width, height] = crop.split(',').map(Number);
+    img = img.extract({ left, top, width, height });
+  }
+  const jpg = await img.resize({ width: crop ? 900 : 420, withoutEnlargement: true }).jpeg({ quality: 78, mozjpeg: true }).toBuffer();
+  html = html.replace(tag, `<img src="data:image/jpeg;base64,${jpg.toString('base64')}"`);
+}
 writeFileSync(`${base}.html`, html);
 console.log(`HTML: ${base}.html`);
 
@@ -53,5 +68,7 @@ for (let last = -1, i = 0; i < 40; i += 1, sleep(250)) {
 }
 const pdf = readFileSync(`${base}.pdf`, 'latin1');
 const pages = (pdf.match(/\/Type\s*\/Page(?!s)/g) ?? []).length;
-console.log(`PDF: ${base}.pdf — ${pages} trang`);
-if (pages !== 1) process.exitCode = 2;
+const kb = Math.round(statSync(`${base}.pdf`).size / 1024);
+const links = (pdf.match(/\/URI\s*\(/g) ?? []).length;
+console.log(`PDF: ${base}.pdf — ${pages} trang, ${kb} KB, ${links} link`);
+if (pages !== 1 || kb >= 1000 || links === 0) process.exitCode = 2;
