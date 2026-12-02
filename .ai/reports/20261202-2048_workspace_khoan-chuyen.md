@@ -17,3 +17,9 @@
 - PDF có 10 trang, font nhúng và 3 liên kết. Giải mã QR từ ảnh render trang 10 ra `https://finshield-ai-phi.vercel.app/kiem-tra`. Kiểm không có em dash trong nội dung trích xuất.
 - Cử chỉ vuốt đã thử trong Chromium giả lập cảm ứng. In trực tiếp từ slide đang mở tạo cùng 10 trang và trở về đúng slide.
 - `git diff 0de20a7` trên đường dẫn HTML, hình và PDF của v3.3 không có thay đổi.
+
+## Lượt chỉnh 20:59
+
+- Đưa FinShield AI lên bìa, giảm cỡ và nới khoảng cách chữ của một số tiêu đề, đưa màu đỏ từ nền toàn slide về vùng cảnh báo. Mockup bìa tăng kích thước và giảm độ nghiêng.
+- Viết lại các tiêu đề và ghi chú trình bày, gắn số liệu NCA về việc nạn nhân tìm người thân với giải pháp nhờ kiểm tra. Nêu ba vai trò AI, năm lớp xử lý và điều kiện chuyên viên duyệt. Giải thích vì sao ba ca bị báo an toàn trước bản sửa.
+- Kiểm ngoại tuyến ở ba khung 1664 × 989, 1000 × 640, 390 × 844. Kiểm chuyển nhanh, các mốc cuộc gọi, đổi màn hình, mục lục, bộ đếm 15 giây và giảm chuyển động. Không lỗi JavaScript. PDF 10 trang, ba liên kết, font nhúng, QR trỏ đúng trang Kiểm tra.

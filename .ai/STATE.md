@@ -1,5 +1,7 @@
 # Project Live State — MoMo Tech Contest 2026
 
+> **02/12 20:59 — T-017:** chỉnh phương án **Khoan chuyển.** sau góp ý về thẩm mỹ và nội dung. Làm rõ nhận diện bìa, tình huống cô Lan, thời điểm bật phanh, ba tác vụ của AI và kiểm chứng trước/sau. Kiểm lại transition, tương tác và PDF 10 trang. [Báo cáo](./reports/20261202-2048_workspace_khoan-chuyen.md).
+
 > **02/12 20:48 — T-017:** thêm bản trình chiếu độc lập **Khoan chuyển.** trong `deliverables/pitch-deck/khoan-chuyen/`. HTML tự chứa và PDF 10 trang. Đã thử tương tác ngoại tuyến, bộ đếm 15 giây, chuyển slide nhanh và giải mã QR từ PDF. Bản v3.3 tiếp tục dùng đường dẫn cũ để so sánh. [Bàn giao](./handoffs/20261202-2048_workspace_khoan-chuyen.md) · [Báo cáo](./reports/20261202-2048_workspace_khoan-chuyen.md).
 
 > **02/12 19:08 — T-017:** thay sáu khung sản phẩm ở bìa và slide 6 bằng mockup theo tỷ lệ iPhone 16 Pro Max, chụp lại bốn màn từ bản demo ở 3×. Thêm in đậm “khó biết giao dịch có an toàn không” ở slide 4. Đã kiểm khung HTML, bố cục PDF và xuất 10 trang. [Báo cáo](./reports/20261202-1827_workspace_pitch-deck-qc.md).

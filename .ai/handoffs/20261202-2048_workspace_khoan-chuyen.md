@@ -15,3 +15,7 @@
 
 - Team Lead xem hai phương án và chọn PDF nộp. Vị trí PDF đang dùng cho quy trình hồ sơ vẫn theo v3.3.
 - Không bổ sung thư viện hay bộ dữ liệu. Font, ảnh màn hình và chân dung cô Lan tái sử dụng từ tài sản đã có, ghi nhãn AI và dữ liệu mẫu trên slide. Mã QR tạo bằng thư viện `qrcode` có sẵn.
+
+## Lượt chỉnh 20:59
+
+- Team Lead chấm bản v3.3 7/10 và bản thử 5/10, ghi nhận bố cục và transition. Sửa bản thử tại đường dẫn riêng sau khi làm rõ bìa, persona, phanh, điều tra và phần kiểm chứng. Bản v3.3 vẫn là tài liệu tại đường dẫn đóng gói dự kiến.
