@@ -15,4 +15,4 @@
 - Playwright 375×812 ghi nhận chọn nhiều lượt, từ chối 11 ảnh, bỏ rồi thêm lại, gửi đúng 10 ảnh nhận kết quả mô phỏng và không tràn ngang.
 - Playwright 390×844 trên Trang chủ xác nhận trợ lý hiện lời động viên, bắt nhịp câu đùa và trả hướng dẫn khẩn cấp sau báo mất tiền.
 - Test mô phỏng xác nhận định dạng 10 phần ảnh đúng thứ tự khi gọi DeepSeek. Chưa đo thời gian hoặc chất lượng khi gọi DeepSeek thật với 10 ảnh.
-- Thay đổi chỉ ở nhánh cục bộ. Chờ duyệt trước khi tích hợp hoặc phát hành.
+- Team Lead đã duyệt và `c7b1815` đã lên `main`. Vercel chặn cả [deploy tự động](https://vercel.com/duys-projects-52841bf0/finshield-ai/2ekV3r5e1HgiU9JQHWw4xzP51RpE) và [deploy thủ công](https://vercel.com/duys-projects-52841bf0/finshield-ai/9RZJQo2iNk6Mjj8FBopWuk5sV7Zz) vì không nhận diện được tác giả commit. Commit ghi nhận này do Codex tạo theo yêu cầu của Team Lead qua tài khoản GitHub chủ repo, chỉ cập nhật tài liệu và nối tiếp `c7b1815`.

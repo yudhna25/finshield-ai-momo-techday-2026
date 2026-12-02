@@ -11,7 +11,7 @@
 - Trợ lý có luồng trò chuyện. Mô hình nhận tin nhắn hiện tại đã lọc và tín hiệu cảm xúc rút gọn từ các lượt trước. Các hướng dẫn xử lý gian lận vẫn do ứng dụng kiểm soát.
 
 ## Còn lại
-- Bản sửa chờ Team Lead duyệt. Sau khi có môi trường thử được cấp quyền, chạy bộ 10 ảnh tổng hợp và một hội thoại với DeepSeek thật.
+- Team Lead đã duyệt phát hành. `c7b1815` đã lên GitHub `main`. Commit ghi nhận này được GitHub ký để Vercel nhận diện tài khoản chủ repo. Sau khi Vercel báo sẵn sàng, xác nhận domain production và làm smoke test. Kiểm chứng với DeepSeek thật vẫn đang chờ.
 - Bản slide tại `6269754` nằm trên main cục bộ. Nhánh này bắt đầu từ main GitHub sau PR #5.
 
 ## Tuân thủ
