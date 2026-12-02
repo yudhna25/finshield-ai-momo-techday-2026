@@ -116,8 +116,8 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
 | `T-017` | P0 | `L3-Workspace` | Biên soạn Slide PDF (`<= 10 trang`) trong `deliverables/pitch-deck/` — **Cố định cho Chung kết 11/12!** | M3 + Orchestrator | **REVIEW** *(02/12: v3.3 tại đường dẫn nộp dự kiến, phương án độc lập Khoan chuyển. đã sửa nội dung và thẩm mỹ sau nhận xét của Team Lead. Xem [báo cáo](./reports/20261202-2048_workspace_khoan-chuyen.md))* |
-| `T-018` | P0 | `L3-Workspace` | Quay & dựng Video Demo MP4 (`<= 3 phút`) sản phẩm chạy thật tại `deliverables/demo-video/` | M3 + cả đội | `TODO` |
-| `T-019` | P0 | `L2-Consumer` | Soạn Hướng dẫn sử dụng (`PDF <= 1 trang A4`) tại `deliverables/product-guide/` (đã xong bản thảo `.md` + `export-guide.mjs`; chờ điền link Vercel live & xuất PDF) | M2 + Antigravity | `IN_PROGRESS` |
+| `T-018` | P0 | `L3-Workspace` | Quay & dựng Video Demo MP4 (`<= 3 phút`) sản phẩm chạy thật tại `deliverables/demo-video/` | M3 + cả đội | `IN_PROGRESS` *(02/12 22:40: kịch bản 10 cảnh 2:55 viết lại theo bản live, chờ quay. Xem [báo cáo](./reports/20261202-2240_orchestrator_submission-audit-guide-video.md))* |
+| `T-019` | P0 | `L2-Consumer` | Soạn Hướng dẫn sử dụng (`PDF <= 1 trang A4`) tại `deliverables/product-guide/` (02/12 22:40: làm lại từ mẫu HTML có QR, ảnh, 9 bước; PDF 1 trang đã xuất với link production. Xem [báo cáo](./reports/20261202-2240_orchestrator_submission-audit-guide-video.md)) | M2 + Antigravity + Orchestrator | **REVIEW** |
 | `T-020` | P0 | `Shared` | Hoàn thiện `README.md` (cách chạy **2 chế độ in-memory/Supabase**, bảng env, thứ tự migration, eval, passcode Ops — P1-5) + 4 bảng khai báo compliance & script đóng gói `.zip` sạch | Orchestrator + M3 | `IN_PROGRESS` *(01/12: README viết lại gọn 28 KB → 11,6 KB, giữ đủ 4 bảng khai báo + cách chạy 2 chế độ. 01/12 18:30: `package-submission.ps1` AUDIT PASSED 514 file / 0 vi phạm sau khi loại `.ai/`, `.impeccable/`, moodboard; PDF Hướng dẫn 1 trang A4, đã thay passcode, link bấm được)* |
 
 ---

@@ -1,28 +1,112 @@
-# FinShield AI — Kịch bản Quay Video Demo Sản phẩm Chạy Thật (`02:45` MP4)
+# FinShield AI — Kịch bản video demo 2:55
 
-> **Ràng buộc Cứng của BTC:**
-> - Thời lượng tối đa: **`03:00` (180 giây)** → Mục tiêu kịch bản: **`02:45` (165 giây)** để an toàn 15 giây biên.
-> - **BẮT BUỘC quay 100% trên link Vercel HTTPS thật** (hiển thị rõ thanh địa chỉ `https://...vercel.app`, tuyệt đối **KHÔNG** quay `localhost` và không ghép mockup Figma tĩnh!).
-> - Định dạng xuất: `MP4 (H.264 / AAC)`, độ phân giải `1920×1080` (`1080p`), 30fps, giọng đọc rõ ràng không tạp âm.
+> **Yêu cầu BTC:** MP4, **tối đa 3:00**, quay **sản phẩm đang chạy thật** (phần quá 3:00 không được xem).
+> **Mục tiêu:** 2:50–2:55. Quay trên link production `https://finshield-ai-phi.vercel.app`, cho thấy thanh địa chỉ ít nhất một lần trên mỗi thiết bị.
+> **Cập nhật 02/12/2026** theo bản live (mã nguồn `origin/main`). Tên nút trong ngoặc kép là chữ thật trên màn hình.
+
+## Tổng quan 10 cảnh
+
+| # | Thời gian | Cảnh | Tính năng | Thiết bị |
+| :-: | :-- | :-- | :-- | :-- |
+| 1 | 0:00–0:10 | Mở đầu | Vấn đề, tên sản phẩm | Điện thoại A |
+| 2 | 0:10–0:36 | Kiểm tra tin nhắn, link, ảnh | **Upload ảnh/tin nhắn/link cho AI**, kết quả dễ hiểu | Điện thoại A |
+| 3 | 0:36–0:46 | Quét QR | **Quét QR** | Điện thoại A + màn hình có mã QR |
+| 4 | 0:46–0:58 | Phanh 15 giây | **Phanh 15 giây** | Điện thoại A |
+| 5 | 0:58–1:20 | Người thân khuyên dừng | **Người thân hỗ trợ trước khi chuyển** | Điện thoại A + B (chia đôi màn hình) |
+| 6 | 1:20–1:32 | Báo cáo | **Báo cáo cho chuyên viên và cộng đồng** | Điện thoại A |
+| 7 | 1:32–2:12 | Phòng điều tra | **AI điều tra (3 agent, đồ thị mule)**, **chuyên viên duyệt luật** | Máy tính |
+| 8 | 2:12–2:24 | Luật có hiệu lực ngay | **Hiệu lực tức thì, chi phí AI cực thấp** | Máy tính + điện thoại A |
+| 9 | 2:24–2:46 | Tính năng phụ | **Trợ lý AI, Tự vệ, Cộng đồng** | Điện thoại A |
+| 10 | 2:46–2:55 | Kết | Lời mời dùng thử | Khung logo + link |
+
+Lời thoại khoảng 440 âm tiết, đọc tốc độ vừa (~3 âm tiết/giây) là vừa 2:55. Nếu bản dựng vượt 2:55, cắt ở cảnh 9 trước (rút còn Trợ lý + Tự vệ), không cắt cảnh 5, 7, 8.
 
 ---
 
-## Bảng phân cảnh Chi tiết (Shot List — `00:00` đến `02:45`)
+## Kịch bản chi tiết
 
-| Mốc thời gian | Phân cảnh | Thao tác trên màn hình thật (Vercel HTTPS) | Lời thoại (Voiceover tiếng Việt — tự nhiên, chắc nhịp) |
-| :--- | :--- | :--- | :--- |
-| **`00:00 – 00:20`** *(20s)* | **1. Hook & Nỗi đau VN** | Mở trang chủ live `https://.../`, hiển thị rõ URL HTTPS + giao diện Warm Light sắc nét của **FinShield AI**. Chèn gọn 2 số liệu: `18.900 tỷ VNĐ` & `89% hỏi người thân muộn`. | *"Mỗi năm người Việt mất hàng chục nghìn tỷ vì lừa đảo trực tuyến — không phải vì thiếu cảnh báo, mà vì trong 60 giây bị thao túng tâm lý, không ai kịp kéo họ dừng lại. Đây là **FinShield AI**: lá chắn giao dịch B2C kết nối thời gian thực với Không gian Điều tra Agentic dành cho đội ngũ Fintech."* |
-| **`00:20 – 00:55`** *(35s)* | **2. Consumer Shield (`/`) — Kiểm tra Đa phương thức** | Trên `/`: (a) Bấm thử kịch bản **Giao dịch sạch 250k** → trả `SAFE` ngay trong `< 200ms`, chi phí AI `0đ` (chứng minh không chặn nhầm). (b) Chuyển sang **Combo Shipper hủy gói 4 triệu** (kèm ảnh chụp chat/bill hoặc upload ảnh thật) → xem thanh tiến độ từng tầng Layer 1 → Threat KB → DeepSeek Vision AI trả điểm rủi ro `95/100 CRITICAL`. | *"Đầu tiên, với giao dịch ăn trưa 250 nghìn bình thường, tầng lọc xác định Layer 1 xác nhận an toàn chỉ trong chưa đầy 200 mili-giây với chi phí AI 0 đồng. Nhưng khi người dùng gặp kịch bản Shipper dọa trừ gói hội viên 4 triệu mỗi tháng và ép giữ bí mật, FinShield AI lập tức bóc tách dấu hiệu thao túng tâm lý, đường link giả mạo và kích hoạt **Phanh Nhận thức 15 giây** để cắt cơn hoảng loạn."* |
-| **`00:55 – 01:25`** *(30s)* | **3. Family Guardian Co-Sign (`/guardian/[token]`)** | Bấm **"Hỏi ý kiến Người thân"** → sinh link + mã QR dùng 1 lần. Mở tab thứ 2 (hoặc cửa sổ điện thoại cạnh bên) vào `/guardian/[token]`, người thân bấm **"CHẶN NGAY — Dừng chuyển tiền"** → tab chính `/` lập tức khóa đỏ Realtime trong `< 1 giây`! Sau đó bấm **"Báo cáo khẩn cấp tới Đội An ninh"**. | *"Đặc biệt, chỉ với 1 chạm, người dùng gửi link xác nhận dùng một lần cho người thân qua Zalo. Ngay khi con cái mở link trên điện thoại và bấm **Chặn ngay**, màn hình của bố mẹ tự động khóa lệnh chuyển tiền theo thời gian thực qua Realtime Broadcast — đồng thời đẩy tín hiệu ẩn danh, đã che toàn bộ thông tin cá nhân, về Trung tâm Điều tra `/ops`."* |
-| **`01:25 – 02:15`** *(50s)* | **4. Future Workspace (`/ops`) — 3 AI Agents & Human-in-the-Loop** | Chuyển tab sang `/ops` (*Precision Obsidian Dark*). Thấy cảnh báo vừa gửi nhấp nháy ở đầu danh sách kèm huy hiệu **`Ưu tiên`**. Bấm **"Vào chế độ Chuyên viên (`Analyst #01`)"** → bấm **`Điều tra bằng 3 AI Agents`**. Camera zoom nhẹ theo 3 bước stream (`Forensics` → `Mule Graph` → `Policy Drafter`), click vào nút **TK Mule ngủ đông** trên Đồ thị Thực thể (`@xyflow/react`), rồi xem thẻ **`CHỜ CON NGƯỜI PHÊ DUYỆT`** → bấm **`✓ Duyệt & Phát Luật Trực tuyến`**. | *"Tại không gian làm việc `/ops` của đội Fraud & SecOps, cảnh báo vừa gửi xuất hiện tức thì. Khi chuyên viên kích hoạt **3 AI Agents**: Agent Forensics bóc tách chứng cứ, Agent Mule Graph truy vết 2-hop phát hiện chùm nạn nhân cùng trỏ về một tài khoản mule ngủ đông, và Agent Policy Drafter soạn bản nháp luật chặn xác định. Đúng tinh thần dẫn dắt AI — AI không có quyền tự phát hành luật. Chỉ khi chuyên viên con người kiểm tra tỷ lệ chặn nhầm 0% và ký duyệt, luật mới có hiệu lực 6 giờ và phát sóng ngay về toàn hệ thống."* |
-| **`02:15 – 02:35`** *(20s)* | **5. Closed-Loop Verify & Public API (`/developers`)** | Mở nhanh `/developers`: bấm **`Gửi Request Thật`** tới `POST /api/v1/shield/check` với Sandbox API Key → thấy HTTP `200`, header `X-FinShield-Latency-Ms`, và trường `matchedPolicyIds` khớp ngay luật vừa duyệt trên `/ops`! Lướt nhẹ qua thanh Header Metrics Eval (`Recall`, `FPR`, `p95 Latency`, `Chi phí/lượt`). | *"Vòng lặp khép kín hoàn tất: không chỉ ứng dụng B2C mà cả **Public Shield API v1** trên cổng `/developers` cũng lập tức thực thi luật vừa duyệt — sẵn sàng nhúng vào MoMo hay bất kỳ ví điện tử, ngân hàng nào chỉ bằng một lệnh REST duy nhất."* |
-| **`02:35 – 02:45`** *(10s)* | **6. Kết & Call-to-Action cho BGK** | Trở về màn hình tổng quan hiển thị rõ link Live Demo & 3 tuyến `/`, `/ops`, `/developers`. | *"FinShield AI — Human Centered, AI Powered. Kính mời Ban Giám khảo trải nghiệm trực tiếp hệ thống ngay trên đường link trong hướng dẫn nộp bài. Xin cảm ơn!"* |
+### Cảnh 1 · 0:00–0:10 · Mở đầu
+**Hình:** Điện thoại A mở `finshield-ai-phi.vercel.app`, thấy rõ thanh địa chỉ. Bảng tin cộng đồng. Chữ trên hình: *“Kẻ gian chỉ cần bạn chuyển tiền trong 1 phút.”*
+**Lời:** “Kẻ gian không cần hack điện thoại. Chúng chỉ cần bạn hoảng và chuyển tiền trong một phút. FinShield AI chen vào đúng một phút đó.”
+
+### Cảnh 2 · 0:10–0:36 · Kiểm tra tin nhắn, link và ảnh
+**Hình:**
+1. Bấm “Kiểm tra” ở thanh dưới.
+2. Dán tin nhắn chuẩn bị sẵn (có link), ví dụ: *“Anh vừa đăng ký nhầm gói hội viên 4 triệu/tháng, chuyển 15 triệu trong 15 phút để huỷ, tuyệt đối giữ bí mật. Xác nhận tại tongdai-huygoi.example”*.
+3. Bấm “Tải hoặc kéo thả ảnh chụp”, chọn 2 ảnh: `sample-chat-shipper-4m.png` và `sample-bill-tampered.jpg`.
+4. Bật công tắc “Bạn đang nghe điện thoại…”, bấm “Kiểm tra ngay”. (Cắt bớt lúc chờ AI.)
+5. Kết quả “Dừng lại.” → cuộn chậm qua: điểm nguy hiểm, “Kẻ gian đang ở bước nào?”, “Tô màu vùng nghi sửa” trên ảnh bill, “Cộng đồng đã cảnh báo tài khoản này”.
+
+**Lời:** “Gặp tin nhắn, đường link hay ảnh chụp đáng ngờ, chỉ cần dán vào hoặc tải lên, tối đa mười ảnh một lượt. FinShield soi đường link giả, nhận ra lời thao túng tâm lý, dùng AI đọc ảnh để phát hiện bill bị sửa. Rồi giải thích bằng lời thường: kẻ gian đang ở bước nào, và tài khoản nhận tiền đã bị cộng đồng báo bao nhiêu lần.”
+
+> Dự phòng: nếu AI chậm hoặc kết quả khác lúc diễn tập, bấm mẫu **01 “Giả tổng đài đòi hủy gói 4 triệu”** (một chạm, kết quả ổn định 100/100).
+
+### Cảnh 3 · 0:36–0:46 · Quét QR
+**Hình:** Bấm nút “Quét QR” giữa thanh dưới → cấp quyền camera → hướng camera vào mã QR mở trên laptop (`/samples/sample-quishing-qr.png`) → kết quả cảnh báo.
+**Lời:** “Mã QR bị dán đè ở quầy thanh toán? Bấm Quét QR, FinShield đọc đích đến trước khi bạn chuyển, và chỉ ra đó là trang giả mạo.”
+
+> Dự phòng: không quay được camera thì bấm “Chọn ảnh mã QR”, hoặc mẫu **02 “Mã QR dán đè, dẫn tới VNeID giả”**.
+
+### Cảnh 4 · 0:46–0:58 · Phanh 15 giây
+**Hình:** Quay lại kết quả cảnh 2 → bấm “Tiếp tục chuyển” → màn “Hít thở chậm trước khi chuyển tiền”, đồng hồ đếm 15 → bấm “Có, đúng như vậy” → bấm “Dừng chuyển”.
+**Lời:** “Nếu vẫn muốn chuyển, FinShield không cấm, mà kéo phanh mười lăm giây với hai câu tự hỏi. Đủ để cơn hoảng hạ xuống.”
+
+### Cảnh 5 · 0:58–1:20 · Người thân khuyên dừng
+**Hình (chia đôi màn hình A | B):**
+1. A: bấm “Nhờ người thân xem” → “Tạo link gửi người thân” → hiện cặp từ đối chiếu (ví dụ “Chó Hồng”) → “Sao chép tin nhắn” gửi qua Zalo.
+2. B: mở link → thấy bằng chứng, số tiền, cùng cặp từ → bấm “Khuyên … DỪNG giao dịch”.
+3. A: thẻ đỏ “… khuyên bạn DỪNG GIAO DỊCH NGAY!” hiện ngay. Giữ 2 giây.
+
+**Lời:** “Người lớn tuổi thường không tự nhận ra mình đang bị lừa. Một chạm, FinShield tạo đường link riêng cho người thân, kèm cặp từ đối chiếu để chống link giả. Người thân xem đúng bằng chứng, bấm khuyên dừng, và cảnh báo hiện ngay trên màn hình bố mẹ, kể cả khi họ đang bị giữ máy.”
+
+### Cảnh 6 · 1:20–1:32 · Báo cáo cho chuyên viên và cộng đồng
+**Hình:** A cuộn xuống: “FinShield đã tự gửi tín hiệu ẩn danh” → bấm “Báo cho chuyên viên chống lừa đảo” → bấm “Đăng cảnh báo cho cộng đồng”, lướt qua bản nháp đã che thông tin.
+**Lời:** “Mỗi vụ bị chặn thành dữ liệu bảo vệ người sau: tín hiệu ẩn danh đã che số điện thoại và tài khoản được gửi về chuyên viên, và chỉ một chạm để cảnh báo cả cộng đồng.”
+
+### Cảnh 7 · 1:32–2:12 · Phòng điều tra của chuyên viên
+**Hình (máy tính, `finshield-ai-phi.vercel.app/ops`, đã đăng nhập từ trước):**
+1. Tab “Cảnh báo”: tín hiệu vừa gửi nằm đầu hàng đợi → chọn ca. (6 giây)
+2. Tab “Điều tra” → “Điều tra bằng 3 AI Agents”. Zoom theo 3 bước: Forensics Agent → Mule Graph Agent → Policy Drafter Agent. (12 giây)
+3. Đồ thị tài khoản mule: các nạn nhân cùng trỏ về một tài khoản, bấm vào nút tài khoản mule. (8 giây)
+4. Zoom vào dòng thời gian và chi phí AI của lượt điều tra. (4 giây)
+5. Tab “Luật”: bản nháp luật, “Chặn nhầm ước tính”, “Dự kiến chặn thêm”, “Con người giữ quyền ký duyệt cuối” → bấm “Duyệt & Phát Luật Trực tuyến”. (10 giây)
+
+**Lời:** “Phía sau là không gian làm việc của đội chống gian lận. Cảnh báo vừa gửi hiện ngay đầu hàng đợi. Chuyên viên bấm điều tra, ba AI cùng vào việc: một AI bóc chứng cứ, một AI truy đồ thị và thấy nhiều nạn nhân cùng chuyển vào một tài khoản, AI thứ ba soạn sẵn luật chặn. Cả lượt điều tra chỉ tốn vài chục đồng tiền AI. Nhưng AI không được tự phát luật: chuyên viên xem tỉ lệ chặn nhầm, rồi mới bấm duyệt.”
+
+> Đọc con số chi phí thật trên màn hình lúc diễn tập. Nếu khác “vài chục đồng”, sửa lời thoại cho khớp.
+
+### Cảnh 8 · 2:12–2:24 · Luật có hiệu lực ngay, chi phí cực thấp
+**Hình:** Bấm “Kiểm chứng luật tại Consumer (/kiem-tra)” → kiểm tra lại tin nhắn cùng thủ đoạn → kết quả có thẻ “Trùng với quy tắc chặn do chuyên gia duyệt” và “Đã chặn ngay bằng quy tắc có sẵn”. Cắt nhanh 2 giây sang `/developers`: gửi request, thấy luật trong phản hồi. Chữ trên hình: **“Khớp luật: 0đ, < 200 ms · Cần AI: ~14đ/ca”**.
+**Lời:** “Luật có hiệu lực ngay, cho cả ứng dụng lẫn API của ví, ngân hàng. Ca khớp luật: dưới hai trăm mili giây, không tốn tiền AI. Ca cần AI: khoảng mười bốn đồng.”
+
+### Cảnh 9 · 2:24–2:46 · Trợ lý AI, Tự vệ, Cộng đồng
+**Hình:**
+1. Nút ✦ góc phải trên → “Trợ lý FinShield” → bấm “Tôi vừa bị lừa” → câu trả lời. (7 giây)
+2. “Tự vệ” → “Lỡ bị lừa hoặc lỡ chuyển tiền?” → chọn ngân hàng, “Dưới 30 phút” → danh sách “Việc cần làm ngay” có nguồn chính thức. (8 giây)
+3. “Trang chủ”: lướt bảng tin, mở một bài, thả cảm xúc, bình luận. (7 giây)
+
+**Lời:** “Ngoài ra còn Trợ lý AI để hỏi bất cứ lúc nào; trang Tự vệ lập ngay việc cần làm khi lỡ chuyển tiền, kèm tổng đài chính thức; và cộng đồng chống lừa đảo, nơi mọi bình luận đều qua AI lọc trước khi hiện.”
+
+### Cảnh 10 · 2:46–2:55 · Kết
+**Hình:** Nền trắng, logo FinShield, link `finshield-ai-phi.vercel.app`, dòng “Human Centered. AI Powered.”
+**Lời:** “FinShield AI: chặn trước khi tiền rời ví, chặn cả đường dây phía sau. Mời Ban Giám khảo dùng thử tại đường link trong hướng dẫn.”
 
 ---
 
-## Checklist Trước khi Bấm Quay (Pre-Flight Recording Check)
-- [ ] Đã mở trình duyệt ẩn danh (ẩn bookmark cá nhân, tắt thông báo máy tính).
-- [ ] Thanh URL hiển thị rõ domain Vercel HTTPS (`https://...vercel.app`).
-- [ ] Đã gọi `GET /api/health` xác nhận `status: "ok"` & `db: "ok"` trên Supabase thật.
-- [ ] Chuẩn bị sẵn 1 ảnh bill mẫu tổng hợp sạch trong thư mục desktop để kéo thả mượt trong cảnh 2.
-- [ ] Kiểm tra tổng thời lượng video sau khi dựng `<= 02:55` (tuyệt đối không vượt `03:00`).
+## Chuẩn bị trước khi quay
+
+- [x] Bảng tin production có 5 bài mẫu hiển thị (mở lại 02/12 22:55): quyên góp giả, giả cán bộ, giả giao hàng đòi phí hủy gói, QR dán đè, biên lai giả. Dùng cho cảnh 1 và 9.
+- [ ] Mở `finshield-ai-phi.vercel.app/api/health`, thấy `"status":"ok"` và `"dbMode":"supabase"`.
+- [ ] Tải sẵn về điện thoại A: `/samples/sample-chat-shipper-4m.png`, `/samples/sample-bill-tampered.jpg`. Mở `/samples/sample-quishing-qr.png` trên laptop cho cảnh 3.
+- [ ] Điện thoại A, B: chế độ không làm phiền, pin đầy, trình duyệt ẩn danh, đã qua bước chọn nhóm người dùng.
+- [ ] Laptop: đăng nhập `/ops` trước khi quay (không cần quay cảnh nhập mã), tắt thông báo, phóng 110–125% để chữ đọc được trong video.
+- [ ] Diễn tập toàn bộ một lần: ghi số chi phí AI ở cảnh 7, kiểm cảnh 3 và cảnh 8 ra đúng kết quả.
+- [ ] Quay màn hình điện thoại bằng tính năng quay màn hình có sẵn (1080p trở lên); laptop 1920×1080, 30 fps.
+- [ ] Luật duyệt ở cảnh 7 sẽ có hiệu lực 6 giờ trên production, nên chọn ca có thủ đoạn rõ ràng để không chặn nhầm người dùng thật.
+
+## Dựng và xuất
+
+- MP4 (H.264 + AAC), 1920×1080, 30 fps, dưới 200 MB để tải lên ổn định.
+- Chèn phụ đề tiếng Việt cứng (BGK có thể xem không bật tiếng). Nhạc nền nhỏ, không lấn giọng.
+- Nhãn cảnh nhỏ ở góc (ví dụ “1 · Kiểm tra”) giúp BGK theo dõi.
+- Kiểm tra lần cuối: tổng thời lượng **≤ 2:55**, không lộ thông tin cá nhân hay thông báo riêng trên màn hình.

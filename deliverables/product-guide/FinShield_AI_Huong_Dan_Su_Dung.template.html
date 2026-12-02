@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>FinShield AI — Hướng dẫn dùng thử</title>
+<style>
+  @font-face { font-family: BVP; font-weight: 400; src: url(../pitch-deck/html/fonts/BeVietnamPro-Regular.ttf); }
+  @font-face { font-family: BVP; font-weight: 500; src: url(../pitch-deck/html/fonts/BeVietnamPro-Medium.ttf); }
+  @font-face { font-family: BVP; font-weight: 600; src: url(../pitch-deck/html/fonts/BeVietnamPro-SemiBold.ttf); }
+  @font-face { font-family: BVP; font-weight: 700; src: url(../pitch-deck/html/fonts/BeVietnamPro-Bold.ttf); }
+  @font-face { font-family: BVP; font-weight: 800; src: url(../pitch-deck/html/fonts/BeVietnamPro-ExtraBold.ttf); }
+  @font-face { font-family: JBM; src: url(../pitch-deck/html/fonts/JetBrainsMono-Regular.ttf); }
+  @page { size: A4; margin: 0; }
+  :root { --ink: #0b0b0d; --muted: #55565c; --line: #e4e4e0; --soft: #f4f4f1; --red: #e5484d; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { width: 210mm; height: 297mm; padding: 9mm 10mm 8mm; font: 400 8.6pt/1.4 BVP, "Segoe UI", sans-serif; color: var(--ink);
+         -webkit-print-color-adjust: exact; print-color-adjust: exact; display: flex; flex-direction: column; gap: 3.2mm; overflow: hidden; }
+  b, strong { font-weight: 700; }
+  code { font: 7.8pt JBM, Consolas, monospace; background: var(--soft); padding: 0 1.2mm; border-radius: 1mm; }
+  h2 { margin: 0; font-size: 10.5pt; font-weight: 800; display: flex; align-items: baseline; gap: 2mm; }
+  h2 small { font-size: 8pt; font-weight: 500; color: var(--muted); }
+
+  header { display: grid; grid-template-columns: 1fr 84mm; gap: 5mm; align-items: stretch; }
+  .brand { display: flex; align-items: center; gap: 2mm; font-weight: 800; font-size: 10pt; }
+  .brand svg { width: 5.5mm; height: 5.5mm; }
+  h1 { margin: 2mm 0 1.6mm; font-size: 21pt; line-height: 1.08; font-weight: 800; letter-spacing: -0.02em; }
+  .lede { margin: 0; font-size: 9.6pt; line-height: 1.45; color: #2a2b30; max-width: 112mm; }
+  .access { border: 0.5mm solid var(--ink); border-radius: 3mm; padding: 3mm; display: grid; grid-template-columns: 26mm 1fr; gap: 3mm; align-items: center; }
+  .access .qr svg { width: 26mm; height: 26mm; display: block; }
+  .access .k { font-size: 7pt; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; }
+  .access .k code { text-transform: none; letter-spacing: 0; font-size: 7pt; }
+  .access .url { font-weight: 800; font-size: 8.8pt; white-space: nowrap; line-height: 1.25; margin: 0.6mm 0 1.6mm; }
+  .access .pass { font: 700 10.5pt JBM, Consolas, monospace; background: var(--ink); color: #fff; padding: 0.6mm 2mm; border-radius: 1.2mm; display: inline-block; margin-top: 0.6mm; }
+  .access .note { font-size: 7.2pt; color: var(--muted); margin-top: 1.4mm; line-height: 1.3; }
+
+  .loop { display: flex; align-items: center; gap: 2mm; background: var(--soft); border-radius: 2.5mm; padding: 2mm 3mm; }
+  .loop div { flex: 1; font-size: 7.6pt; line-height: 1.3; }
+  .loop div b { display: block; font-size: 8.4pt; }
+  .loop span { font-weight: 800; font-size: 11pt; color: var(--muted); }
+
+  section { display: flex; flex-direction: column; gap: 2mm; }
+  .two { display: grid; grid-template-columns: 1fr 72mm; gap: 5mm; }
+  ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1.9mm; }
+  li { display: grid; grid-template-columns: 6.2mm 1fr; gap: 2mm; }
+  li .n { width: 6.2mm; height: 6.2mm; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 800; font-size: 8.4pt;
+          display: flex; align-items: center; justify-content: center; margin-top: 0.3mm; }
+  li .t { font-weight: 800; font-size: 9.2pt; display: block; margin-bottom: 0.2mm; }
+  li p { margin: 0; }
+  li .see { color: var(--muted); }
+  li .see::before { content: "Sẽ thấy: "; font-weight: 600; color: var(--ink); }
+
+  .shots { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4mm; align-content: start; }
+  figure { margin: 0; }
+  figure .ph { border: 0.4mm solid var(--ink); border-radius: 3.2mm; overflow: hidden; height: 49mm; background: #000; }
+  figure img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+  figcaption { font-size: 7.2pt; color: var(--muted); margin-top: 0.8mm; display: flex; gap: 1.2mm; align-items: center; }
+  figcaption i { font-style: normal; width: 4mm; height: 4mm; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 800; font-size: 6.6pt; display: inline-flex; align-items: center; justify-content: center; }
+
+  .ops-shot { border: 0.4mm solid var(--ink); border-radius: 2.4mm; overflow: hidden; height: 30mm; }
+  .ops-shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm; margin-top: 2mm; }
+  .stats div { border: 0.3mm solid var(--line); border-radius: 2mm; padding: 1.4mm 2mm; font-size: 7pt; line-height: 1.25; color: var(--muted); }
+  .stats div b { display: block; font-size: 11pt; color: var(--ink); font-weight: 800; }
+
+  footer { margin-top: auto; border-top: 0.3mm solid var(--line); padding-top: 2.2mm; display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 6mm; font-size: 7.3pt; color: var(--muted); line-height: 1.35; }
+  footer p { margin: 0; }
+  footer b { color: var(--ink); }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="brand"><svg viewBox="0 0 150 150"><g fill="#0B0B0D"><path d="M0 0 L100 0 L150 50 L50 50Z"/><path d="M50 49.5 L100 49.5 L100 100Z"/><path d="M0 50 L50 50 L50 150 L0 100Z"/></g></svg>FinShield AI · Hướng dẫn dùng thử</div>
+    <h1>Soi bằng chứng trước khi tiền rời ví.</h1>
+    <p class="lede">Dán tin nhắn, đường link, ảnh chụp hoặc quét mã QR, AI chỉ ra dấu hiệu lừa đảo bằng lời dễ hiểu. Khi nguy hiểm, FinShield <b>phanh 15 giây</b> và <b>nhờ người thân xem giúp</b>. Phía sau, <b>chuyên viên</b> dùng AI điều tra đường dây rồi duyệt luật chặn mới, có hiệu lực ngay cho mọi người dùng.</p>
+  </div>
+  <div class="access">
+    <div class="qr">{{QR_SVG}}</div>
+    <div>
+      <div class="k">Mở bằng điện thoại</div>
+      <div class="url">{{LINK_HOST}}</div>
+      <div class="k">Mã vào Chuyên viên <code>/ops</code></div>
+      <span class="pass">{{OPS_PASSCODE}}</span>
+      <div class="note">Người dùng không cần đăng nhập. Máy tính cũng dùng được.</div>
+    </div>
+  </div>
+</header>
+
+<div class="loop">
+  <div><b>Người dùng</b>kiểm tra trước khi chuyển</div><span>→</span>
+  <div><b>Người thân</b>xem bằng chứng, khuyên dừng</div><span>→</span>
+  <div><b>Chuyên viên + AI</b>điều tra đường dây lừa</div><span>→</span>
+  <div><b>Luật mới</b>người duyệt, bảo vệ mọi người</div>
+</div>
+
+<section>
+  <h2>Phần 1 · Người dùng <small>khoảng 2 phút, nên dùng điện thoại</small></h2>
+  <div class="two">
+    <ol>
+      <li><span class="n">1</span><div><span class="t">Kiểm tra một tin nghi lừa</span>
+        <p>Bấm <b>Kiểm tra</b> ở thanh dưới, chọn mẫu <b>01 · Giả tổng đài đòi “hủy gói 4 triệu”</b>. Hoặc tự dán tin nhắn, đường link, tải tối đa 10 ảnh (bill, đoạn chat).</p>
+        <p class="see">điểm rủi ro, lý do bằng lời thường, kẻ gian đang ở bước nào, tài khoản đã bị cộng đồng báo bao nhiêu lần.</p></div></li>
+      <li><span class="n">2</span><div><span class="t">Thử phanh 15 giây</span>
+        <p>Ở kết quả, bấm <b>Tiếp tục chuyển</b>.</p>
+        <p class="see">đồng hồ 15 giây và 2 câu tự hỏi. Nút chuyển chỉ mở khi hết giờ.</p></div></li>
+      <li><span class="n">3</span><div><span class="t">Nhờ người thân xem giúp</span>
+        <p>Bấm <b>Nhờ người thân xem</b> → <b>Tạo link gửi người thân</b> → <b>Xem thử trang người thân sẽ thấy</b> (mở tab mới) → bấm <b>Khuyên … DỪNG giao dịch</b>.</p>
+        <p class="see">cảnh báo đỏ hiện ngay trên màn hình đầu. Cặp từ đối chiếu giúp nhận ra link giả; link hết hạn sau 30 phút.</p></div></li>
+      <li><span class="n">4</span><div><span class="t">Quét mã QR</span>
+        <p>Bấm nút <b>Quét QR</b> giữa thanh dưới. Không cho dùng camera thì bấm <b>Chọn ảnh mã QR</b>. Mẫu <b>02</b> là QR dán đè dẫn tới trang VNeID giả.</p></div></li>
+      <li><span class="n">5</span><div><span class="t">Lỡ chuyển tiền rồi?</span>
+        <p>Mở <b>Tự vệ</b> → <b>Lỡ bị lừa hoặc lỡ chuyển tiền?</b>, trả lời 3 câu.</p>
+        <p class="see">việc cần làm theo thứ tự, kèm số tổng đài và cổng trình báo có nguồn chính thức.</p></div></li>
+      <li><span class="n">6</span><div><span class="t">Cộng đồng và Trợ lý AI</span>
+        <p><b>Trang chủ</b> là bảng tin cảnh báo ẩn danh: đọc, bình luận (AI lọc trước khi đăng), đăng cảnh báo. Nút <b>✦ góc phải trên</b> mở <b>Trợ lý AI</b>: hỏi “Tôi vừa bị lừa”, “Quyên góp có thật không?”, nhờ soạn cảnh báo.</p></div></li>
+    </ol>
+    <div class="shots">
+      <figure><div class="ph"><img src="../pitch-deck/html/img/shot-verdict.png" alt="Kết quả kiểm tra: Dừng lại, mức nguy hiểm cao"></div><figcaption><i>1</i>Kết quả kiểm tra</figcaption></figure>
+      <figure><div class="ph"><img src="../pitch-deck/html/img/shot-brake.png" alt="Phanh 15 giây với 2 câu tự hỏi"></div><figcaption><i>2</i>Phanh 15 giây</figcaption></figure>
+      <figure><div class="ph"><img src="../pitch-deck/html/img/shot-self-defense.png" alt="Trang Tự vệ khi lỡ chuyển tiền"></div><figcaption><i>5</i>Tự vệ khi lỡ chuyển</figcaption></figure>
+      <figure><div class="ph"><img src="../pitch-deck/html/img/shot-community.png" alt="Bảng tin cộng đồng chống lừa đảo"></div><figcaption><i>6</i>Cộng đồng</figcaption></figure>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Phần 2 · Chuyên viên chống gian lận <small>khoảng 1 phút, nên dùng máy tính</small></h2>
+  <div class="two">
+    <ol>
+      <li><span class="n">7</span><div><span class="t">Vào phòng điều tra</span>
+        <p>Mở <code>{{LINK_HOST}}/ops</code>, nhập mã ở đầu trang. Tab <b>Duyệt bài</b>: duyệt, xác minh, ẩn bài cộng đồng, mọi thao tác có nhật ký.</p></div></li>
+      <li><span class="n">8</span><div><span class="t">Cho AI điều tra một ca</span>
+        <p><b>Cảnh báo</b> → chọn một ca → <b>Điều tra</b> → <b>Điều tra bằng 3 AI Agents</b>.</p>
+        <p class="see">AI bóc chứng cứ, vẽ đồ thị các nạn nhân cùng trỏ về một tài khoản nhận tiền, soạn bản nháp luật chặn; kèm thời gian và chi phí AI.</p></div></li>
+      <li><span class="n">9</span><div><span class="t">Con người duyệt luật</span>
+        <p>Tab <b>Luật</b> → xem tỉ lệ chặn nhầm ước tính → <b>Duyệt &amp; Phát Luật Trực tuyến</b>.</p>
+        <p class="see">luật có hiệu lực ngay trong 6 giờ, áp dụng cho Kiểm tra và API <code>/developers</code>. AI không tự phát hành luật.</p></div></li>
+    </ol>
+    <div>
+      <div class="ops-shot"><img src="../pitch-deck/html/img/ops-graph.png" alt="Đồ thị tài khoản mule trên trang Chuyên viên"></div>
+      <div class="stats">
+        <div><b>6/6</b>ca nguy hiểm nhất được phát hiện</div>
+        <div><b>0/17</b>ca an toàn bị báo nhầm</div>
+        <div><b>~14đ</b>chi phí AI mỗi ca cần AI</div>
+        <div><b>0đ</b>ca khớp luật, trả lời &lt; 200 ms</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p><b>Dữ liệu mẫu là hư cấu.</b> FinShield không kết nối ngân hàng/ví và không chuyển tiền thật. Nút “Khoá chuyển tiền 30 phút” là <b>mô phỏng</b>.</p>
+  <p><b>Riêng tư:</b> tự che số điện thoại, CCCD, số tài khoản. Ảnh gửi AI chỉ để phân tích, không lưu; lịch sử chat không lưu trên máy chủ.</p>
+  <p><b>Số liệu đo</b> trên 43 tình huống độc lập (01/12). Nguồn, cách đo và giới hạn: trang <code>/trust</code>.</p>
+  <p><b>Thêm:</b> <code>/developers</code> thử API cho ví, ngân hàng · <code>/story</code> câu chuyện sản phẩm · <code>/status</code> tình trạng hệ thống.</p>
+</footer>
+
+</body>
+</html>
