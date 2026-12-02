@@ -115,7 +115,7 @@ Swimlanes: `Shared` | `L1-Core` (M1) | `L2-Consumer` (M2) | `L3-Workspace` (M3)
 
 | ID | Pri | Lane | Task | Owner | Status |
 | :--- | :-: | :-: | :--- | :--- | :-: |
-| `T-017` | P0 | `L3-Workspace` | Biên soạn Slide PDF (`<= 10 trang`) trong `deliverables/pitch-deck/` — **Cố định cho Chung kết 11/12!** | M3 + Orchestrator | **REVIEW** *(02/12: `deliverables/pitch-deck/pdf/FinShield_AI_Pitch_MoMo_Tech_Contest_2026.pdf` 10 trang + bản HTML có animation; chờ Team Lead duyệt)* |
+| `T-017` | P0 | `L3-Workspace` | Biên soạn Slide PDF (`<= 10 trang`) trong `deliverables/pitch-deck/` — **Cố định cho Chung kết 11/12!** | M3 + Orchestrator | **REVIEW** *(02/12: đã cập nhật 8 ghi chú QC; PDF v3.3 10 trang và HTML có animation, xem [báo cáo](./reports/20261202-1827_workspace_pitch-deck-qc.md))* |
 | `T-018` | P0 | `L3-Workspace` | Quay & dựng Video Demo MP4 (`<= 3 phút`) sản phẩm chạy thật tại `deliverables/demo-video/` | M3 + cả đội | `TODO` |
 | `T-019` | P0 | `L2-Consumer` | Soạn Hướng dẫn sử dụng (`PDF <= 1 trang A4`) tại `deliverables/product-guide/` (đã xong bản thảo `.md` + `export-guide.mjs`; chờ điền link Vercel live & xuất PDF) | M2 + Antigravity | `IN_PROGRESS` |
 | `T-020` | P0 | `Shared` | Hoàn thiện `README.md` (cách chạy **2 chế độ in-memory/Supabase**, bảng env, thứ tự migration, eval, passcode Ops — P1-5) + 4 bảng khai báo compliance & script đóng gói `.zip` sạch | Orchestrator + M3 | `IN_PROGRESS` *(01/12: README viết lại gọn 28 KB → 11,6 KB, giữ đủ 4 bảng khai báo + cách chạy 2 chế độ. 01/12 18:30: `package-submission.ps1` AUDIT PASSED 514 file / 0 vi phạm sau khi loại `.ai/`, `.impeccable/`, moodboard; PDF Hướng dẫn 1 trang A4, đã thay passcode, link bấm được)* |

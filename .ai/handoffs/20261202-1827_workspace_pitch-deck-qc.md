@@ -1,0 +1,16 @@
+# Bàn giao 20261202-1827 · Chỉnh slide theo QC
+
+- Thời gian GMT+7 18:27, 02/12/2026
+- Codex · Lead Engineer + Acting Lead Developer
+- Phase 5 · T-017 · Nhánh `codex/pitch-deck-qc-20261202`
+
+## Đã hoàn thành
+
+- Chỉnh theo 8 ghi chú trên slide 4, 6, 7, 8, 9 và 10. Xuất PDF 10 trang từ cùng nguồn HTML. Các ghi chú thuyết trình đã được cập nhật theo nội dung mới.
+- Slide 6 dùng ảnh chụp giao diện FinShield. Cộng đồng dùng ảnh kiểm thử có bài mẫu ngày 01/12. Tự vệ chụp production ở 390 × 844 CSS px, DPR 3 ngày 02/12.
+- Kiểm tra bố cục cả deck, font nhúng, 3 liên kết và thao tác chuyển slide. [Báo cáo](../reports/20261202-1827_workspace_pitch-deck-qc.md)
+
+## Tiếp theo
+
+- Team Lead xem bản v3.3 tại `deliverables/pitch-deck/` trước khi dùng bản PDF mới để đóng gói hồ sơ nộp.
+- Bản sửa lưu trên nhánh cục bộ. Không có thay đổi mã sản phẩm, thư viện, mô hình hay dữ liệu mẫu. README ghi rõ nguồn ảnh cho slide 6.

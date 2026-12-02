@@ -5,19 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FinShield AI · Pitch · MoMo Tech Contest 2026</title>
 <style>
-@font-face{font-family:"BVP";src:url(fonts/BeVietnamPro-Light.ttf);font-weight:300}
-@font-face{font-family:"BVP";src:url(fonts/BeVietnamPro-Regular.ttf);font-weight:400}
-@font-face{font-family:"BVP";src:url(fonts/BeVietnamPro-Medium.ttf);font-weight:500}
-@font-face{font-family:"BVP";src:url(fonts/BeVietnamPro-SemiBold.ttf);font-weight:600}
-@font-face{font-family:"BVP";src:url(fonts/BeVietnamPro-Bold.ttf);font-weight:700}
-@font-face{font-family:"JBM";src:url(fonts/JetBrainsMono-Regular.ttf);font-weight:400}
-@font-face{font-family:"JBM";src:url(fonts/JetBrainsMono-Bold.ttf);font-weight:700}
+@font-face{font-family:"Be Vietnam Pro";src:url(fonts/BeVietnamPro-Light.ttf);font-weight:300}
+@font-face{font-family:"Be Vietnam Pro";src:url(fonts/BeVietnamPro-Regular.ttf);font-weight:400}
+@font-face{font-family:"Be Vietnam Pro";src:url(fonts/BeVietnamPro-Medium.ttf);font-weight:500}
+@font-face{font-family:"Be Vietnam Pro";src:url(fonts/BeVietnamPro-SemiBold.ttf);font-weight:600}
+@font-face{font-family:"Be Vietnam Pro";src:url(fonts/BeVietnamPro-Bold.ttf);font-weight:700}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/JetBrainsMono-Regular.ttf);font-weight:400}
+@font-face{font-family:"JetBrains Mono";src:url(fonts/JetBrainsMono-Bold.ttf);font-weight:700}
 
 :root{
   --ink:#0B0B0D; --paper:#F4F3EF;
   --red:#FF5A5A; --red-ink:#D23C3C; --amber:#FFB23F; --ice:#9BE7FF;
   --ease:cubic-bezier(.2,.8,.2,1);
-  --sans:"BVP","Be Vietnam Pro",system-ui,sans-serif; --mono:"JBM","JetBrains Mono",ui-monospace,monospace;
+  --sans:"Be Vietnam Pro",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#050506;font-family:var(--sans);-webkit-font-smoothing:antialiased;overflow:hidden}
@@ -197,26 +197,23 @@ html,body{height:100%;background:#050506;font-family:var(--sans);-webkit-font-sm
 .s05 .rules b{font-weight:600;color:var(--fg)}
 
 /* ================= 06 USER ================= */
-.s06 .shotcap{position:absolute;right:72px;top:132px}
-.s06 .ph-a{left:428px;top:196px;--w:196px}
-.s06 .ph-b{left:656px;top:196px;--w:196px}
-.s06 svg.lead{position:absolute;left:0;top:0;width:1280px;height:720px;pointer-events:none;z-index:5}
-.s06 .lead line{stroke:var(--fg);stroke-width:1}
-.s06 .lead .dot{fill:var(--red)}
-.s06 .lead .ring{fill:none;stroke:var(--red);stroke-width:1.5;r:6px}
-.s06 .ann{position:absolute;width:280px}
-.s06 .ann.r{width:308px}
-.s06 .ann .n{font:500 11px/1 var(--mono);color:var(--sub)}
-.s06 .ann b{display:block;font:600 18px/1.25 var(--sans);letter-spacing:-.01em;margin:7px 0 5px}
-.s06 .ann p{font:400 14px/1.5 var(--sans);color:var(--body)}
-.s06 .feats{position:absolute;left:72px;right:72px;top:620px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-.s06 .feats>div{display:flex;gap:12px;align-items:flex-start;border-top:1px solid var(--hair);padding-top:12px}
-.s06 .feats i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--fg);margin-top:6px}
-.s06 .feats b{display:block;font:600 14px/1.3 var(--sans)}
-.s06 .feats span{display:block;font:400 13px/1.4 var(--sans);color:var(--sub);margin-top:2px}
+.s06 .shotcap{position:absolute;right:72px;top:163px}
+.s06 .screens{position:absolute;left:72px;right:72px;top:192px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.s06 .screen-pair{position:relative;display:grid;grid-template-rows:336px minmax(86px,auto);row-gap:16px;padding:0 17px}
+.s06 .phone{--w:166px;position:relative;justify-self:center;align-self:start;box-shadow:inset 0 0 0 1px #3A3A40,0 20px 34px -20px rgba(0,0,0,.56)}
+.s06 .screen-copy{border-top:1px solid var(--hair);padding:12px 0 0}
+.s06 .screen-copy b{display:block;font:600 19px/1.25 var(--sans);letter-spacing:-.025em}
+.s06 .screen-copy p{font:400 15px/1.45 var(--sans);color:var(--body);margin-top:5px}
+.s06 .lead{position:absolute;left:50%;top:var(--point);width:100px;height:calc(352px - var(--point));pointer-events:none;color:#A6A39D}
+.s06 .lead::before{content:"";position:absolute;left:78px;right:0;top:0;bottom:0;border-top:1px solid currentColor;border-right:1px solid currentColor;border-top-right-radius:5px}
+.s06 .lead::after{content:"";position:absolute;left:75px;top:-3px;width:7px;height:7px;border:1px solid var(--bg);border-radius:50%;background:var(--red-ink)}
+.s06 .feats{position:absolute;left:72px;right:72px;top:667px;display:flex;justify-content:center;align-items:center;gap:24px;font:400 13px/1.35 var(--sans);color:var(--body)}
+.s06 .feats span + span{border-left:1px solid var(--hair);padding-left:24px}
 
 /* ================= 07 OPS ================= */
 .s07 .gw{left:72px;top:184px;width:800px}
+.s07 .graph-detail{height:312px;overflow:hidden}
+.s07 .graph-detail img{width:152%;max-width:none;margin:-10.5% 0 0 -26%}
 .s07 .agents{position:absolute;left:904px;right:72px;top:184px;height:341px;display:flex;flex-direction:column;gap:12px}
 .s07 .agents div{flex:1;background:var(--card);border:1px solid var(--hair);border-radius:16px;padding:0 18px;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-content:center;align-items:baseline}
 .s07 .agents .n{font:500 11px/1 var(--mono);color:var(--sub)}
@@ -245,7 +242,7 @@ html,body{height:100%;background:#050506;font-family:var(--sans);-webkit-font-sm
 .gauge.red i{box-shadow:inset 0 0 0 1.5px rgba(210,60,60,.45)}
 .gauge.red i.f{background:var(--red)}
 .s08 .met .cap{margin-top:10px;line-height:1.5}
-.s08 .fix{left:72px;top:404px;width:760px;height:256px;background:var(--ink);color:#F4F3EF;border:0;padding:24px 28px}
+.s08 .fix{left:72px;top:404px;width:760px;height:268px;background:var(--ink);color:#F4F3EF;border:0;padding:24px 28px}
 .s08 .fix>.k{color:var(--amber)}
 .s08 .flow{position:absolute;left:28px;right:28px;top:54px;display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center}
 .s08 .flow .v{font:600 44px/1 var(--mono);letter-spacing:-.04em}
@@ -259,38 +256,40 @@ html,body{height:100%;background:#050506;font-family:var(--sans);-webkit-font-sm
 .s08 .why div{border-left:2px solid var(--c);padding-left:14px}
 .s08 .why .k{color:var(--c)}
 .s08 .why p{font:400 14px/1.45 var(--sans);color:#C4C4CA;margin-top:6px}
-.s08 .fix .keep{position:absolute;left:28px;bottom:22px;font:400 12px/1 var(--mono);color:#9A9AA0}
-.s08 .kpis{position:absolute;left:864px;right:72px;top:404px;height:256px;display:flex;flex-direction:column}
+.s08 .fix .keep{position:absolute;left:28px;bottom:20px;font:400 12px/1 var(--mono);color:#9A9AA0}
+.s08 .kpis{position:absolute;left:864px;right:72px;top:404px;height:268px;display:flex;flex-direction:column}
 .s08 .kpis div{flex:1;border-top:1px solid var(--hair);display:flex;flex-direction:column;justify-content:center}
 .s08 .kpis div:last-child{border-bottom:1px solid var(--hair)}
 .s08 .kpis b{font:500 28px/1 var(--mono);letter-spacing:-.03em}
 .s08 .kpis .cap{margin-top:8px}
 
 /* ================= 09 IMPACT ================= */
-.s09 .nums{position:absolute;left:72px;top:184px;width:520px;display:grid;grid-template-columns:1fr 1fr;gap:24px}
-.s09 .nums .v{font:300 80px/1 var(--sans);letter-spacing:-.05em}
-.s09 .nums .v small{font-size:30px;color:var(--sub);margin-left:4px}
-.s09 .nums p{font:400 14px/1.5 var(--sans);color:var(--body);margin-top:10px}
-.s09 .wlab{position:absolute;left:72px;top:372px}
-.s09 .who{position:absolute;left:72px;top:396px;width:520px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.s09 .who div{background:var(--card);border:1px solid var(--hair);border-radius:14px;padding:13px 16px;height:84px}
-.s09 .who b{display:block;font:600 15px/1.3 var(--sans)}
-.s09 .who span{display:block;font:400 13px/1.45 var(--sans);color:var(--body);margin-top:4px}
-.s09 .aw{left:632px;top:184px;width:576px}
-.s09 .aw .wbar .chip{margin-left:auto;padding:4px 8px;font-size:10px}
-.s09 .road{position:absolute;left:72px;right:72px;top:604px;display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
-.s09 .road div{position:relative;padding-top:16px;border-top:2px solid var(--hair)}
-.s09 .road div.now{border-top-color:var(--ice)}
-.s09 .road div::before{content:"";position:absolute;left:0;top:-6px;width:10px;height:10px;border-radius:50%;background:var(--bg);border:2px solid var(--sub)}
-.s09 .road div.now::before{background:var(--ice);border-color:var(--ice)}
+.s09 .impact{position:absolute;left:72px;right:72px;top:196px;display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:stretch}
+.s09 .nums{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--hair);padding:26px 0 24px}
+.s09 .nums>div{padding-right:22px}
+.s09 .nums>div+div{border-left:1px solid var(--hair);padding:0 0 0 24px}
+.s09 .nums .v{font:300 78px/1 var(--sans);letter-spacing:-.06em;white-space:nowrap}
+.s09 .nums .v small{font-size:29px;color:var(--sub);margin-left:6px}
+.s09 .nums p{max-width:218px;font:400 16px/1.45 var(--sans);color:var(--body);margin-top:12px}
+.s09 .api{padding:23px 26px;border:1px solid var(--hair);background:var(--card);border-radius:16px}
+.s09 .api h3{font:600 22px/1.2 var(--sans);margin:6px 0 10px}
+.s09 .api p{max-width:460px;font:400 16px/1.45 var(--sans);color:var(--body)}
+.s09 .api a{display:inline-block;margin-top:15px;color:var(--ice);font:400 13px/1.3 var(--mono);text-decoration-thickness:1px;text-underline-offset:4px}
+.s09 .roadmap{position:absolute;left:72px;right:72px;top:450px}
+.s09 .roadmap h3{font:600 20px/1.2 var(--sans);margin-bottom:17px}
+.s09 .road{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.s09 .road li{position:relative;border:1px solid var(--hair);border-radius:12px;background:var(--card);padding:19px 21px;min-height:169px}
+.s09 .road li:not(:last-child)::after{content:"";position:absolute;top:38px;left:100%;width:21px;border-top:1px solid rgba(255,255,255,.32)}
+.s09 .road .now{border-top-color:var(--ice)}
+.s09 .road .now .k{color:var(--ice)}
 .s09 .road .k{display:block}
-.s09 .road p{font:400 14px/1.4 var(--sans);color:var(--body);margin-top:6px}
-.s09 .road p b{color:var(--fg);font-weight:600}
+.s09 .road b{display:block;font:600 20px/1.25 var(--sans);margin-top:11px}
+.s09 .road p{font:400 15px/1.43 var(--sans);color:var(--body);margin-top:7px}
 
 /* ================= 10 CONCLUSION ================= */
-.s10 .take{position:absolute;left:72px;top:150px;font:300 58px/1.12 var(--sans);letter-spacing:-.04em}
+.s10 .take{position:absolute;left:72px;top:155px;width:655px;font:300 55px/1.2 var(--sans);letter-spacing:-.04em}
 .s10 .take b{font-weight:600;color:var(--red-ink)}
-.s10 .checks{position:absolute;left:72px;top:396px;width:600px}
+.s10 .checks{position:absolute;left:72px;top:348px;width:600px}
 .s10 .checks li{list-style:none;display:flex;gap:14px;align-items:center;padding:13px 0;border-top:1px solid var(--hair);font:400 17px/1.4 var(--sans)}
 .s10 .checks li:last-child{border-bottom:1px solid var(--hair)}
 .s10 .checks svg{width:18px;height:18px;flex:none}
@@ -410,13 +409,13 @@ html.print,body.print{overflow:visible;height:auto;background:#fff}
   <div class="shade"></div>
   <div class="stack">
     <div data-a="up"><span class="eyebrow">Problem statement</span>
-      <p>Người lớn tuổi hay bị kẻ gian gọi điện hối thúc chuyển tiền. Lúc đó họ <b>không biết có nên chuyển hay không</b>. Cảnh báo trong app thì bị bấm qua, còn người thân và ngân hàng <b>chỉ biết khi tiền đã mất.</b></p></div>
+      <p>Người dùng ví điện tử chưa thành thạo công nghệ hay bị kẻ&nbsp;gian gọi điện giục chuyển tiền. Trong lúc bị thúc ép, họ <b>khó biết giao dịch có an toàn không</b> và dễ bấm qua cảnh báo. Đến khi người thân biết chuyện, tiền có thể đã chuyển đi.</p></div>
     <div class="rule" data-a="grow" style="--d:250ms"></div>
     <div class="hmw" data-a="up" style="--d:350ms"><span class="k">How might we</span>
       <q>Làm sao để người đang bị hối thúc chịu <b><span class="hi" style="--d:1000ms">dừng lại 15 giây</span></b>, hiểu vì sao nguy hiểm và hỏi người thân trước khi chuyển?</q></div>
   </div>
   <span class="cap phcap">Ảnh minh hoạ AI</span>
-  <aside class="notes">Từ đó chúng tôi viết lại vấn đề cho gọn. Người lớn tuổi hay bị kẻ gian gọi điện hối thúc chuyển tiền, và lúc đó họ không biết có nên chuyển hay không. Cảnh báo trong app thì bị bấm qua, còn người thân và ngân hàng chỉ biết khi tiền đã mất. Câu hỏi chúng tôi đặt ra: làm sao để người đang bị hối thúc chịu dừng lại 15 giây, hiểu vì sao nguy hiểm và hỏi người thân trước khi chuyển.</aside>
+  <aside class="notes">Vấn đề nằm ở lúc người gọi đang giục chuyển tiền. Với người dùng ví điện tử chưa thành thạo công nghệ, vừa nghe điện thoại vừa kiểm tra người nhận là rất khó. Cảnh báo dễ bị bấm qua và người thân có thể biết chuyện khi tiền đã chuyển. Chúng tôi muốn giúp họ dừng lại 15 giây, hiểu vì sao đáng nghi và hỏi người thân ngay lúc đó.</aside>
 </section>
 
 <!-- ======================= 05 LOOP ======================= -->
@@ -457,32 +456,38 @@ html.print,body.print{overflow:visible;height:auto;background:#fff}
 
 <!-- ======================= 06 USER ======================= -->
 <section class="slide light s06" data-sec="Giải pháp">
-  <div class="head" data-a="up"><span class="eyebrow">Giải pháp · Người dùng</span><h2 class="title">Nói rõ vì sao, <em>rồi mới cho chuyển</em></h2></div>
-  <span class="cap shotcap" data-a="fade" style="--d:200ms">Ảnh chụp production · 01/12/2026</span>
-  <div class="phone ph-a" data-a="up" style="--d:150ms"><img src="img/shot-verdict.png" alt="Kết quả: Dừng lại, 100/100"></div>
-  <div class="phone ph-b" data-a="up" style="--d:300ms"><img src="img/shot-brake.png" alt="Phanh 15 giây"></div>
-  <svg class="lead" viewBox="0 0 1280 720">
-    <g data-a="fade" style="--d:700ms"><line x1="356" y1="320" x2="431" y2="320"/><circle class="ring" cx="438" cy="320" r="6"/><circle class="dot" cx="438" cy="320" r="3"/></g>
-    <g data-a="fade" style="--d:850ms"><line x1="356" y1="421" x2="431" y2="421"/><circle class="ring" cx="438" cy="421" r="6"/><circle class="dot" cx="438" cy="421" r="3"/></g>
-    <g data-a="fade" style="--d:1000ms"><line x1="755" y1="363" x2="892" y2="363"/><circle class="ring" cx="748" cy="363" r="6"/><circle class="dot" cx="748" cy="363" r="3"/></g>
-    <g data-a="fade" style="--d:1150ms"><line x1="840" y1="476" x2="892" y2="476"/><circle class="ring" cx="833" cy="476" r="6"/><circle class="dot" cx="833" cy="476" r="3"/></g>
-  </svg>
-  <div class="ann" style="left:72px;top:281px;--d:700ms" data-a="left"><span class="n">01</span><b>Câu trả lời rõ ràng</b><p>Ghi thẳng “Dừng lại.” và việc nên làm: gọi hỏi người thân.</p></div>
-  <div class="ann" style="left:72px;top:382px;--d:850ms" data-a="left"><span class="n">02</span><b>Chỉ ra từng dấu hiệu</b><p>Phát hiện bill bị sửa, đọc mã VietQR, chỉ ra kịch bản hối thúc 4 bước.</p></div>
-  <div class="ann r" style="left:900px;top:324px;--d:1000ms" data-a="right"><span class="n">03</span><b>Chờ 15 giây trước khi chuyển</b><p>Chỉ hiện khi bấm “Tiếp tục chuyển”, không che phần giải thích.</p></div>
-  <div class="ann r" style="left:900px;top:437px;--d:1150ms" data-a="right"><span class="n">04</span><b>2 câu hỏi tự kiểm tra</b><p>Có ai đang giục? Đã tự mở app ngân hàng kiểm tra chưa?</p></div>
-  <div class="feats" data-a="up" style="--d:1300ms">
-    <div><i></i><div><b>Nhờ người thân xem giúp</b><span>Link dùng 1 lần, hết hạn sau 30 phút.</span></div></div>
-    <div><i></i><div><b>Khoá chuyển 30 phút · Mô phỏng</b><span>Khi rất nguy hiểm và đang nghe máy lạ.</span></div></div>
-    <div><i></i><div><b>Chế độ dễ đọc</b><span>Chữ to, tương phản cao, nút bấm lớn.</span></div></div>
+  <div class="head" data-a="up"><span class="eyebrow">Giải pháp · Người dùng</span><h2 class="title">Kiểm tra giao dịch, <em>chia sẻ cảnh báo và tự vệ</em></h2></div>
+  <span class="cap shotcap" data-a="fade" style="--d:200ms">Ảnh chụp ứng dụng · bảng tin có bài mẫu</span>
+  <div class="screens">
+    <div class="screen-pair" data-a="up" style="--d:160ms;--point:112px">
+      <div class="phone"><img src="img/shot-verdict.png" alt="Kết quả kiểm tra: Dừng lại, rủi ro 100/100"></div>
+      <i class="lead" aria-hidden="true"></i>
+      <div class="screen-copy"><b>Kiểm tra trước khi chuyển</b><p>Xem giao dịch có gì đáng ngờ và nên làm gì tiếp theo.</p></div>
+    </div>
+    <div class="screen-pair" data-a="up" style="--d:280ms;--point:135px">
+      <div class="phone"><img src="img/shot-brake.png" alt="Bộ đếm 15 giây và hai câu hỏi trước khi chuyển"></div>
+      <i class="lead" aria-hidden="true"></i>
+      <div class="screen-copy"><b>Phanh 15 giây</b><p>Chờ 15 giây và trả lời hai câu hỏi trước khi quyết định.</p></div>
+    </div>
+    <div class="screen-pair" data-a="up" style="--d:400ms;--point:125px">
+      <div class="phone"><img src="img/shot-community.png" alt="Trang chủ Cộng đồng với các bài cảnh báo mẫu"></div>
+      <i class="lead" aria-hidden="true"></i>
+      <div class="screen-copy"><b>Trang chủ · Cộng đồng</b><p>Đọc và đăng cảnh báo về những chiêu lừa đã gặp.</p></div>
+    </div>
+    <div class="screen-pair" data-a="up" style="--d:520ms;--point:119px">
+      <div class="phone"><img src="img/shot-self-defense.png" alt="Trang Tự vệ với phần hướng dẫn khi lỡ chuyển tiền"></div>
+      <i class="lead" aria-hidden="true"></i>
+      <div class="screen-copy"><b>Tự vệ</b><p>Xem cần làm gì nếu lỡ chuyển tiền. Học cách nhận ra chiêu lừa.</p></div>
+    </div>
   </div>
-  <aside class="notes">Ở phía người dùng, app nói rõ vì sao rồi mới cho chuyển. Màn hình kết quả ghi thẳng Dừng lại và việc nên làm ngay. Bên dưới là các dấu hiệu cụ thể: bill bị sửa, mã VietQR dẫn tới đâu, kịch bản hối thúc bốn bước. Nếu người dùng vẫn bấm Tiếp tục chuyển, app bắt chờ 15 giây và hỏi hai câu: có ai đang giục bạn không, bạn đã tự mở app ngân hàng kiểm tra chưa. Ngoài ra còn nút nhờ người thân xem giúp qua link dùng một lần, chế độ chữ to cho người lớn tuổi, và khoá chuyển 30 phút khi đang nghe máy lạ; phần khoá chuyển hiện là bản mô phỏng.</aside>
+  <div class="feats" data-a="fade" style="--d:650ms"><span>Link nhờ người thân xem giúp</span><span>Chế độ dễ đọc</span><span>Khoá chuyển 30 phút (mô phỏng)</span></div>
+  <aside class="notes">FinShield có bốn màn hình cho những lúc khác nhau. Màn Kiểm tra chỉ ra dấu hiệu cụ thể, chẳng hạn biên lai bị sửa. Nếu người dùng vẫn muốn chuyển, app cho họ 15 giây và hai câu hỏi để xem lại, hoặc họ có thể gửi link nhờ người thân xem giúp. Trên Trang chủ, người dùng đọc và đăng cảnh báo cho cộng đồng. Ở mục Tự vệ, người đã lỡ chuyển tiền trả lời ba câu hỏi để xem thứ tự việc cần làm. Mục này cũng có bài học và câu hỏi luyện tập. Tính năng khoá chuyển 30 phút là mô phỏng.</aside>
 </section>
 
 <!-- ======================= 07 OPS ======================= -->
 <section class="slide dark s07" data-sec="Giải pháp">
   <div class="head" data-a="up"><span class="eyebrow">Giải pháp · Chuyên viên</span><h2 class="title">AI gom bằng chứng, <em>chuyên viên quyết định</em></h2></div>
-  <div class="win gw" data-a="scale" style="--d:150ms"><div class="wbar"><i></i><i></i><i></i><span>/ops · 4 cảnh báo cùng dồn về tài khoản …8821 · chạy local, dữ liệu mẫu</span></div><img src="img/ops-graph.png" alt="Đồ thị 4 cảnh báo dồn về một tài khoản"></div>
+  <div class="win gw" data-a="scale" style="--d:150ms"><div class="wbar"><i></i><i></i><i></i><span>/ops · 4 cảnh báo cùng dồn về tài khoản …8821 · dữ liệu mẫu</span></div><div class="graph-detail"><img src="img/ops-graph.png" alt="Đồ thị 4 cảnh báo dồn về một tài khoản"></div></div>
   <div class="agents">
     <div data-a="right" style="--d:300ms"><span class="n">AGENT 01</span><b>Forensics</b><p>Đọc nội dung, so với các mẫu lừa đảo đã biết.</p></div>
     <div data-a="right" style="--d:420ms"><span class="n">AGENT 02</span><b>Mule Graph</b><p>Lần theo tài khoản nhận tiền 2 bước, cộng tổng tiền cả nhóm.</p></div>
@@ -517,8 +522,8 @@ html.print,body.print{overflow:visible;height:auto;background:#fff}
       <div class="after"><div class="v">19/20</div><div class="s">ca chấm đúng · 01/12</div></div>
     </div>
     <div class="why">
-      <div style="--c:var(--red)"><span class="k">Lỗi</span><p>Lời nhắn kèm lệnh chuyển khoản không qua AI, nên 3 ca lừa đảo bị chấm “An toàn”.</p></div>
-      <div style="--c:var(--ice)"><span class="k">Đã sửa</span><p>Chuyển từ 500.000 đ có lời nhắn giờ đều qua AI, kèm test để lỗi không lặp lại.</p></div>
+      <div style="--c:var(--red)"><span class="k">Vì sao bỏ sót?</span><p>Khi kiểm tra chuyển khoản, hệ thống bỏ qua bước dùng AI đọc lời nhắn. Ba ca lừa đảo vì thế bị báo “An toàn”.</p></div>
+      <div style="--c:var(--ice)"><span class="k">Đã sửa ra sao?</span><p>Nếu khoản chuyển từ 500.000 đ và lời nhắn dài ít nhất 20 ký tự, hệ thống gửi lời nhắn cho AI đọc trước khi trả kết quả.</p></div>
     </div>
     <p class="keep">Sau khi sửa, 6/6 ca rất nguy hiểm và 0/17 báo nhầm vẫn giữ nguyên.</p>
   </div>
@@ -527,43 +532,46 @@ html.print,body.print{overflow:visible;height:auto;background:#fff}
     <div><b>~14 đ</b><span class="cap">tiền AI trung bình mỗi ca</span></div>
     <div><b>6/6</b><span class="cap">luật nháp AI viết đều hợp lệ</span></div>
   </div>
-  <aside class="notes">Chúng tôi thử trên 43 ca để riêng, hệ thống chưa gặp lúc phát triển, có gọi AI thật, ngày 1 tháng 12. Mỗi ô trên thẻ là một ca. Sáu ca rất nguy hiểm, chặn được cả sáu. Mười bảy ca an toàn, không ca nào bị báo nhầm. Hai mươi ca rủi ro cao, mười chín ca được chấm đúng mức. Bốn ca có lệnh chèn để lừa AI, bắt được cả bốn. Ở lớp lọc đầu, 95% lượt lọc xong trong khoảng 40 mili giây, tiền AI trung bình khoảng 14 đồng mỗi ca. Lần test trước, ngày 27 tháng 11, nhóm rủi ro cao chỉ đúng 15 trên 20, vì lời nhắn kèm lệnh chuyển khoản không được gửi cho AI đọc. Chúng tôi sửa, thêm test để lỗi không lặp lại, và con số lên 19 trên 20, các chỉ số khác giữ nguyên.</aside>
+  <aside class="notes">Chúng tôi thử trên 43 ca để riêng ngày 1 tháng 12, có gọi AI thật. Mỗi ô là một ca. Hệ thống chặn đủ 6 ca rất nguy hiểm và không báo nhầm trong 17 ca an toàn. Lần thử ngày 27 tháng 11, hệ thống chấm đúng 15 trên 20 ca trong nhóm rủi ro cao. Khi xem lại, chúng tôi thấy ba ca lừa đảo bị báo An toàn vì bỏ qua bước cho AI đọc lời nhắn. Sau khi sửa, khoản chuyển từ 500.000 đồng có lời nhắn dài ít nhất 20 ký tự sẽ đi qua bước đọc này. Lần thử lại chấm đúng 19 trên 20 ca. Hai chỉ số chặn và báo nhầm vẫn giữ nguyên. Chi phí AI trung bình khoảng 14 đồng mỗi ca.</aside>
 </section>
 
 <!-- ======================= 09 IMPACT ======================= -->
 <section class="slide dark s09" data-sec="Tác động">
-  <div class="head" data-a="up"><span class="eyebrow">Tác động</span><h2 class="title">Chi phí thấp, <em>dễ gắn vào app khác</em></h2></div>
-  <div class="nums">
-    <div data-a="up" style="--d:150ms"><div class="v">0<small>đ</small></div><p>tiền AI cho ca bình thường, vì lớp lọc đầu đã xử lý xong.</p></div>
-    <div data-a="up" style="--d:280ms"><div class="v">~<span data-count="14">14</span><small>đ</small></div><p>tiền AI trung bình mỗi ca, tính trên 43 ca test.</p></div>
+  <div class="head" data-a="up"><span class="eyebrow">Tác động</span><h2 class="title">Chi phí mỗi lượt <em>và cách tích hợp</em></h2></div>
+  <div class="impact">
+    <div class="nums" data-a="up" style="--d:160ms">
+      <div><div class="v">0<small>đ</small></div><p>chi phí AI khi bộ lọc xử lý được mà không cần gọi mô hình.</p></div>
+      <div><div class="v">~<span data-count="14">14</span><small>đ</small></div><p>chi phí AI trung bình mỗi ca, tính trên 43 ca thử.</p></div>
+    </div>
+    <div class="api" data-a="up" style="--d:300ms">
+      <span class="k">Ví điện tử và ngân hàng</span>
+      <h3>Kiểm tra rủi ro qua API</h3>
+      <p>Đối tác gửi thông tin giao dịch và nhận về mức rủi ro, lý do và bước xử lý gợi ý.</p>
+      <a href="https://finshield-ai-phi.vercel.app/developers">POST /api/v1/shield/check</a>
+    </div>
   </div>
-  <span class="k wlab" data-a="fade" style="--d:400ms">Ai được lợi</span>
-  <div class="who">
-    <div data-a="up" style="--d:450ms"><b>Người dùng</b><span>Dừng lại trước khi mất tiền.</span></div>
-    <div data-a="up" style="--d:530ms"><b>Người thân</b><span>Biết kịp lúc, chặn được từ xa.</span></div>
-    <div data-a="up" style="--d:610ms"><b>Đội chống lừa đảo</b><span>Có tín hiệu sớm, AI gom bằng chứng.</span></div>
-    <div data-a="up" style="--d:690ms"><b>Ví &amp; ngân hàng</b><span>Gắn vào app bằng 1 lệnh gọi API.</span></div>
+  <div class="roadmap">
+    <h3 data-a="fade" style="--d:380ms">Lộ trình triển khai</h3>
+    <ol class="road">
+      <li class="now" data-a="up" style="--d:460ms"><span class="k">01 · Hiện tại</span><b>Ứng dụng đã hoạt động</b><p>Người dùng kiểm tra và nhờ người thân xem giúp. Chuyên viên có trang điều tra, đối tác có API v1.</p></li>
+      <li data-a="up" style="--d:560ms"><span class="k">02 · Tiếp theo</span><b>SDK cho ví điện tử</b><p>Dự kiến đưa bước kiểm tra vào ngay trước khi xác nhận bằng OTP hoặc sinh trắc học.</p></li>
+      <li data-a="up" style="--d:660ms"><span class="k">03 · Sau đó</span><b>Cảnh báo liên ngân hàng</b><p>Đề xuất chia sẻ cảnh báo đã ẩn danh để nhận ra các vụ có liên quan.</p></li>
+    </ol>
   </div>
-  <div class="win aw" data-a="scale" style="--d:250ms"><div class="wbar"><i></i><i></i><i></i><span>finshield-ai-phi.vercel.app/developers</span><span class="chip ice">POST /api/v1/shield/check</span></div><img src="img/developers-api.png" alt="Trang API đối tác"></div>
-  <div class="road">
-    <div class="now" data-a="up" style="--d:800ms"><span class="k">Hiện tại</span><p><b>Đang chạy:</b> app, link người thân, /ops, API v1.</p></div>
-    <div data-a="up" style="--d:900ms"><span class="k">Tiếp theo · kế hoạch</span><p><b>SDK</b> chạy trước bước OTP hoặc FaceID.</p></div>
-    <div data-a="up" style="--d:1000ms"><span class="k">Sau đó · đề xuất</span><p><b>Các ngân hàng</b> chia sẻ cảnh báo ẩn danh.</p></div>
-  </div>
-  <aside class="notes">Về chi phí: ca bình thường dừng ở lớp lọc đầu nên không tốn tiền AI; tính trung bình trên 43 ca test, mỗi ca tốn khoảng 14 đồng. Người được lợi là người dùng, người thân, đội chống lừa đảo, và các ví hay ngân hàng muốn gắn FinShield vào app của mình bằng một lệnh gọi API. Trang API bên phải đang chạy thật và dùng chung phần phân tích với app. Bước tiếp theo là SDK chạy ngay trước bước OTP hay FaceID, sau đó là đề xuất các ngân hàng chia sẻ cảnh báo ẩn danh với nhau. Hai bước này mới là kế hoạch.</aside>
+  <aside class="notes">Những ca bộ lọc xử lý được mà không cần gọi mô hình có chi phí AI bằng không. Tính trên 43 ca thử, chi phí AI trung bình khoảng 14 đồng. Hiện tại người dùng có thể kiểm tra và nhờ người thân xem giúp. Chuyên viên có trang điều tra và đối tác có thể thử API v1 để nhận mức rủi ro, lý do và bước xử lý gợi ý. Bước tiếp theo là SDK cho ví điện tử trước lúc xác nhận giao dịch. Sau đó, nhóm đề xuất cho các ngân hàng chia sẻ cảnh báo ẩn danh để nhận ra các vụ có liên quan.</aside>
 </section>
 
 <!-- ======================= 10 CONCLUSION ======================= -->
 <section class="slide light s10" data-sec="Kết luận">
-  <h2 class="take" data-a="up">Dừng lại <b>15 giây</b>,<br>xem vì sao nguy hiểm,<br>hỏi người thân.</h2>
+  <h2 class="take" data-a="up">Bị giục chuyển tiền?<br><b>Kiểm tra trước đã.</b></h2>
   <ul class="checks" data-a="up" style="--d:250ms">
-    <li><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="2"><path d="M4 12.5l5 5L20 6.5"/></svg>App chỉ ra từng dấu hiệu lừa đảo cụ thể.</li>
-    <li><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="2"><path d="M4 12.5l5 5L20 6.5"/></svg>Người thân và chuyên viên vào cuộc trước khi tiền đi.</li>
-    <li><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="2"><path d="M4 12.5l5 5L20 6.5"/></svg>Đã chạy thật: app, link người thân, /ops, API v1.</li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="2"><path d="M4 12.5l5 5L20 6.5"/></svg>FinShield chỉ ra chi tiết nào trong giao dịch đáng ngờ.</li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="2"><path d="M4 12.5l5 5L20 6.5"/></svg>Còn phân vân, gửi kết quả cho người thân xem giúp.</li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="#0B0B0D" stroke-width="2"><path d="M4 12.5l5 5L20 6.5"/></svg>Chuyên viên dùng cảnh báo để điều tra và cập nhật luật chặn.</li>
   </ul>
-  <div class="card try" data-a="scale" style="--d:400ms"><svg class="brand" viewBox="0 0 763 150" aria-label="FinShield AI"><use href="#logo"/></svg><p class="tag">60 giây trước khi tiền rời ví.</p><div class="qr"><img src="img/qr.svg" alt="QR finshield-ai-phi.vercel.app"><div><span class="k">Thử ngay trên điện thoại</span><p>Quét mã, chọn một tình huống mẫu rồi bấm “Kiểm tra ngay”.</p></div></div><a href="https://finshield-ai-phi.vercel.app">finshield-ai-phi.vercel.app</a></div>
+  <div class="card try" data-a="scale" style="--d:400ms"><svg class="brand" viewBox="0 0 763 150" aria-label="FinShield AI"><use href="#logo"/></svg><p class="tag">60 giây trước khi tiền rời ví.</p><div class="qr"><img src="img/qr.svg" alt="QR finshield-ai-phi.vercel.app"><div><span class="k">Thử ngay trên điện thoại</span><p>Quét mã, mở tab Kiểm tra rồi chọn một tình huống mẫu.</p></div></div><a href="https://finshield-ai-phi.vercel.app">finshield-ai-phi.vercel.app</a></div>
   <div class="thanks" data-a="up" style="--d:600ms"><svg viewBox="0 0 150 150"><use href="#mark"/></svg>Cảm ơn Ban giám khảo.<span class="cap">Đội HooCsGang · MoMo Tech Contest 2026</span></div>
-  <aside class="notes">Tóm lại, FinShield giúp người dùng dừng lại 15 giây, xem vì sao giao dịch nguy hiểm và hỏi người thân trước khi chuyển. Người thân và chuyên viên vào cuộc trước khi tiền đi, và mọi phần đều đang chạy thật. Mời Ban giám khảo quét mã, chọn một tình huống mẫu và bấm Kiểm tra ngay. Xin cảm ơn.</aside>
+  <aside class="notes">Nếu có người gọi giục chuyển tiền, hãy kiểm tra trước. FinShield chỉ ra chi tiết đáng ngờ, và nếu còn phân vân, người dùng có thể gửi kết quả cho người thân xem giúp. Chuyên viên cũng có thể dùng các cảnh báo để điều tra và cập nhật luật chặn. Mời Ban giám khảo quét mã trên màn hình, mở mục Kiểm tra và chọn một tình huống mẫu. Xin cảm ơn.</aside>
 </section>
 
 </div></div>
@@ -594,7 +602,7 @@ function qa() {
       if ((cs.overflow !== 'visible' || cs.whiteSpace === 'nowrap') && el.scrollWidth > el.clientWidth + 1) out.push(`S${si + 1} CLIP-X <${el.tagName.toLowerCase()} .${cls}> ${el.scrollWidth}>${el.clientWidth}`);
       if (cs.overflow !== 'visible' && el.scrollHeight > el.clientHeight + 1) out.push(`S${si + 1} CLIP-Y <${el.tagName.toLowerCase()} .${cls}> ${el.scrollHeight}>${el.clientHeight}`);
     });
-    s.querySelectorAll('.card,.met,.node,.pains>div,.who>div,.pipe>div,.agents>div,.why>div,.truth').forEach((c) => {
+    s.querySelectorAll('.card,.met,.node,.pains>div,.screen-copy,.api,.road>li,.pipe>div,.agents>div,.why>div,.truth').forEach((c) => {
       const cr = c.getBoundingClientRect();
       c.querySelectorAll('*').forEach((k) => { const r = k.getBoundingClientRect(); if (r.width && (r.right > cr.right + 1 || r.bottom > cr.bottom + 1 || r.left < cr.left - 1)) out.push(`S${si + 1} SPILL <${k.tagName.toLowerCase()}> "${(k.textContent || '').trim().slice(0, 24)}" out of .${String(c.className).split(' ').pop()}`); });
     });
@@ -705,6 +713,7 @@ function qa() {
   const step = (d) => show((busy ? goal : cur) + d);
   window.__deck = { show, state: () => ({ cur, goal, busy, wipeOn: wipe.classList.contains('on'), active: slides.filter((s) => s.classList.contains('is-active')).length }) };
   addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target instanceof Element && e.target.closest('a')) return;
     if (['ArrowRight', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); step(1); }
     else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); step(-1); }
     else if (e.key === 'Home') show(0); else if (e.key === 'End') show(N - 1);

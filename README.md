@@ -125,5 +125,6 @@ Mọi dữ liệu mẫu là hư cấu do đội tự tạo, dùng tên miền `.
 | Tài khoản quyên góp chính thức (`data/charity-official-accounts.json`) | Tra trên `mattran.org.vn`, `redcross.org.vn` ngày 28/11/2026 | Đối chiếu khi kiểm tra lời kêu gọi quyên góp |
 | Bài học và quiz (`data/awareness.json`) | Đội biên soạn từ hướng dẫn chính thức, có nguồn | Trang Tự vệ |
 | 12 cảnh báo cộng đồng mẫu (`src/shared/in-memory-repos.ts`) | Đội tự sinh, gắn nhãn "Bài mẫu, số liệu mô phỏng" | Bảng tin demo |
+| Ảnh màn hình Cộng đồng và Tự vệ của slide 6 | Giao diện FinShield do đội xây dựng. Cộng đồng dùng ảnh kiểm thử 01/12 có bài mẫu, Tự vệ chụp production 02/12 | [Slide v3.3](./deliverables/pitch-deck/pdf/FinShield_AI_Pitch_MoMo_Tech_Contest_2026.pdf) |
 | 5 bài cộng đồng thử nghiệm trên production (không nhãn Bài mẫu, 01/12) | Đội tự viết, nội dung hư cấu, mỗi bài một mã máy thử | Thử luồng đăng, duyệt, bình luận; xoá sau TechDay |
 | 10 ảnh biên lai eval (`data/eval-receipts/`) và 4 ảnh mẫu demo (`public/samples/`) | Sinh bằng mã (`sharp`, `qrcode`; ngân hàng "DEMO Bank") | Eval biên lai giả, demo 1 chạm |
