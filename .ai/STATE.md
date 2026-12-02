@@ -4,9 +4,12 @@
 
 > **02/12 22:40 — Rà bộ nộp bài, T-019, T-018:** zip khớp `origin/main`, README đủ mục, slide 10 trang; còn thiếu video. Làm lại Hướng dẫn PDF 1 trang (QR, ảnh, 9 bước, sửa 3 chỗ sai so với bản live). Viết lại kịch bản video 10 cảnh 2:55. **Rủi ro:** bảng tin production trống vì 12 bài mẫu đều `HIDDEN` từ 01/12, chờ Team Lead quyết mở lại. [Bàn giao](./handoffs/20261202-2240_orchestrator_submission-audit-guide-video.md) · [Báo cáo](./reports/20261202-2240_orchestrator_submission-audit-guide-video.md).
 
+> **02/12 21:14 — T-017 hoàn tất:** Team Lead đã chọn slide v3.3 chính thức. HTML và PDF 10 trang đã push ở `65b8b6e` qua [PR #6](https://github.com/yudhna25/finshield-ai-momo-techday-2026/pull/6). Đã kiểm 15 đường dẫn tài sản HTML và 3 liên kết PDF. Mã ứng dụng vẫn theo bản phát hành `c7b1815`. Đã kết thúc lượt cập nhật slide. [Bàn giao](./handoffs/20261202-2114_workspace_publish-finshield.md) · [Báo cáo](./reports/20261202-2114_workspace_publish-finshield.md).
+
 > **02/12 20:59 — T-017:** chỉnh phương án **Khoan chuyển.** sau góp ý về thẩm mỹ và nội dung. Làm rõ nhận diện bìa, tình huống cô Lan, thời điểm bật phanh, ba tác vụ của AI và kiểm chứng trước/sau. Kiểm lại transition, tương tác và PDF 10 trang. [Báo cáo](./reports/20261202-2048_workspace_khoan-chuyen.md).
 
 > **02/12 20:48 — T-017:** thêm bản trình chiếu độc lập **Khoan chuyển.** trong `deliverables/pitch-deck/khoan-chuyen/`. HTML tự chứa và PDF 10 trang. Đã thử tương tác ngoại tuyến, bộ đếm 15 giây, chuyển slide nhanh và giải mã QR từ PDF. Bản v3.3 tiếp tục dùng đường dẫn cũ để so sánh. [Bàn giao](./handoffs/20261202-2048_workspace_khoan-chuyen.md) · [Báo cáo](./reports/20261202-2048_workspace_khoan-chuyen.md).
+
 
 > **02/12 19:08 — T-017:** thay sáu khung sản phẩm ở bìa và slide 6 bằng mockup theo tỷ lệ iPhone 16 Pro Max, chụp lại bốn màn từ bản demo ở 3×. Thêm in đậm “khó biết giao dịch có an toàn không” ở slide 4. Đã kiểm khung HTML, bố cục PDF và xuất 10 trang. [Báo cáo](./reports/20261202-1827_workspace_pitch-deck-qc.md).
 
@@ -162,3 +165,5 @@
 - `src/shared/*`, `supabase/migrations/001_init.sql`, `src/components/shared/*`, `src/app/{layout.tsx,globals.css}`: **FROZEN on `main`** (chỉ sửa qua ADR mới).
 - 3 Swimlanes đã mở khóa chạy song song trên 3 nhánh riêng theo `docs/architecture/TEAM_WORKFLOW.md`.
 - `main @ fb80722` đã tích hợp đầy đủ Plan 0 + 3 Lane + ZEN UI + Migration 001..003 và đã qua Full-Project Review của Claude (`27/11`). **Không có lock đang mở.** Việc sửa P1 mở theo lane: L1 → `T-024`, `T-028`, `T-030` (`src/lib/ai/*`, `src/lib/detectors/*`, `data/eval-cases.json`); L2 → `T-026`, `T-032` (`tests/consumer/generate-samples.ts`, `public/samples/*`, `src/components/{consumer,shield}/*`, `src/app/api/shield/*`); L3 → `T-014A`, `T-025`, `T-027`, `T-029` (`src/lib/db/*`, `src/app/(ops)/*`); Orchestrator → `T-031`, `T-020` (`README.md`, `.ai/DECISIONS.md`). `src/shared/*` & `001_init.sql` vẫn FROZEN — không task nào ở trên cần sửa chúng.
+
+> **02/12 16:58 — T-050:** Việt hóa lỗi từ PR #5, hỗ trợ 10 ảnh/lượt và phản hồi trợ lý theo ngữ cảnh. 97 file / 1.132 test, typecheck và build đạt. Mã `c7b1815` đã có mặt trên production qua [deployment READY](https://vercel.com/duys-projects-52841bf0/finshield-ai/FWoV3hymsDev5X8Kn3LpKPbN9yKV) của commit `6975658`. Đã xác nhận alias public. [Bàn giao](./handoffs/20261202-1658_consumer_context-intake.md) · [Báo cáo](./reports/20261202-1658_consumer_context-intake.md).

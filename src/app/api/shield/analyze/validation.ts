@@ -5,6 +5,7 @@ const FIELD_MESSAGES_VI: Record<string, string> = {
   amountVnd: 'Số tiền không hợp lệ.',
   recipientName: 'Tên người nhận quá dài.',
   recipientAccount: 'Số tài khoản không hợp lệ.',
+  images: 'Chỉ nhận tối đa 10 ảnh JPG, PNG hoặc WebP. Hãy bớt ảnh nếu tổng dung lượng quá lớn.',
   imageBase64: 'Ảnh không hợp lệ hoặc quá lớn. Chỉ nhận ảnh JPG, PNG hoặc WebP.',
   clientImageMeta: 'Thông tin ảnh không hợp lệ.',
   channel: 'Loại kiểm tra không hợp lệ.',

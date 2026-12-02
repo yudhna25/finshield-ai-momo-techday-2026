@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { COMMENT_MAX, COMMUNITY_BODY_MAX, COMMUNITY_IMAGE_MAX_CHARS, COMMUNITY_IMAGES_MAX, COMMUNITY_IMAGES_TOTAL_CHARS, COMMUNITY_TITLE_MAX, FEED_SEEN_MAX, MAX_BASE64_CHARS, MAX_BATCH_CSV_ROWS } from './constants';
+import { COMMENT_MAX, COMMUNITY_BODY_MAX, COMMUNITY_IMAGE_MAX_CHARS, COMMUNITY_IMAGES_MAX, COMMUNITY_IMAGES_TOTAL_CHARS, COMMUNITY_TITLE_MAX, FEED_SEEN_MAX, MAX_BASE64_CHARS, MAX_BATCH_CSV_ROWS, MAX_SHIELD_IMAGES, MAX_SHIELD_IMAGE_BATCH_CHARS } from './constants';
 
 const RiskLevelEnum = z.enum(['SAFE', 'CAUTION', 'HIGH', 'CRITICAL']);
 const ScamTypologyEnum = z.enum([
@@ -55,7 +55,7 @@ export const ClientImageMetaSchema = z.object({
   imageSha256: z.string().regex(/^[a-f0-9]{64}$/i).optional(),
 });
 
-export const AnalyzeRequestSchema = z
+const AnalyzeRequestFields = z
   .object({
     channel: ScanChannelEnum.default('UNIVERSAL'),
     text: z.string().max(8000).optional(),
@@ -70,8 +70,9 @@ export const AnalyzeRequestSchema = z
     imageBase64: ImageDataUriSchema.optional(),
     clientImageMeta: ClientImageMetaSchema.optional(),
     presetId: z.string().max(64).optional(),
-  })
-  .refine(
+  });
+
+export const AnalyzeRequestSchema = AnalyzeRequestFields.refine(
     (req) =>
       Boolean(
         req.text?.trim() ||
@@ -82,6 +83,23 @@ export const AnalyzeRequestSchema = z
       ),
     { message: 'At least one of text, url, qrPayload, recipientAccount, or imageBase64 is required.' },
   );
+
+export const ConsumerAnalyzeRequestSchema = AnalyzeRequestFields.extend({
+  images: z.array(z.object({
+    imageBase64: ImageDataUriSchema,
+    clientImageMeta: ClientImageMetaSchema.optional(),
+    qrPayload: z.string().max(2048).optional(),
+  })).min(2).max(MAX_SHIELD_IMAGES).optional(),
+}).superRefine((req, ctx) => {
+  if (!req.images) {
+    if (!AnalyzeRequestSchema.safeParse(req).success) ctx.addIssue({ code: 'custom', message: 'Thiếu nội dung cần kiểm tra.' });
+    return;
+  }
+  if (req.imageBase64 || req.clientImageMeta
+    || req.images.reduce((total, image) => total + image.imageBase64.length, 0) > MAX_SHIELD_IMAGE_BATCH_CHARS) {
+    ctx.addIssue({ code: 'custom', path: ['images'], message: 'Danh sách ảnh không hợp lệ hoặc quá lớn.' });
+  }
+});
 
 export const PolicyRuleConditionsSchema = z
   .object({

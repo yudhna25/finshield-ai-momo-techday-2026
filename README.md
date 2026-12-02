@@ -4,19 +4,19 @@ Lá chắn chống lừa đảo trước khi chuyển tiền, kèm phòng điề
 
 **Dùng thử:** https://finshield-ai-phi.vercel.app (mở trên điện thoại cho trải nghiệm đúng nhất). Trang Chuyên viên `/ops` cần mã truy cập ghi trong Hướng dẫn sử dụng (PDF) nộp kèm.
 
-**Trạng thái (01/12/2026):** production đang chạy `dpl_9EBT2BR6ygpBBtHdmpSQohvvk5kk` @ `4bab2fc` (READY 01/12 18:26, rollback `dpl_Bw39WgzpUC4wVXUJuoaz2B9ZiAu2` @ `81ef891`). Supabase (migration 001 → 008) + DeepSeek thật. 94 file / 1122 test, typecheck và build đều đạt; gói `.zip` audit sạch. Slide pitch 10 trang (PDF + HTML có animation) ở `deliverables/pitch-deck/`. Hướng dẫn sử dụng 1 trang (02/12, có QR) xuất bằng `deliverables/product-guide/export-guide.mjs`; kịch bản video 2:55 ở `deliverables/demo-video/`. Nhật ký chi tiết ở `.ai/STATE.md` và `.ai/reports/`.
+**Trạng thái (02/12/2026)** · [Bản ứng dụng đã xác nhận trên production](https://vercel.com/duys-projects-52841bf0/finshield-ai/FWoV3hymsDev5X8Kn3LpKPbN9yKV) chạy mã nguồn `c7b1815` qua commit `6975658`, dùng Supabase và DeepSeek. Bản này hỗ trợ kiểm tra tới 10 ảnh và trợ lý AI trả lời theo ngữ cảnh. Lượt phát hành đã qua typecheck, build và 1.132 test. [Slide PDF v3.3](./deliverables/pitch-deck/pdf/FinShield_AI_Pitch_MoMo_Tech_Contest_2026.pdf) · [Slide HTML có hiệu ứng](./deliverables/pitch-deck/html/deck.html) · [Nhật ký dự án](./.ai/STATE.md). Hướng dẫn sử dụng 1 trang (02/12, có QR) xuất bằng `deliverables/product-guide/export-guide.mjs`; kịch bản video 2:55 ở `deliverables/demo-video/`.
 
 ---
 
 ## 1. Sản phẩm
 
-- **Người dùng:** dán tin nhắn, thả ảnh bill / ảnh chat hoặc quét mã QR. FinShield chỉ ra dấu hiệu lừa đảo bằng lời thường, cho bấm *Dừng chuyển*, bật **Phanh 15 giây** trước khi chuyển tiếp, và **nhờ người thân xem giúp** qua một đường dẫn.
+- **Người dùng:** dán tin nhắn, đính kèm tối đa 10 ảnh bill / ảnh chat trong một lượt hoặc quét mã QR. FinShield chỉ ra dấu hiệu lừa đảo bằng lời thường, cho bấm *Dừng chuyển*, bật **Phanh 15 giây** trước khi chuyển tiếp, và **nhờ người thân xem giúp** qua một đường dẫn.
 - **Cộng đồng:** bảng tin cảnh báo lừa đảo ẩn danh (mỗi máy một bí danh *Ẩn danh #XXXX*), chọn mức độ Thảo luận / Cảnh báo / Nghiêm trọng, đính kèm tới 30 ảnh (bài có ảnh chờ chuyên viên duyệt), đồng tình / đăng lại / báo cáo vi phạm (đủ 5 máy báo cáo thì bài tạm ẩn). Bình luận qua lớp lọc AI trước khi hiện (AI gắn cờ thì không đăng và nói lý do), có trả lời bình luận và thả 6 cảm xúc; AI tóm tắt bình luận.
 - **Chuyên viên:** nhận tín hiệu ẩn danh theo thời gian thực; 3 trợ lý AI truy vết đồ thị tài khoản mule và soạn luật chặn; **con người duyệt** rồi luật mới được đẩy ngay về phía người dùng.
 
 | Đường dẫn | Dành cho | Nội dung |
 | :--- | :--- | :--- |
-| `/` | Người dùng | Bảng tin cộng đồng, Trợ lý AI; lần đầu hỏi nhóm người dùng và "Bạn đang cần giúp gấp?" |
+| `/` | Người dùng | Bảng tin cộng đồng, Trợ lý AI để kiểm tra, trò chuyện và tìm bước xử lý; lần đầu hỏi nhóm người dùng và "Bạn đang cần giúp gấp?" |
 | `/kiem-tra` | Người dùng | Kiểm tra tin nhắn / ảnh / QR, kết quả và lý do, Phanh 15 giây, nhờ người thân, các bước sau khi dừng |
 | `/bai/[id]` | Người dùng | Chi tiết cảnh báo, bình luận, trả lời và thả cảm xúc, báo cáo vi phạm |
 | `/tu-ve` · `/toi` | Người dùng | Kế hoạch khi lỡ bị lừa, bài học và quiz; hồ sơ trên máy, chế độ Dễ đọc |
@@ -60,11 +60,12 @@ Dữ liệu mẫu nạp sẵn trong bộ nhớ (mất khi tắt server). Không 
 | `SUPABASE_JWT_SECRET` | Nên có | Kênh Realtime riêng cho trang người thân; thiếu thì dùng polling |
 | `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `DEEPSEEK_MODEL` | Có | DeepSeek API chính chủ |
 | `FINSHIELD_HMAC_SECRET`, `FINSHIELD_OPS_SESSION_SECRET`, `OPS_DEMO_PASSCODE` | Có | Băm số tài khoản, ký phiên `/ops`, mã vào `/ops` |
+| `FINSHIELD_PAUSE_PUBLIC_INGEST` | Không | Đặt `1` để tạm dừng API phân tích, API v1 và đăng bài cộng đồng, mặc định `0` |
 | `DEEPSEEK_VISION_ENABLED`, `DEEPSEEK_DAILY_CALL_CAP`, `OPS_VERIFIED_ANALYST_NAME`, `USE_MOCK_AI` | Không | Tắt đọc ảnh, trần lượt gọi AI/ngày (mặc định 400), tên chuyên viên, AI mô phỏng |
 
 **Kiểm thử:** `npm test` · `npm run typecheck` · `npm run build` · `npm run eval -- --mode=deterministic`.
 
-**Triển khai:** import repo vào Vercel, nạp biến môi trường Production, deploy rồi mở `/api/health`. Production không tự deploy khi push `main`; đội chủ động deploy sau khi test và build đạt. Sau hạn nộp sẽ khoá (Điều 10.5 & 31.4).
+**Triển khai:** import repo vào Vercel, nạp biến môi trường Production, deploy rồi mở `/api/health`. Kiểm tra trạng thái Vercel sau khi cập nhật `main`; đội xác nhận bản production sau khi test và build đạt. Sau hạn nộp sẽ khoá (Điều 10.5 & 31.4).
 
 ---
 
@@ -94,7 +95,7 @@ Dữ liệu mẫu nạp sẵn trong bộ nhớ (mất khi tắt server). Không 
 | `animejs` | 4.5.0 | MIT | Minh hoạ, đếm số |
 | `@xyflow/react` | 12.12.1 | MIT | Đồ thị tài khoản mule trên `/ops` |
 | `recharts` | 2.15.4 | MIT | Biểu đồ trên `/ops` |
-| Font Be Vietnam Pro, JetBrains Mono (`next/font/google`) | Google Fonts | SIL OFL-1.1 | Chữ thân và số đo, tự host khi build |
+| Font Be Vietnam Pro, JetBrains Mono (`next/font/google` và slide HTML) | Google Fonts | SIL OFL-1.1 | Font giao diện và trình chiếu. [Giấy phép Be Vietnam Pro](./deliverables/pitch-deck/html/fonts/OFL-BeVietnamPro.txt) · [Giấy phép JetBrains Mono](./deliverables/pitch-deck/html/fonts/OFL-JetBrainsMono.txt) |
 | `vitest`, `@vitejs/plugin-react`, `tsx` | 3.2.7, 4.7.0, 4.23.15 | MIT | Kiểm thử, chạy script eval |
 | `@electric-sql/pglite` | 0.6.1 | Apache-2.0 | Kiểm migration offline trong workspace tạm, không vào bản app |
 
@@ -126,5 +127,5 @@ Mọi dữ liệu mẫu là hư cấu do đội tự tạo, dùng tên miền `.
 | Bài học và quiz (`data/awareness.json`) | Đội biên soạn từ hướng dẫn chính thức, có nguồn | Trang Tự vệ |
 | 12 cảnh báo cộng đồng mẫu (`src/shared/in-memory-repos.ts`) | Đội tự sinh, gắn nhãn "Bài mẫu, số liệu mô phỏng" | Bảng tin demo |
 | Ảnh Kết quả, Phanh 15 giây, Cộng đồng, Tự vệ | Chụp giao diện FinShield trong chế độ demo ở vùng 428 × 860, DPR 3. Khung do đội tự dựng theo [thông số iPhone 16 Pro Max](https://support.apple.com/en-us/121032) | [Slide v3.3](./deliverables/pitch-deck/pdf/FinShield_AI_Pitch_MoMo_Tech_Contest_2026.pdf) và [phương án Khoan chuyển.](./deliverables/pitch-deck/khoan-chuyen/FinShield_Khoan_Chuyen.pdf) |
-| 5 bài cộng đồng thử nghiệm trên production (không nhãn Bài mẫu, 01/12) | Đội tự viết, nội dung hư cấu, mỗi bài một mã máy thử | Thử luồng đăng, duyệt, bình luận; xoá sau TechDay |
+| 5 bài cộng đồng thử nghiệm trên production (không nhãn Bài mẫu, 01/12) | Đội tự viết, nội dung hư cấu, mỗi bài một mã máy thử | Thử luồng đăng, duyệt, bình luận. Đã xóa sau khi kiểm tra |
 | 10 ảnh biên lai eval (`data/eval-receipts/`) và 4 ảnh mẫu demo (`public/samples/`) | Sinh bằng mã (`sharp`, `qrcode`; ngân hàng "DEMO Bank") | Eval biên lai giả, demo 1 chạm |

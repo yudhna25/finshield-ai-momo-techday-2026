@@ -100,6 +100,24 @@ describe('Ops session isolation', () => {
     expect((await getPolicies(request)).status).toBe(401);
   });
 
+  it('rejects the old Ops session after rotation and accepts a newly verified operator', async () => {
+    configureSupabase();
+    vi.stubEnv('OPS_DEMO_PASSCODE', passcode);
+    const signIn = (value: string) => postSession(sessionRequest(JSON.stringify({ passcode: value })));
+    const original = await signIn(passcode);
+    const oldRequest = requestWithSession('/api/ops/policies', original);
+    expect((await getPolicies(oldRequest)).status).toBe(200);
+
+    vi.stubEnv('FINSHIELD_OPS_SESSION_SECRET', 'rotated-test-session-signing-key');
+    vi.stubEnv('OPS_DEMO_PASSCODE', 'new-test-passcode');
+    expect((await getPolicies(oldRequest)).status).toBe(401);
+    expect((await signIn(passcode)).status).toBe(401);
+    const restored = await signIn('new-test-passcode');
+    expect(restored.status).toBe(200);
+    expect((await getPolicies(requestWithSession('/api/ops/policies', restored))).status).toBe(200);
+    expect((await getPolicies(oldRequest)).status).toBe(401);
+  });
+
   it('keeps one-click demo and private cookies in production with in-memory repositories', async () => {
     vi.stubEnv('NODE_ENV', 'production');
     const issued = await postSession(sessionRequest());

@@ -16,7 +16,7 @@ import type { PreparedImage } from './ImageCompressor';
 interface UniversalShieldBoxProps {
   values: ShieldFormValues;
   onChange: (values: ShieldFormValues) => void;
-  onImageChange: (image: PreparedImage | null) => void;
+  onImagesChange: (images: PreparedImage[]) => void;
   onSubmit: () => void;
   onClear: () => void;
   isLoading: boolean;
@@ -27,14 +27,15 @@ interface UniversalShieldBoxProps {
 export function UniversalShieldBox({
   values,
   onChange,
-  onImageChange,
+  onImagesChange,
   onSubmit,
   onClear,
   isLoading,
   charity = false,
 }: UniversalShieldBoxProps) {
   const ids = useId();
-  const upload = useImageUpload(onImageChange);
+  const images = values.image ? [values.image, ...(values.additionalImages ?? [])] : [];
+  const upload = useImageUpload(images, onImagesChange);
   const [showTransfer, setShowTransfer] = useState(
     Boolean(charity || values.amountVnd || values.recipientAccount || values.recipientName),
   );
@@ -138,10 +139,10 @@ export function UniversalShieldBox({
           void box.offsetWidth;
           box.classList.add('fs-paste-flash');
           haptic(10);
-          const file = Array.from(e.clipboardData.files).find((f) => f.type.startsWith('image/'));
-          if (file && !isLoading) {
+          const files = Array.from(e.clipboardData.files).filter((file) => file.type.startsWith('image/'));
+          if (files.length && !isLoading) {
             e.preventDefault();
-            void upload.handleFile(file);
+            void upload.addFiles(files);
           }
         }}
         rows={3}
@@ -151,7 +152,7 @@ export function UniversalShieldBox({
       />
       </div>
 
-      <ImageDropzone image={values.image} upload={upload} disabled={isLoading} />
+      <ImageDropzone images={images} upload={upload} disabled={isLoading} />
 
       {/* Collapsible Pre-Transfer Metadata */}
       <button

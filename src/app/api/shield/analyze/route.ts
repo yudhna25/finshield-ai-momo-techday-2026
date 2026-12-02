@@ -1,4 +1,7 @@
-import { AnalyzeRequestSchema } from '@/shared/schemas';
+import { incidentPauseResponse } from '@/lib/security/incident-pause';
+import { MAX_SHIELD_IMAGE_BATCH_CHARS } from '@/shared/constants';
+import { readBoundedJson } from '@/lib/security/bounded-json';
+import { ConsumerAnalyzeRequestSchema } from '@/shared/schemas';
 import { createIpRateLimiter, rateLimitMessageVi } from '@/lib/security/rate-limit';
 import type { AnalyzeRequest } from '@/shared/types';
 import { getShieldRepos } from '../_lib/repos';
@@ -16,19 +19,16 @@ function jsonError(status: number, message: string) {
 }
 
 export async function POST(request: Request) {
+  const paused = incidentPauseResponse('vi');
+  if (paused) return paused;
   const { retryAfter } = reserve(request);
   if (retryAfter) {
     return Response.json({ error: rateLimitMessageVi }, { status: 429, headers: { 'Retry-After': String(retryAfter) } });
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return jsonError(400, 'Dữ liệu gửi lên không hợp lệ.');
-  }
-
-  const parsed = AnalyzeRequestSchema.safeParse(body);
+  const body = await readBoundedJson(request, MAX_SHIELD_IMAGE_BATCH_CHARS + 64 * 1024);
+  if (!body.ok) return jsonError(body.status, body.status === 413 ? 'Dữ liệu gửi lên quá lớn. Hãy bớt ảnh hoặc chọn ảnh nhẹ hơn.' : 'Dữ liệu gửi lên không hợp lệ.');
+  const parsed = ConsumerAnalyzeRequestSchema.safeParse(body.value);
   if (!parsed.success) {
     return jsonError(400, describeValidationError(parsed.error.issues));
   }

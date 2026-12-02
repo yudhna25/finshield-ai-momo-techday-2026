@@ -8,6 +8,7 @@ interface JsonOptions {
   systemPrompt: string;
   userPrompt: string;
   imageBase64?: string;
+  imagesBase64?: string[];
   maxTokens?: number;
   timeoutMs?: number;
 }
@@ -74,24 +75,28 @@ export async function callDeepSeekJson<T>(opts: JsonOptions) {
   const client = new OpenAI({ apiKey: process.env.DEEPSEEK_API_KEY,
     baseURL: process.env.DEEPSEEK_BASE_URL || 'https://api.deepseek.com/v1', timeout, maxRetries: 0,
     fetch: globalThis.fetch });
+  const images = opts.imagesBase64 ?? (opts.imageBase64 ? [opts.imageBase64] : []);
+  if (opts.imagesBase64 && (!images.length || !visionEnabled())) throw new Error('Batch vision unavailable');
   await reserveCall(signal);
-  const request = (image?: string) => client.chat.completions.create({
+  const request = (attachments: string[] = []) => client.chat.completions.create({
     model: modelName(), response_format: { type: 'json_object' },
     max_tokens: completionTokenBudget(opts.maxTokens),
-    messages: [{ role: 'system', content: opts.systemPrompt }, { role: 'user', content: image
-      ? [{ type: 'text', text: opts.userPrompt }, { type: 'image_url', image_url: { url: image } }]
+    messages: [{ role: 'system', content: opts.systemPrompt }, { role: 'user', content: attachments.length
+      ? [{ type: 'text', text: opts.userPrompt },
+        ...attachments.map(url => ({ type: 'image_url' as const, image_url: { url } }))]
       : opts.userPrompt }],
   }, { signal });
-  let imageUsed = Boolean(opts.imageBase64) && visionEnabled();
+  let imageUsed = images.length > 0 && visionEnabled();
   let result;
   try {
-    result = await request(imageUsed ? opts.imageBase64 : undefined);
+    result = await request(imageUsed ? images : undefined);
   } catch (err) {
-    if (!imageUsed || !imageRejected(err)) throw err;
+    if (opts.imagesBase64 || !imageUsed || !imageRejected(err)) throw err;
     // The image stays analysed by Layer 1 (EXIF/ELA/QR); only the model call falls back to text.
     console.warn('[deepseek] image input rejected with status ' + (err as InstanceType<typeof OpenAI.APIError>).status
       + '; retried text-only. Set DEEPSEEK_VISION_ENABLED=false to skip the image attempt.');
     imageUsed = false;
+    await reserveCall(signal);
     result = await request();
   }
   const usageData = result.usage as (typeof result.usage & {

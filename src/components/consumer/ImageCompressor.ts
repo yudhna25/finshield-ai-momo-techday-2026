@@ -246,7 +246,38 @@ function canvasToJpeg(canvas: HTMLCanvasElement, quality: number): Promise<Blob>
   });
 }
 
-export async function processUploadedImage(file: File): Promise<PreparedImage> {
+async function compressBitmap(bitmap: ImageBitmap, maxBytes: number): Promise<Blob> {
+  for (const dimension of [MAX_CLIENT_IMAGE_DIMENSION, 1280, 960, 720]) {
+    const target = fitWithin(bitmap.width, bitmap.height, dimension);
+    const out = makeCanvas(target.width, target.height);
+    out.ctx.fillStyle = '#ffffff';
+    out.ctx.fillRect(0, 0, target.width, target.height);
+    out.ctx.drawImage(bitmap, 0, 0, target.width, target.height);
+    for (const quality of JPEG_QUALITY_STEPS) {
+      const blob = await canvasToJpeg(out.canvas, quality);
+      if (blob.size <= maxBytes) return blob;
+    }
+  }
+  throw new ImageInputError('Ảnh quá chi tiết nên không nén được. Hãy chụp màn hình rồi tải ảnh chụp lên.');
+}
+
+export async function fitPreparedImage(image: PreparedImage, maxBytes: number): Promise<PreparedImage> {
+  if (image.sentBytes <= maxBytes) return image;
+  const bitmap = await createImageBitmap(await (await fetch(image.imageBase64)).blob());
+  try {
+    const blob = await compressBitmap(bitmap, maxBytes);
+    return {
+      ...image,
+      imageBase64: await readAsDataUri(blob, 'image/jpeg'),
+      clientImageMeta: { ...image.clientImageMeta, wasReencoded: true },
+      sentBytes: blob.size,
+    };
+  } finally {
+    bitmap.close();
+  }
+}
+
+export async function processUploadedImage(file: File, maxBytes = MAX_CLIENT_IMAGE_BYTES): Promise<PreparedImage> {
   const problem = describeFileProblem(file);
   if (problem) throw new ImageInputError(problem);
 
@@ -294,25 +325,12 @@ export async function processUploadedImage(file: File): Promise<PreparedImage> {
     };
 
     // Bước 2: ảnh đã đủ nhỏ -> gửi nguyên byte gốc để giữ dấu vết chỉnh sửa.
-    if (!shouldReencodeImage({ bytes: file.size, width, height, mimeType: mime })) {
+    if (file.size <= maxBytes && !shouldReencodeImage({ bytes: file.size, width, height, mimeType: mime })) {
       return { imageBase64: await readAsDataUri(file, mime), clientImageMeta: meta, decodedQrPayload, sentBytes: file.size };
     }
 
     // Bước 3: nén lại bằng canvas, nền trắng cho ảnh PNG trong suốt.
-    const target = fitWithin(width, height, MAX_CLIENT_IMAGE_DIMENSION);
-    const out = makeCanvas(target.width, target.height);
-    out.ctx.fillStyle = '#ffffff';
-    out.ctx.fillRect(0, 0, target.width, target.height);
-    out.ctx.drawImage(bitmap, 0, 0, target.width, target.height);
-
-    let blob: Blob | undefined;
-    for (const quality of JPEG_QUALITY_STEPS) {
-      blob = await canvasToJpeg(out.canvas, quality);
-      if (blob.size <= MAX_CLIENT_IMAGE_BYTES) break;
-    }
-    if (!blob || blob.size > MAX_CLIENT_IMAGE_BYTES) {
-      throw new ImageInputError('Ảnh quá chi tiết nên không nén được. Hãy chụp màn hình rồi tải ảnh chụp lên.');
-    }
+    const blob = await compressBitmap(bitmap, maxBytes);
 
     return {
       imageBase64: await readAsDataUri(blob, 'image/jpeg'),

@@ -169,7 +169,7 @@ export default function AssistantPanel({ open, onClose, onDraftToCommunity, retu
       className={`${styles.panel} flex max-h-[94dvh] w-full flex-col rounded-t-[var(--fs-radius-modal)] border border-[var(--fs-border-subtle)] bg-[var(--fs-surface)] text-base text-[var(--fs-ink-base)] shadow-xl sm:max-w-[480px] sm:rounded-[var(--fs-radius-modal)]`}>
       <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[var(--fs-border-subtle)] p-4">
         <div><h2 id="assistant-title" className="fs-heading text-xl text-[var(--fs-ink-strong)]">Trợ lý FinShield</h2>
-          <p className="mt-2 text-base">Cùng bạn kiểm tra và tìm việc cần làm.</p></div>
+          <p className="mt-2 text-base">Bạn có thể nhờ mình kiểm tra hoặc kể chuyện đang làm bạn lo.</p></div>
         <button type="button" aria-label="Đóng trợ lý" className={`${button} min-w-[48px] shrink-0 px-2`} onClick={onClose}><X aria-hidden="true" className="h-5 w-5" /></button>
       </div>
       <div ref={logRef} className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-4">
@@ -193,11 +193,11 @@ export default function AssistantPanel({ open, onClose, onDraftToCommunity, retu
         {error && <p role="alert" className="text-base">{error} <Link href="/tu-ve" onClick={onClose} className={`${button} mt-2`}>Mở Tự vệ</Link></p>}
       </div>
       <form onSubmit={(event) => { event.preventDefault(); void send(); }} className="shrink-0 space-y-3 border-t border-[var(--fs-border-subtle)] p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-        <label className="block text-base font-semibold" htmlFor="assistant-message">{mode === 'CHARITY' ? 'Lời kêu gọi cần kiểm tra' : mode === 'ANALYZE' ? 'Nội dung cần kiểm tra' : mode === 'DRAFT_POST' ? 'Chuyện bạn muốn cảnh báo' : 'Câu hỏi của bạn'}</label>
+        <label className="block text-base font-semibold" htmlFor="assistant-message">{mode === 'CHARITY' ? 'Lời kêu gọi cần kiểm tra' : mode === 'ANALYZE' ? 'Nội dung cần kiểm tra' : mode === 'DRAFT_POST' ? 'Chuyện bạn muốn cảnh báo' : 'Tin nhắn của bạn'}</label>
         <textarea id="assistant-message" value={input} onChange={(event) => setInput(event.target.value)} maxLength={3000} rows={2}
           className="zen-focus min-h-[72px] w-full resize-y rounded-[var(--fs-radius-control)] border border-[var(--fs-border-strong)] bg-[var(--fs-surface-subtle)] p-3 text-base text-[var(--fs-ink-strong)]" placeholder="Không gửi mật khẩu hay mã OTP" />
         <div className="flex flex-wrap gap-2">
-          <button type="submit" disabled={busy || !input.trim()} className={button}><Send aria-hidden="true" className="h-5 w-5" />Gửi câu hỏi</button>
+          <button type="submit" disabled={busy || !input.trim()} className={button}><Send aria-hidden="true" className="h-5 w-5" />Gửi</button>
           <button type="button" disabled={busy} className={button} onClick={() => { conversation.select(mode ? undefined : 'DRAFT_POST'); setMode(conversation.mode); setActiveIntent(undefined); setError(''); }}>{mode ? 'Hỏi chuyện khác' : 'Soạn cảnh báo'}</button>
         </div>
       </form>
