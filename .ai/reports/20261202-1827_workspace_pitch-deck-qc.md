@@ -23,3 +23,9 @@
 - Bỏ nhãn phụ mới trong thẻ API của slide 9, đưa đối tượng sử dụng vào phần mô tả. Bản render có 48 px khoảng trống ở mép trên và dưới nội dung thẻ.
 - Đối chiếu với bản trước và đo bằng Chromium ở khung 1280 × 720. Tám vị trí bị cảnh báo `cramped-padding` có khoảng cách từ chữ tới mép được báo ít nhất 8,2 px. Công cụ đọc nhầm căn giữa bằng flex/grid thành thiếu khoảng đệm. Lưu ngoại lệ cho đúng quy tắc này trên `deck.html` bằng Impeccable CLI.
 - Năm cảnh báo về quầng sáng bìa và nhãn mục đã có từ bản trước. `?qa` sạch, bốn lượt chuyển quanh slide 9 và phím Enter trên liên kết đạt. PDF xuất lại có 10 trang, font nhúng và 3 liên kết.
+
+## QC ảnh điện thoại và nội dung slide 4
+
+- Slide 4 in đậm “Người dùng ví điện tử chưa thành thạo công nghệ” và “có thể đã bị chuyển cho kẻ xấu”, đồng bộ ghi chú nói.
+- Cộng đồng chụp mới ở chế độ sáng, 1170 × 2532, từ demo in-memory dùng bài mẫu sẵn có. Ẩn riêng nút phát triển khi chụp. Soát ảnh gốc và PDF thấy đủ biểu tượng và nhãn Trang chủ.
+- Kiểm tra cả 6 mockup ở chế độ in và 3 kích thước trình chiếu (1664 × 989 DPR 1,5, 1000 × 640 và 390 × 844 có giảm chuyển động). Ảnh giữ đúng tỷ lệ và không đè nhau. Dynamic Island cách vùng ảnh ít nhất 6,32 px ở kích thước thiết kế. Chuyển slide đạt, không lỗi JS. PDF 10 trang, 3 liên kết và font nhúng.

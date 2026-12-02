@@ -18,3 +18,8 @@
 ## Sau hook thiết kế
 
 - HTML và PDF đã đồng bộ sau khi rút gọn thẻ API slide 9. Báo cáo có số đo khoảng cách chữ và phạm vi ngoại lệ `cramped-padding` trong cấu hình Impeccable của workspace.
+
+## QC ảnh điện thoại và nội dung slide 4
+
+- Dùng ảnh Cộng đồng mới ở chế độ sáng, chụp lại từ bản demo local. Nút “N” của môi trường phát triển được ẩn lúc chụp để hiển thị trọn tab Trang chủ.
+- Sáu mockup dùng chung khung iPhone với Dynamic Island. Hai màn hình bìa đặt cạnh nhau. Slide 4 đã in đậm hai cụm theo yêu cầu. PDF và bản xem nhanh đã xuất lại từ HTML.

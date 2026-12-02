@@ -82,8 +82,12 @@ html,body{height:100%;background:#050506;font-family:var(--sans);-webkit-font-sm
 .hi{background:linear-gradient(var(--red),var(--red)) no-repeat 0 0/100% 100%;padding:0 .14em;margin:0 -.04em;border-radius:4px;white-space:nowrap;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 
 /* device frames: real screenshots only */
-.phone{position:absolute;width:var(--w,214px);padding:7px;border-radius:calc(var(--w,214px) * .19);background:#0E0E10;box-shadow:inset 0 0 0 1px #3A3A40,0 34px 60px -24px rgba(0,0,0,.55)}
-.phone img{display:block;width:100%;border-radius:calc(var(--w,214px) * .155)}
+.phone{--screen:#0A0A0A;--home:#F4F3EF;position:absolute;width:var(--w);padding:calc(var(--w) * .033);border-radius:calc(var(--w) * .18);background:#0E0E10;box-shadow:inset 0 0 0 1px #48484E,0 34px 60px -24px rgba(0,0,0,.55)}
+.phone--light{--screen:#F5F5F5;--home:#0A0A0A}
+.phone-screen{position:relative;isolation:isolate;overflow:hidden;border-radius:calc(var(--w) * .145);background:var(--screen);padding:calc(var(--w) * .158) 0 calc(var(--w) * .15)}
+.phone-screen::before{content:"";position:absolute;left:32%;right:32%;top:calc(var(--w) * .05);height:calc(var(--w) * .068);border-radius:999px;background:#020203;box-shadow:0 0 0 1px rgba(119,119,125,.34)}
+.phone-screen::after{content:"";position:absolute;left:33%;right:33%;bottom:calc(var(--w) * .043);height:calc(var(--w) * .015);border-radius:999px;background:var(--home);opacity:.72}
+.phone-screen img{display:block;width:100%;height:auto}
 .phone::after{content:"";position:absolute;right:-2px;top:22%;width:3px;height:12%;border-radius:2px;background:#2A2A2E}
 .win{position:absolute;border-radius:14px;overflow:hidden;background:var(--card);border:1px solid var(--hair);box-shadow:0 30px 70px -34px rgba(0,0,0,.6)}
 .win .wbar{height:30px;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid var(--hair)}
@@ -106,8 +110,8 @@ html,body{height:100%;background:#050506;font-family:var(--sans);-webkit-font-sm
 .s01 .meta{position:absolute;left:72px;top:604px;display:flex;align-items:center;gap:12px}
 .s01 .meta .chip{color:#C4C4CA;border-color:rgba(255,255,255,.22);font-size:12px;padding:8px 12px;text-decoration:none}
 .s01 .glow{position:absolute;left:760px;top:420px;width:380px;height:260px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,90,90,.35),transparent);filter:blur(30px)}
-.s01 .ph-a{left:800px;top:100px;--w:252px;z-index:3}
-.s01 .ph-b{left:968px;top:136px;--w:232px;z-index:2;filter:brightness(.8)}
+.s01 .ph-a{left:727px;top:105px;--w:230px;z-index:3}
+.s01 .ph-b{left:982px;top:124px;--w:226px;z-index:2}
 .s01 .shotcap{position:absolute;left:800px;top:664px;width:408px;text-align:center}
 
 /* ================= 02 INSIGHTS ================= */
@@ -198,16 +202,16 @@ html,body{height:100%;background:#050506;font-family:var(--sans);-webkit-font-sm
 
 /* ================= 06 USER ================= */
 .s06 .shotcap{position:absolute;right:72px;top:163px}
-.s06 .screens{position:absolute;left:72px;right:72px;top:192px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
-.s06 .screen-pair{position:relative;display:grid;grid-template-rows:336px minmax(86px,auto);row-gap:16px;padding:0 17px}
-.s06 .phone{--w:166px;position:relative;justify-self:center;align-self:start;box-shadow:inset 0 0 0 1px #3A3A40,0 20px 34px -20px rgba(0,0,0,.56)}
+.s06 .screens{position:absolute;left:72px;right:72px;top:184px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.s06 .screen-pair{position:relative;display:grid;grid-template-rows:380px minmax(86px,auto);row-gap:12px;padding:0 17px}
+.s06 .phone{--w:158px;position:relative;justify-self:center;align-self:start;box-shadow:inset 0 0 0 1px #48484E,0 20px 34px -20px rgba(0,0,0,.56)}
 .s06 .screen-copy{border-top:1px solid var(--hair);padding:12px 0 0}
 .s06 .screen-copy b{display:block;font:600 19px/1.25 var(--sans);letter-spacing:-.025em}
 .s06 .screen-copy p{font:400 15px/1.45 var(--sans);color:var(--body);margin-top:5px}
-.s06 .lead{position:absolute;left:50%;top:var(--point);width:100px;height:calc(352px - var(--point));pointer-events:none;color:#A6A39D}
+.s06 .lead{position:absolute;left:50%;top:var(--point);width:100px;height:calc(392px - var(--point));pointer-events:none;color:#A6A39D}
 .s06 .lead::before{content:"";position:absolute;left:78px;right:0;top:0;bottom:0;border-top:1px solid currentColor;border-right:1px solid currentColor;border-top-right-radius:5px}
 .s06 .lead::after{content:"";position:absolute;left:75px;top:-3px;width:7px;height:7px;border:1px solid var(--bg);border-radius:50%;background:var(--red-ink)}
-.s06 .feats{position:absolute;left:72px;right:72px;top:667px;display:flex;justify-content:center;align-items:center;gap:24px;font:400 13px/1.35 var(--sans);color:var(--body)}
+.s06 .feats{position:absolute;left:72px;right:72px;top:679px;display:flex;justify-content:center;align-items:center;gap:24px;font:400 13px/1.35 var(--sans);color:var(--body)}
 .s06 .feats span + span{border-left:1px solid var(--hair);padding-left:24px}
 
 /* ================= 07 OPS ================= */
@@ -341,8 +345,8 @@ html.print,body.print{overflow:visible;height:auto;background:#fff}
   <p class="one" data-a="up" style="--d:850ms">FinShield AI kiểm tra tin nhắn, link, ảnh hay mã QR <b>trước khi bạn chuyển tiền</b>. Thấy dấu hiệu lừa đảo, app nói rõ vì sao, bắt chờ 15 giây và cho bạn <b>nhờ người thân xem giúp</b>.</p>
   <div class="meta" data-a="up" style="--d:1000ms"><span class="chip">Đội HooCsGang</span><a class="chip" href="https://finshield-ai-phi.vercel.app">finshield-ai-phi.vercel.app ↗</a></div>
   <div class="glow" data-a="fade" style="--d:600ms"></div>
-  <div class="phone ph-b" data-a="up" style="--d:450ms"><img src="img/shot-brake.png" alt="Phanh 15 giây"></div>
-  <div class="phone ph-a" data-a="up" style="--d:300ms"><img src="img/shot-verdict.png" alt="Kết quả: Dừng lại, 100/100"></div>
+  <div class="phone ph-a" data-a="up" style="--d:300ms"><div class="phone-screen"><img src="img/shot-verdict.png" alt="Kết quả: Dừng lại, 100/100"></div></div>
+  <div class="phone ph-b" data-a="up" style="--d:450ms"><div class="phone-screen"><img src="img/shot-brake.png" alt="Phanh 15 giây"></div></div>
   <aside class="notes">Chào Ban giám khảo, chúng tôi là đội HooCsGang, sản phẩm là FinShield AI. Chúng tôi tập trung vào khoảng một phút trước khi người dùng bấm chuyển tiền. Người dùng dán tin nhắn, link, ảnh hay mã QR vào, FinShield cho biết có dấu hiệu lừa đảo không và vì sao. Nếu nguy hiểm, app bắt chờ 15 giây và cho nhờ người thân xem giúp. Hai màn hình bên phải chụp từ bản đang chạy: một cuộc gọi giả tổng đài đòi huỷ gói 4 triệu, hệ thống chấm 100 trên 100 và khuyên dừng lại.</aside>
 </section>
 
@@ -409,13 +413,13 @@ html.print,body.print{overflow:visible;height:auto;background:#fff}
   <div class="shade"></div>
   <div class="stack">
     <div data-a="up"><span class="eyebrow">Problem statement</span>
-      <p>Người dùng ví điện tử chưa thành thạo công nghệ hay bị kẻ&nbsp;gian gọi điện giục chuyển tiền. Trong lúc bị thúc ép, họ <b>khó biết giao dịch có an toàn không</b> và dễ bấm qua cảnh báo. Đến khi người thân biết chuyện, tiền có thể đã chuyển đi.</p></div>
+      <p><b>Người dùng ví điện tử chưa thành thạo công nghệ</b> hay bị kẻ&nbsp;gian gọi điện giục chuyển tiền. Trong lúc bị thúc ép, họ khó biết giao dịch có an toàn không và dễ bấm qua cảnh báo. Đến khi người thân biết chuyện, tiền <b>có thể đã bị chuyển cho kẻ xấu</b>.</p></div>
     <div class="rule" data-a="grow" style="--d:250ms"></div>
     <div class="hmw" data-a="up" style="--d:350ms"><span class="k">How might we</span>
       <q>Làm sao để người đang bị hối thúc chịu <b><span class="hi" style="--d:1000ms">dừng lại 15 giây</span></b>, hiểu vì sao nguy hiểm và hỏi người thân trước khi chuyển?</q></div>
   </div>
   <span class="cap phcap">Ảnh minh hoạ AI</span>
-  <aside class="notes">Vấn đề nằm ở lúc người gọi đang giục chuyển tiền. Với người dùng ví điện tử chưa thành thạo công nghệ, vừa nghe điện thoại vừa kiểm tra người nhận là rất khó. Cảnh báo dễ bị bấm qua và người thân có thể biết chuyện khi tiền đã chuyển. Chúng tôi muốn giúp họ dừng lại 15 giây, hiểu vì sao đáng nghi và hỏi người thân ngay lúc đó.</aside>
+  <aside class="notes">Vấn đề nằm ở lúc người gọi đang giục chuyển tiền. Với người dùng ví điện tử chưa thành thạo công nghệ, vừa nghe điện thoại vừa kiểm tra người nhận là rất khó. Cảnh báo dễ bị bấm qua. Đến khi người thân biết chuyện, tiền có thể đã bị chuyển cho kẻ xấu. Chúng tôi muốn giúp họ dừng lại 15 giây, hiểu vì sao đáng nghi và hỏi người thân ngay lúc đó.</aside>
 </section>
 
 <!-- ======================= 05 LOOP ======================= -->
@@ -460,22 +464,22 @@ html.print,body.print{overflow:visible;height:auto;background:#fff}
   <span class="cap shotcap" data-a="fade" style="--d:200ms">Ảnh chụp ứng dụng · bảng tin có bài mẫu</span>
   <div class="screens">
     <div class="screen-pair" data-a="up" style="--d:160ms;--point:112px">
-      <div class="phone"><img src="img/shot-verdict.png" alt="Kết quả kiểm tra: Dừng lại, rủi ro 100/100"></div>
+      <div class="phone"><div class="phone-screen"><img src="img/shot-verdict.png" alt="Kết quả kiểm tra: Dừng lại, rủi ro 100/100"></div></div>
       <i class="lead" aria-hidden="true"></i>
       <div class="screen-copy"><b>Kiểm tra trước khi chuyển</b><p>Xem giao dịch có gì đáng ngờ và nên làm gì tiếp theo.</p></div>
     </div>
     <div class="screen-pair" data-a="up" style="--d:280ms;--point:135px">
-      <div class="phone"><img src="img/shot-brake.png" alt="Bộ đếm 15 giây và hai câu hỏi trước khi chuyển"></div>
+      <div class="phone"><div class="phone-screen"><img src="img/shot-brake.png" alt="Bộ đếm 15 giây và hai câu hỏi trước khi chuyển"></div></div>
       <i class="lead" aria-hidden="true"></i>
       <div class="screen-copy"><b>Phanh 15 giây</b><p>Chờ 15 giây và trả lời hai câu hỏi trước khi quyết định.</p></div>
     </div>
     <div class="screen-pair" data-a="up" style="--d:400ms;--point:125px">
-      <div class="phone"><img src="img/shot-community.png" alt="Trang chủ Cộng đồng với các bài cảnh báo mẫu"></div>
+      <div class="phone phone--light"><div class="phone-screen"><img src="img/shot-community.png" alt="Trang chủ Cộng đồng với các bài cảnh báo mẫu"></div></div>
       <i class="lead" aria-hidden="true"></i>
       <div class="screen-copy"><b>Trang chủ · Cộng đồng</b><p>Đọc và đăng cảnh báo về những chiêu lừa đã gặp.</p></div>
     </div>
     <div class="screen-pair" data-a="up" style="--d:520ms;--point:119px">
-      <div class="phone"><img src="img/shot-self-defense.png" alt="Trang Tự vệ với phần hướng dẫn khi lỡ chuyển tiền"></div>
+      <div class="phone"><div class="phone-screen"><img src="img/shot-self-defense.png" alt="Trang Tự vệ với phần hướng dẫn khi lỡ chuyển tiền"></div></div>
       <i class="lead" aria-hidden="true"></i>
       <div class="screen-copy"><b>Tự vệ</b><p>Xem cần làm gì nếu lỡ chuyển tiền. Học cách nhận ra chiêu lừa.</p></div>
     </div>
