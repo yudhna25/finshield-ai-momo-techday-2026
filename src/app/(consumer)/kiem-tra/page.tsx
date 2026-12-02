@@ -169,15 +169,20 @@ function ConsumerShieldCheckInner() {
   }, [analysis.status]);
 
   const submit = () => {
-    setInspectedImage(form.image);
+    setInspectedImage(form.additionalImages?.length ? null : form.image);
     const request = buildAnalyzeRequest(form, getOrCreateClientSessionId());
     void analysis.analyze(charityMode ? withCharityCheck(request, charityBank) : request);
   };
 
   const setImage = useCallback(
-    (image: PreparedImage | null) => setForm((current) => ({ ...current, image })),
+    (image: PreparedImage | null) => setForm((current) => ({ ...current, image, additionalImages: undefined })),
     [],
   );
+
+  const setImages = useCallback((images: PreparedImage[]) => {
+    const [image, ...additionalImages] = images;
+    setForm(current => ({ ...current, image: image ?? null, additionalImages }));
+  }, []);
 
   const startOver = () => {
     presetRun.current += 1;
@@ -320,7 +325,7 @@ function ConsumerShieldCheckInner() {
         key={`${formKey}:${charityMode}`}
         values={form}
         onChange={setForm}
-        onImageChange={setImage}
+        onImagesChange={setImages}
         onSubmit={submit}
         onClear={startOver}
         isLoading={isRunning}

@@ -3,6 +3,9 @@ import type { RiskLevel, ScamTypology } from './types';
 export const MAX_CLIENT_IMAGE_BYTES = 1_572_864; // 1.5 MB
 export const MAX_CLIENT_IMAGE_DIMENSION = 1600;
 export const MAX_BASE64_CHARS = 2_200_000;
+export const MAX_SHIELD_IMAGES = 10;
+export const MAX_SHIELD_IMAGE_BATCH_CHARS = 3_600_000;
+export const MAX_SHIELD_BATCH_IMAGE_BYTES = 260_000;
 export const MAX_BATCH_CSV_ROWS = 100;
 export const DEMO_POLICY_TTL_HOURS = 6;
 export const GUARDIAN_TOKEN_TTL_MINUTES = 30;

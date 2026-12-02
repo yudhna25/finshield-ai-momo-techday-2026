@@ -10,13 +10,13 @@ Lá chắn chống lừa đảo trước khi chuyển tiền, kèm phòng điề
 
 ## 1. Sản phẩm
 
-- **Người dùng:** dán tin nhắn, thả ảnh bill / ảnh chat hoặc quét mã QR. FinShield chỉ ra dấu hiệu lừa đảo bằng lời thường, cho bấm *Dừng chuyển*, bật **Phanh 15 giây** trước khi chuyển tiếp, và **nhờ người thân xem giúp** qua một đường dẫn.
+- **Người dùng:** dán tin nhắn, đính kèm tối đa 10 ảnh bill / ảnh chat trong một lượt hoặc quét mã QR. FinShield chỉ ra dấu hiệu lừa đảo bằng lời thường, cho bấm *Dừng chuyển*, bật **Phanh 15 giây** trước khi chuyển tiếp, và **nhờ người thân xem giúp** qua một đường dẫn.
 - **Cộng đồng:** bảng tin cảnh báo lừa đảo ẩn danh (mỗi máy một bí danh *Ẩn danh #XXXX*), chọn mức độ Thảo luận / Cảnh báo / Nghiêm trọng, đính kèm tới 30 ảnh (bài có ảnh chờ chuyên viên duyệt), đồng tình / đăng lại / báo cáo vi phạm (đủ 5 máy báo cáo thì bài tạm ẩn). Bình luận qua lớp lọc AI trước khi hiện (AI gắn cờ thì không đăng và nói lý do), có trả lời bình luận và thả 6 cảm xúc; AI tóm tắt bình luận.
 - **Chuyên viên:** nhận tín hiệu ẩn danh theo thời gian thực; 3 trợ lý AI truy vết đồ thị tài khoản mule và soạn luật chặn; **con người duyệt** rồi luật mới được đẩy ngay về phía người dùng.
 
 | Đường dẫn | Dành cho | Nội dung |
 | :--- | :--- | :--- |
-| `/` | Người dùng | Bảng tin cộng đồng, Trợ lý AI; lần đầu hỏi nhóm người dùng và "Bạn đang cần giúp gấp?" |
+| `/` | Người dùng | Bảng tin cộng đồng, Trợ lý AI để kiểm tra, trò chuyện và tìm bước xử lý; lần đầu hỏi nhóm người dùng và "Bạn đang cần giúp gấp?" |
 | `/kiem-tra` | Người dùng | Kiểm tra tin nhắn / ảnh / QR, kết quả và lý do, Phanh 15 giây, nhờ người thân, các bước sau khi dừng |
 | `/bai/[id]` | Người dùng | Chi tiết cảnh báo, bình luận, trả lời và thả cảm xúc, báo cáo vi phạm |
 | `/tu-ve` · `/toi` | Người dùng | Kế hoạch khi lỡ bị lừa, bài học và quiz; hồ sơ trên máy, chế độ Dễ đọc |
@@ -60,6 +60,7 @@ Dữ liệu mẫu nạp sẵn trong bộ nhớ (mất khi tắt server). Không 
 | `SUPABASE_JWT_SECRET` | Nên có | Kênh Realtime riêng cho trang người thân; thiếu thì dùng polling |
 | `DEEPSEEK_API_KEY`, `DEEPSEEK_BASE_URL`, `DEEPSEEK_MODEL` | Có | DeepSeek API chính chủ |
 | `FINSHIELD_HMAC_SECRET`, `FINSHIELD_OPS_SESSION_SECRET`, `OPS_DEMO_PASSCODE` | Có | Băm số tài khoản, ký phiên `/ops`, mã vào `/ops` |
+| `FINSHIELD_PAUSE_PUBLIC_INGEST` | Không | Đặt `1` để tạm dừng API phân tích, API v1 và đăng bài cộng đồng, mặc định `0` |
 | `DEEPSEEK_VISION_ENABLED`, `DEEPSEEK_DAILY_CALL_CAP`, `OPS_VERIFIED_ANALYST_NAME`, `USE_MOCK_AI` | Không | Tắt đọc ảnh, trần lượt gọi AI/ngày (mặc định 400), tên chuyên viên, AI mô phỏng |
 
 **Kiểm thử:** `npm test` · `npm run typecheck` · `npm run build` · `npm run eval -- --mode=deterministic`.

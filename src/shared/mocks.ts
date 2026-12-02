@@ -82,7 +82,7 @@ export function getMockVerdict(req: AnalyzeRequest): RiskVerdict {
   const verdictId = `vrd-${shortId(8)}`;
   const combined = `${req.text ?? ''} ${req.url ?? ''} ${req.qrPayload ?? ''}`.toLowerCase();
 
-  if (req.presetId === 'clean-lunch-250k' || (!req.imageBase64 && !req.url && !req.qrPayload && !req.isOnSuspiciousCall && combined.includes('ăn trưa'))) {
+  if (req.presetId === 'clean-lunch-250k' || (!req.imageBase64 && !req.images?.length && !req.url && !req.qrPayload && !req.isOnSuspiciousCall && combined.includes('ăn trưa'))) {
     return {
       verdictId,
       riskScore: 4,

@@ -9,6 +9,7 @@ export interface ShieldFormValues {
   isOnSuspiciousCall: boolean;
   /** Ảnh đã xử lý xong trên trình duyệt (null nếu chưa chọn ảnh). */
   image: PreparedImage | null;
+  additionalImages?: PreparedImage[];
 }
 
 export const EMPTY_FORM: ShieldFormValues = {
@@ -109,7 +110,13 @@ export function buildAnalyzeRequest(values: ShieldFormValues, clientSessionId?: 
     }
   }
 
-  if (values.image) {
+  if (values.image && values.additionalImages?.length) {
+    req.images = [values.image, ...values.additionalImages].map(image => ({
+      imageBase64: image.imageBase64,
+      clientImageMeta: image.clientImageMeta,
+      qrPayload: image.decodedQrPayload && image.decodedQrPayload.length <= 2048 ? image.decodedQrPayload : undefined,
+    }));
+  } else if (values.image) {
     req.imageBase64 = values.image.imageBase64;
     req.clientImageMeta = values.image.clientImageMeta;
     // Mã QR đọc được trong ảnh được gửi kèm để tầng lọc nhanh kiểm tra ngay.

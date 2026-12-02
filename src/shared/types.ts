@@ -157,6 +157,8 @@ export interface AnalyzeRequest {
   clientSessionId?: string;
   imageBase64?: string;
   clientImageMeta?: ClientImageMeta;
+  /** Ordered images from the consumer check page. */
+  images?: { imageBase64: string; clientImageMeta?: ClientImageMeta; qrPayload?: string }[];
   presetId?: string;
 }
 

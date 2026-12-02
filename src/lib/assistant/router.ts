@@ -1,5 +1,5 @@
-export type Intent = 'RECOVERY' | 'ANALYZE' | 'CHARITY' | 'DRAFT_POST' | 'QA' | 'NAVIGATE' | 'OUT_OF_SCOPE';
-export const INTENTS = ['RECOVERY', 'ANALYZE', 'CHARITY', 'DRAFT_POST', 'QA', 'NAVIGATE', 'OUT_OF_SCOPE'] as const;
+export type Intent = 'RECOVERY' | 'ANALYZE' | 'CHARITY' | 'DRAFT_POST' | 'QA' | 'NAVIGATE' | 'CHAT' | 'OUT_OF_SCOPE';
+export const INTENTS = ['RECOVERY', 'ANALYZE', 'CHARITY', 'DRAFT_POST', 'QA', 'NAVIGATE', 'CHAT', 'OUT_OF_SCOPE'] as const;
 
 export function foldAssistantText(text: string): string {
   return text.normalize('NFKC').replace(/\p{Cf}/gu, '').normalize('NFD').replace(/\p{M}/gu, '')
@@ -60,7 +60,7 @@ export function resolveAssistantIntent(text: string, context?: Intent): Intent |
   const declinedDraft = draftClauses.some(declinesDraft);
   const recoveryHelp = /(?:gio|bay gio).{0,30}(?:lam gi|can lam|phai lam)|(?:giup|huong dan).{0,25}(?:xu ly|khan cap|sau khi bi lua)/.test(own);
   if (hasFirstPersonRecovery(text) && (context !== 'DRAFT_POST' || recoveryHelp || declinedDraft)) return 'RECOVERY';
-  if (context && !(context === 'DRAFT_POST' && declinedDraft)) return context;
+  if (context && context !== 'CHAT' && !(context === 'DRAFT_POST' && declinedDraft)) return context;
   if (/quyen gop|tu thien|ung ho/.test(t)) return 'CHARITY';
   if (t.match(quotation) || pasteMarker.test(t)) return 'ANALYZE';
   if (/bi lua|lo chuyen|mat tien|vua chuyen nham/.test(userStatement(text))) return 'RECOVERY';

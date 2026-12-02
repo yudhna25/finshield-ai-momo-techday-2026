@@ -121,3 +121,16 @@ it('reports a truncated answer as ModelOutputTruncatedError instead of a JSON pa
   expect(warn).toHaveBeenCalledOnce();
   warn.mockRestore();
 });
+
+it('sends all ten visual inputs as ordered parts of a single completion', async () => {
+  const bodies = stubProvider([ok]);
+  vi.stubEnv('DEEPSEEK_VISION_ENABLED', 'true');
+  const imagesBase64 = Array.from({ length: 10 }, (_, i) => image + i);
+  const result = await callDeepSeekJson({ systemPrompt: 'Return JSON', userPrompt: 'check', imagesBase64 });
+  expect(result.imageUsed).toBe(true);
+  expect(bodies).toHaveLength(1);
+  expect(userContent(bodies[0])).toEqual([
+    { type: 'text', text: 'check' },
+    ...imagesBase64.map(url => ({ type: 'image_url', image_url: { url } })),
+  ]);
+});

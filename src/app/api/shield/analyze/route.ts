@@ -1,7 +1,7 @@
 import { incidentPauseResponse } from '@/lib/security/incident-pause';
-import { MAX_BASE64_CHARS } from '@/shared/constants';
+import { MAX_SHIELD_IMAGE_BATCH_CHARS } from '@/shared/constants';
 import { readBoundedJson } from '@/lib/security/bounded-json';
-import { AnalyzeRequestSchema } from '@/shared/schemas';
+import { ConsumerAnalyzeRequestSchema } from '@/shared/schemas';
 import { createIpRateLimiter, rateLimitMessageVi } from '@/lib/security/rate-limit';
 import type { AnalyzeRequest } from '@/shared/types';
 import { getShieldRepos } from '../_lib/repos';
@@ -19,16 +19,16 @@ function jsonError(status: number, message: string) {
 }
 
 export async function POST(request: Request) {
-  const paused = incidentPauseResponse();
+  const paused = incidentPauseResponse('vi');
   if (paused) return paused;
   const { retryAfter } = reserve(request);
   if (retryAfter) {
     return Response.json({ error: rateLimitMessageVi }, { status: 429, headers: { 'Retry-After': String(retryAfter) } });
   }
 
-  const body = await readBoundedJson(request, MAX_BASE64_CHARS + 64 * 1024);
-  if (!body.ok) return jsonError(body.status, body.status === 413 ? 'Payload too large' : 'Invalid JSON');
-  const parsed = AnalyzeRequestSchema.safeParse(body.value);
+  const body = await readBoundedJson(request, MAX_SHIELD_IMAGE_BATCH_CHARS + 64 * 1024);
+  if (!body.ok) return jsonError(body.status, body.status === 413 ? 'Dữ liệu gửi lên quá lớn. Hãy bớt ảnh hoặc chọn ảnh nhẹ hơn.' : 'Dữ liệu gửi lên không hợp lệ.');
+  const parsed = ConsumerAnalyzeRequestSchema.safeParse(body.value);
   if (!parsed.success) {
     return jsonError(400, describeValidationError(parsed.error.issues));
   }

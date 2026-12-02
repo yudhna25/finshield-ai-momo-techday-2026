@@ -1,232 +1,148 @@
 'use client';
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ImagePlus, LoaderCircle, QrCode, ShieldCheck, X } from 'lucide-react';
+import { ImagePlus, LoaderCircle, QrCode, X } from 'lucide-react';
+import { MAX_SHIELD_BATCH_IMAGE_BYTES, MAX_SHIELD_IMAGES } from '@/shared/constants';
 import type { PreparedImage } from './ImageCompressor';
 
-/** jsqr (~50 kB) chỉ tải khi người dùng thật sự chọn ảnh, để trang `/` mở nhanh. */
 const loadCompressor = () => import('./ImageCompressor');
-
 const ACCEPT = 'image/jpeg,image/png,image/webp';
 
-function formatBytes(bytes: number) {
-  if (bytes >= 1024 * 1024) {
-    return `${(bytes / (1024 * 1024)).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} MB`;
-  }
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
-
-export function useImageUpload(onImageChange: (image: PreparedImage | null) => void) {
+export function useImageUpload(images: PreparedImage[], onImagesChange: (images: PreparedImage[]) => void) {
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const runId = useRef(0);
+  const processingRef = useRef(false);
+  const mounted = useRef(true);
 
-  useEffect(() => () => {
-    runId.current += 1;
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
   }, []);
 
-  const handleFile = useCallback(
-    async (file: File | undefined | null) => {
-      if (!file) return;
-      const id = ++runId.current;
-      setError(null);
-      setProcessing(true);
-      let compressor: Awaited<ReturnType<typeof loadCompressor>> | undefined;
-      try {
-        compressor = await loadCompressor();
-        const prepared = await compressor.processUploadedImage(file);
-        if (id === runId.current) onImageChange(prepared);
-      } catch (err) {
-        if (id !== runId.current) return;
-        const friendly = compressor && err instanceof compressor.ImageInputError;
-        setError(
-          friendly
-            ? (err as Error).message
-            : 'Không xử lý được ảnh này. Kiểm tra mạng rồi thử lại, hoặc thử ảnh khác.',
-        );
-        if (!friendly) console.error(err);
-      } finally {
-        if (id === runId.current) setProcessing(false);
-      }
-    },
-    [onImageChange],
-  );
-
-  const clear = useCallback(() => {
-    runId.current += 1;
-    setProcessing(false);
+  const addFiles = async (files: File[]) => {
+    if (!files.length || processingRef.current) return;
+    const slots = MAX_SHIELD_IMAGES - images.length;
+    if (files.length > slots) {
+      setError(slots ? `Bạn chỉ có thể thêm ${slots} ảnh nữa (tối đa ${MAX_SHIELD_IMAGES} ảnh).`
+        : 'Đã đủ 10 ảnh. Hãy bớt ảnh trước khi thêm.');
+      return;
+    }
+    processingRef.current = true;
+    setProcessing(true);
     setError(null);
-    onImageChange(null);
-  }, [onImageChange]);
+    let compressor: Awaited<ReturnType<typeof loadCompressor>> | undefined;
+    try {
+      compressor = await loadCompressor();
+      const batch = images.length + files.length > 1;
+      const prepared = [...images];
+      for (const file of files) {
+        if (!mounted.current) return;
+        prepared.push(await compressor.processUploadedImage(file, batch ? MAX_SHIELD_BATCH_IMAGE_BYTES : undefined));
+      }
+      if (images.length === 1 && prepared.length > 1) {
+        prepared[0] = await compressor.fitPreparedImage(prepared[0], MAX_SHIELD_BATCH_IMAGE_BYTES);
+      }
+      if (mounted.current) onImagesChange(prepared);
+    } catch (err) {
+      if (!mounted.current) return;
+      setError(compressor && err instanceof compressor.ImageInputError ? err.message
+        : 'Không xử lý được ảnh. Hãy thử chọn lại hoặc dùng ảnh khác.');
+    } finally {
+      processingRef.current = false;
+      if (mounted.current) setProcessing(false);
+    }
+  };
 
-  return { processing, error, handleFile, clear };
+  const remove = useCallback((index: number) => {
+    if (processingRef.current) return;
+    onImagesChange(images.filter((_, i) => i !== index));
+    setError(null);
+  }, [images, onImagesChange]);
+
+  return { processing, error, addFiles, remove };
 }
 
 interface ImageDropzoneProps {
-  image: PreparedImage | null;
+  images: PreparedImage[];
   upload: ReturnType<typeof useImageUpload>;
   disabled?: boolean;
 }
 
-export function ImageDropzone({ image, upload, disabled }: ImageDropzoneProps) {
+export function ImageDropzone({ images, upload, disabled }: ImageDropzoneProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
-  const { processing, error, handleFile, clear } = upload;
-  const disabledRef = useRef(disabled);
-  disabledRef.current = disabled;
+  const { processing, error, addFiles, remove } = upload;
+  const locked = disabled || processing;
+  const dropRef = useRef({ locked, addFiles });
+  dropRef.current = { locked, addFiles };
 
   useEffect(() => {
-    const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files');
-    let depth = 0;
-    const onEnter = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      depth += 1;
-      setDragging(true);
+    const onOver = (event: DragEvent) => {
+      if (!Array.from(event.dataTransfer?.types ?? []).includes('Files')) return;
+      event.preventDefault();
+      if (event.dataTransfer) event.dataTransfer.dropEffect = dropRef.current.locked ? 'none' : 'copy';
+      setDragging(!dropRef.current.locked);
     };
-    const onOver = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      e.preventDefault();
-      if (e.dataTransfer) e.dataTransfer.dropEffect = disabledRef.current ? 'none' : 'copy';
+    const onLeave = (event: DragEvent) => {
+      if (!event.relatedTarget) setDragging(false);
     };
-    const onLeave = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      depth = Math.max(0, depth - 1);
-      if (depth === 0) setDragging(false);
-    };
-    const onDrop = (e: DragEvent) => {
-      if (!hasFiles(e)) return;
-      e.preventDefault();
-      depth = 0;
+    const onDrop = (event: DragEvent) => {
+      const files = Array.from(event.dataTransfer?.files ?? []);
+      if (!files.length) return;
+      event.preventDefault();
       setDragging(false);
-      if (!disabledRef.current) void handleFile(e.dataTransfer?.files?.[0]);
+      if (!dropRef.current.locked) void dropRef.current.addFiles(files);
     };
-    window.addEventListener('dragenter', onEnter);
     window.addEventListener('dragover', onOver);
     window.addEventListener('dragleave', onLeave);
     window.addEventListener('drop', onDrop);
     return () => {
-      window.removeEventListener('dragenter', onEnter);
       window.removeEventListener('dragover', onOver);
       window.removeEventListener('dragleave', onLeave);
       window.removeEventListener('drop', onDrop);
     };
-  }, [handleFile]);
+  }, []);
 
-  const status = processing ? (
-    <p className="mt-2 flex items-center gap-1.5 text-xs font-medium text-[var(--fs-ink-muted)]" aria-live="polite">
-      <LoaderCircle className="h-3.5 w-3.5 animate-spin text-[var(--fs-brand)]" aria-hidden="true" />
-      Đang đọc ảnh…
-    </p>
-  ) : error ? (
-    <p role="alert" className="mt-2 text-xs font-medium text-[var(--fs-danger-ink)]">
-      {error}
-    </p>
-  ) : null;
-
-  const highlight = dragging && !disabled;
-
-  if (image) {
-    const meta = image.clientImageMeta;
-    return (
-      <div>
-        <div
-          className={`flex items-center gap-3 rounded-[var(--fs-radius-input)] border p-2.5 transition-colors ${
-            highlight
-              ? 'border-[var(--fs-brand)] bg-[var(--fs-brand-soft)]'
-              : 'border-[var(--fs-border-pale)] bg-[var(--fs-surface-subtle)]'
-          }`}
-        >
-          <img
-            src={image.imageBase64}
-            alt="Ảnh bạn đã chọn"
-            className="fs-pop h-14 w-14 shrink-0 rounded-xl object-cover ring-1 ring-[var(--fs-border-pale)]"
-          />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <p className="text-[13px] font-semibold text-[var(--fs-ink-strong)]">
-                {highlight ? 'Thả ảnh mới để thay thế' : 'Đã thêm ảnh'}
-              </p>
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--fs-safe-soft)] px-2 py-0.5 text-[0.8125rem] font-medium text-[var(--fs-safe-ink)]">
-                <ShieldCheck className="h-3 w-3" aria-hidden="true" />
-                {meta.wasReencoded
-                  ? `${formatBytes(meta.originalBytes)} → ${formatBytes(image.sentBytes)}`
-                  : formatBytes(meta.originalBytes)}
-              </span>
-            </div>
-            {image.decodedQrPayload ? (
-              <p className="mt-1 flex items-center gap-1 text-[0.8125rem] text-[var(--fs-info-ink)]">
-                <QrCode className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span className="truncate font-mono">{image.decodedQrPayload.slice(0, 96)}</span>
-              </p>
-            ) : (
-              <p className="mt-0.5 text-[13px] text-[var(--fs-ink-muted)]">
-                Sẵn sàng kiểm tra ảnh
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={clear}
-            disabled={disabled}
-            aria-label="Bỏ ảnh này"
-            className="pressable zen-focus flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--fs-ink-muted)] hover:bg-[var(--fs-surface)] hover:text-[var(--fs-ink-strong)] disabled:opacity-50"
-          >
-            <X className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-        {status}
-      </div>
-    );
-  }
 
   return (
     <div>
-      <button
-        type="button"
-        disabled={disabled || processing}
+      {images.length > 0 && (
+        <div className="mb-2">
+          <p className="mb-2 text-xs font-medium text-[var(--fs-ink-muted)]" aria-live="polite">
+            {images.length}/{MAX_SHIELD_IMAGES} ảnh
+          </p>
+          <ul className="grid grid-cols-4 gap-2 sm:grid-cols-5" aria-label="Ảnh đã chọn">
+            {images.map((image, index) => (
+              <li key={index} className="relative min-w-0 overflow-hidden rounded-xl border border-[var(--fs-border-pale)]">
+                <img src={image.imageBase64} alt={`Ảnh ${index + 1}`} className="aspect-square w-full object-cover" />
+                {image.decodedQrPayload && (
+                  <span title="Đã đọc được mã QR" className="absolute bottom-1 left-1 rounded bg-[var(--fs-surface)] p-1 text-[var(--fs-ink-base)]">
+                    <QrCode className="h-4 w-4" aria-label="Đã đọc được mã QR" />
+                  </span>
+                )}
+                <button type="button" disabled={locked} onClick={() => remove(index)} aria-label={`Bỏ ảnh ${index + 1}`}
+                  className="zen-focus absolute right-0 top-0 grid h-11 w-11 place-items-center bg-[var(--fs-surface)] text-[var(--fs-ink-strong)] disabled:opacity-55">
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <button type="button" disabled={locked || images.length === MAX_SHIELD_IMAGES}
         onClick={() => inputRef.current?.click()}
-        className={`pressable zen-focus flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-[var(--fs-radius-input)] border border-dashed px-4 py-2 text-[13.5px] font-medium transition-colors disabled:opacity-55 sm:min-h-[52px] sm:py-3 ${
-          highlight
-            ? 'border-[var(--fs-brand)] bg-[var(--fs-brand-soft)] text-[var(--fs-brand-ink)]'
-            : 'border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)]/60 text-[var(--fs-ink-base)] hover:border-[var(--fs-border-strong)] hover:bg-[var(--fs-surface-subtle)]'
-        }`}
-      >
-        {processing ? (
-          <>
-            <LoaderCircle className="h-4 w-4 animate-spin text-[var(--fs-brand)]" aria-hidden="true" />
-            <span>Đang đọc ảnh…</span>
-          </>
-        ) : (
-          <>
-            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[var(--fs-surface)] text-[var(--fs-ink-strong)] shadow-[var(--fs-shadow-1)]">
-              <ImagePlus className="h-3.5 w-3.5" aria-hidden="true" />
-            </span>
-            <span>
-              {highlight ? (
-                'Thả ảnh chụp vào đây ngay'
-              ) : (
-                <>
-                  Tải hoặc kéo thả ảnh chụp{' '}
-                  <span className="font-normal text-[var(--fs-ink-muted)]">(ảnh đoạn chat, bill hoặc mã QR)</span>
-                </>
-              )}
-            </span>
-          </>
-        )}
+        className={`pressable zen-focus flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[var(--fs-radius-input)] border border-dashed px-4 py-2 text-[13.5px] font-medium disabled:opacity-55 ${dragging ? 'border-[var(--fs-border-active)] bg-[var(--fs-surface)]' : 'border-[var(--fs-border-subtle)] bg-[var(--fs-surface-subtle)]'}`}>
+        {processing ? <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" /> : <ImagePlus className="h-4 w-4" aria-hidden="true" />}
+        <span>{processing ? 'Đang chuẩn bị ảnh…' : images.length === MAX_SHIELD_IMAGES ? 'Đã đủ 10 ảnh'
+          : images.length ? 'Thêm ảnh' : 'Tải hoặc kéo thả ảnh chụp (tối đa 10 ảnh)'}</span>
       </button>
-      <input
-        ref={inputRef}
-        type="file"
-        accept={ACCEPT}
-        className="sr-only"
-        tabIndex={-1}
-        aria-hidden="true"
-        onChange={(e) => {
-          void handleFile(e.target.files?.[0]);
-          e.target.value = '';
-        }}
-      />
-      {error && status}
+      <input ref={inputRef} type="file" accept={ACCEPT} multiple className="sr-only" tabIndex={-1} aria-hidden="true"
+        onChange={(event) => {
+          const files = Array.from(event.currentTarget.files ?? []);
+          event.currentTarget.value = '';
+          if (!locked) void addFiles(files);
+        }} />
+      {error && <p role="alert" className="mt-2 text-xs font-medium text-[var(--fs-danger-ink)]">{error}</p>}
     </div>
   );
 }
