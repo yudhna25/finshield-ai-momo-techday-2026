@@ -4,7 +4,7 @@ Lá chắn chống lừa đảo trước khi chuyển tiền, kèm phòng điề
 
 **Dùng thử:** https://finshield-ai-phi.vercel.app (mở trên điện thoại cho trải nghiệm đúng nhất). Trang Chuyên viên `/ops` cần mã truy cập ghi trong Hướng dẫn sử dụng (PDF) nộp kèm.
 
-**Trạng thái (01/12/2026):** production đang chạy `dpl_9EBT2BR6ygpBBtHdmpSQohvvk5kk` @ `4bab2fc` (READY 01/12 18:26, rollback `dpl_Bw39WgzpUC4wVXUJuoaz2B9ZiAu2` @ `81ef891`). Supabase (migration 001 → 008) + DeepSeek thật. 94 file / 1122 test, typecheck và build đều đạt; gói `.zip` audit sạch. Nhật ký chi tiết ở `.ai/STATE.md` và `.ai/reports/`.
+**Trạng thái (01/12/2026):** production đang chạy `dpl_9EBT2BR6ygpBBtHdmpSQohvvk5kk` @ `4bab2fc` (READY 01/12 18:26, rollback `dpl_Bw39WgzpUC4wVXUJuoaz2B9ZiAu2` @ `81ef891`). Supabase (migration 001 → 008) + DeepSeek thật. 94 file / 1122 test, typecheck và build đều đạt; gói `.zip` audit sạch. Slide pitch 10 trang (PDF + HTML có animation) ở `deliverables/pitch-deck/`, đang chờ duyệt. Nhật ký chi tiết ở `.ai/STATE.md` và `.ai/reports/`.
 
 ---
 
@@ -126,5 +126,6 @@ Mọi dữ liệu mẫu là hư cấu do đội tự tạo, dùng tên miền `.
 | Tài khoản quyên góp chính thức (`data/charity-official-accounts.json`) | Tra trên `mattran.org.vn`, `redcross.org.vn` ngày 28/11/2026 | Đối chiếu khi kiểm tra lời kêu gọi quyên góp |
 | Bài học và quiz (`data/awareness.json`) | Đội biên soạn từ hướng dẫn chính thức, có nguồn | Trang Tự vệ |
 | 12 cảnh báo cộng đồng mẫu (`src/shared/in-memory-repos.ts`) | Đội tự sinh, gắn nhãn "Bài mẫu, số liệu mô phỏng" | Bảng tin demo |
+| Ảnh Kết quả, Phanh 15 giây, Cộng đồng, Tự vệ | Chụp giao diện FinShield trong chế độ demo ở vùng 428 × 860, DPR 3. Khung do đội tự dựng theo [thông số iPhone 16 Pro Max](https://support.apple.com/en-us/121032) | [Slide v3.3](./deliverables/pitch-deck/pdf/FinShield_AI_Pitch_MoMo_Tech_Contest_2026.pdf) |
 | 5 bài cộng đồng thử nghiệm trên production (không nhãn Bài mẫu, 01/12) | Đội tự viết, nội dung hư cấu, mỗi bài một mã máy thử | Thử luồng đăng, duyệt, bình luận; xoá sau TechDay |
 | 10 ảnh biên lai eval (`data/eval-receipts/`) và 4 ảnh mẫu demo (`public/samples/`) | Sinh bằng mã (`sharp`, `qrcode`; ngân hàng "DEMO Bank") | Eval biên lai giả, demo 1 chạm |
